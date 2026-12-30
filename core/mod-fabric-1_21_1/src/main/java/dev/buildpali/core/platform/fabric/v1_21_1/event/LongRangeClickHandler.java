@@ -84,12 +84,15 @@ public final class LongRangeClickHandler {
     /** @return whether a long-range tool took the click */
     private static boolean onAirClick(ServerPlayerEntity player, boolean left) {
         ItemStack held = player.getMainHandStack();
-        if (held.isEmpty() || !PermissionService.modeAllowsTools(player)) return false;
+        if (held.isEmpty()) return false;
         boolean compass = WandItems.isNavWand(player, held);
         boolean farWand = WandItems.isSelWand(player, held) && player.isSneaking() && WandEventHandler.wandActive(player);
         BrushTool brush = left || compass || (WandItems.isSelWand(player, held) && WandEventHandler.wandActive(player))
             ? null : boundBrush(player, held);
         if (!compass && !farWand && brush == null && !ToolEventHandler.hasLongRangeTool(player, left)) return false;
+        String node = brush != null ? "buildpali.brush" : compass ? PermissionService.NAVIGATE_NODE
+            : farWand ? "buildpali.selection" : "buildpali.brush";
+        if (!PermissionService.mayUse(player, node)) return false;   // survival, or no permission: the plain item
 
         String key = player.getUuidAsString() + (left ? "|L" : "|R");
         long now = System.currentTimeMillis();

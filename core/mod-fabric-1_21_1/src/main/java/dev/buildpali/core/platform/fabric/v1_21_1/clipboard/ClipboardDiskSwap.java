@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.clipboard;
 
+import dev.buildpali.api.io.SafeFiles;
 import dev.buildpali.core.logic.util.Lz4BlockCodec;
 import dev.buildpali.core.logic.util.Lz4BlockCodec.FastByteReader;
 import dev.buildpali.core.logic.util.Lz4BlockCodec.FastByteWriter;
@@ -41,13 +42,16 @@ public class ClipboardDiskSwap {
         return swapDirectory.resolve(playerId + ".clip.gz");
     }
 
-    public void swapToDisk(String playerId, PlayerClipboardRecord data) {
+    /** Whether it is on disk: when it is not (a full disk), the caller has to keep it in memory. */
+    public boolean swapToDisk(String playerId, PlayerClipboardRecord data) {
         try {
             byte[] encoded = encodeRecord(data);
-            Files.write(getSwapFile(playerId), encoded);
+            SafeFiles.write(getSwapFile(playerId), encoded);
             data.blockCount = data.positions.length;
+            return true;
         } catch (IOException e) {
-            LOG.error("Could not write the clipboard of {} to disk", playerId, e);
+            LOG.error("Could not write the clipboard of {} to disk; it stays in memory", playerId, e);
+            return false;
         }
     }
 

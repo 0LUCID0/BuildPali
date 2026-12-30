@@ -107,24 +107,6 @@ public class BuildPaliTerrainExtension implements BuildPaliExtension {
     }
 
     /**
-     * 브러시를 등록한다.
-     *
-     * @param brush 등록할 브러시
-     */
-    public void registerBrush(TerrainBrush brush) {
-        brushes.put(brush.getId(), brush);
-
-        // Core에도 등록
-        if (coreServices != null) {
-            BrushRegistry registry = coreServices.getBrushRegistry();
-            if (registry != null) {
-                TerrainBrushAdapter adapter = new TerrainBrushAdapter(brush);
-                registry.register(adapter.getId(), adapter);
-            }
-        }
-    }
-
-    /**
      * ID로 브러시를 가져온다.
      *
      * @param id 브러시 ID
@@ -132,15 +114,6 @@ public class BuildPaliTerrainExtension implements BuildPaliExtension {
      */
     public TerrainBrush getBrush(String id) {
         return brushes.get(id);
-    }
-
-    /**
-     * 등록된 모든 브러시를 반환한다.
-     *
-     * @return 브러시 맵 (ID -> 브러시)
-     */
-    public Map<String, TerrainBrush> getBrushes() {
-        return new HashMap<>(brushes);
     }
 
     /**

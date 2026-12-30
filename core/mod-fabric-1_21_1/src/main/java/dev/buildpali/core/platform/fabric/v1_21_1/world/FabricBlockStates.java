@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import dev.buildpali.core.logic.util.InputDepth;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock;
 import net.minecraft.nbt.NbtCompound;
@@ -81,7 +82,7 @@ public final class FabricBlockStates {
         String snbt = block == null ? null : block.getDataKey();
         if (snbt == null || snbt.isEmpty()) return null;
         try {
-            return StringNbtReader.parse(snbt);
+            return StringNbtReader.parse(InputDepth.checkNbt(snbt));
         } catch (Exception e) {
             return null;
         }

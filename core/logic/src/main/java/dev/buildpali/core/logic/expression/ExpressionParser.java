@@ -465,31 +465,4 @@ public final class ExpressionParser {
         return new InputException("msg.parse.expr.needs_world",
             "is() reads the world, so it works only in masks (=...), the script brush and //generate", "name", "is");
     }
-
-    /**
-     * Get a description of available functions and variables.
-     */
-    public static String getHelpText() {
-        return "Variables: x, y, z\n" +
-            "Constants: pi, e, tau\n\n" +
-            "Operators: + - * / ** % < > <= >= == != && ||\n\n" +
-            "Functions (unary):\n" +
-            "  sin, cos, tan, asin, acos, atan\n" +
-            "  sinh, cosh, tanh\n" +
-            "  sqrt, cbrt, exp, ln, log, log2\n" +
-            "  abs, floor, ceil, round, sign\n" +
-            "  rand(max)\n\n" +
-            "Functions (binary):\n" +
-            "  min(a,b), max(a,b), pow(a,b)\n" +
-            "  atan2(y,x), mod(a,b), approx(a,b)\n\n" +
-            "Noise (0..1, same for the same point):\n" +
-            "  simplex(x,y,z), perlin(x,y,z), ridged(x,y,z), voronoi(x,y,z)\n\n" +
-            "World (masks, script brush, //generate):\n" +
-            "  is('mask', dx,dy,dz)  1 when the block at that offset matches\n\n" +
-            "Examples:\n" +
-            "  x**2 + z**2 < 100       (cylinder)\n" +
-            "  x**2 + y**2 + z**2 < 25  (sphere)\n" +
-            "  y < sin(x/5) * 10     (sine wave)\n" +
-            "  abs(x) + abs(z) < 10  (diamond)";
-    }
 }

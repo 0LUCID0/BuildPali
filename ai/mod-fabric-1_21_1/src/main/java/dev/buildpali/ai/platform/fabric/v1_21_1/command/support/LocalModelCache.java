@@ -54,10 +54,6 @@ public final class LocalModelCache {
         return lines;
     }
 
-    public static List<String> getCached() {
-        return cachedLocalModels;
-    }
-
     public static List<String> fetchLocalModelList() {
         List<String> lines = new ArrayList<>();
         try {

@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.BasicClipboardActionHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.RatioArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.MaskArgumentType;
@@ -20,7 +21,6 @@ import net.minecraft.server.command.ServerCommandSource;
 
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeCommandExecutor;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.SelectionCheckHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilAnalysisHandler;
@@ -227,7 +227,7 @@ public final class UtilCommands {
 
         // ========== PLAYER SPEED COMMAND ==========
         sys.then(CommandManager.literal("speed")
-            .requires(PermissionService::modeAllowsTools)
+            .requires(source -> PermissionService.hasPermission(source, PermissionService.NAVIGATE_NODE, 2))
             .executes(UtilCommandExecutor::executeSpeedInfo)
             .then(CommandManager.argument("multiplier", DoubleArgumentType.doubleArg(0.1, 10.0))
                 .executes(UtilCommandExecutor::executeSpeedSet))
@@ -312,7 +312,8 @@ public final class UtilCommands {
             .then(CommandManager.argument("blocks", StringArgumentType.greedyString())
                 .suggests((ctx, b) -> CommandSource.suggestMatching(
                     List.of("none", "clipboard()", "#wool", "#terracotta"), b))
-                .executes(ctx -> UtilSubcommandExecutors.setGtexture(ctx, StringArgumentType.getString(ctx, "blocks")))));
+                .executes(ctx -> BasicClipboardActionHandler.inTurn(ctx,
+                    c -> UtilSubcommandExecutors.setGtexture(ctx, StringArgumentType.getString(ctx, "blocks"))))));
 
         // FastAsyncWorldEdit's /cancel is /bp system job cancel all (JobControlCommands)
 

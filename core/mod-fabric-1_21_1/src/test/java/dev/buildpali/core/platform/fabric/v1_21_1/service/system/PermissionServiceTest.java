@@ -1,5 +1,10 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.system;
 
+import net.minecraft.server.command.CommandOutput;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.Vec2f;
+import net.minecraft.util.math.Vec3d;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -25,5 +30,18 @@ class PermissionServiceTest {
                 "buildpali.bypass.protection", "buildpali.tutorial.apply", "other.mod.node")) {
             assertFalse(PermissionService.isToolNode(node), node);
         }
+    }
+
+    /** A function or command block running as a player at a higher level must not leave its answer to the player. */
+    @Test
+    void anAnswerIsNotKeptForALowerLevel() {
+        PermissionService.clearCache();
+        assertTrue(PermissionService.hasPermission(source(2), "buildpali.edit", 2));
+        assertFalse(PermissionService.hasPermission(source(0), "buildpali.edit", 2));
+    }
+
+    private static ServerCommandSource source(int level) {
+        return new ServerCommandSource(CommandOutput.DUMMY, Vec3d.ZERO, Vec2f.ZERO, null, level, "nobody",
+            Text.literal("nobody"), null, null);
     }
 }

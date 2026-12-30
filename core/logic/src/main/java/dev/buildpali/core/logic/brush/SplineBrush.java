@@ -145,12 +145,6 @@ public class SplineBrush extends AbstractBrush implements BrushTool {
         }
     }
 
-    /** Forgets the shapes clicked so far. */
-    public void clearShapes() {
-        shapes.clear();
-        last = null;
-    }
-
     @Override
     public int getEstimatedBlockCount() {
         return 64 * Math.max(1, size);

@@ -9,6 +9,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,6 +37,8 @@ public final class PermissionService {
     public static final String SURVIVAL_NODE = "buildpali.survival";
     /** Changes the server's settings, or connects the bridge (whose commands run as the console). */
     public static final String CONFIG_NODE = "buildpali.config";
+    /** Moves the player: {@code /bp navigate}, {@code /bp system speed}, the compass. */
+    public static final String NAVIGATE_NODE = "buildpali.navigate";
     /** Above every operator level (and the world host's): only a permission mod's answer grants it. */
     public static final int NO_LEVEL = 5;
     /** What a node is named that manages the server or names things rather than building: the game mode doesn't matter. */
@@ -81,6 +84,11 @@ public final class PermissionService {
         return !player.interactionManager.getGameMode().isSurvivalLike() || hasPermission(source, SURVIVAL_NODE, NO_LEVEL);
     }
 
+    /** Whether {@code player} may use what {@code node} covers (else operator level 2): their clicks and packets ask this. */
+    public static boolean mayUse(ServerPlayerEntity player, String node) {
+        return player != null && hasPermission(player.getCommandSource(), node, 2);
+    }
+
     public static boolean modeAllowsTools(ServerPlayerEntity player) {
         return player != null && modeAllowsTools(player.getCommandSource());
     }
@@ -108,8 +116,10 @@ public final class PermissionService {
         }
         // a command block or the console: a permission mod knows no such player, and each has a level of its own
         if (ServerBuilder.is(player)) return source.hasPermissionLevel(fallbackLevel);
-        String actor = player != null ? player.getUuidAsString() : "console " + source.hasPermissionLevel(fallbackLevel);
-        String key = node + "|" + fallbackLevel + "|" + actor;
+        String actor = player != null ? player.getUuidAsString() : "console";
+        // the level is part of it: a function or command block running as the player at a higher level gets its own
+        // answer, which the player's next command must not inherit
+        String key = node + "|" + fallbackLevel + "|" + source.hasPermissionLevel(fallbackLevel) + "|" + actor;
 
         long ttlMs = 2000L;
         try {
@@ -137,6 +147,12 @@ public final class PermissionService {
         }
         CACHE.put(key, new Cached(allowed, now + Math.max(100L, ttlMs)));
         return allowed;
+    }
+
+    /** Forgets the answers kept for a player who left. */
+    public static void forget(UUID player) {
+        String end = "|" + player;
+        CACHE.keySet().removeIf(key -> key.endsWith(end));
     }
 
     /** Forgets the cached answers (a permission changed and must apply now). */

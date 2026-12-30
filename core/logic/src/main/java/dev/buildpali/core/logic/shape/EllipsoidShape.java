@@ -38,9 +38,6 @@ public class EllipsoidShape extends SdfShape {
         return "ellipsoid";
     }
 
-    public double getRadiusX() { return radiusX; }
-    public double getRadiusY() { return radiusY; }
-    public double getRadiusZ() { return radiusZ; }
     public boolean isHollow() { return hollow; }
 
     @Override

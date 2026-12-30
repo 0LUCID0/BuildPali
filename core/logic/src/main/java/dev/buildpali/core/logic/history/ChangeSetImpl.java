@@ -28,6 +28,8 @@ public class ChangeSetImpl implements ChangeSet {
     /** Packed (see BlockChangeTable): a big edit's history was three objects and a hash-table insert per block. */
     private final BlockChangeTable blockChanges;
     private final List<EntityChange> entityChanges;
+    /** The world it was made in; null: whichever it is undone in. */
+    private volatile String worldName;
     /** Blocks an undo or redo hands a bulk writer at once, at most (runs end between sections: see PackedPos.runEnd). */
     private static final int BULK_RUN = 8192;
 
@@ -76,6 +78,26 @@ public class ChangeSetImpl implements ChangeSet {
                 timestampMillis,
                 table != null ? table : new BlockChangeTable(),
                 entities != null ? new CopyOnWriteArrayList<>(entities) : new CopyOnWriteArrayList<EntityChange>());
+    }
+
+    /** Says which world it was made in, so that an undo from another one still goes there. */
+    public ChangeSetImpl madeIn(String worldName) {
+        this.worldName = worldName;
+        return this;
+    }
+
+    public String getWorldName() {
+        return worldName;
+    }
+
+    /** Whether it was made in {@code name}; one that doesn't say, or a null name, counts as there. */
+    public boolean isIn(String name) {
+        return worldName == null || name == null || worldName.equals(name);
+    }
+
+    /** {@code world}, or the world this was made in when that is another. */
+    WorldAccess worldOf(WorldAccess world) {
+        return isIn(world.getWorldName()) ? world : world.in(worldName);
     }
 
     BlockChangeTable tableInternal() {
@@ -147,13 +169,15 @@ public class ChangeSetImpl implements ChangeSet {
     }
 
     @Override
-    public void apply(WorldAccess world) {
+    public void apply(WorldAccess current) {
+        WorldAccess world = worldOf(current);
         write(world, false);
         entityChanges.forEach(change -> change.apply(world));
     }
 
     @Override
-    public void revert(WorldAccess world) {
+    public void revert(WorldAccess current) {
+        WorldAccess world = worldOf(current);
         // an undo puts back what the world held: its block-entity data passes the policy as it was
         BlockEntityWriteScope.restoring(() -> {
             write(world, true);

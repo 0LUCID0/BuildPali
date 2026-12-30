@@ -35,6 +35,7 @@
 | [`docs/CHANGELOG.md`](CHANGELOG.md) | 사용자에게 보이는 주요 변경 사항 |
 | [`docs/spec/FEATURES.md`](spec/FEATURES.md) | 기능 명세와 진행도(기준 제품 대비 구현·검증 상태와 증거). `staticAudit`이 증거를 확인 |
 | [`docs/ROADMAP.md`](ROADMAP.md) | 목표와 아직 남은 장기 방향(매크로, 결함, 에디터 화면, 오브젝트 분류기, 공개 전 검사, 학습, 코드 나누기, 다버전). 완료 현황은 FEATURES.md·CHANGELOG.md |
+| [건축 도구 기능 비교](FEATURE_COMPARISON.md) | WorldEdit·FAWE·Axiom·Litematica 등과 기능 하나씩 비교한 표와 출처, 없는 것·더 나은 것·BuildPali에만 있는 것. 비교 문장의 유일한 근거 |
 | [최신 벤치마크](BENCHMARK.md) | 측정 기준, 완료 시각과 승리 규칙, 최신 기록(46개 작업) |
 | [벤치마크 일지 아카이브](BENCHMARK_ARCHIVE.md) | 변경별 전후 비교와 지난 벤치마크·기각 실험의 날짜별 1줄 요약 일지 (상세 원문은 git 이력 보존) |
 | [`docs/AUDITS.md`](AUDITS.md) | 판단이 필요한 점검의 이력(범위, 발견, 보지 않은 것). 기계적 검사는 `./gradlew staticAudit` |

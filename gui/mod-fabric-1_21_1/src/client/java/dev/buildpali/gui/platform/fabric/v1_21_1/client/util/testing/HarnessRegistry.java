@@ -3,6 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.EditCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.FaceTableCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.HistoryCases;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.MultiPlayerCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.LightFillCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.LightPlacementCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.PatternMaskCases;
@@ -65,7 +66,7 @@ final class HarnessRegistry {
 
     /** The cases that drive the UI (see {@link Level}). */
     static final String[] E2E_CASES = {
-        "gizmo.extrude_carve", "gizmo.drag_move_negative", "gizmo.drag_face_contract", "gizmo.drag_extrude", "gizmo.no_tool_drag_moves", "gizmo.no_tool_face_extrudes", "gizmo.alt_drag_stacks", "mouse.box_select_drag", "mouse.box_select_second", "mouse.box_face_resize", "mouse.face_extrudes", "mouse.arrow_moves", "mouse.arrow_moves_up_over_itself", "mouse.ring_turns", "mouse.ring_turn_keeps_round_it", "mouse.undo_puts_selection_back", "mouse.handle_menu_and_click", "mouse.brush_stroke", "mouse.shape_click", "mouse.eyedropper_and_click_replace",
+        "gizmo.extrude_carve", "gizmo.drag_move_negative", "gizmo.drag_face_contract", "gizmo.drag_extrude", "gizmo.no_tool_drag_moves", "gizmo.no_tool_face_extrudes", "gizmo.alt_drag_stacks", "mouse.box_select_drag", "mouse.box_select_second", "mouse.box_face_resize", "mouse.face_extrudes", "mouse.arrow_moves", "mouse.arrow_moves_up_over_itself", "mouse.ring_turns", "mouse.ring_turn_keeps_round_it", "mouse.undo_puts_selection_back", "mouse.handle_menu_and_click", "mouse.brush_stroke", "mouse.shape_click", "mouse.eyedropper_and_click_replace", "mouse.eyedropper_takes_state",
         "clipboard.paste_at_preview", "camera.editor_cam_moves_view", "selection.magic_select_exact",
         "world.properties_panel", "world.time_field", "world.tick_box_steady", "ui.every_panel_and_modal_opens",
         "ui.window_stack_and_escape", "ui.permission_lock_gate", "ui.tutorial_parts_and_callout", "ui.toolset_launcher", "gizmo.entity_editor_sync",
@@ -119,13 +120,14 @@ final class HarnessRegistry {
         "edit.reads_after_earlier_edits",
         "clipboard.apply_hollow",
         "clipboard.history_undo",
+        "clipboard.waits_for_edits",
         "clipboard.apply_center",
         "clipboard.slots_rotate_axis_flip_paste_opts",
         "gizmo.extrude_out",
         "gizmo.extrude_carve",
         "gizmo.drag_move_negative",
         "gizmo.drag_face_contract",
-        "gizmo.drag_extrude", "gizmo.no_tool_drag_moves", "gizmo.no_tool_face_extrudes", "gizmo.alt_drag_stacks", "mouse.box_select_drag", "mouse.box_select_second", "mouse.box_face_resize", "mouse.face_extrudes", "mouse.arrow_moves", "mouse.arrow_moves_up_over_itself", "mouse.ring_turns", "mouse.ring_turn_keeps_round_it", "mouse.undo_puts_selection_back", "mouse.handle_menu_and_click", "mouse.brush_stroke", "mouse.shape_click", "mouse.eyedropper_and_click_replace",
+        "gizmo.drag_extrude", "gizmo.no_tool_drag_moves", "gizmo.no_tool_face_extrudes", "gizmo.alt_drag_stacks", "mouse.box_select_drag", "mouse.box_select_second", "mouse.box_face_resize", "mouse.face_extrudes", "mouse.arrow_moves", "mouse.arrow_moves_up_over_itself", "mouse.ring_turns", "mouse.ring_turn_keeps_round_it", "mouse.undo_puts_selection_back", "mouse.handle_menu_and_click", "mouse.brush_stroke", "mouse.shape_click", "mouse.eyedropper_and_click_replace", "mouse.eyedropper_takes_state",
         "schem.worldedit_interop",
         "state.paste_keeps_facing",
         "state.undo_restores_facing",
@@ -282,7 +284,7 @@ final class HarnessRegistry {
         "brush.save_load", "brush.command_places", "brush.commands_use_looked_at", "commands.macro_root_plays",
         "mask.fawe_adjacent_angle_yaxis",
         "pattern.fawe_linear_offset_typeswap",
-        "pattern.fawe_shade_biome_radius",
+        "pattern.fawe_shade_biome_radius", "pattern.offhand_and_pos1",
         "pattern.biome_pattern_hotbar_mask",
         "brush.spline_joins_shapes",
         "util.setlight_undo",
@@ -409,6 +411,7 @@ final class HarnessRegistry {
         AliasArgCases.add(sweep);
         ChatVariableCases.add(sweep);
         PermissionCases.add(sweep);
+        MultiPlayerCases.add(sweep);
         BlockEntityPolicyCases.add(sweep);
         AiRunnerCases.add(sweep);
         GoldenRunCases.add(sweep);

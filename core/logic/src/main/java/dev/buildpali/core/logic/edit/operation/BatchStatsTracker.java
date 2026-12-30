@@ -16,10 +16,6 @@ public final class BatchStatsTracker {
 
     private BatchStatsTracker() {}
 
-    public static long getGlobalAverageBps() {
-        return globalAverageBps.get();
-    }
-
     public static void updateGlobalBps(long processedBlocks, long processingTimeMs) {
         long observedBps = processingTimeMs > 0 ? Math.round((processedBlocks * 1000.0) / (double) processingTimeMs) : 0L;
 

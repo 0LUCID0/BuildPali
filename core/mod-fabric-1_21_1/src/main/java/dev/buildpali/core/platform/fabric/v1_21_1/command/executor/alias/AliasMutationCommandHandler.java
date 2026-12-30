@@ -8,7 +8,6 @@ import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandUtils;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.DynamicRootCommandManager;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushRecipes;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 
@@ -16,10 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import java.util.regex.Pattern;
-import dev.buildpali.core.logic.command.alias.AliasArgs;
 import dev.buildpali.core.logic.command.alias.AliasTemplate;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.AliasContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.AliasCommands;
 
 /**
@@ -28,7 +24,6 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.AliasComman
 public final class AliasMutationCommandHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
-    private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
 
     private AliasMutationCommandHandler() {}
 
@@ -184,40 +179,6 @@ public final class AliasMutationCommandHandler {
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
             LOGGER.error("Error in executeAliasClear", e);
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
-            return 0;
-        }
-    }
-
-    public static int executeRunAlias(CommandContext<ServerCommandSource> ctx, String argsString) {
-        String aliasName = StringArgumentType.getString(ctx, "alias");
-        String[] args = argsString != null ? WHITESPACE_PATTERN.split(argsString) : new String[0];
-        ServerCommandSource source = ctx.getSource();
-        var registry = BuildPaliCoreFabricMod.getAliasRegistry();
-        if (registry == null || !registry.hasAlias(aliasName)) {
-            source.sendError(BuildPaliCoreFabricMod.msg("alias.not_found", "alias", aliasName));
-            return 0;
-        }
-
-        try {
-            var found = AliasCommands.lookup(source, registry, aliasName);
-            if (found == null) {
-                source.sendError(BuildPaliCoreFabricMod.msg("alias.not_found", "alias", aliasName));
-                return 0;
-            }
-            var filled = AliasArgs.apply("/bp " + found.aliasName, found.template,
-                argsString == null ? "" : argsString, new AliasContext(source));
-            if (!filled.ok()) {
-                source.sendError(BuildPaliCoreFabricMod.msg(filled.errorKey, filled.errorArgArray()));
-                return 0;
-            }
-            String resolved = filled.command;
-
-            final String finalCommand = resolved;
-            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.executing", "alias", aliasName, "command", "/bp " + finalCommand), false);
-            return BrushRecipes.dispatch(source, "bp " + finalCommand);
-        } catch (Exception e) {
-            LOGGER.error("Error in executeRunAlias", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }

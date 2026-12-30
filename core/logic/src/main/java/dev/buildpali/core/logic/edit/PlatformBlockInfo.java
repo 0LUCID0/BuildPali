@@ -41,6 +41,11 @@ public interface PlatformBlockInfo {
     /** Whether {@code blockId} stops movement (WorldEdit's #solid), in its default state. */
     boolean isSolid(String blockId);
 
+    /** Whether {@code blockId} fills its whole block (WorldEdit's #fullcube), in its default state. */
+    default boolean isFullCube(String blockId) {
+        return isSolid(blockId);
+    }
+
     /**
      * How high {@code blockId} stands where something walks into it (its collision box top, blocks; 0 for none - air, a
      * flower, a carpet's 1/16 is 0.0625). Lenient default: 1 for solid blocks, else 0.

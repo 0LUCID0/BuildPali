@@ -20,13 +20,6 @@ Marks public extension contracts and internal interfaces.
 - `Internal.java` — Internal API annotation.
 - `SPI.java` — Service Provider Interface annotation.
 
-## api/src/main/java/dev/buildpali/api/capabilities
-
-Exposes the edit operations a backend supports.
-
-- `CapabilityProvider.java` — SPI interface for querying editing capabilities of a given world.
-- `EditCapabilities.java` — Describes what kind of edit operations are supported for a given world.
-
 ## api/src/main/java/dev/buildpali/api/clipboard
 
 Stores copied blocks and their placement bounds.
@@ -38,8 +31,6 @@ Stores copied blocks and their placement bounds.
 - `ClipboardFormats.java` — The blueprint file formats this game knows, by file extension.
 - `ClipboardIO.java` — Service for reading and writing clipboard data.
 - `ClipboardMetadata.java` — Who made a clipboard, when, its block count and free-form properties, kept with the blocks when saved or shared.
-- `ClipboardStore.java` — Service for storing and retrieving clipboards.
-- `MutableClipboard.java` — Mutable clipboard used by I/O implementations when loading schematics.
 
 ## api/src/main/java/dev/buildpali/api/clipboard/impl
 
@@ -53,14 +44,6 @@ Provides in-memory clipboard storage.
 Transforms block metadata during schematic operations.
 
 - `BlockEntityTransformer.java` — Rotates block-entity data with its blocks so a turned clipboard keeps chests, signs and banners pointing the right way.
-
-## api/src/main/java/dev/buildpali/api/command/alias
-
-Resolves command aliases and their arguments.
-
-- `CommandAliasDefinition.java` — Represents a single user-defined or built-in alias.
-- `CommandAliasService.java` — Service responsible for: - Expanding user-defined aliases in a raw command line.
-- `CommandAliasStore.java` — SPI for loading/saving alias definitions.
 
 ## api/src/main/java/dev/buildpali/api/command/model
 
@@ -94,7 +77,6 @@ Defines typed arguments and options for editor commands.
 
 Schedules edit work and propagates cancellation.
 
-- `AsyncEditExecutor.java` — API-level contract for cancelling asynchronous edit operations.
 - `CancellationToken.java` — Token for cancelling an ongoing operation.
 - `Scheduler.java` — Scheduler for running tasks asynchronously or on the main thread.
 
@@ -112,19 +94,15 @@ Decides which positions an edit may affect.
 
 - `Mask.java` — Represents a boolean condition used to determine whether a block position is eligible for editing.
 - `MaskContext.java` — Provides contextual information required for evaluating a Mask.
-- `MaskRegistry.java` — Registry for managing all Mask implementations.
 
 ## api/src/main/java/dev/buildpali/api/edit/operation
 
 Batches block changes and coordinates edit execution.
 
-- `BatchConfig.java` — Configuration for batch processing behavior.
 - `BatchOperation.java` — Represents a batch of block changes that can be processed together for better performance in async world editing.
 - `BatchQueue.java` — Queue system for managing batch operations in async world editing.
 - `Operation.java` — Represents a multistep world-editing operation.
 - `OperationContext.java` — Provides contextual information required for executing an Operation.
-- `OperationExecutor.java` — Executes an Operation asynchronously or synchronously depending on platform capabilities.
-- `OperationProgressListener.java` — Listener for receiving progress updates from an executing Operation.
 
 ## api/src/main/java/dev/buildpali/api/edit/pattern
 
@@ -132,7 +110,6 @@ Selects which block an edit places at a position.
 
 - `Pattern.java` — Represents a block-producing function used during world editing.
 - `PatternContext.java` — Provides contextual information required for evaluating a Pattern.
-- `PatternRegistry.java` — Registry for managing all Pattern implementations.
 
 ## api/src/main/java/dev/buildpali/api/history
 
@@ -150,13 +127,12 @@ Tracks changes for undo, redo and branching.
 Represents players and delivers player-specific messages.
 
 - `Player.java` — Represents a player in the game.
-- `PlayerMessenger.java` — Service for sending messages to players.
 
 ## api/src/main/java/dev/buildpali/api/io
 
 Provides access to block data and lighting for edits.
 
-- `LightingAccess.java` — Provides platform-level access to lighting manipulation.
+- `SafeFiles.java` — Replaces a saved file only once the new one is whole on disk, and keeps one that cannot be read, so that a crash, a full disk or a typing mistake never costs what was saved.
 - `WorldAccess.java` — Interface for accessing and modifying blocks in the world.
 
 ## api/src/main/java/dev/buildpali/api/materials
@@ -165,10 +141,7 @@ Maps historical material identifiers to current block states.
 
 - `LegacyMappingStore.java` — SPI for loading legacy id:meta -> canonical mappings.
 - `MappingException.java` — Thrown by a material mapper when a legacy block value cannot be mapped and its policy is to fail rather than return null.
-- `MaterialCategory.java` — Represents a logical material category.
 - `MaterialMapper.java` — Maps platform-specific material representations (for example id:meta from legacy Minecraft versions) to canonical material IDs (e.g.
-- `MaterialMapping.java` — Represents a resolved mapping between a logical MaterialCategory (e.g., WOOL.RED) and one or more actual Minecraft block IDs (e.g., ["minecraft: red_wool", "minecraft: red_carpet"]).
-- `MaterialMappingStore.java` — Service provider interface for loading and optionally persisting MaterialMappings.
 - `UnknownMappingPolicy.java` — Policy to apply when a legacy mapping cannot be resolved.
 
 ## api/src/main/java/dev/buildpali/api/math
@@ -176,7 +149,6 @@ Maps historical material identifiers to current block states.
 Supplies vector and transformation calculations for editing.
 
 - `MathUtil.java` — Math utility methods for Java 8 compatibility in logic modules.
-- `Transform3f.java` — Represents a 3D transformation (translation, rotation, scale).
 
 ## api/src/main/java/dev/buildpali/api/maze
 
@@ -185,22 +157,12 @@ Builds maze layouts and translates them into block placements.
 - `MazeConfig.java` — Immutable high-level configuration for maze generation.
 - `MazeGenerator.java` — Service Provider Interface for generating maze layouts.
 - `MazeLayout.java` — Represents an abstract 2D maze grid layout.
-- `MazeMaterialPalette.java` — Immutable value object defining the block palette used when materializing a maze layout into the world.
-- `MazePlacementConfig.java` — Immutable value object describing how a generated MazeLayout should be placed into the world.
 
 ## api/src/main/java/dev/buildpali/api/msg
 
 Resolves localizable messages and input errors.
 
 - `InputException.java` — Something the player typed was refused (a mask, a pattern, an expression, a size).
-- `MessageCatalog.java` — Service Provider Interface for message template lookup.
-
-## api/src/main/java/dev/buildpali/api/msg/message
-
-Identifies translated messages and groups them into bundles.
-
-- `MessageBundle.java` — SPI representing a logical bundle of messages.
-- `MessageKey.java` — Represents a message key for internationalization.
 
 ## api/src/main/java/dev/buildpali/api/nbt
 
@@ -241,15 +203,7 @@ What an object classifier is given and what it answers: a box of blocks in, the 
 
 Adapts platform permissions to editor callers.
 
-- `PermissionUtil.java` — Permission checks for the extension modules, answered by the core (which installs its checker at start) and kept for a moment, since a command tree asks for the same node many times.
-
-## api/src/main/java/dev/buildpali/api/preset
-
-Stores named brush and command settings.
-
-- `BrushPreset.java` — Value object representing a saved brush preset.
-- `CommandPreset.java` — Value object representing a stored command preset.
-- `PresetStore.java` — SPI for loading and saving presets (brush presets and command presets).
+- `PermissionUtil.java` — Permission checks for the extension modules, answered by the core, which installs its checker at start and keeps the answers for a moment (a command tree asks for the same node many times).
 
 ## api/src/main/java/dev/buildpali/api/region
 
@@ -340,22 +294,8 @@ Reads and writes world blocks and their states.
 - `EntityData.java` — Represents entity data including position, type, and NBT data.
 - `TexturePaletteQuery.java` — 블록의 Oklab 색상 및 표면 질감(Texture Similarity, Gradient Ladder) 질의 인터페이스.
 - `Vector3f.java` — Represents a 3D floating-point vector.
-- `Vector3i.java` — Represents a 3D integer vector.
 - `WorldView.java` — Immutable lightweight reference to a world.
 - `WorldVoxelReader.java` — Read-only interface for querying voxels, blocks, and elevation in the world.
-
-## api/src/main/java/dev/buildpali/api/world/biome
-
-Exposes biome identities and biome lookup.
-
-- `BiomeRef.java` — Immutable reference to a biome.
-- `BiomeView.java` — SPI for biome access on a per-block basis.
-
-## api/src/main/java/dev/buildpali/api/world/geom
-
-Represents axis-aligned bounds in world space.
-
-- `AABBf.java` — Simple axis-aligned bounding box using float precision.
 
 ## api/src/main/java/dev/buildpali/api/world/impl
 
@@ -377,6 +317,7 @@ Provides simple block values for offline callers.
 
 ## api/src/test/java/dev/buildpali/api/io
 
+- `SafeFilesTest.java` — A save that stops half way (a full disk) leaves the file as it was, and a file that cannot be read is kept.
 - `WorldAccessFillBoxTest.java` — Checks the default WorldAccess#fillBox contract on empty, null, and inclusive boxes.
 
 ## api/src/test/java/dev/buildpali/api/nbt

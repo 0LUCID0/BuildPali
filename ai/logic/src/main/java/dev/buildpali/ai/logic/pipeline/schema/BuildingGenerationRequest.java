@@ -204,10 +204,6 @@ public final class BuildingGenerationRequest {
         return contextNotes;
     }
 
-    public boolean hasAllowedBlocks() {
-        return !allowedBlocks.isEmpty();
-    }
-
     @Override
     public String toString() {
         return "BuildingGenerationRequest{" +

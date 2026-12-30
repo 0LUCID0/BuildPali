@@ -46,6 +46,6 @@ public class RadiusMask implements WorldAwareMask {
 
     @Override
     public String toString() {
-        return "{[" + (int) Math.sqrt(minSq) + "][" + (int) Math.sqrt(maxSq) + "]";
+        return "radius(" + (int) Math.sqrt(minSq) + ".." + (int) Math.sqrt(maxSq) + ")";
     }
 }

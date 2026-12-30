@@ -4,7 +4,6 @@ import java.util.Collections;
 
 import java.util.Collection;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -30,10 +29,6 @@ public class SimpleStringRegistry<V> extends AbstractStringRegistry<V> {
 
     public synchronized V get(String key) {
         return getValue(key);
-    }
-
-    public synchronized Optional<V> getOptional(String key) {
-        return Optional.ofNullable(getValue(key));
     }
 
     public synchronized V getOrDefault(String key, V defaultValue) {

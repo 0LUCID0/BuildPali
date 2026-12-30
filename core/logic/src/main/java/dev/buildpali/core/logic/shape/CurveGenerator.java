@@ -173,12 +173,6 @@ public final class CurveGenerator {
     public static void clearWaypoints(String playerId) {
         PLAYER_WAYPOINTS.remove(playerId);
     }
-
-    /** Returns the number of waypoints for a player. */
-    public static int waypointCount(String playerId) {
-        List<BlockPos3i> list = PLAYER_WAYPOINTS.get(playerId);
-        return list == null ? 0 : list.size();
-    }
 }
 
 

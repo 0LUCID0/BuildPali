@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.preset;
 
+import dev.buildpali.api.io.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import org.slf4j.Logger;
@@ -10,7 +11,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -203,7 +203,7 @@ public final class PresetPackManager {
             try {
                 if (!Files.exists(presetsDir)) Files.createDirectories(presetsDir);
                 Path outFile = presetsDir.resolve(fileName);
-                writeAtomic(outFile, PresetPackCodec.encode(pack));
+                SafeFiles.write(outFile, PresetPackCodec.encode(pack));
             } catch (IOException e) {
                 LOG.warn("Failed to write preset pack {}", fileName, e);
                 return new ImportResult(false, false, Collections.<String>emptyList(), 0, null);
@@ -296,16 +296,6 @@ public final class PresetPackManager {
         return out;
     }
 
-    public synchronized Map<String, Map<String, String>> allEnabledDeform() {
-        Map<String, Map<String, String>> out = new LinkedHashMap<>();
-        for (PresetPack pack : packs.values()) {
-            if (isEnabled(pack.getName())) {
-                out.putAll(pack.getDeform());
-            }
-        }
-        return out;
-    }
-
     private List<String> detectConflicts(PresetPack incoming, String id) {
         List<String> conflicts = new ArrayList<>();
         if (packs.containsKey(id)) {
@@ -343,7 +333,7 @@ public final class PresetPackManager {
                 addIds(chosenPacks, read.on);
             }
         } catch (Exception e) {
-            LOG.warn("Could not read preset_state.json", e);
+            LOG.warn("Could not read preset_state.json; it is kept as {}", SafeFiles.keepBroken(presetsDir.resolve(STATE_FILE)), e);
         }
     }
 
@@ -363,16 +353,10 @@ public final class PresetPackManager {
             state.on.addAll(chosenPacks);
             Collections.sort(state.off);
             Collections.sort(state.on);
-            writeAtomic(presetsDir.resolve(STATE_FILE), GSON.toJson(state));
+            SafeFiles.write(presetsDir.resolve(STATE_FILE), GSON.toJson(state));
         } catch (IOException e) {
             LOG.warn("Could not save preset_state.json", e);
         }
-    }
-
-    private static void writeAtomic(Path target, String content) throws IOException {
-        Path tmp = target.resolveSibling(target.getFileName() + ".tmp");
-        Files.write(tmp, content.getBytes(StandardCharsets.UTF_8));
-        Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
     }
 
     public static String sanitizePackId(String raw) {

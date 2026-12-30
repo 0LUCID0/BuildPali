@@ -50,14 +50,6 @@ public class SymmetryAnalysis {
         public double getSymmetryScore() { return symmetryScore; }
         public String getDescription() { return description; }
 
-        public boolean isHighlySymmetric() {
-            return symmetryScore >= 0.85;
-        }
-
-        public boolean isModeratelySymmetric() {
-            return symmetryScore >= 0.60 && symmetryScore < 0.85;
-        }
-
         /**
          * AI가 이해할 수 있는 형식으로 포맷
          * 예: "symmetric:x-axis(92%)" 또는 "asymmetric"

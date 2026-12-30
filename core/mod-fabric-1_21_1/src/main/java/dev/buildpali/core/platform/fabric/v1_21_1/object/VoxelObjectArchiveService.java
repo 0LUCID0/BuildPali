@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.object;
 
+import dev.buildpali.api.io.SafeFiles;
 import dev.buildpali.api.clipboard.ClipboardBlockEntry;
 import dev.buildpali.api.object.VoxelObject;
 import dev.buildpali.core.logic.edit.operation.PackedBatchOperation;
@@ -72,10 +73,6 @@ public final class VoxelObjectArchiveService {
         return current;
     }
 
-    public Path getObjectsDir() {
-        return objectsDir;
-    }
-
     /** Sanitizes an archive name (stripping optional {@code .bpobj}) and guards against traversal. */
     public String sanitizeName(String rawName) {
         String trimmed = rawName == null ? "" : rawName.trim();
@@ -133,7 +130,7 @@ public final class VoxelObjectArchiveService {
         );
         byte[] bytes = VoxelObjectArchiveCodec.writeArchive(archive);
         Files.createDirectories(objectsDir);
-        Files.write(file, bytes);
+        SafeFiles.write(file, bytes);
 
         ArchiveSummary summary = VoxelObjectArchiveCodec.readSummary(bytes);
         return new SaveResult(

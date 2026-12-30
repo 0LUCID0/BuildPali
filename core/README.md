@@ -37,4 +37,3 @@
 | **히스토리 명령어** | [`command.categories.history`](mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/history/package-info.java) | 스냅샷/브랜치/선택영역 되돌리기 |
 | **생성 명령어** | [`command.categories.gen`](mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/gen/package-info.java) | 커브, 메시 변형, 도형 생성 |
 | **클립 명령어** | [`command.categories.clip`](mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/clip/package-info.java) | 엔티티/슬롯/공유 클립보드 액션 |
-| **스코어보드 HUD** | [`ui.scoreboard`](mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/ui/scoreboard/package-info.java) | 비동기 큐 진행률 렌더러 |

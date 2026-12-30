@@ -1,8 +1,7 @@
 package dev.buildpali.core.logic.materials;
 
+import dev.buildpali.api.io.SafeFiles;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
 import java.util.SortedSet;
@@ -49,8 +48,7 @@ public final class UnmappedLegacyCollector {
     public static int dumpToFile(Path file) throws IOException {
         SortedSet<String> s = snapshotUnknown();
         if (s.isEmpty()) return 0;
-        Files.createDirectories(file.getParent());
-        Files.write(file, s, StandardCharsets.UTF_8);
+        SafeFiles.write(file, String.join("\n", s) + "\n");
         LOGGER.info("Wrote {} unmapped legacy keys to {}", s.size(), file);
         return s.size();
     }

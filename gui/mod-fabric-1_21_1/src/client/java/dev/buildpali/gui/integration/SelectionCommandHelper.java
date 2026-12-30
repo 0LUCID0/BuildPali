@@ -1,5 +1,6 @@
 package dev.buildpali.gui.integration;
 
+import dev.buildpali.core.logic.command.EditorOpLine;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
@@ -14,6 +15,15 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 public final class SelectionCommandHelper {
 
     private SelectionCommandHelper() {}
+
+    /**
+     * The gizmo's {@code move}, {@code stack} or {@code clone} of the selection's blocks; the entities go too when
+     * "include entities" is on, as with a cut.
+     */
+    public static void sendCarry(String op, int amount, String dir) {
+        if (EditorState.get().copyEntities) GuiEditorPackets.bpCommand(EditorOpLine.of(op, "", dir, "", amount, 1, null) + " -e");
+        else GuiEditorPackets.op(op, amount, dir);
+    }
 
     public static void sendWandCommand() {
         CommandContextHelper.sendCommand("tool give selection");

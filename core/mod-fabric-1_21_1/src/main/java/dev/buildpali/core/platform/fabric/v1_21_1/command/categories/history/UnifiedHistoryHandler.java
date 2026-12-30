@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardEngine;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.BasicClipboardActionHandler;
@@ -56,7 +57,7 @@ public final class UnifiedHistoryHandler {
             case "selection":
                 return repeat(times, () -> SelectionHistoryHandler.undoSelection(ctx, playerId, player));
             case "clipboard":
-                return repeat(times, () -> BasicClipboardActionHandler.executeHistoryUndo(ctx));
+                return BasicClipboardActionHandler.inTurn(ctx, c -> repeat(times, () -> BasicClipboardActionHandler.executeHistoryUndo(ctx)));
             case "tool":
                 return repeat(times, () -> ToolHistoryHandler.executeToolHistoryUndo(ctx));
             case "block":
@@ -116,7 +117,7 @@ public final class UnifiedHistoryHandler {
             case "selection":
                 return repeat(times, () -> SelectionHistoryHandler.redoSelection(ctx, playerId, player));
             case "clipboard":
-                return repeat(times, () -> BasicClipboardActionHandler.executeHistoryRedo(ctx));
+                return BasicClipboardActionHandler.inTurn(ctx, c -> repeat(times, () -> BasicClipboardActionHandler.executeHistoryRedo(ctx)));
             case "tool":
                 return repeat(times, () -> ToolHistoryHandler.executeToolHistoryRedo(ctx));
             case "block":
@@ -195,7 +196,10 @@ public final class UnifiedHistoryHandler {
         SelectionHistoryService.clearHistory(playerId);
         ToolHistoryService.clearHistory(playerId);
         BuildPaliCoreFabricMod.executeShapeCommand(ctx, "clearhistory");
-        ClipboardHistory.clear(playerId);
+        ClipboardEngine.inTurn(player, () -> {
+            ClipboardHistory.clear(playerId);
+            return 1;
+        });
 
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.clearall.success"), false);
         return 1;

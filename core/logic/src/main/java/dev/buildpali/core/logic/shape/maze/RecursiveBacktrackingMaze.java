@@ -53,10 +53,6 @@ public class RecursiveBacktrackingMaze implements MazeAlgorithm {
         this.strategy = MazeStrategyFactory.get(strategyId);
     }
 
-    public MazeStrategy getStrategy() {
-        return strategy;
-    }
-
     @Override
     public String getAlgorithmId() {
         return strategy != null ? strategy.getId() : "backtracker";

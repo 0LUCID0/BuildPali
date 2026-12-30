@@ -1,19 +1,16 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command;
+import dev.buildpali.api.io.SafeFiles;
 import java.io.FileNotFoundException;
 import java.nio.file.Files;
 
 
 import dev.buildpali.api.clipboard.Clipboard;
-import dev.buildpali.api.clipboard.ClipboardData;
 import dev.buildpali.api.clipboard.ClipboardIO;
-import dev.buildpali.api.clipboard.ClipboardMetadata;
-import dev.buildpali.core.logic.clipboard.ClipboardMetadataImpl;
 
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
 import java.io.InputStream;
-import java.io.OutputStream;
 import dev.buildpali.api.clipboard.ClipboardFormats;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.logic.clipboard.StoredClipboardData;
@@ -52,10 +49,6 @@ public final class SchematicManagerState {
         } catch (Exception e) {
             schematicManager = new NoopSchematicManagerAdapter();
         }
-    }
-
-    public static void setSchematicManagerAdapter(SchematicManagerAdapter adapter) {
-        schematicManager = adapter != null ? adapter : new NoopSchematicManagerAdapter();
     }
 
     // ---- share codes (Axiom's Clipboard Installation): a blueprint as text, to copy and paste
@@ -298,10 +291,7 @@ public final class SchematicManagerState {
             // "castles/tower" saves into the castles folder, creating it
             ClipboardIO io = ClipboardFormats.byExtension(StructureFileIO.EXTENSION);
             Path file = inside(schematicsDir, n + "." + io.getFileExtension());
-            Files.createDirectories(file.getParent());
-            try (OutputStream out = Files.newOutputStream(file)) {
-                io.write(new StoredClipboardData(name, clipboard), out);
-            }
+            SafeFiles.write(file, out -> io.write(new StoredClipboardData(name, clipboard), out));
         }
 
         @Override
@@ -380,9 +370,8 @@ public final class SchematicManagerState {
             if (io == null || !io.canWrite()) {
                 throw new InputException("msg.schem.export_needs_io", "Exporting .schem needs the BuildPali 3D I/O module");
             }
-            try (OutputStream out = Files.newOutputStream(file)) {
-                io.write(new StoredClipboardData(n, clipboard), out);
-            }
+            StoredClipboardData data = new StoredClipboardData(n, clipboard);
+            SafeFiles.write(file, out -> io.write(data, out));
             return file;
         }
 
@@ -392,6 +381,5 @@ public final class SchematicManagerState {
             return String.format("%.1fMB", bytes / (1024.0 * 1024.0));
         }
     }
-
 }
 

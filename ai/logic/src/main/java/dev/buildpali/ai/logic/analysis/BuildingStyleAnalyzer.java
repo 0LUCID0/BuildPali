@@ -36,7 +36,6 @@ public final class BuildingStyleAnalyzer {
 
         public String getId() { return id; }
         public String getDisplayName() { return displayName; }
-        public MaterialType[] getPrimaryMaterials() { return primaryMaterials; }
     }
 
     /**

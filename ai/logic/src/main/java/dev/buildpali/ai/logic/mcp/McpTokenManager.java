@@ -1,5 +1,6 @@
 package dev.buildpali.ai.logic.mcp;
 
+import dev.buildpali.api.io.SafeFiles;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -37,7 +38,7 @@ public final class McpTokenManager {
             Files.createDirectories(parent);
         }
         String generated = generateTokenHex();
-        Files.write(tokenFile, (generated + "\n").getBytes(StandardCharsets.UTF_8));
+        SafeFiles.write(tokenFile, generated + "\n");
         return new McpTokenManager(tokenFile, generated);
     }
 

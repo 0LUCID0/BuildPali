@@ -155,11 +155,6 @@ public class AliasMemoryStore {
         return out;
     }
 
-    public String getGlobalAlias(String aliasName) {
-        String owner = publishedOwner(aliasName);
-        return owner == null ? null : aliasesByOwner.get(owner).get(normalizeAlias(aliasName));
-    }
-
     public Set<String> getAllAliasNames() {
         Set<String> allNames = new HashSet<>();
         for (Map<String, String> ownerAliases : aliasesByOwner.values()) {
@@ -277,27 +272,6 @@ public class AliasMemoryStore {
         for (Map.Entry<String, Map<String, String>> entry : aliasesByOwner.entrySet()) {
             if (entry.getValue().containsKey(aliasName)) {
                 return entry.getKey();
-            }
-        }
-        return null;
-    }
-
-    public String findAliasCommand(String aliasName) {
-        for (Map<String, String> ownerMap : aliasesByOwner.values()) {
-            if (ownerMap != null && ownerMap.containsKey(aliasName)) {
-                return ownerMap.get(aliasName);
-            }
-        }
-        return null;
-    }
-
-    public String findAliasCommandExcluding(String aliasName, String... excludedOwners) {
-        Set<String> excluded = new HashSet<>(Arrays.asList(excludedOwners));
-        for (Map.Entry<String, Map<String, String>> entry : aliasesByOwner.entrySet()) {
-            if (excluded.contains(entry.getKey())) continue;
-            Map<String, String> ownerMap = entry.getValue();
-            if (ownerMap != null && ownerMap.containsKey(aliasName)) {
-                return ownerMap.get(aliasName);
             }
         }
         return null;

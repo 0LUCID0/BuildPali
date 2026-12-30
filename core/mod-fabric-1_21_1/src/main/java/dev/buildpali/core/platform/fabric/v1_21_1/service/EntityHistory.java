@@ -3,7 +3,10 @@ package dev.buildpali.core.platform.fabric.v1_21_1.service;
 import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.api.history.EditIds;
 import dev.buildpali.api.io.WorldAccess;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.boss.dragon.EnderDragonPart;
@@ -12,16 +15,22 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ChunkTicketType;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
@@ -33,8 +42,31 @@ public final class EntityHistory {
 
     /** Undone and redone steps the server thread has still to carry out, in order. */
     private static final Queue<Runnable> RESTORES = new ConcurrentLinkedQueue<>();
+    private static final ChunkTicketType<String> RESTORE_TICKET =
+        ChunkTicketType.create("buildpali_entity_restore", String::compareTo);
+    // Only the head of each player's queue holds tickets. Even a large undo loads at most two chunks at a time per player.
+    private static final Map<ServerWorld, Map<String, RestoreQueue>> WAITING = new HashMap<>();
+
+    /** An entity file that cannot be read never counts as loaded: go on without that entity after this long. */
+    private static final int LOAD_TICKS = 600;
+
+    private static final class RestoreQueue {
+        final ArrayDeque<Restore> changes = new ArrayDeque<>();
+        final CompletableFuture<Void> finished = new CompletableFuture<>();
+    }
 
     private EntityHistory() {}
+
+    public static void register() {
+        ServerTickEvents.END_WORLD_TICK.register(EntityHistory::resume);
+        ServerWorldEvents.UNLOAD.register((server, world) -> {
+            var players = WAITING.remove(world);
+            if (players != null) players.forEach((player, queue) -> {
+                queue.changes.getFirst().release(world, player);
+                queue.finished.cancel(false);
+            });
+        });
+    }
 
     /**
      * Carries out the undone steps still waiting for the server thread, which may be a few ticks behind the undo. Before
@@ -43,6 +75,91 @@ public final class EntityHistory {
      */
     public static void settle() {
         for (Runnable r; (r = RESTORES.poll()) != null; ) r.run();
+        for (ServerWorld world : List.copyOf(WAITING.keySet())) resume(world);
+    }
+
+    /** On the server thread, wait for this player's earlier entity restores before admitting their next edit. */
+    public static CompletableFuture<Void> whenSettled(String player) {
+        settle();
+        List<CompletableFuture<Void>> pending = new ArrayList<>();
+        for (var players : WAITING.values()) {
+            RestoreQueue queue = players.get(player);
+            if (queue != null) pending.add(queue.finished);
+        }
+        return CompletableFuture.allOf(pending.toArray(CompletableFuture<?>[]::new));
+    }
+
+    private static void resume(ServerWorld world) {
+        var players = WAITING.get(world);
+        if (players == null) return;
+        List<RestoreQueue> finished = new ArrayList<>();
+        players.entrySet().removeIf(entry -> {
+            var queue = entry.getValue();
+            while (!queue.changes.isEmpty() && queue.changes.getFirst().tryApply(world, entry.getKey())) queue.changes.removeFirst();
+            if (!queue.changes.isEmpty()) return false;
+            finished.add(queue);
+            return true;
+        });
+        if (players.isEmpty()) WAITING.remove(world);
+        // Completing a future can immediately admit another edit. Finish iterating the maps first.
+        finished.forEach(queue -> queue.finished.complete(null));
+    }
+
+    private static ChunkPos chunkOf(NbtCompound state) {
+        if (state == null) return null;
+        NbtList pos = state.getList("Pos", NbtElement.DOUBLE_TYPE);
+        return pos.size() == 3 ? new ChunkPos(BlockPos.ofFloored(pos.getDouble(0), pos.getDouble(1), pos.getDouble(2))) : null;
+    }
+
+    private static final class Restore {
+        final UUID id;
+        final NbtCompound from, to;
+        final Set<ChunkPos> chunks = new HashSet<>(2);
+        boolean ticketed;
+        long deadline;
+
+        Restore(UUID id, NbtCompound from, NbtCompound to) {
+            this.id = id;
+            this.from = from;
+            this.to = to;
+            ChunkPos source = chunkOf(from);
+            ChunkPos destination = chunkOf(to);
+            if (source != null) chunks.add(source);
+            if (destination != null) chunks.add(destination);
+        }
+
+        boolean tryApply(ServerWorld world, String player) {
+            for (ChunkPos chunk : chunks) {
+                // The long overload checks entity storage. Terrain can finish loading several ticks before its entities.
+                if (!world.isChunkLoaded(chunk.toLong()) || !world.getChunkManager().isChunkLoaded(chunk.x, chunk.z)) {
+                    if (!ticketed) {
+                        for (ChunkPos pos : chunks) world.getChunkManager().addTicket(RESTORE_TICKET, pos, 1, player);
+                        ticketed = true;
+                        deadline = world.getServer().getTicks() + LOAD_TICKS;
+                    }
+                    if (world.getServer().getTicks() < deadline) return false;
+                    BuildPaliCoreFabricMod.LOGGER.warn("Entity {} was not restored: the entities of chunk {} did not load", id, chunk);
+                    release(world, player);
+                    return true;
+                }
+            }
+            try {
+                become(world, id, from, to);
+            } catch (RuntimeException ex) {
+                // one bad entity must not hold up the player's queue, nor stop the server from the tick this runs in
+                BuildPaliCoreFabricMod.LOGGER.error("Entity {} was not restored", id, ex);
+            } finally {
+                release(world, player);
+            }
+            return true;
+        }
+
+        void release(ServerWorld world, String player) {
+            if (ticketed) {
+                for (ChunkPos pos : chunks) world.getChunkManager().removeTicket(RESTORE_TICKET, pos, 1, player);
+                ticketed = false;
+            }
+        }
     }
 
     /** One entity's data (riders included) before and after an edit; null: it wasn't there. */
@@ -171,37 +288,41 @@ public final class EntityHistory {
 
         @Override public String getId() { return editId; }
         @Override public int size() { return changes.size(); }
-        @Override public void apply(WorldAccess ignored) { onServer(() -> changes.forEach(c -> become(c.id(), c.before(), c.after()))); }
-        @Override public void revert(WorldAccess ignored) { onServer(() -> changes.forEach(c -> become(c.id(), c.after(), c.before()))); }
+        @Override public void apply(WorldAccess ignored) { enqueue(false); }
+        @Override public void revert(WorldAccess ignored) { enqueue(true); }
         @Override public long getTimestampMillis() { return time; }
         @Override public String getDescription() { return description; }
         @Override public String getSourceId() { return sourceId; }
 
-        private void onServer(Runnable run) {
-            RESTORES.add(run);
+        private void enqueue(boolean undo) {
+            RESTORES.add(() -> {
+                var queue = WAITING.computeIfAbsent(world, ignored -> new HashMap<>())
+                    .computeIfAbsent(sourceId, ignored -> new RestoreQueue());
+                for (Change c : changes) queue.changes.addLast(new Restore(c.id(), undo ? c.after() : c.before(), undo ? c.before() : c.after()));
+            });
             if (world.getServer().isOnThread()) settle();
             else world.getServer().execute(EntityHistory::settle);
         }
+    }
 
-        private void become(UUID id, NbtCompound from, NbtCompound to) {
-            if (to == null) {
-                discard(world, from);
-                return;
-            }
-            Entity e = world.getEntity(id);
-            if (e != null) {
-                // reading data leaves what it does not name (a name, effects) as it is
-                if (!to.contains("CustomName")) e.setCustomName(null);
-                e.readNbt(to);
-                NbtCompound whole = to.copy();
-                whole.remove("Passengers");
-                State now = state(e);
-                if (e.hasVehicle() || e.hasPassengers() || now == null || now.own().equals(whole)) return;
-                e.discard();
-                to = whole;
-            }
-            Entity back = EntityType.loadEntityWithPassengers(to, world, ent -> ent);
-            if (back != null) world.spawnNewEntityAndPassengers(back);
+    private static void become(ServerWorld world, UUID id, NbtCompound from, NbtCompound to) {
+        if (to == null) {
+            if (from != null) discard(world, from);
+            return;
         }
+        Entity e = world.getEntity(id);
+        if (e != null) {
+            // reading data leaves what it does not name (a name, effects) as it is
+            if (!to.contains("CustomName")) e.setCustomName(null);
+            e.readNbt(to);
+            NbtCompound whole = to.copy();
+            whole.remove("Passengers");
+            State now = state(e);
+            if (e.hasVehicle() || e.hasPassengers() || now == null || now.own().equals(whole)) return;
+            e.discard();
+            to = whole;
+        }
+        Entity back = EntityType.loadEntityWithPassengers(to, world, ent -> ent);
+        if (back != null) world.spawnNewEntityAndPassengers(back);
     }
 }

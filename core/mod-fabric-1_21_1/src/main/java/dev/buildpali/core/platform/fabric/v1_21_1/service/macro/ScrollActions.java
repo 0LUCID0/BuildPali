@@ -77,7 +77,7 @@ public final class ScrollActions {
         int delta = Math.floorMod(to - from + 4, 9) - 4;   // 8 → 0 is one slot on
         if (Math.abs(delta) != 1) return false;
         ItemStack held = player.getInventory().getStack(from);
-        if (held.isEmpty() || !PermissionService.modeAllowsTools(player)) return false;
+        if (held.isEmpty() || !PermissionService.mayUse(player, "buildpali.brush")) return false;
         String itemId = Registries.ITEM.getId(held.getItem()).toString();
         Action action = ACTIONS.get(key(player, itemId));
         if (action == null || action == Action.NONE) return false;

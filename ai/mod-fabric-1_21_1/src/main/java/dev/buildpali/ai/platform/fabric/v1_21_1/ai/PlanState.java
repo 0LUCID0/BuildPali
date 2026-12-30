@@ -223,33 +223,6 @@ public final class PlanState extends PersistentState {
         return new ArrayList<>(steps);
     }
 
-    /** 신규: 모듈 기반 호출 시퀀스. */
-    public List<ModuleInvocation> getInvocations() {
-        return new ArrayList<>(invocations);
-    }
-
-    /** 신규: 모듈 기반 멀티스텝 초기화. legacy steps도 동시에 채워 dual-write 한다. */
-    public void initializeModuleInvocations(List<ModuleInvocation> invs,
-                                            ServerPlayerEntity player) {
-        invocations.clear();
-        steps.clear();
-        if (invs != null) {
-            for (ModuleInvocation inv : invs) {
-                if (inv == null) continue;
-                invocations.add(inv);
-                steps.add(inv.toString());
-            }
-        }
-        currentStep = 0;
-        isMultiStep = !invocations.isEmpty();
-        stepContext = "";
-        lastEditedByName = player.getName().getString();
-        lastEditedByUuid = player.getUuidAsString();
-        updatedAt = System.currentTimeMillis();
-        addEdit("module-invocations-init", "Initialized " + invocations.size() + " modules", player, updatedAt);
-        markDirty();
-    }
-
     public void setUserFeedback(String feedback) {
         this.userFeedback = feedback;
         markDirty();

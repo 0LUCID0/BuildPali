@@ -526,13 +526,6 @@ public final class Lz4BlockCodec {
             return end - pos;
         }
 
-        public void seek(int targetPos) throws IOException {
-            if (targetPos < 0 || targetPos > end) {
-                throw new IOException("Seek out of bounds: " + targetPos);
-            }
-            this.pos = targetPos;
-        }
-
         public void skip(int n) throws IOException {
             if (n < 0 || pos + n > end) {
                 throw new IOException("Skip out of bounds: " + n);

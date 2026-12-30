@@ -270,7 +270,7 @@ class FawePatternSyntaxTest {
     @Test
     void reservedBareFunctionsAndWorldEditConversions() {
         assertEquals("msg.parse.pattern.not_supported_yet",
-            assertThrows(dev.buildpali.api.msg.InputException.class, () -> parse("offhand()")).getKey());
+            assertThrows(dev.buildpali.api.msg.InputException.class, () -> parse("slot()")).getKey());
         assertEquals("msg.parse.pattern.not_supported_yet",
             assertThrows(dev.buildpali.api.msg.InputException.class, () -> parse("expr(x+1)")).getKey());
 

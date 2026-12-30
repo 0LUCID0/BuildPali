@@ -64,10 +64,6 @@ public enum ObjectRepresentationLayer {
         return level;
     }
 
-    public String getStandardName() {
-        return standardName;
-    }
-
     public String getDescription() {
         return description;
     }

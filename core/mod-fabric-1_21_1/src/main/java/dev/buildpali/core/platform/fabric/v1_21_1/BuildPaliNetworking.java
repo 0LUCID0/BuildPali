@@ -1,11 +1,12 @@
 package dev.buildpali.core.platform.fabric.v1_21_1;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EditorBrushActionDispatcher;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.*;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.*;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.ServerSculptHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionSyncService;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerConfigurationNetworking;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import org.slf4j.Logger;
 import dev.buildpali.core.logic.edit.BlockColorTable;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.BlockColorsPayload;
@@ -35,30 +36,6 @@ final class BuildPaliNetworking {
                 logger.warn("Failed to register configuration phase handshake", t);
             }
 
-            PayloadTypeRegistry.playC2S().register(
-                VisualizerHandshakePayload.ID,
-                VisualizerHandshakePayload.CODEC
-            );
-            ServerPlayNetworking.registerGlobalReceiver(
-                VisualizerHandshakePayload.ID,
-                (payload, context) -> {
-                    var player = context.player();
-                    if (player == null) return;
-                    var srv = player.getServer();
-                    if (srv == null) return;
-                    srv.execute(() -> {
-                        try {
-                            VisualizerNetworkHandler.markPlayerAsMod(player.getUuid());
-                            dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionSyncService.sendTo(player, true);
-                            logger.debug("Visualizer handshake from {} (v{}, ts={}, flags={})",
-                                player.getName().getString(), payload.version(), payload.timestamp(), payload.flags());
-                        } catch (Exception e) {
-                            logger.warn("Error handling visualizer handshake", e);
-                        }
-                    });
-                }
-            );
-
             // S2C Payloads
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.GHOST_ID, SelectionCustomPayloads.GHOST_CODEC);
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.SELECTION_ID, SelectionCustomPayloads.SELECTION_CODEC);
@@ -80,103 +57,66 @@ final class BuildPaliNetworking {
             PayloadTypeRegistry.playS2C().register(ObjectThumbRequestPayload.ID, ObjectThumbRequestPayload.CODEC);
             PayloadTypeRegistry.playS2C().register(AiChatEventPayload.ID, AiChatEventPayload.CODEC);
 
-            // C2S Sculpt Action -> ServerSculptHandler 위임
-            PayloadTypeRegistry.playC2S().register(SculptActionPayload.ID, SculptActionPayload.CODEC);
-            ServerPlayNetworking.registerGlobalReceiver(SculptActionPayload.ID, (payload, context) -> {
-                var player = context.player();
-                if (player == null) return;
-                var server = player.getServer();
-                if (server == null) return;
-                server.execute(() -> ServerSculptHandler.handleSculptAction(player, payload));
-            });
-
-            // C2S Editor Action (GUI interactive brush/shape/stroke) -> ServerEditorActionHandler 위임
-            PayloadTypeRegistry.playC2S().register(
-                EditorActionPayload.ID,
-                EditorActionPayload.CODEC);
-            ServerPlayNetworking.registerGlobalReceiver(
-                EditorActionPayload.ID, (payload, context) -> {
-                var player = context.player();
-                if (player == null) return;
-                var server = player.getServer();
-                if (server == null) return;
-                server.execute(() ->
-                    ServerEditorActionHandler.handle(player, payload));
-            });
-
-            // C2S NBT editor: read or merge a block entity's / entity's NBT; answered with nbt_view
-            PayloadTypeRegistry.playC2S().register(
-                NbtEditPayload.ID,
-                NbtEditPayload.CODEC);
-            ServerPlayNetworking.registerGlobalReceiver(
-                NbtEditPayload.ID, (payload, context) -> {
-                var player = context.player();
-                if (player == null || player.getServer() == null) return;
-                player.getServer().execute(() ->
-                    NbtEdit.handle(player, payload.target(), payload.snbt()));
-            });
-
-            // C2S Blueprint install (Axiom's Clipboard Installation): a share code from the OS clipboard
-            PayloadTypeRegistry.playC2S().register(
-                BlueprintInstallPayload.ID,
-                BlueprintInstallPayload.CODEC);
-            ServerPlayNetworking.registerGlobalReceiver(
-                BlueprintInstallPayload.ID, (payload, context) -> {
-                var player = context.player();
-                if (player == null || player.getServer() == null) return;
-                player.getServer().execute(() ->
-                    BlueprintInstall.install(player, payload.code()));
-            });
-
-            // C2S block colours of the player's pack: their colour patterns and pictures pick from them
-            PayloadTypeRegistry.playC2S().register(
-                BlockColorsPayload.ID,
-                BlockColorsPayload.CODEC);
-            ServerPlayNetworking.registerGlobalReceiver(
-                BlockColorsPayload.ID, (payload, context) -> {
-                    var player = context.player();
-                    if (player == null || player.getServer() == null) return;
-                    String id = player.getUuidAsString();
-                    player.getServer().execute(() -> BlockColorTable.receive(
-                        id, payload.first(), payload.last(), payload.chunk()));
-                });
-            net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-                String playerUuid = handler.getPlayer().getUuidAsString();
-                BlockColorTable.forget(playerUuid);
-                VoxelObjectArchiveService.getInstance()
-                    .forgetPendingRequests(playerUuid);
-                dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionSyncService
-                    .forget(handler.getPlayer().getUuid());
-            });
-
-            // C2S textured BPT1 thumbnail upload for freshly saved .bpobj object archives
-            PayloadTypeRegistry.playC2S().register(ObjectThumbUploadPayload.ID, ObjectThumbUploadPayload.CODEC);
-            ServerPlayNetworking.registerGlobalReceiver(ObjectThumbUploadPayload.ID, (payload, context) -> {
-                var player = context.player();
-                if (player == null || player.getServer() == null) return;
-                String playerUuid = player.getUuidAsString();
-                player.getServer().execute(() -> {
-                    try {
-                        VoxelObjectArchiveService.getInstance()
-                            .acceptClientThumbnail(playerUuid, payload.archiveName(), payload.bpt1Bytes());
-                    } catch (Exception e) {
-                        logger.debug("Ignored invalid object archive thumbnail upload for {}", payload.archiveName(), e);
-                    }
-                });
-            });
-
-            // C2S Wand Action -> ServerWandActionHandler 위임
-            PayloadTypeRegistry.playC2S().register(WandActionPayload.ID, WandActionPayload.CODEC);
-            ServerPlayNetworking.registerGlobalReceiver(WandActionPayload.ID, (payload, context) -> {
-                var player = context.player();
-                if (player == null) return;
-                var srv = player.getServer();
-                if (srv == null) return;
-                String action = payload.action();
-                srv.execute(() -> ServerWandActionHandler.handleWandAction(player, action));
-            });
+            registerFromClients(logger);
         } catch (Throwable t) {
             logger.warn("Visualizer networking registration failed", t);
         }
+    }
+
+    /**
+     * What clients send, with who may send it and how much (ClientPackets). The bursts hold what the editor sends at once
+     * (a large lasso is over a hundred packets) and the rates its fastest drags.
+     */
+    private static void registerFromClients(Logger logger) {
+        ClientPackets.register(VisualizerHandshakePayload.ID, VisualizerHandshakePayload.CODEC,
+            ClientPackets.Access.own("mark as a player with the mod"), 4, 0.5, (player, payload) -> {
+                VisualizerNetworkHandler.markPlayerAsMod(player.getUuid());
+                PermissionSyncService.sendTo(player, true);
+                logger.debug("Visualizer handshake from {} (v{}, ts={}, flags={})",
+                    player.getName().getString(), payload.version(), payload.timestamp(), payload.flags());
+            });
+        ClientPackets.register(SculptActionPayload.ID, SculptActionPayload.CODEC,
+            ClientPackets.Access.needs("buildpali.sculpt"), 10, 10, ServerSculptHandler::handleSculptAction);
+        // GUI interactive brush, shape, stroke and operations
+        ClientPackets.register(EditorActionPayload.ID, EditorActionPayload.CODEC,
+            ClientPackets.Access.perAction("ServerEditorActionHandler"), 400, 100,
+            ServerEditorActionHandler::cost, ServerEditorActionHandler::handle);
+        // read or merge a block entity's / entity's NBT; answered with nbt_view
+        ClientPackets.register(NbtEditPayload.ID, NbtEditPayload.CODEC,
+            ClientPackets.Access.perAction("NbtEdit"), 20, 5,   // it tells the player why, and answers the waiting window
+            (player, payload) -> NbtEdit.handle(player, payload.target(), payload.snbt()));
+        // Axiom's Clipboard Installation: a share code from the OS clipboard
+        ClientPackets.register(BlueprintInstallPayload.ID, BlueprintInstallPayload.CODEC,
+            ClientPackets.Access.perAction("BlueprintInstall"), 4, 0.5,
+            (player, payload) -> BlueprintInstall.install(player, payload.code()));
+        // block colours of the player's pack: their colour patterns and pictures pick from them
+        ClientPackets.register(BlockColorsPayload.ID, BlockColorsPayload.CODEC,
+            ClientPackets.Access.own("block colours"), 80, 4,
+            (player, payload) -> {
+                BlockColorTable.receive(player.getUuidAsString(), payload.first(), payload.last(), payload.chunk());
+                if (payload.last()) EditorBrushActionDispatcher.refreshImagePreview(player);
+            });
+        // textured BPT1 thumbnail for a freshly saved .bpobj object archive: only one the server asked this player for
+        ClientPackets.register(ObjectThumbUploadPayload.ID, ObjectThumbUploadPayload.CODEC,
+            ClientPackets.Access.own("thumbnail the server asked for"), 8, 1, (player, payload) -> {
+                try {
+                    VoxelObjectArchiveService.getInstance()
+                        .acceptClientThumbnail(player.getUuidAsString(), payload.archiveName(), payload.bpt1Bytes());
+                } catch (Exception e) {
+                    logger.debug("Ignored invalid object archive thumbnail upload for {}", payload.archiveName(), e);
+                }
+            });
+        ClientPackets.register(WandActionPayload.ID, WandActionPayload.CODEC,
+            ClientPackets.Access.perAction("ServerWandActionHandler"), 40, 20,
+            (player, payload) -> ServerWandActionHandler.handleWandAction(player, payload.action()));
+
+        ClientPackets.registerForgetting();
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            String playerUuid = handler.getPlayer().getUuidAsString();
+            BlockColorTable.forget(playerUuid);
+            VoxelObjectArchiveService.getInstance().forgetPendingRequests(playerUuid);
+            PermissionSyncService.forget(handler.getPlayer().getUuid());
+            ServerSculptHandler.flushPlayerStroke(handler.getPlayer().getUuid());   // to undo when they are back
+        });
     }
 }

@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers;
 
+import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiErrorText;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 
@@ -27,7 +28,7 @@ public final class AiHistoryHandler {
         if (player != null) {
             AiCommandHistory.BuildSessionRecord buildRecord = rt().getHistory().popBuildSession(player.getUuidAsString());
             if (buildRecord != null && !buildRecord.commands.isEmpty()) {
-                ctx.getSource().sendFeedback(() -> Text.literal(String.format("§6[BP] §eUndoing complete AI build session: §f'%s' §7(%d commands)", buildRecord.prompt, buildRecord.commands.size())), false);
+                ctx.getSource().sendFeedback(() -> Text.translatable("ai.history.undo_build", buildRecord.prompt, buildRecord.commands.size()), false);
                 ctx.getSource().getServer().getCommandManager().executeWithPrefix(ctx.getSource(), "/bp history rollback job");
                 return Command.SINGLE_SUCCESS;
             }
@@ -73,7 +74,7 @@ public final class AiHistoryHandler {
                 undoneCount++;
                 Thread.sleep(200);
             } catch (Exception e) {
-                source.sendFeedback(() -> Text.translatable("ai.history.undo_error", e.getMessage()), false);
+                source.sendFeedback(() -> Text.translatable("ai.history.undo_error", AiErrorText.of(e)), false);
             }
         }
 
@@ -135,7 +136,7 @@ public final class AiHistoryHandler {
                 redoneCount++;
                 Thread.sleep(200);
             } catch (Exception e) {
-                source.sendFeedback(() -> Text.translatable("ai.history.redo_error", e.getMessage()), false);
+                source.sendFeedback(() -> Text.translatable("ai.history.redo_error", AiErrorText.of(e)), false);
             }
         }
 

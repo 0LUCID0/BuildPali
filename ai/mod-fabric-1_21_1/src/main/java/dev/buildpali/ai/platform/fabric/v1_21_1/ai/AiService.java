@@ -300,9 +300,7 @@ public final class AiService {
 
         HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString());
         if (res.statusCode() / 100 != 2) {
-            throw new IllegalStateException(
-                    (config.isUseLocalLlm() ? "Local LLM" : "Cloud LLM")
-                            + " HTTP " + res.statusCode() + ": " + res.body());
+            throw new AiServerException(config.isUseLocalLlm(), res.statusCode(), res.body());
         }
 
         String content = extractContent(res.body());

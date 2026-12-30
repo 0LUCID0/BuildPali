@@ -11,7 +11,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.Mo
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
 
 import me.lucko.fabric.api.permissions.v0.PermissionCheckEvent;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.util.TriState;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.WandActionPayload;
 import net.minecraft.server.command.ServerCommandSource;
 
 import java.util.ArrayList;
@@ -35,6 +37,9 @@ import java.util.Locale;
 public final class PermissionCases {
 
     private PermissionCases() {}
+
+    /** Packets sent at once to see a flood cut. */
+    private static final int FLOOD = 400;
 
     /** What the stand-in permission mod answers, by node (absent: no value). */
     public static final Map<String, TriState> ANSWERS = new ConcurrentHashMap<>();
@@ -245,6 +250,73 @@ public final class PermissionCases {
                 String steps = MouseCases.seen.toString();
                 if (steps.contains("threw")) problems.add("a step threw:" + steps);
                 if (!seen.toString().contains("creative_again=")) problems.add("the checks did not all run");
+                return (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen;
+            }, 0));
+
+        // every way in to the tools, not only /bp edit: a tool bound to an item, objects, moving about, the wand's packets
+        CASES.add(new Case("permissions.every_way_in", 450,
+            () -> { },
+            () -> {
+                begin();
+                step(2, () -> {
+                    hook();
+                    problems.clear();
+                    seen.setLength(0);
+                    ANSWERS.clear();
+                    runCommand("selection pos1 1 70 1");
+                    runCommand("tool bind superpickaxe single");
+                });
+                stepUntil(3, 60, () -> "1 70 1".equals(AliasArgCases.pos1()));
+                step(2, () -> {
+                    for (String node : List.of("buildpali.brush", "buildpali.edit", "buildpali.selection", "buildpali.navigate")) {
+                        ANSWERS.put(node, TriState.FALSE);
+                    }
+                    expect("denied", "buildpali.brush", 2, false);   // and forgets the answers from before
+                    sendCommands();
+                });
+                stepUntil(3, 60, () -> !offered("edit"));
+                step(2, () -> {
+                    check("not_offered", !offered("tool") && !offered("object") && !offered("navigate") && !offered("system", "speed"));
+                    float speed = MC.player.getAbilities().getFlySpeed();
+                    double y = MC.player.getY();
+                    AliasArgCases.run("/bp system speed 5");
+                    AliasArgCases.run("/bp navigate up 20");
+                    check("speed_kept", MC.player.getAbilities().getFlySpeed() == speed);
+                    check("not_moved", Math.abs(MC.player.getY() - y) < 2);
+                    BlockPos far = MC.player.getBlockPos().up(30);
+                    for (String action : List.of("pos1:9,70,9", "jumpto:" + xyz(far), "thru:" + xyz(far), "compass")) {
+                        ClientPlayNetworking.send(new WandActionPayload(action));
+                    }
+                });
+                step(20, () -> {
+                    check("wand_packets_refused", "1 70 1".equals(AliasArgCases.pos1()));
+                    ANSWERS.clear();
+                    expect("operator_again", "buildpali.brush", 2, true);
+                    sendCommands();
+                    // far outside the world: no corner, and the server goes on
+                    ClientPlayNetworking.send(new WandActionPayload("pos1:2147483647,0,0"));
+                    ClientPlayNetworking.send(new WandActionPayload("pos1:5,70,5"));
+                });
+                stepUntil(3, 60, () -> "5 70 5".equals(AliasArgCases.pos1()));
+                step(2, () -> {
+                    check("allowed_again", "5 70 5".equals(AliasArgCases.pos1()));
+                    // ten times what a player's clicks can be: the flood is cut and its end is lost, not queued. Which ones get
+                    // through depends on how fast the server reads them (20 more a second), so only the last one is checked
+                    for (int i = 0; i < FLOOD; i++) ClientPlayNetworking.send(new WandActionPayload("pos1:" + i + ",70,7"));
+                });
+                step(40, () -> {
+                    String[] corner = AliasArgCases.pos1().split(" ");
+                    check("flood_cut", corner.length == 3 && "7".equals(corner[2]) && Integer.parseInt(corner[0]) < FLOOD - 1);
+                    runCommand("tool unbind");
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> {
+                ANSWERS.clear();
+                String steps = MouseCases.seen.toString();
+                if (steps.contains("threw")) problems.add("a step threw:" + steps);
+                if (!seen.toString().contains("flood_cut=")) problems.add("the checks did not all run");
                 return (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen;
             }, 0));
     }

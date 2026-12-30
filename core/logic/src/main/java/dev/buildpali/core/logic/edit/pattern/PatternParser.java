@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.pattern;
 
+import dev.buildpali.core.logic.util.InputDepth;
 import dev.buildpali.api.command.syntax.QuotedLiteral;
 import dev.buildpali.core.logic.edit.UserFunctions;
 import dev.buildpali.api.edit.pattern.Pattern;
@@ -29,14 +30,6 @@ public class PatternParser {
         java.util.regex.Pattern.compile("\\d+(?:\\.\\d+)?%(.+)");
 
     /**
-     * Splits on commas outside {@code []} and {@code ()}, keeping block-state properties and
-     * function argument lists intact.
-     */
-    static String[] splitTopLevel(String s) {
-        return MaskParser.splitTop(s, ',', false).toArray(new String[0]);
-    }
-
-    /**
      * Parses a pattern string using BuildPali's native pattern syntax.
      *
      * @param patternString the pattern expression
@@ -50,7 +43,7 @@ public class PatternParser {
                 "Pattern string cannot be null or empty");
         }
 
-        String trimmed = patternString.trim();
+        String trimmed = InputDepth.check(patternString.trim());
         checkBalanced(trimmed);
 
         // Strip redundant outer grouping parentheses ((a, b)) -> a, b
@@ -172,6 +165,11 @@ public class PatternParser {
     }
 
     private static Pattern parseTagPattern(String rawTag, BlockResolver blockResolver) {
+        return new RandomPattern(tagBlocks(rawTag, blockResolver));
+    }
+
+    /** The blocks of a tag, each in its default state; refuses an unknown or empty tag. */
+    static List<Block> tagBlocks(String rawTag, BlockResolver blockResolver) {
         String ns = PlatformBlockInfo.namespaced(rawTag);
         PlatformBlockInfo info = PlatformBlockInfo.get();
         if (rawTag.isEmpty() || !info.tagExists(ns)) {
@@ -186,7 +184,7 @@ public class PatternParser {
             throw new InputException("msg.parse.pattern.block_tag_holds_no_blocks",
                 "Block tag #" + rawTag + " holds no blocks", "spec", rawTag);
         }
-        return new RandomPattern(blocks);
+        return blocks;
     }
 
     /**
@@ -212,6 +210,7 @@ public class PatternParser {
             Matcher pct = PERCENT_WEIGHT.matcher(p);
             if (pct.matches()) return true;
             if (WorldEditPatterns.splitTrailingRatio(p) != null) return true;
+            if (WorldEditPatterns.hasBlockData(p)) return true;
         }
         return false;
     }

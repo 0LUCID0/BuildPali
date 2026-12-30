@@ -3,6 +3,7 @@ package dev.buildpali.core.logic.edit;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.impl.SimpleBlock;
 import dev.buildpali.core.logic.edit.mask.Mask;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
@@ -11,10 +12,12 @@ import dev.buildpali.core.logic.edit.mask.WorldEditMasks;
 import dev.buildpali.core.logic.edit.pattern.ClipboardPattern;
 import dev.buildpali.core.logic.edit.pattern.HandPattern;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
+import dev.buildpali.core.logic.edit.pattern.SessionPatternContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -245,7 +248,60 @@ class MaskPatternSyntaxTest {
         assertTrue(PatternParser.parse("hand()", MaskPatternSyntaxTest::resolve) instanceof HandPattern);
         Block kept = resolve("dirt");
         assertSame(kept, new ClipboardPattern().apply(null, BlockPos3i.of(0, 0, 0), kept), "no context: keeps the block, no NPE");
-        assertSame(kept, new HandPattern().apply(null, BlockPos3i.of(0, 0, 0), kept));
+        assertSame(kept, PatternParser.parse("pos1([half=top])", MaskPatternSyntaxTest::resolve).apply(null, BlockPos3i.of(0, 0, 0), kept));
+    }
+
+    @Test
+    void handOffhandAndPos1GiveWhatTheyAreBoundToWithStatesOverIt() {
+        String player = "11111111-2222-3333-4444-555555555555";
+        BlockPos3i first = BlockPos3i.of(5, 6, 7);
+        Block stairs = resolve("oak_stairs").withProperty("facing", "north").withProperty("half", "top");
+        WorldAccess world = (WorldAccess) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{WorldAccess.class},
+            (proxy, method, args) -> method.getName().equals("getBlock") && first.equals(args[0]) ? stairs : null);
+        dev.buildpali.api.edit.pattern.PatternContext ctx = SessionPatternContext.of(world, player);
+        BlockPos3i at = BlockPos3i.of(0, 0, 0);
+        Block kept = resolve("dirt");
+        Map<HandPattern.Source, Block> held = new HashMap<>();
+        held.put(HandPattern.Source.OFFHAND, resolve("stone"));
+        HandPattern.bind(player, held);
+        HandPattern.bindCorner(player, first);
+        try {
+            assertEquals("minecraft:stone", parsePattern("offhand()").apply(ctx, at, kept).getId());
+            assertSame(kept, parsePattern("hand()").apply(ctx, at, kept), "an empty hand keeps the block");
+            held.put(HandPattern.Source.OFFHAND, resolve("oak_leaves"));
+            assertEquals("true", parsePattern("offhand()").apply(ctx, at, kept).getProperties().get("persistent"), "leaves from an item stay");
+            assertEquals("false", parsePattern("offhand([persistent=false])").apply(ctx, at, kept).getProperties().get("persistent"));
+            Block corner = parsePattern("pos1([facing=east])").apply(ctx, at, kept);
+            assertEquals("minecraft:oak_stairs", corner.getId());
+            Map<String, String> states = new HashMap<>();
+            states.put("facing", "east");
+            states.put("half", "top");
+            assertEquals(states, corner.getProperties());
+        } finally {
+            HandPattern.bind(player, Collections.emptyMap());
+            HandPattern.bindCorner(player, null);
+        }
+        assertSame(kept, parsePattern("offhand()").apply(ctx, at, kept));
+        assertSame(kept, parsePattern("pos1()").apply(ctx, at, kept), "no corner keeps the block");
+        assertTrue(parsePattern("weight(9,stone),pos1()").readDistance() > 0, "the corner is read as it was before the edit");
+        assertThrows(dev.buildpali.api.msg.InputException.class, () -> parsePattern("hand(stone)"));
+    }
+
+    @Test
+    void keepOfATagTakesABlockOfTheTagAndTheStateThatIsThere() {
+        Set<String> ids = new HashSet<>();
+        Pattern keep = parsePattern("keep(#wool)");
+        Block there = resolve("stone").withProperty("axis", "x");
+        for (int x = 0; x < 64; x++) {
+            Block out = keep.apply(SessionPatternContext.of(null, null), BlockPos3i.of(x, 0, 0), there);
+            ids.add(out.getId());
+            assertEquals("x", out.getProperties().get("axis"));
+        }
+        assertEquals(new HashSet<>(Arrays.asList("minecraft:white_wool", "minecraft:red_wool")), ids);
+    }
+
+    private static Pattern parsePattern(String text) {
+        return PatternParser.parse(text, MaskPatternSyntaxTest::resolve);
     }
 
     @Test

@@ -52,7 +52,6 @@ public class PatternRecognition {
 
         public PatternType getType() { return type; }
         public double getConfidence() { return confidence; }
-        public int getPatternSize() { return patternSize; }
         public String getDescription() { return description; }
 
         /**

@@ -13,6 +13,11 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.GizmoLayout;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import net.minecraft.util.math.Direction;
+import net.minecraft.state.property.Properties;
+import net.minecraft.block.enums.BlockHalf;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.BlockState;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
@@ -712,6 +717,44 @@ public final class MouseCases {
                 return (ok ? "PASS the eyedropper took gold from the block clicked and went off; click replace turned the selection's dirt (2) to gold, the dirt outside and the stone kept:"
                     : "FAIL dirt in -> gold " + in1 + "/" + in2 + ", outside kept " + outside + ", stone kept " + stone + ":") + seen;
             }, 6));
+
+        // the eyedropper takes the block as it stands: an upside-down stair facing east, placed again with the same states
+        CASES.add(new Case("mouse.eyedropper_takes_state", 430,
+            () -> {
+                scene(430, STAND);
+                BlockPos r = regionMin(430);
+                GuiEditorPackets.selectPos(1, r.add(6, 1, 6));
+                GuiEditorPackets.selectPos(2, r.add(6, 1, 6));
+                GuiEditorPackets.op("set", "oak_stairs[facing=east,half=top]");
+                CurrentMaterial.set("stone");
+            },
+            () -> {
+                begin();
+                SelectionCommandHelper.sendClearSelectionCommand();
+                step(20, () -> { });
+                step(2, () -> {
+                    EditorState.get().deactivateActiveTool();
+                    EditorState.get().activeTool = "eyedropper";
+                });
+                step(15, () -> aimAtViewport());
+                click(0, floorTop(430, 6, 6));
+                step(2, () -> {
+                    seen.append(" material ").append(CurrentMaterial.get());
+                    BlockPos r = regionMin(430);
+                    GuiEditorPackets.selectPos(1, r.add(2, 1, 2));
+                    GuiEditorPackets.selectPos(2, r.add(2, 1, 2));
+                });
+                step(20, () -> GuiEditorPackets.op("set", CurrentMaterial.get()));
+                step(20, () -> { });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> {
+                BlockState placed = MC.world.getBlockState(regionMin(430).add(2, 1, 2));
+                boolean ok = placed.isOf(Blocks.OAK_STAIRS) && placed.get(Properties.HORIZONTAL_FACING) == Direction.EAST
+                    && placed.get(Properties.BLOCK_HALF) == BlockHalf.TOP;
+                return (ok ? "PASS the picked stair was placed again with its states:" : "FAIL placed " + placed + ":") + seen;
+            }, 2));
 
         // 도형 클릭 — 금 구(반지름 2) 도형 도구로 바닥 가운데를 한 번 누르면 그 위에 구가 하나 놓인다.
         CASES.add(new Case("mouse.shape_click", 230,

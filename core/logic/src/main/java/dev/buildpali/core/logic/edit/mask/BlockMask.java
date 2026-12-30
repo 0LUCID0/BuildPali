@@ -1,5 +1,4 @@
 package dev.buildpali.core.logic.edit.mask;
-import java.util.Collections;
 
 
 import dev.buildpali.api.world.BlockPos3i;
@@ -8,6 +7,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -135,15 +135,6 @@ public class BlockMask implements Mask {
     }
 
     /**
-     * Gets the set of allowed block IDs.
-     *
-     * @return unmodifiable set of block IDs
-     */
-    public Set<String> getAllowedBlocks() {
-        return Collections.unmodifiableSet(allowedBlocks);
-    }
-
-    /**
      * Creates a BlockMask from a comma-separated string.
      *
      * @param blockList comma-separated block IDs (e.g., "stone,dirt,grass_block")
@@ -160,7 +151,10 @@ public class BlockMask implements Mask {
 
     @Override
     public String toString() {
-        return "BlockMask" + allowedBlocks;
+        if (allowedBlocks.isEmpty()) return "false";
+        Set<String> names = new TreeSet<>();
+        for (String id : allowedBlocks) names.add(id.startsWith("minecraft:") ? id.substring("minecraft:".length()) : id);
+        return String.join("|", names);
     }
 }
 

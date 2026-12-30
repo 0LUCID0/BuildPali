@@ -82,9 +82,6 @@ public class ParametricFormSynthesizer {
         public List<String> getCommands() { return commands; }
         public FormType getFormType() { return formType; }
         public int getTotalBlocks() { return totalBlocks; }
-        public int getEstimatedSurfaceArea() { return estimatedSurfaceArea; }
-        public String getFormulaDescription() { return formulaDescription; }
-
         public String formatSummary() {
             StringBuilder sb = new StringBuilder();
             sb.append("Parametric Atomic Synthesis Summary:\n");

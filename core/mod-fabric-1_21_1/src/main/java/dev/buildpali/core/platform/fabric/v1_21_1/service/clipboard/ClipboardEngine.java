@@ -1,7 +1,11 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard;
 
+import java.util.function.IntSupplier;
+import java.util.function.Function;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.JobFootprint;
 import java.util.ArrayList;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.DisplayEdits;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Placement;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushExtras;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
@@ -14,7 +18,6 @@ import dev.buildpali.core.logic.clipboard.ClipboardEntity;
 import dev.buildpali.core.logic.clipboard.ClipboardImpl;
 import dev.buildpali.core.logic.clipboard.ClipboardMetadataImpl;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform;
-import dev.buildpali.core.logic.clipboard.transform.ClipboardTransformAdapters;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
@@ -28,17 +31,10 @@ import org.slf4j.LoggerFactory;
 import dev.buildpali.api.clipboard.ClipboardBlockEntry;
 import dev.buildpali.api.clipboard.ClipboardBounds;
 import dev.buildpali.api.clipboard.ClipboardMetadata;
-import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.region.Region;
 import dev.buildpali.core.logic.edit.mask.Mask;
 import dev.buildpali.core.logic.edit.mask.MaskBinding;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
-import dev.buildpali.core.logic.edit.pattern.PatternParser;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
-import dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock;
-import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
-import dev.buildpali.core.platform.fabric.v1_21_1.world.MinecraftStateTransformer;
-import net.minecraft.nbt.NbtCompound;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -108,15 +104,10 @@ public final class ClipboardEngine {
         // read (and for a cut, cleared) as the player's next job, after the edits issued before this one have written:
         // read at issue, a copy right after a set took the blocks from before the set, and a cut cleared the new ones
         String id = player.getUuidAsString();
-        // a paste or turn issued right after this one sees the copy's box now and its blocks once the job has read them
-        PendingClipboard pending = new PendingClipboard(min, max);
-        BuildPaliCoreFabricMod.setPlayerClipboard(id, pending);
         return SessionEditRunner.applyReading(player, session -> {
             ClipboardImpl clipboard = readRegion((ServerWorld) player.getWorld(), min, max, shape, keep);
             clipboard.setEntities(entities.get());
-            pending.resolve(clipboard);
-            // unless a command issued after this one has put something else in the clipboard since
-            if (BuildPaliCoreFabricMod.getPlayerClipboard(id) == pending) BuildPaliCoreFabricMod.setPlayerClipboard(id, clipboard);
+            BuildPaliCoreFabricMod.setPlayerClipboard(id, clipboard);
             ClipboardHistory.push(id, clipboard);
             if (cut) {
                 WorldAccess access = keep == null ? null : new FabricWorldAccess((ServerWorld) player.getWorld());
@@ -154,43 +145,26 @@ public final class ClipboardEngine {
         if (volume > maxVolume()) return ERR_TOO_LARGE;
         ServerWorld world = (ServerWorld) player.getWorld();
         Region shape = sel.getActiveRegion();
-        BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(),
-            new LazyClipboard(() -> readRegion(world, min, max, shape)));
+        inTurn(player, () -> {
+            BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(),
+                new LazyClipboard(() -> readRegion(world, min, max, shape)));
+            return 1;
+        });
         return (int) volume;
     }
 
     /**
-     * The clipboard of a copy whose job has not run yet: its box (origin and bounds) is known when the copy is issued,
-     * its blocks once the job has read them. Jobs run in issue order, so an edit issued after the copy reads the blocks;
-     * before that it sees none.
+     * Runs {@code work}, which reads or changes what the player holds, after the edits issued before it: a copy behind a
+     * slow edit has not read its blocks yet. Its result, {@link SessionEditRunner#QUEUED} when it has to wait.
      */
-    private static final class PendingClipboard implements Clipboard {
-        private final BlockPos3i min, max;
-        private volatile Clipboard read;
-
-        PendingClipboard(BlockPos3i min, BlockPos3i max) {
-            this.min = min;
-            this.max = max;
-        }
-
-        void resolve(Clipboard clipboard) { read = clipboard; }
-
-        @Override public ClipboardBounds getBounds() {
-            Clipboard r = read;
-            return r != null ? r.getBounds() : new dev.buildpali.api.clipboard.impl.SimpleClipboardBounds(BlockPos3i.ORIGIN,
-                BlockPos3i.of(max.getX() - min.getX(), max.getY() - min.getY(), max.getZ() - min.getZ()));
-        }
-        @Override public BlockPos3i getOrigin() { Clipboard r = read; return r != null ? r.getOrigin() : min; }
-        @Override public Clipboard withOrigin(BlockPos3i newOrigin) {
-            Clipboard r = read;
-            return r != null ? r.withOrigin(newOrigin) : new ClipboardImpl(new ClipboardMetadataImpl(), newOrigin);
-        }
-        @Override public ClipboardMetadata getMetadata() { Clipboard r = read; return r != null ? r.getMetadata() : new ClipboardMetadataImpl(); }
-        @Override public Stream<ClipboardBlockEntry> streamBlocks() { Clipboard r = read; return r != null ? r.streamBlocks() : Stream.empty(); }
-        @Override public int getBlockCount() { Clipboard r = read; return r != null ? r.getBlockCount() : (int) volumeOf(min, max); }
-
-        /** The read clipboard once the copy's job has run, else this one. */
-        Clipboard readOrSelf() { Clipboard r = read; return r != null ? r : this; }
+    public static int inTurn(ServerPlayerEntity player, IntSupplier work) {
+        boolean[] ran = {false};
+        int result = PlayerWorkQueue.getOrCreate(player.getUuidAsString())
+            .runInTurn(player.getServer(), JobFootprint.NO_BLOCKS, "clipboard", () -> {
+                ran[0] = true;
+                return work.getAsInt();
+            });
+        return ran[0] ? result : SessionEditRunner.QUEUED;
     }
 
     /** Pastes {@code clipboard} entry by entry into {@code session}; how many it set. */
@@ -225,17 +199,22 @@ public final class ClipboardEngine {
     }
 
     /**
-     * The player's selection as a clipboard, <em>without</em> touching their
-     * clipboard or its history — for saving a selection straight to a blueprint.
-     *
-     * @return the captured region, or null with no complete selection / too large
+     * Reads the box selected now, when it is asked: a save behind an edit reads what that edit wrote. Null without a
+     * selection, or with one over the volume limit. The player's clipboard stays as it is.
      */
-    public static Clipboard captureSelection(ServerPlayerEntity player) {
+    public static Supplier<Clipboard> selectionReader(ServerPlayerEntity player, boolean entities) {
         if (player == null) return null;
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
         if (sel == null || !sel.isComplete()) return null;
-        if (volumeOf(sel.getMin(), sel.getMax()) > maxVolume()) return null;
-        return readRegion(player, sel.getMin(), sel.getMax(), sel.getActiveRegion());
+        BlockPos3i min = sel.getMin(), max = sel.getMax();
+        if (volumeOf(min, max) > maxVolume()) return null;
+        ServerWorld world = (ServerWorld) player.getWorld();
+        Region shape = sel.getActiveRegion();
+        return () -> {
+            ClipboardImpl captured = readRegion(world, min, max, shape, null);
+            if (entities) captured.setEntities(EntityCopies.read(world, min, max, shape));
+            return captured;
+        };
     }
 
     /**
@@ -243,11 +222,6 @@ public final class ClipboardEngine {
      * intersection / difference of boxes), cells outside it are left out, so a paste
      * doesn't overwrite what lay in the gaps.
      */
-    private static Clipboard readRegion(ServerPlayerEntity player, BlockPos3i min, BlockPos3i max,
-                                        Region shape) {
-        return readRegion((ServerWorld) player.getWorld(), min, max, shape);
-    }
-
     private static Clipboard readRegion(ServerWorld world, BlockPos3i min, BlockPos3i max,
                                         Region shape) {
         return readRegion(world, min, max, shape, null);
@@ -271,13 +245,6 @@ public final class ClipboardEngine {
         if (player == null) return null;
         if (volumeOf(min, max) > maxVolume()) return null;
         return readRegion((ServerWorld) player.getWorld(), min, max, shape, globalSourceMask(player));
-    }
-
-    /** Captures an explicit cuboid box without touching the player's clipboard or history. */
-    static Clipboard captureBox(ServerPlayerEntity player, BlockPos3i min, BlockPos3i max) {
-        if (player == null) return null;
-        if (volumeOf(min, max) > maxVolume()) return null;
-        return readRegion((ServerWorld) player.getWorld(), min, max, null, globalSourceMask(player));
     }
 
     /**
@@ -333,15 +300,72 @@ public final class ClipboardEngine {
         return paste(player, ClipboardPool.forPaste(player.getUuidAsString()), target, ignoreAir);
     }
 
-    /** The entities {@code clipboard} holds beside its blocks (none before a copy's job has run). */
+    /** The entities {@code clipboard} holds beside its blocks. */
     public static List<ClipboardEntity> entitiesOf(Clipboard clipboard) {
-        Clipboard held = clipboard instanceof PendingClipboard pending ? pending.readOrSelf() : clipboard;
-        return held instanceof ClipboardImpl impl ? impl.entities() : List.of();
+        return clipboard instanceof ClipboardImpl impl ? impl.entities() : List.of();
+    }
+
+    /** What a paste did: the clipboard it took (null: none), where it went, and the blocks written or an {@code ERR_*} code. */
+    @FunctionalInterface
+    public interface PasteReport {
+        void accept(Clipboard clipboard, BlockPos3i target, int blocks);
+    }
+
+    /**
+     * Pastes what {@code which} gives once the player's edits issued before this one are done (a queued copy, turn or
+     * load decides it), entities included, to the place {@code where} finds for it. One step to undo.
+     */
+    public static void pasteInTurn(ServerPlayerEntity player, Supplier<Clipboard> which, Function<Clipboard, BlockPos3i> where,
+                                   boolean ignoreAir, PasteReport report) {
+        PlayerWorkQueue queue = PlayerWorkQueue.getOrCreate(player.getUuidAsString());
+        if (queue.isIdle()) {
+            Clipboard held = which.get();
+            int refused = refusal(held);
+            BlockPos3i target = refused < 0 ? null : where.apply(held);
+            report.accept(held, target, refused < 0 ? refused : pasteWithEntities(player, held, target, ignoreAir));
+            return;
+        }
+        Clipboard[] taken = {null};
+        BlockPos3i[] at = {null};
+        try (var edit = queue.oneEdit("Paste")) {
+            SessionEditRunner.apply(player, session -> {
+                Clipboard held = which.get();
+                int refused = refusal(held);
+                if (refused < 0) {
+                    report.accept(held, null, refused);
+                    return;
+                }
+                taken[0] = held;
+                at[0] = where.apply(held);
+                report.accept(held, at[0], fill(held, session, at[0], ignoreAir));
+            });
+            // after the blocks: a painting needs its wall
+            SessionEditRunner.inOrder(player, () -> {
+                if (taken[0] != null) placeEntities(player, taken[0], at[0]);
+                return null;
+            });
+        }
+    }
+
+    /** Why {@code clipboard} can't be pasted ({@code ERR_*}), or 0. */
+    private static int refusal(Clipboard clipboard) {
+        if (clipboard == null || clipboard.getBlockCount() == 0) return ERR_NO_SELECTION;
+        return clipboard.getBlockCount() > maxVolume() ? ERR_TOO_LARGE : 0;
+    }
+
+    private static void placeEntities(ServerPlayerEntity player, Clipboard clipboard, BlockPos3i target) {
+        List<ClipboardEntity> entities = entitiesOf(clipboard);
+        int coming = EntityCopies.count(entities);
+        if (coming > DisplayEdits.MAX_ROTATED_DISPLAYS) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.entity.too_many", "count", coming, "max", DisplayEdits.MAX_ROTATED_DISPLAYS));
+        } else if (coming > 0) {
+            EntityCopies.place(player, EntityCopies.allowed(player, entities), List.of(target), "Paste entities");
+        }
     }
 
     /** {@link #paste(ServerPlayerEntity, Clipboard, BlockPos3i, boolean)} with the clipboard's entities, one step to undo. */
     public static int pasteWithEntities(ServerPlayerEntity player, Clipboard clipboard, BlockPos3i target, boolean ignoreAir) {
-        if (player == null || !(clipboard instanceof PendingClipboard) && entitiesOf(clipboard).isEmpty()) {
+        if (player == null || entitiesOf(clipboard).isEmpty()) {
             return paste(player, clipboard, target, ignoreAir);
         }
         try (var edit = PlayerWorkQueue.getOrCreate(player.getUuidAsString()).oneEdit("Paste")) {
@@ -349,7 +373,7 @@ public final class ClipboardEngine {
             if (n < 0) return n;
             // after the blocks: a painting needs its wall
             SessionEditRunner.inOrder(player, () -> {
-                EntityCopies.place(player, entitiesOf(clipboard), target);
+                placeEntities(player, clipboard, target);
                 return null;
             });
             return n;
@@ -359,47 +383,25 @@ public final class ClipboardEngine {
     /** Pastes {@code clipboard} (not necessarily the player's current one) with its offsets from {@code target}. */
     public static int paste(ServerPlayerEntity player, Clipboard clipboard, BlockPos3i target, boolean ignoreAir) {
         if (player == null || target == null) return ERR_NO_SELECTION;
-        if (clipboard == null || clipboard.getBlockCount() == 0) return ERR_NO_SELECTION;
-        if (clipboard.getBlockCount() > maxVolume()) return ERR_TOO_LARGE;
+        int refused = refusal(clipboard);
+        if (refused < 0) return refused;
+        int[] placed = {0};
+        SessionEditRunner.apply(player, session -> placed[0] = fill(clipboard, session, target, ignoreAir));
+        return placed[0];
+    }
 
-        final int[] placed = {0};
-        Clipboard held = clipboard instanceof PendingClipboard ? ((PendingClipboard) clipboard).readOrSelf() : clipboard;
-        if (held instanceof ClipboardImpl) {
-            // a section of the target at a time: the writer takes whole sections in one go instead of cell by cell
-            SessionEditRunner.apply(player, session -> {
-                Clipboard now = clipboard instanceof PendingClipboard ? ((PendingClipboard) clipboard).readOrSelf() : clipboard;
-                if (!(now instanceof ClipboardImpl)) {
-                    placed[0] = pasteEntries(now, session, target, ignoreAir);
-                    return;
-                }
-                ClipboardImpl impl = (ClipboardImpl) now;
-                int fastPlaced = impl.submitDenseToSession(
-                    target.getX(), target.getY(), target.getZ(), ignoreAir, ClipboardEngine::isAir, session);
-                if (fastPlaced >= 0) {
-                    placed[0] = fastPlaced;
-                    return;
-                }
-                impl.forEachBySection(target.getX(), target.getY(), target.getZ(), (x, y, z, block, data) -> {
-                    if (block == null || (ignoreAir && isAir(block))) return;
-                    session.setBlock(BlockPos3i.of(x, y, z), block);
-                    placed[0]++;
-                });
-            });
-            return placed[0];
-        }
-        SessionEditRunner.apply(player, session ->
-            clipboard.streamBlocks().forEach(entry -> {
-                BlockPos3i rel = entry.position();
-                Block block = entry.block();
-                if (rel == null || block == null) return;
-                if (ignoreAir && isAir(block)) return;
-                session.setBlock(
-                    BlockPos3i.of(target.getX() + rel.getX(),
-                                  target.getY() + rel.getY(),
-                                  target.getZ() + rel.getZ()),
-                    block);
-                placed[0]++;
-            }));
+    /** Writes {@code clipboard} at {@code target}, a section at a time where it can: the writer takes whole sections in one go. */
+    private static int fill(Clipboard clipboard, AsyncEditSession session, BlockPos3i target, boolean ignoreAir) {
+        if (!(clipboard instanceof ClipboardImpl impl)) return pasteEntries(clipboard, session, target, ignoreAir);
+        int dense = impl.submitDenseToSession(
+            target.getX(), target.getY(), target.getZ(), ignoreAir, ClipboardEngine::isAir, session);
+        if (dense >= 0) return dense;
+        int[] placed = {0};
+        impl.forEachBySection(target.getX(), target.getY(), target.getZ(), (x, y, z, block, data) -> {
+            if (block == null || (ignoreAir && isAir(block))) return;
+            session.setBlock(BlockPos3i.of(x, y, z), block);
+            placed[0]++;
+        });
         return placed[0];
     }
 

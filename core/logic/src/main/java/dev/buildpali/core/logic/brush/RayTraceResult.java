@@ -54,8 +54,6 @@ public final class RayTraceResult {
     public HitType getType() { return type; }
     public BlockPos3i getBlockPos() { return blockPos; }
     public Direction getHitFace() { return hitFace; }
-    public double getDistance() { return distance; }
-
     public boolean isHit() { return type == HitType.BLOCK; }
     public boolean isMiss() { return type == HitType.MISS; }
 
@@ -113,18 +111,6 @@ public final class RayTraceResult {
             }
         }
 
-        /**
-         * Gets direction from offset values.
-         */
-        public static Direction fromOffset(int x, int y, int z) {
-            if (y < 0) return DOWN;
-            if (y > 0) return UP;
-            if (z < 0) return NORTH;
-            if (z > 0) return SOUTH;
-            if (x < 0) return WEST;
-            if (x > 0) return EAST;
-            return DOWN; // default
-        }
     }
 }
 

@@ -20,7 +20,6 @@ import net.minecraft.registry.Registries;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
 
 /**
  * Handles click-based interactions for eyedropper and click-replace modes.
@@ -110,9 +109,7 @@ public final class ClickInteractionHandler {
         // ── Eyedropper ───────────────────────────────────────────────────────
         if (f.eyedropperActive && attackJust) {
             attackCooldown        = COOLDOWN;
-            f.eyedropBlock        = blockId;
-            f.clickReplaceMaterial = blockId;
-            CurrentMaterial.set(blockId.replace("minecraft:", ""));
+            BlockEyedropper.pick(mc, target);
             f.eyedropperActive    = false;
             f.showToast(Text.translatable("gui.click.eyedropper_picked", f.brushBlock).getString(), false);
             return;
@@ -130,8 +127,7 @@ public final class ClickInteractionHandler {
                 f.showToast(from + " → " + to, false);
             } else if (useJust) {
                 useCooldown            = COOLDOWN;
-                f.clickReplaceMaterial = blockId;
-                CurrentMaterial.set(blockId.replace("minecraft:", ""));
+                BlockEyedropper.pick(mc, target);
                 f.showToast(Text.translatable("gui.click.replace_material", f.brushBlock).getString(), false);
             }
         }

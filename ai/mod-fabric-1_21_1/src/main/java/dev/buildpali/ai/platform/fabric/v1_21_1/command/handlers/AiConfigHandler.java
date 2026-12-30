@@ -6,13 +6,10 @@ import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.ai.platform.fabric.v1_21_1.BuildPaliAiFabricMod;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiConfig;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiRuntime;
-import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.LocalModelCache;
 
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.text.Text;
 
-import java.util.List;
-import java.util.concurrent.CompletableFuture;
 
 /** /bp ai configuration 서브커맨드 핸들러 (i18n). */
 public final class AiConfigHandler {
@@ -211,28 +208,6 @@ public final class AiConfigHandler {
         r.saveConfig();
         src.sendFeedback(() -> Text.translatable(enable ? "ai.config.fewshot.on" : "ai.config.fewshot.off"), false);
         return Command.SINGLE_SUCCESS;
-    }
-
-    public static void listLocalModelsAsync(ServerCommandSource src, boolean showHeader) {
-        var server = src.getServer();
-        if (showHeader) {
-            src.sendFeedback(() -> Text.translatable("ai.config.local.listing"), false);
-        }
-        CompletableFuture.runAsync(() -> {
-            List<String> models = LocalModelCache.refreshLocalModelCache();
-            server.execute(() -> {
-                if (models.isEmpty()) {
-                    src.sendFeedback(() -> Text.translatable("ai.config.local.none"), false);
-                    return;
-                }
-                if (showHeader) {
-                    src.sendFeedback(() -> Text.translatable("ai.config.local.header"), false);
-                }
-                for (String m : models) {
-                    src.sendFeedback(() -> Text.translatable("ai.config.local.entry", m), false);
-                }
-            });
-        });
     }
 
     public static String normalizeModelName(String raw) {

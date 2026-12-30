@@ -1,9 +1,7 @@
 package dev.buildpali.core.logic.brush;
-import java.util.Set;
 
 
 import dev.buildpali.api.world.Block;
-import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.Collections;
 import java.util.Map;
@@ -46,7 +44,6 @@ public class BrushManager {
         }
 
         public String getPlayerId() { return playerId; }
-        public String getItemId() { return itemId; }
         public BrushTool getBrush() { return brush; }
         public long getCreatedAt() { return createdAt; }
     }
@@ -207,25 +204,6 @@ public class BrushManager {
         globalBindings.put(itemId, brush);
     }
 
-    /**
-     * Removes a global brush binding.
-     *
-     * @param itemId the item identifier
-     * @return the removed brush, or null if none existed
-     */
-    public BrushTool removeGlobalBinding(String itemId) {
-        return globalBindings.remove(itemId);
-    }
-
-    /**
-     * Gets all global bindings.
-     *
-     * @return unmodifiable map of item ID to brush
-     */
-    public Map<String, BrushTool> getGlobalBindings() {
-        return Collections.unmodifiableMap(globalBindings);
-    }
-
     // ========================================================================
     // Brush Creation
     // ========================================================================
@@ -250,71 +228,13 @@ public class BrushManager {
         return new SphereBrush(radius, material, hollow);
     }
 
-    /**
-     * Creates a cylinder brush with the given parameters.
-     */
-    public BrushTool createCylinderBrush(int radius, int height, Block material, boolean hollow) {
-        return new CylinderBrush(radius, height, material, hollow);
-    }
-
     // ========================================================================
     // Interaction Handling
     // ========================================================================
 
-    /**
-     * Handles a player interaction event.
-     * Should be called from the platform's event listener.
-     *
-     * @param playerId the player's UUID
-     * @param itemId the held item's identifier
-     * @param targetPos the target block position (from ray trace)
-     * @param hitFace the face that was hit
-     * @param isPrimaryAction true for left-click, false for right-click
-     * @param contextFactory factory to create the brush context
-     * @return true if a brush was applied
-     */
-    public boolean handleInteraction(
-            String playerId,
-            String itemId,
-            BlockPos3i targetPos,
-            RayTraceResult.Direction hitFace,
-            boolean isPrimaryAction,
-            Function<BrushTool, BrushTool.BrushContext> contextFactory) {
-
-        BrushTool brush = getPlayerBrush(playerId, itemId);
-        if (brush == null) {
-            return false;
-        }
-
-        BrushTool.BrushContext context = contextFactory.apply(brush);
-        brush.apply(context);
-        return true;
-    }
-
     // ========================================================================
     // Configuration & Info
     // ========================================================================
-
-    /**
-     * Gets the maximum number of bindings allowed per player.
-     */
-    public int getMaxBindingsPerPlayer() {
-        return maxBindingsPerPlayer;
-    }
-
-    /**
-     * Gets all registered brush type IDs.
-     */
-    public Set<String> getRegisteredBrushTypes() {
-        return Collections.unmodifiableSet(brushFactories.keySet());
-    }
-
-    /**
-     * Checks if a brush type is registered.
-     */
-    public boolean isBrushTypeRegistered(String brushId) {
-        return brushFactories.containsKey(brushId);
-    }
 
     /**
      * Configuration for creating a brush.

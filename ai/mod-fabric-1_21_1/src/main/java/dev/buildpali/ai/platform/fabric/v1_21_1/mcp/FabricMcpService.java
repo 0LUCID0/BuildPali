@@ -69,10 +69,6 @@ public class FabricMcpService {
         this.activeWorld = world;
     }
 
-    public ServerWorld getActiveWorld() {
-        return activeWorld;
-    }
-
     public CoreServices getCoreServices() {
         return coreServices;
     }
@@ -125,21 +121,6 @@ public class FabricMcpService {
 
     public synchronized String getBindAddress() {
         return config.getBindAddress();
-    }
-
-    public synchronized String getTokenPreview() {
-        try {
-            if (tokenManager == null) {
-                tokenManager = McpTokenManager.loadOrCreate(tokenFile);
-            }
-            String token = tokenManager.getToken();
-            if (token == null || token.length() <= 8) {
-                return "****";
-            }
-            return token.substring(0, 4) + "..." + token.substring(token.length() - 4);
-        } catch (IOException e) {
-            return "uninitialized";
-        }
     }
 
     /** The runner command.run uses for /bp commands; null while no server runs. */

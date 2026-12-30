@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.history;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
@@ -98,7 +99,8 @@ public final class DiskBackedChangeSet implements ChangeSet {
     }
 
     /**
-     * Loads the underlying {@link ChangeSet} from disk (or returns the in-flight reference while spilling).
+     * Loads the underlying {@link ChangeSet} from disk (or returns the in-flight reference while spilling); an
+     * {@link InputException} when its file is gone or broken.
      */
     public ChangeSet materialize() {
         ChangeSet cached = inflightRef;
@@ -117,13 +119,12 @@ public final class DiskBackedChangeSet implements ChangeSet {
             }
         }
         try {
-            if (!Files.exists(diskFile)) {
-                return new ChangeSetImpl(description, sourceId);
-            }
             return BinaryChangeSetCodec.read(diskFile);
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
+            // an empty edit in its place looked undone: it said so, changed nothing and moved on to the next one
             LOG.error("Could not load binary history {} from {}", id, diskFile, e);
-            return new ChangeSetImpl(description, sourceId);
+            throw new InputException("msg.history.unreadable", "The saved history of this edit cannot be read: " + diskFile.getFileName(),
+                "file", diskFile.getFileName().toString());
         }
     }
 

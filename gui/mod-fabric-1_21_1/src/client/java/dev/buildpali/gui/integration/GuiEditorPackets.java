@@ -8,6 +8,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.EditorOpLine;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import java.nio.ByteBuffer;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -120,7 +121,8 @@ public final class GuiEditorPackets {
 
     /** Save the current <em>selection</em> as a blueprint, captured server-side in one step. */
     public static void schemSaveSelection(String name) {
-        send("schem", "save_selection", "sphere", name == null ? "" : name, 1, 1, BlockPos.ORIGIN, "");
+        send("schem", "save_selection", "sphere", name == null ? "" : name, 1, 1, BlockPos.ORIGIN,
+            EditorState.get().copyEntities ? "entities" : "");
     }
 
     /** Delete a blueprint from BuildPali's folder (WorldEdit's folder is never touched). */

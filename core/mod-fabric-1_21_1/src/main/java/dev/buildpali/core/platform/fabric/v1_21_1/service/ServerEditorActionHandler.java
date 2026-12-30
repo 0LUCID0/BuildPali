@@ -36,6 +36,23 @@ public final class ServerEditorActionHandler {
 
     private ServerEditorActionHandler() {}
 
+    /** How much of the sender's packet limit {@code p} takes: what reads many blocks or files at once takes more. */
+    public static int cost(EditorActionPayload p) {
+        String action = p.action() == null ? "" : p.action();
+        return switch (p.tool() == null ? "" : p.tool()) {
+            case "schem" -> 20;
+            case "builder", "protection" -> 5;
+            case "registry" -> p.block() != null && p.block().startsWith("structure_size:") ? 20 : 2;
+            case "op" -> switch (action) {
+                case "magic_select" -> 40;
+                case "lasso", "sel_filter", "palette_count", "entity_count" -> 10;
+                case "bp_command" -> 2;
+                default -> 1;
+            };
+            default -> 1;
+        };
+    }
+
     public static void handle(ServerPlayerEntity player, EditorActionPayload p) {
         if (player == null || p == null) return;
         try {
@@ -128,6 +145,7 @@ public final class ServerEditorActionHandler {
                     return;
                 }
                 if (kind.startsWith("structure_size:")) {
+                    if (!PermissionService.mayUse(player, "buildpali.generate")) return;   // it lays the structure out
                     // the structure tool's preview box: the size its pieces take, laid out (not placed) at the player
                     String size = VanillaGeneration.structureSize(player.getServerWorld(),
                         Identifier.tryParse(kind.substring("structure_size:".length())), player.getBlockPos());

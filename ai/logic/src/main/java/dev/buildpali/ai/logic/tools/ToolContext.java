@@ -73,8 +73,6 @@ public class ToolContext {
     public int getAnchorY() { return anchorY; }
     public int getAnchorZ() { return anchorZ; }
     public int getGroundLevel() { return groundLevel; }
-    public int getGroundY() { return groundLevel; }
-
     public int getHeight(int x, int z) {
         return heightmap != null ? (int) Math.round(heightmap.getHeight(x, z)) : groundLevel;
     }
@@ -87,7 +85,6 @@ public class ToolContext {
     public GenerativeHeightmap getHeightmap() { return heightmap; }
     public void setHeightmap(GenerativeHeightmap heightmap) { this.heightmap = heightmap; }
 
-    public SurfacePainter getSurfacePainter() { return surfacePainter; }
     public void setSurfacePainter(SurfacePainter surfacePainter) { this.surfacePainter = surfacePainter; }
 
     public BlockRegistryQuery getRegistryQuery() { return registryQuery; }
@@ -98,14 +95,6 @@ public class ToolContext {
 
     public WorldVoxelReader getWorldReader() { return worldReader; }
     public void setWorldReader(WorldVoxelReader worldReader) { this.worldReader = worldReader; }
-
-    /**
-     * Get the block ID at the given absolute coordinate from the attached WorldVoxelReader,
-     * or defaults to "minecraft:air" if not connected.
-     */
-    public String getBlockIdAt(int x, int y, int z) {
-        return worldReader != null ? worldReader.getBlockId(x, y, z) : "minecraft:air";
-    }
 
     /**
      * Check if the block at the given absolute coordinate is air.

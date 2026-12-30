@@ -669,5 +669,22 @@ class MaskTest {
         assertThrows(IllegalArgumentException.class, () -> MaskParser.parse("expr()"));
         assertThrows(IllegalArgumentException.class, () -> MaskParser.parse("expr(y>)"));
     }
-}
 
+    @Test
+    @DisplayName("Every mask prints the grammar's own form: reading it back gives the same mask")
+    void everyMaskPrintsWhatItReads() {
+        for (String text : new String[]{"true", "false", "air()", "existing()", "stone", "dirt|stone", "solid()",
+            "fullcube()", "liquid()", "above(stone)", "below(stone)", "offset(1,-2,3,stone)", "above(dirt|stone)", "y(60..70)",
+            "y(..70)", "y(60..)", "axis(x)", "within(position(1,2,3),4)", "touching(stone,1..3)", "beside(stone,2)", "biome(desert)", "radius(2..5)", "surface()", "wall()", "underground()", "region()", "angle(30..45)",
+            "!stone", "!(dirt|stone)", "dirt|stone&y(60..)", "(y(1..2)|surface())&stone", "stone^surface()", "chance(0.5)",
+            "existing()&!above(air())", "hotbar()", "brightness(0..7)", "natural()", "ores()", "logs()", "leaves()"}) {
+            String printed = MaskParser.parse(text).toString();
+            assertEquals(printed, MaskParser.parse(printed).toString(), text);
+        }
+        assertEquals("above(stone)", MaskParser.parse("above(stone)").toString());
+        assertEquals("below(dirt|stone)", MaskParser.parse("below(stone|dirt)").toString());
+        assertEquals("offset(1,-2,3,stone)", MaskParser.parse("offset(1,-2,3,stone)").toString());
+        assertEquals("above(stone)", MaskParser.parse("offset(0,-1,0,stone)").toString());
+        assertEquals("angle(30..45)", MaskParser.parse("angle(30..45)").toString());
+    }
+}

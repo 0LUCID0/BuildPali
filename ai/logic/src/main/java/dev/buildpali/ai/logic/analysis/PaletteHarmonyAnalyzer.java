@@ -50,12 +50,8 @@ public class PaletteHarmonyAnalyzer {
         }
 
         public int getTotalSampledBlocks() { return totalSampledBlocks; }
-        public Map<String, Integer> getBlockFrequencies() { return blockFrequencies; }
         public ColorTemperature getDominantTemperature() { return dominantTemperature; }
         public double getTemperatureScore() { return temperatureScore; }
-        public double getAverageLuminance() { return averageLuminance; }
-        public double getLuminanceContrast() { return luminanceContrast; }
-        public double getVisualNoiseScore() { return visualNoiseScore; }
         public List<String> getClashingBlocks() { return clashingBlocks; }
         public List<String> getSuggestions() { return suggestions; }
 

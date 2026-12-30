@@ -35,33 +35,6 @@ public class ToolRegistry {
     }
 
     /**
-     * LLM 시스템 프롬프트에 주입할 표준 도구 명세 텍스트를 빌드합니다.
-     * 등록된 핵심 정예 도구 목록만 컴팩트하게 포맷팅하여 토큰을 85% 이상 절감합니다.
-     */
-    public synchronized String buildSystemPromptToolGuide() {
-        StringBuilder sb = new StringBuilder();
-        sb.append("You have access to the following consolidated BuildPali tools:\n\n");
-
-        for (AgentTool tool : tools.values()) {
-            sb.append("### Tool: `").append(tool.name()).append("`\n");
-            sb.append(tool.description()).append("\n");
-            sb.append("Parameters Schema:\n```json\n");
-            sb.append(tool.parametersSchemaJson()).append("\n```\n\n");
-        }
-
-        sb.append("To call a tool, respond with a JSON block in this format:\n");
-        sb.append("```json\n");
-        sb.append("{\n");
-        sb.append("  \"tool\": \"tool_name\",\n");
-        sb.append("  \"parameters\": { ... }\n");
-        sb.append("}\n");
-        sb.append("```\n");
-        sb.append("You may call multiple tools in succession. When you finish, summarize your work.");
-
-        return sb.toString();
-    }
-
-    /**
      * OpenAI/Claude 네이티브 함수 호출(tools) API에 전달할 JSON 문자열을 생성합니다.
      */
     public synchronized String toOpenAiToolsJson() {
@@ -124,74 +97,4 @@ public class ToolRegistry {
 
         return reg;
     }
-
-    /**
-     * 최소 핵심 13종 레지스트리 (createDefault와 동일하게 정예 도구만 유지).
-     */
-    public static ToolRegistry createMinimal() {
-        return createDefault();
-    }
-
-    /**
-     * 마스터 기획가 프로필 (L7 메타 의미론 + L6 공간 토폴로지).
-     */
-    public static ToolRegistry createMasterPlanningProfile() {
-        ToolRegistry reg = new ToolRegistry();
-        reg.register(new QueryEnvironmentTool());
-        reg.register(new QueryHeightmapTool());
-        reg.register(new PartitionFloorplanGraphTool());
-        return reg;
-    }
-
-    /**
-     * 오브젝트 아키텍트 프로필 (L5 월드 오브젝트화: 스캔, 포커스, 변형, 복제).
-     * 단일 에이전트 도구 과부하를 방지하기 위해 오브젝트 작업 전담 4개 도구만 보유.
-     */
-    public static ToolRegistry createObjectProfile() {
-        ToolRegistry reg = new ToolRegistry();
-        reg.register(new ScanWorldObjectsTool());
-        reg.register(new FocusObjectTool());
-        reg.register(new TransformObjectTool());
-        reg.register(new CloneObjectTool());
-        return reg;
-    }
-
-    /**
-     * 서브에이전트 1: 형상·구조 마스터 (L5 객체 엔티티 + L3 매개변수 기하 + L4 구조 부품).
-     */
-    public static ToolRegistry createGeometryProfile() {
-        ToolRegistry reg = new ToolRegistry();
-        reg.register(new SynthesizeParametricFormTool());
-        reg.register(new FillCuboidTool());
-        reg.register(new BuildShapeTool());
-        reg.register(new CalculateStairwellVoidTool());
-        return reg;
-    }
-
-    /**
-     * 서브에이전트 2: 외피·재질 마스터 (L2 재질 팔레트 & 텍스처 + L4 세부 의장).
-     */
-    public static ToolRegistry createMaterialProfile() {
-        ToolRegistry reg = new ToolRegistry();
-        reg.register(new GenerateGradientTool());
-        reg.register(new AnalyzePaletteHarmonyTool());
-        reg.register(new PaintSurfaceTool());
-        reg.register(new SearchBlocksTool());
-        reg.register(new PlaceBlocksTool());
-        reg.register(new PlaceOpeningTool());
-        return reg;
-    }
-
-    /**
-     * 서브에이전트 3: 물리·검증·로직 마스터 (L1 원자적 복셀 + 구조 역학 + 회로 로직).
-     */
-    public static ToolRegistry createEngineeringProfile() {
-        ToolRegistry reg = new ToolRegistry();
-        reg.register(new RepairStructuralIntegrityTool());
-        reg.register(new SolveLightingDistributionTool());
-        reg.register(new EvaluateAestheticsTool());
-        reg.register(new SimulateRedstoneCircuitTool());
-        return reg;
-    }
-
 }

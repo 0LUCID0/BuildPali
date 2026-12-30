@@ -4,6 +4,7 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.brush.BrushTool;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardEngine;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardPool;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
 
 import java.util.ArrayList;
@@ -63,7 +64,8 @@ public final class PopulateBrush implements BrushTool {
             }
             if (!near) at.add(ground);
         }
-        for (BlockPos3i p : at) ClipboardEngine.paste(ctx.player(), p, true);
+        String id = ctx.player().getUuidAsString();
+        for (BlockPos3i p : at) ClipboardEngine.pasteWithEntities(ctx.player(), ClipboardPool.forPaste(id), p, true);
     }
 
     @Override

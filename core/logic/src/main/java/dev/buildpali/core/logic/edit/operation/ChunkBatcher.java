@@ -27,53 +27,6 @@ public class ChunkBatcher {
     }
 
     /**
-     * Groups block changes into chunk-aligned batches for better performance.
-     *
-     * @param changes input block changes
-     * @param sourceId source identifier
-     * @param basePriority base priority for generated batches
-     * @return list of chunk-optimized batches
-     */
-    public static List<BatchOperation> batchByChunk(
-            Iterable<? extends BatchOperation.BlockChange> changes,
-            String sourceId,
-            int basePriority) {
-
-        Objects.requireNonNull(changes, "changes");
-        Objects.requireNonNull(sourceId, "sourceId");
-
-        // Group by chunk coordinates
-        Map<ChunkCoord, List<BatchOperation.BlockChange>> chunkMap = new HashMap<>();
-
-        for (BatchOperation.BlockChange change : changes) {
-            ChunkCoord coord = getChunkCoord(change.getPosition());
-            chunkMap.computeIfAbsent(coord, k -> new ArrayList<>()).add(change);
-        }
-
-        // Create batches
-        List<BatchOperation> batches = new ArrayList<>();
-
-        for (Map.Entry<ChunkCoord, List<BatchOperation.BlockChange>> entry : chunkMap.entrySet()) {
-            String batchId = String.format("%s-chunk-%d-%d-%d",
-                sourceId,
-                entry.getKey().x,
-                entry.getKey().z,
-                SEQUENCE.getAndIncrement());
-
-            SimpleBatchOperation.Builder builder = new SimpleBatchOperation.Builder(batchId, sourceId)
-                .priority(basePriority);
-
-            for (BatchOperation.BlockChange change : entry.getValue()) {
-                builder.addChange(change.getPosition(), change.getBlock());
-            }
-
-            batches.add(builder.build());
-        }
-
-        return batches;
-    }
-
-    /**
      * As {@link #batchByChunk}, into {@link PackedBatchOperation}s: each chunk's positions and palette ids go straight into
      * arrays, chunks in the order they first came. No object per change (batchByChunk made a chunk key and a copy of each
      * change, and the queue then packed them again), and a block's palette id is looked up once per run of it (a set's
@@ -219,39 +172,6 @@ public class ChunkBatcher {
         }
 
         return batches;
-    }
-
-    /**
-     * Creates a single batch from all changes (no grouping).
-     *
-     * @param changes input block changes
-     * @param batchId batch identifier
-     * @param sourceId source identifier
-     * @param priority priority value
-     * @return single batch operation
-     */
-    public static BatchOperation createBatch(
-            Iterable<? extends BatchOperation.BlockChange> changes,
-            String batchId,
-            String sourceId,
-            int priority) {
-
-        SimpleBatchOperation.Builder builder = new SimpleBatchOperation.Builder(batchId, sourceId)
-            .priority(priority);
-
-        for (BatchOperation.BlockChange change : changes) {
-            builder.addChange(change.getPosition(), change.getBlock());
-        }
-
-        return builder.build();
-    }
-
-    private static ChunkCoord getChunkCoord(BlockPos3i pos) {
-        // Minecraft chunks are only on XZ plane (Y is not chunked)
-        return new ChunkCoord(
-            pos.getX() >> 4,  // Divide by 16
-            pos.getZ() >> 4   // Divide by 16
-        );
     }
 
     private static class ChunkCoord {
