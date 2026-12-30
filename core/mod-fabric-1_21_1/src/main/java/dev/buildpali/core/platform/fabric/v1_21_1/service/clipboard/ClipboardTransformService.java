@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard;
 
+import dev.buildpali.core.logic.clipboard.ClipboardHistory;
+
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
 
 import dev.buildpali.api.clipboard.Clipboard;

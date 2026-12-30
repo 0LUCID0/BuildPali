@@ -1,4 +1,4 @@
-package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard;
+package dev.buildpali.core.logic.clipboard;
 
 import dev.buildpali.api.clipboard.Clipboard;
 

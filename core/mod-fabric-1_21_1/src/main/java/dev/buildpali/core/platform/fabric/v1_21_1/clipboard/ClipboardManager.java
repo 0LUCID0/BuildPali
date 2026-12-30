@@ -1,6 +1,8 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.clipboard;
 
+import dev.buildpali.core.logic.clipboard.NamedClipboardSlotManager;
 import dev.buildpali.core.logic.clipboard.PackedBlockPos;
+import dev.buildpali.core.logic.clipboard.PlayerClipboardRecord;
 
 import dev.buildpali.api.world.BlockPos3i;
 

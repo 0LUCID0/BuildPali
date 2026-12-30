@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.clipboard;
 
+import dev.buildpali.core.logic.clipboard.PlayerClipboardRecord;
+
 import dev.buildpali.api.io.SafeFiles;
 import dev.buildpali.core.logic.util.Lz4BlockCodec;
 import dev.buildpali.core.logic.util.Lz4BlockCodec.FastByteReader;

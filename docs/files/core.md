@@ -100,11 +100,14 @@ Stores copied blocks and their placement bounds.
 - `BlockStateRegistry.java` — High-performance runtime registry for BlockState to int ID mapping.
 - `BlockStateRegistryMetrics.java` — Calculates estimated memory usage and diagnostics for BlockStateRegistry collections.
 - `ClipboardEntity.java` — An entity held in a clipboard beside its blocks: where it stands, and its data as the platform keeps it.
+- `ClipboardHistory.java` — Per-player clipboard history: the last #MAX_SLOTS clipboards, with a cursor that /bp clipboard history undo|redo|slot moves.
 - `ClipboardImpl.java` — In-memory clipboard that stores copied blocks and their entity data by position, with a movable paste origin.
 - `ClipboardMetadataImpl.java` — Simple metadata implementation.
 - `EntityFilter.java` — Selects which entities travel with a clipboard, move, stack or clone edit (off, decor, all).
+- `NamedClipboardSlotManager.java` — Manages player-specific named clipboard slots (save, load, list, delete).
 - `PackedBlockPos.java` — Position packing utility for clipboard coordinates.
 - `PalettedBlockStorage.java` — Memory-efficient block storage using palette-based compression with bit packing.
+- `PlayerClipboardRecord.java` — Storage record for in-memory or disk-swapped player clipboard data.
 - `ReceivedClipboards.java` — Holds clipboards shared by other players in a separate per-receiver inbox.
 - `StoredBlock.java` — A block as a file holds it: id, properties and, for a block entity, its data as SNBT text (see Block#getDataKey()).
 - `StoredClipboardData.java` — A clipboard with the name it is saved or read under: what dev.buildpali.api.clipboard.ClipboardIO moves.
@@ -139,6 +142,7 @@ Transforms clipboard geometry and directional block states.
 
 Registers and dispatches editor commands.
 
+- `CommandConstants.java` — Fixed search radii used when freeing a stuck player and when looking for a nearby safe spot.
 - `CommandRecursionGuard.java` — Thread-local recursion guard to prevent infinite command/alias/macro execution loops.
 - `EditorOpLine.java` — The /bp line of an editor button: the server runs it and the editor shows it, so what is shown is what ran.
 - `NavConfig.java` — Navigation limits (raycast reach, thru distance, safe-spot and nearby radii), each overridable by a bp.nav.* system property.
@@ -1141,8 +1145,6 @@ Stores copied blocks and their placement bounds.
 
 - `ClipboardDiskSwap.java` — Handles saving and loading clipboard records to and from compressed disk files.
 - `ClipboardManager.java` — Memory-optimized clipboard manager with palette compression and disk swap.
-- `NamedClipboardSlotManager.java` — Manages player-specific named clipboard slots (save, load, list, delete).
-- `PlayerClipboardRecord.java` — Storage record for in-memory or disk-swapped player clipboard data.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command
 
@@ -1152,7 +1154,6 @@ Registers and dispatches editor commands.
 - `AliasSuggestions.java` — Suggestions for an alias's arguments, for every place the word at the cursor may go to (AliasArgs#next): a pattern gets block ids and $variables, a player the players online, a number or anything with a default its de...
 - `AliasSync.java` — The aliases a player can run, sent to their editor (the command palette lists them with their usage): on join and whenever the aliases are saved (every change saves them).
 - `BlockCountEstimator.java` — Estimates block count based on command type and parameters.
-- `CommandConstants.java` — Fixed search radii used when freeing a stuck player and when looking for a nearby safe spot.
 - `CommandExecutionHelper.java` — Runs edit commands: checks their mask, holds the ones over the player's limit.
 - `CommandRegistryState.java` — Shared state for command registry.
 - `CommandServices.java` — Central service locator for command-related services.
@@ -1537,7 +1538,6 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.brush .
 Package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard .
 
 - `ClipboardEngine.java` — Real clipboard copy / cut / paste.
-- `ClipboardHistory.java` — Per-player clipboard history: the last #MAX_SLOTS clipboards, with a cursor that /bp clipboard history undo|redo|slot moves.
 - `ClipboardPool.java` — FastAsyncWorldEdit's multi-clipboard (//schem loadall): several clipboards held at once, and each paste — /bp clipboard paste, the clipboard brush — takes one of them at random, so a folder of trees or rocks scatters...
 - `ClipboardTransformService.java` — Geometric transformations and shape operations on clipboards and world selections (rotate, flip, scale, extrude, hollow, center).
 - `EntitiesAlong.java` — Takes the entities of a selection along with an edit that moves or repeats its blocks (/bp edit move|stack|clone entities=true), blocks and entities being one undo.

@@ -1,4 +1,4 @@
-package dev.buildpali.core.platform.fabric.v1_21_1.command;
+package dev.buildpali.core.logic.command;
 
 /**
  * Fixed search radii used when freeing a stuck player and when looking for a nearby safe spot.

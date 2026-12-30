@@ -1,6 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
-import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardHistory;
+import dev.buildpali.core.logic.clipboard.ClipboardHistory;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionWarps;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Capabilities;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;

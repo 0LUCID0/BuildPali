@@ -13,7 +13,7 @@ import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardHistory;
+import dev.buildpali.core.logic.clipboard.ClipboardHistory;
 
 /**
  * Handles unified undo, redo, clear all, and summary status.

@@ -23,7 +23,7 @@ import dev.buildpali.api.clipboard.ClipboardBounds;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBiomeGhostHelper;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionPackets;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerNetworkHandler;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardHistory;
+import dev.buildpali.core.logic.clipboard.ClipboardHistory;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardPool;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
 import net.minecraft.util.math.BlockPos;
