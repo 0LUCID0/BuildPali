@@ -24,6 +24,7 @@ import org.gradle.api.GradleException
  *  25. Saved files are written through SafeFiles only (a crash or a full disk leaves the old file whole)
  *  26. Classes nobody names, language keys nobody uses, @Deprecated code (core, api, terrain, 3dio, ai)
  *  27. a packet name written out instead of WireFormat.id (the name carries the number of its format)
+ *  28. Version-independent modules (api, core/logic, gui/common) must not import Minecraft, loader, ImGui, or LWJGL
  * Judgement calls (do the docs describe what the code does, are the expected values right) stay in docs/AUDITS.md.
  */
 
@@ -1082,6 +1083,23 @@ tasks.register("staticAudit") {
                 Regex("""(?m)^\s*"([^"]+)"\s*:""").findAll(f.readText()).map { it.groupValues[1] }
                     .filter { k -> !k.startsWith("_") && k !in keys && prefixes.none { k.startsWith(it) } }
                     .forEach { problems += "${rel(f)}: nothing uses the key $it" }
+            }
+        }
+
+        // 28. Version-independent modules must not import Minecraft, loader, ImGui, or LWJGL types.
+        run {
+            val bannedImport = Regex("""(?m)^\s*import\s+(?:static\s+)?(net\.minecraft|net\.fabricmc|com\.mojang|imgui|org\.lwjgl)\.""")
+            val independentRoots = listOf("api/src/main/java", "core/logic/src/main/java", "gui/common/src/main/java")
+            for (dir in independentRoots) {
+                val base = File(root, dir)
+                if (!base.isDirectory) continue
+                fileTree(base) { include("**/*.java") }.forEach { f ->
+                    val hit = bannedImport.find(f.readText())
+                    if (hit != null) {
+                        val relPath = f.relativeTo(root).path.replace('\\', '/')
+                        problems += "$relPath: version-independent module imports ${hit.groupValues[1]}.*"
+                    }
+                }
             }
         }
 
