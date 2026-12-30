@@ -31,6 +31,13 @@ import java.util.regex.Pattern;
 
 /**
  * Execution handlers and coordinate helpers for {@link EditCommands}.
+ *
+ * <p>Parts:
+ * <ul>
+ *   <li>selection generators, fill, replace, walls, overlay, and flora/forest commands</li>
+ *   <li>revolve, move, stack, clone, and entity-along edit execution</li>
+ *   <li>biome, schematic, and expression option forwarding helpers</li>
+ * </ul>
  */
 final class EditCommandExecutors {
 
@@ -191,6 +198,94 @@ final class EditCommandExecutors {
         if (player == null) return 0;
         return FeatureScatter.report(ctx.getSource(),
             FeatureScatter.forest(player, type, density * 100, box), type);
+    }
+
+    static int executeRevolve(CommandContext<ServerCommandSource> ctx, String rawCount) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        var sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
+        if (sel == null || !sel.isComplete()) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("error.no_selection"));
+            return 0;
+        }
+        boolean full = "full".equalsIgnoreCase(rawCount);
+        int copies = 0;
+        if (!full) {
+            try {
+                copies = Integer.parseInt(rawCount);
+            } catch (NumberFormatException ignored) {
+                copies = -1;
+            }
+            if (copies < dev.buildpali.core.logic.edit.RevolveMath.MIN_COPIES
+                    || copies > dev.buildpali.core.logic.edit.RevolveMath.MAX_COPIES) {
+                ctx.getSource().sendError(net.minecraft.text.Text.literal(
+                    "Expected 'full' or an integer between " + dev.buildpali.core.logic.edit.RevolveMath.MIN_COPIES
+                        + " and " + dev.buildpali.core.logic.edit.RevolveMath.MAX_COPIES));
+                return 0;
+            }
+        }
+        var world = player.getServerWorld();
+        int px = player.getBlockX(), pz = player.getBlockZ();
+        BlockPos3i min = sel.getMin(), max = sel.getMax();
+        List<int[]> offsets = new ArrayList<>();
+        List<dev.buildpali.api.world.Block> blocks = new ArrayList<>();
+        var mut = new net.minecraft.util.math.BlockPos.Mutable();
+        for (int x = min.getX(); x <= max.getX(); x++) {
+            for (int y = min.getY(); y <= max.getY(); y++) {
+                for (int z = min.getZ(); z <= max.getZ(); z++) {
+                    var state = world.getBlockState(mut.set(x, y, z));
+                    if (state.isAir()) continue;
+                    offsets.add(new int[]{x - px, y, z - pz});
+                    blocks.add(new dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl(
+                        net.minecraft.command.argument.BlockArgumentParser.stringifyBlockState(state)));
+                }
+            }
+        }
+        if (offsets.isEmpty()) return 0;
+        final int finalCopies = copies;
+        dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner.apply(player, session -> {
+            int written = 0;
+            if (full) {
+                java.util.Map<Long, dev.buildpali.api.world.Block> profile = new java.util.HashMap<>();
+                int maxR = 0;
+                int minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
+                for (int i = 0; i < offsets.size(); i++) {
+                    int[] o = offsets.get(i);
+                    int r = dev.buildpali.core.logic.edit.RevolveMath.radialDistance(o[0], o[2]);
+                    if (r > maxR) maxR = r;
+                    if (o[1] < minY) minY = o[1];
+                    if (o[1] > maxY) maxY = o[1];
+                    long key = (((long) o[1]) << 32) | (r & 0xFFFFFFFFL);
+                    profile.putIfAbsent(key, blocks.get(i));
+                }
+                for (int dx = -maxR; dx <= maxR; dx++) {
+                    for (int dz = -maxR; dz <= maxR; dz++) {
+                        int r = dev.buildpali.core.logic.edit.RevolveMath.radialDistance(dx, dz);
+                        if (r > maxR) continue;
+                        for (int y = minY; y <= maxY; y++) {
+                            long key = (((long) y) << 32) | (r & 0xFFFFFFFFL);
+                            var b = profile.get(key);
+                            if (b != null) {
+                                session.setBlock(BlockPos3i.of(px + dx, y, pz + dz), b);
+                                written++;
+                            }
+                        }
+                    }
+                }
+            } else {
+                for (double angle : dev.buildpali.core.logic.edit.RevolveMath.copyAnglesRadians(finalCopies)) {
+                    for (int i = 0; i < offsets.size(); i++) {
+                        int[] o = offsets.get(i);
+                        BlockPos3i rot = dev.buildpali.core.logic.edit.RevolveMath.rotateOffset(o[0], o[1], o[2], angle);
+                        session.setBlock(BlockPos3i.of(px + rot.getX(), rot.getY(), pz + rot.getZ()), blocks.get(i));
+                        written++;
+                    }
+                }
+            }
+            final int totalWritten = written;
+            ctx.getSource().sendFeedback(() -> net.minecraft.text.Text.literal("Revolved: " + totalWritten + " blocks"), false);
+        });
+        return 1;
     }
 
     static int executeGreen(CommandContext<ServerCommandSource> ctx, CommandOptions options) {

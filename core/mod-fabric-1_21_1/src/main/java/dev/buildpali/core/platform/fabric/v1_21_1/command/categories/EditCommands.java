@@ -257,6 +257,14 @@ public final class EditCommands {
                 OptionsArgument.BOX, (ctx, o) -> executeForest(ctx, StringArgumentType.getString(ctx, "type"), 0.05, o)))
             .then(OptionsArgument.slot(OptionsArgument.BOX, (ctx, o) -> executeForest(ctx, "tree", 0.05, o))));
 
+        // /bp edit revolve <n|full> — revolves the selection around the player's vertical axis
+        edit.then(CommandManager.literal("revolve")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "revolve"))
+            .then(CommandManager.argument("count", StringArgumentType.word())
+                .suggests((ctx, builder) -> CommandSource.suggestMatching(
+                    java.util.List.of("full", "4", "6", "8", "12"), builder))
+                .executes(ctx -> executeRevolve(ctx, StringArgumentType.getString(ctx, "count")))));
+
         // /bp edit green [mask=<mask>] [box=<...>]
         edit.then(OptionsArgument.attach(CommandManager.literal("green"),
             OptionsArgument.EDIT, (ctx, o) -> executeGreen(ctx, o)));

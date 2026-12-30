@@ -353,6 +353,10 @@ public final class UtilCommands {
                 (ctx, o) -> UtilSubcommandExecutors.extinguish(ctx, Math.min(40, EditLimits.workloadRadius()), o))));
 
         // ========== NATURE AROUND PLAYER ==========
+        var forestOpts = OptionsArgument.declare(
+            "at", CommandOptions.Kind.WHOLE,
+            "mask", CommandOptions.Kind.VALUE,
+            "spacing", CommandOptions.Kind.VALUE);
         near.then(CommandManager.literal("forest")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "forest"))
             .then(CommandManager.argument("type", StringArgumentType.word())
@@ -361,8 +365,8 @@ public final class UtilCommands {
                 .then(OptionsArgument.attach(
                     CommandManager.argument("radius", NumberArguments.workloadRadius())
                         .then(OptionsArgument.attach(CommandManager.argument("density", RatioArgumentType.ratio()),
-                            OptionsArgument.AT_MASK, (ctx, o) -> executeNearForest(ctx, RatioArgumentType.getRatio(ctx, "density"), o))),
-                    OptionsArgument.AT_MASK, (ctx, o) -> executeNearForest(ctx, 0.05, o)))));
+                            forestOpts, (ctx, o) -> executeNearForest(ctx, RatioArgumentType.getRatio(ctx, "density"), o))),
+                    forestOpts, (ctx, o) -> executeNearForest(ctx, 0.05, o)))));
 
         near.then(CommandManager.literal("pumpkins")
             .executes(ctx -> executeNearPumpkins(ctx, Math.min(10, EditLimits.workloadRadius()), 0.02, CommandOptions.none()))
@@ -419,7 +423,7 @@ public final class UtilCommands {
         var player = ctx.getSource().getPlayer();
         if (player == null) return 0;
         return FeatureScatter.report(ctx.getSource(),
-            FeatureScatter.forestGen(player, radius, type, density * 100, center, options.value("mask", null)), type);
+            FeatureScatter.forestGen(player, radius, type, density * 100, center, options.value("mask", null), options.value("spacing", null)), type);
     }
 
     private static int executeNearPumpkins(CommandContext<ServerCommandSource> ctx, int radius, double density, CommandOptions options) {

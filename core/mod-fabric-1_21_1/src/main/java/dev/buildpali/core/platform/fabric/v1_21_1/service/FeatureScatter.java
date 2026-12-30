@@ -4,6 +4,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionSer
 
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.brush.ForestSpacing;
 import dev.buildpali.core.logic.edit.mask.Mask;
 import dev.buildpali.core.logic.edit.mask.MaskBinding;
 import dev.buildpali.core.logic.edit.mask.ReadDistance;
@@ -148,26 +149,32 @@ public final class FeatureScatter {
         }
         return scatter(player, type, densityPercent / 100.0,
             min.getX(), min.getY(), min.getZ(), max.getX(), max.getY(), max.getZ(),
-            columns, "forest", null, null);
+            columns, "forest", null, null, null);
     }
 
     /** /forestgen [size] [type] [density%]: a cube of ±size around where you place. */
     public static int forestGen(ServerPlayerEntity player, int size, String type, double densityPercent) {
-        return forestGen(player, size, type, densityPercent, null, null);
+        return forestGen(player, size, type, densityPercent, null, null, null);
     }
 
     /** /bp near forest around {@code center} (or placement/player when null). */
     public static int forestGen(ServerPlayerEntity player, int size, String type, double densityPercent, BlockPos3i center) {
-        return forestGen(player, size, type, densityPercent, center, null);
+        return forestGen(player, size, type, densityPercent, center, null, null);
     }
 
     /** /bp near forest around {@code center}, filtered by {@code maskExpr} and global mask. */
     public static int forestGen(ServerPlayerEntity player, int size, String type, double densityPercent,
                                 BlockPos3i center, String maskExpr) {
+        return forestGen(player, size, type, densityPercent, center, maskExpr, null);
+    }
+
+    /** /bp near forest around {@code center}, with optional {@code spacing} ({@code auto} or block count). */
+    public static int forestGen(ServerPlayerEntity player, int size, String type, double densityPercent,
+                                BlockPos3i center, String maskExpr, String spacingExpr) {
         BlockPos3i c = center != null ? center : Placement.resolve(player);
         return scatter(player, type, densityPercent / 100.0,
             c.getX() - size, c.getY() - size, c.getZ() - size, c.getX() + size, c.getY() + size, c.getZ() + size,
-            (x, z) -> true, "forest", c, maskExpr);
+            (x, z) -> true, "forest", c, maskExpr, spacingExpr);
     }
 
     /** /pumpkins [size] [density%]: WorldEdit's box, ±size across, 5 below to 10 above you. */
@@ -186,7 +193,7 @@ public final class FeatureScatter {
         BlockPos3i c = center != null ? center : Placement.resolve(player);
         return scatter(player, PUMPKIN_PATCH, densityPercent / 100.0,
             c.getX() - size, c.getY() - 5, c.getZ() - size, c.getX() + size, c.getY() + 10, c.getZ() + size,
-            (x, z) -> true, "pumpkins", c, maskExpr);
+            (x, z) -> true, "pumpkins", c, maskExpr, null);
     }
 
     interface Columns {
@@ -195,7 +202,7 @@ public final class FeatureScatter {
 
     private static int scatter(ServerPlayerEntity player, String type, double density,
                                int minX, int minY, int minZ, int maxX, int maxY, int maxZ,
-                               Columns columns, String what, BlockPos3i maskCenter, String maskExpr) {
+                               Columns columns, String what, BlockPos3i maskCenter, String maskExpr, String spacingExpr) {
         ServerWorld world = player.getServerWorld();
         List<ConfiguredFeature<?, ?>> features = new ArrayList<>();
         String name = type == null || type.isBlank() ? "tree" : type.trim().toLowerCase(Locale.ROOT);
@@ -221,16 +228,19 @@ public final class FeatureScatter {
             return ERR_BAD_MASK;
         }
         int bottom = Math.max(minY, world.getBottomY()), top = Math.min(maxY, world.getTopY() - 2);
+        ForestSpacing.Spec spacing = ForestSpacing.Spec.parse(spacingExpr);
         Predicate<BlockState> ground = groundFor(name.equals("random") ? "oak" : TREES.getOrDefault(name, name));
         SessionEditRunner.apply(player, session -> {
             OverlayStructureWorld overlay = new OverlayStructureWorld(world);
             Random random = world.getRandom();
             var generator = world.getChunkManager().getChunkGenerator();
             BlockPos.Mutable at = new BlockPos.Mutable();
+            List<ForestSpacing.PlacedTree> placedTrees = new ArrayList<>();
             int grown = 0;
             for (int x = minX; x <= maxX; x++) {
                 for (int z = minZ; z <= maxZ; z++) {
                     if (random.nextDouble() >= density || !columns.contains(x, z)) continue;
+                    if (!ForestSpacing.allows(spacing, x, z, 3, placedTrees)) continue;
                     BlockPos spot = groundAbove(overlay, at, x, z, bottom, top, ground);
                     if (spot == null) continue;
                     // a plant where the tree stands gives way to it, and comes back if nothing grew
@@ -242,8 +252,10 @@ public final class FeatureScatter {
                     } catch (RuntimeException e) {
                         placed = false;   // one spot that fails leaves the others
                     }
-                    if (placed) grown++;
-                    else if (!plant.isAir()) overlay.setBlockState(spot, plant, 0);
+                    if (placed) {
+                        grown++;
+                        placedTrees.add(new ForestSpacing.PlacedTree(x, z, 3));
+                    } else if (!plant.isAir()) overlay.setBlockState(spot, plant, 0);
                 }
             }
             if (mask != null) {
