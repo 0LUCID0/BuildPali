@@ -1,7 +1,7 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client.docking;
+package dev.buildpali.gui.common.layout;
 
 /**
- * 패널 리사이징 모서리 타입
+ * Edge and corner handles used for resizing floating editor panels.
  */
 public enum ResizeEdge {
     TOP,
@@ -13,4 +13,3 @@ public enum ResizeEdge {
     BOTTOM_LEFT,
     BOTTOM_RIGHT
 }
-

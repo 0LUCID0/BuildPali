@@ -1,4 +1,4 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client.camera;
+package dev.buildpali.gui.common.math;
 
 import java.util.Locale;
 
@@ -12,7 +12,7 @@ import java.util.Locale;
  */
 public final class FlightSpeedSteps {
 
-    static final float[] STEPS = {
+    public static final float[] STEPS = {
         0.05f, 0.1f, 0.2f, 0.3f, 0.4f, 0.5f, 0.6f, 0.7f, 0.8f, 0.9f,
         1.0f, 1.2f, 1.4f, 1.6f, 1.8f, 2.0f, 2.5f, 3.0f, 3.5f, 4.0f,
         5.0f, 6.0f, 7.0f, 8.0f, 10.0f, 12.0f, 14.0f, 16.0f, 18.0f, 20.0f

@@ -14,6 +14,7 @@
 
 Platform-free layout maths: modal and panel widths and fill percents from the scaled window size, same on every screen.
 
+- `ResizeEdge.java` — Edge and corner handles used for resizing floating editor panels.
 - `ResponsiveLayoutMath.java` — 플랫폼 비종속 반응형 레이아웃 연산 유틸리티 (Responsive Layout Math).
 
 ## gui/common/src/main/java/dev/buildpali/gui/common/math
@@ -23,6 +24,7 @@ Renderer-free maths for editor panels: RGB/HSV colour conversion, and checking a
 - `ColorMath.java` — 순수 수학 기반 색상 변환 유틸리티 (ColorMath) AWT나 마인크래프트 렌더러에 비의존적인 순수 Java RGB HSV 및 Hex 변환기.
 - `DeformFormulaValidator.java` — 기하 수식 검증 및 구문 무결성 검사 유틸리티 (DeformFormulaValidator).
 - `DeformMathConverter.java` — 수식 문자열을 LaTeX 수식 및 유니코드 프리티 매스 표기로 변환하는 순수 공통 수학 유틸리티.
+- `FlightSpeedSteps.java` — The values one mouse-wheel notch moves the editor camera's flight speed between.
 
 ## gui/common/src/main/java/dev/buildpali/gui/common/search
 
@@ -62,6 +64,7 @@ Pure-logic plan for the in-game editor harness: which cases belong to which suit
 - `ColorMathTest.java` — Checks RGB/HSV conversion both ways, round-trip stability, hex parsing and formatting, and clamping used by the colour picker.
 - `DeformFormulaValidatorTest.java` — Checks that deform formulas with unbalanced parentheses or empty input are rejected before they are sent.
 - `DeformMathConverterTest.java` — Checks the pretty-printed form of deform formulas: trig, absolute value, fractions, multiplication and number normalisation.
+- `FlightSpeedStepsTest.java` — Checks the editor camera's flight speed steps: reachable by scrolling both ways, off-step snapping, and the label.
 
 ## gui/common/src/test/java/dev/buildpali/gui/common/search
 
@@ -158,7 +161,6 @@ Controls the editor camera and synchronizes its position.
 - `CameraOffsetHelper.java` — GUI와 GameRenderer 간의 FOV 통신을 위한 헬퍼 클래스
 - `EditorBackdrop.java` — Decides when the space round the loaded chunks is one plain colour, without distance fog or the sky's round edges: with the editor open or its camera on, so that far builds are seen clearly.
 - `EditorCameraManager.java` — BuildPali 에디터 카메라 관리자 (Axiom 스타일 독립 Freecam / 6DOF 비행 엔진) 플레이어 엔티티 본체와 분리된 가상 카메라 뷰포트를 제공합니다.
-- `FlightSpeedSteps.java` — The values one mouse-wheel notch moves the editor camera's flight speed between.
 - `OptimalShotDirector.java` — OptimalShotDirector: 생성된 건축물의 크기(Bounding Box)를 동적으로 스캔하고, 주변 지형 및 장애물과의 충돌/시야 차단을 레이캐스팅으로 분석하여 다각도(정면, 3/4 쿼터뷰, 로우앵글 웅장샷, 하이앵글 조감샷) 최적 카메라를 자동 산출합니다.
 - `PrecisionZoom.java` — Precision zoom: while its key is held in the editor (C), the view narrows to #ZOOM times, toward the cursor - the editor camera turns so the spot under the cursor stays under it - and letting go goes back.
 - `ViewportBindings.java` — Which button, wheel and modifier keys do what in the viewport, for each control scheme and as the user changed it.
@@ -230,7 +232,6 @@ Provides floating canvas windows, dragging, and split mechanics for 3D viewports
 - `DockedPanelLayoutCalculator.java` — Calculates screen bounds [x, y, width, height] for docked panels based on docking mode, screen dimensions and split ratio.
 - `DockingSystem.java` — 통합 도킹 시스템 책임: - 도킹된 패널(LEFT, RIGHT, TOP, BOTTOM)의 레이아웃 관리 - 플로팅 패널의 Z-order 관리 - 패널 간 드래그/리사이징/분할 처리 - 스크린 경계 내 패널 배치 도킹 모드: - FIXED_LEFT(0): 좌측 도킹 (고정 너비) - FIXED_RIGHT(1): 우측 도킹 (고정 너비) - FLOATING(2): 자유 배치 (플레이어가 이...
 - `FloatingPanelResizeHandler.java` — Handles resize edge calculations and coordinate updates for floating panels.
-- `ResizeEdge.java` — 패널 리사이징 모서리 타입
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/focus
 
@@ -1200,7 +1201,6 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/camera
 
-- `FlightSpeedStepsTest.java` — Checks the editor camera's flight speed steps: reachable by scrolling both ways, off-step snapping, and the label.
 - `ViewportBindingsTest.java` — Checks what each button, wheel and modifier does in the two control schemes, changed one by one, and swapped.
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/creative

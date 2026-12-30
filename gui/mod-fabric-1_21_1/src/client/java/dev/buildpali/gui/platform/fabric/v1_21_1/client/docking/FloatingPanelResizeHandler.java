@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.docking;
 
+import dev.buildpali.gui.common.layout.ResizeEdge;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.docking;
 
+import dev.buildpali.gui.common.layout.ResizeEdge;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;

@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.camera;
 
 import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.common.math.FlightSpeedSteps;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.FirstPersonToolMode;
 import net.fabricmc.api.EnvType;
