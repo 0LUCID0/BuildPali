@@ -20,22 +20,28 @@ public final class EntityGizmoPreview {
     /** How long a sent change is shown without the server's answer. */
     private static final long WAIT_MS = 1500;
 
-    /** One entity's way: to {@code target}, turned and grown about its own place; {@code was}: its values before. */
-    private record Way(Vec3d target, Quaternionf turn, float scale, EntityValues was, long until) {}
+    /** One entity's way: to {@code target}, turned and scaled about its center; {@code was}: its values before. */
+    private record Way(Vec3d target, Quaternionf turn, float sx, float sy, float sz, EntityValues was, long until) {
+        boolean unitScale() { return sx == 1f && sy == 1f && sz == 1f; }
+    }
 
     private static final Map<UUID, Way> ways = new HashMap<>();
     private static boolean pushed;
 
     private EntityGizmoPreview() {}
 
-    /** Shows {@code all} moved, turned about {@code axis} and grown; about {@code pivot}, or each in its place when null. */
-    static void show(List<Entity> all, Vec3d move, int axis, double degrees, double scale, Vec3d pivot, boolean sent) {
+    /** Shows {@code all} moved, turned about {@code axis} and scaled ({@code scaleAxis}: 0/1/2 for one axis, -1 uniform). */
+    static void show(List<Entity> all, Vec3d move, int axis, double degrees, double scale, int scaleAxis, Vec3d pivot, boolean sent) {
         Quaternionf turn = EntityGizmoMath.worldTurn(axis, degrees);
         long until = sent ? System.currentTimeMillis() + WAIT_MS : Long.MAX_VALUE;
+        float sx = scaleAxis == -1 || scaleAxis == 0 ? (float) scale : 1f;
+        float sy = scaleAxis == -1 || scaleAxis == 1 ? (float) scale : 1f;
+        float sz = scaleAxis == -1 || scaleAxis == 2 ? (float) scale : 1f;
         for (Entity e : all) {
             boolean model = e instanceof DisplayEntity;
             Vec3d target = pivot == null ? e.getPos() : EntityGizmoMath.about(e.getPos(), pivot, turn, scale);
-            ways.put(e.getUuid(), new Way(target.add(move), model || axis == 1 ? turn : new Quaternionf(), model ? (float) scale : 1f,
+            ways.put(e.getUuid(), new Way(target.add(move), model || axis == 1 ? turn : new Quaternionf(),
+                model ? sx : 1f, model ? sy : 1f, model ? sz : 1f,
                 sent ? EntityValues.of(e) : null, until));
         }
     }
@@ -66,7 +72,7 @@ public final class EntityGizmoPreview {
             Entity e = there.get(entry.getKey());
             if (e == null || System.currentTimeMillis() > way.until()) return true;
             if (way.was() == null) return false;
-            boolean turned = way.scale() == 1f && Math.abs(way.turn().w) > 0.999999f || arrived(way.was(), EntityValues.of(e));
+            boolean turned = way.unitScale() && Math.abs(way.turn().w) > 0.999999f || arrived(way.was(), EntityValues.of(e));
             return turned && way.target().squaredDistanceTo(e.getPos()) < 1e-5;
         });
     }
@@ -83,8 +89,15 @@ public final class EntityGizmoPreview {
         pushed = true;
         matrices.translate(x + left.x, y + left.y, z + left.z);
         if (!arrived) {
-            matrices.multiply(way.turn());
-            matrices.scale(way.scale(), way.scale(), way.scale());
+            Quaternionf localRot = EntityGizmoController.blockDisplayRotation(e);
+            if (localRot != null && !way.unitScale()) {
+                matrices.multiply(localRot);
+                matrices.scale(way.sx(), way.sy(), way.sz());
+                matrices.multiply(new Quaternionf(localRot).conjugate());
+            } else {
+                matrices.multiply(way.turn());
+                matrices.scale(way.sx(), way.sy(), way.sz());
+            }
         }
         matrices.translate(-x, -y, -z);
     }

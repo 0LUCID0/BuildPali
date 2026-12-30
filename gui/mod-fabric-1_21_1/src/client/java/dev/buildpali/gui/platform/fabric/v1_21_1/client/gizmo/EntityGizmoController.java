@@ -243,7 +243,18 @@ public final class EntityGizmoController {
         List<Entity> selected = getSelected();
         if (!selected.isEmpty()) {
             GizmoLayout lay = currentLayout(selected, ray[0]);
-            GizmoLayout.Hit hit = lay.hit(ray[0], ray[1], true, true, reach);
+            org.joml.Quaternionf localRot = selected.size() == 1 ? blockDisplayRotation(selected.get(0)) : null;
+            Vec3d hitOrigin = ray[0], hitDir = ray[1];
+            if (localRot != null) {
+                org.joml.Quaternionf inv = new org.joml.Quaternionf(localRot).conjugate();
+                Vec3d center = new Vec3d(lay.center[0], lay.center[1], lay.center[2]);
+                org.joml.Vector3f rel = inv.transform(new org.joml.Vector3f(
+                    (float) (ray[0].x - center.x), (float) (ray[0].y - center.y), (float) (ray[0].z - center.z)));
+                org.joml.Vector3f d = inv.transform(new org.joml.Vector3f((float) ray[1].x, (float) ray[1].y, (float) ray[1].z));
+                hitOrigin = center.add(rel.x, rel.y, rel.z);
+                hitDir = new Vec3d(d.x, d.y, d.z);
+            }
+            GizmoLayout.Hit hit = lay.hit(hitOrigin, hitDir, true, true, reach);
             if (hit != null && (!"face".equals(hit.kind()) || canResize(selected))) {
                 hoveredHit = hit;
             }
@@ -426,9 +437,9 @@ public final class EntityGizmoController {
         double delta = t - grabT0;
         if ("axis".equals(grabbedHit.kind())) {
             double snapped = EntityGizmoMath.take(delta, st.gizmoMoveStep, 1, marks);
-            previewDx = grabbedHit.axis() == 0 ? snapped : 0.0;
-            previewDy = grabbedHit.axis() == 1 ? snapped : 0.0;
-            previewDz = grabbedHit.axis() == 2 ? snapped : 0.0;
+            previewDx = grabLineDir.x * snapped;
+            previewDy = grabLineDir.y * snapped;
+            previewDz = grabLineDir.z * snapped;
         } else if ("face".equals(grabbedHit.kind())) {
             double signed = delta * (grabbedHit.sign() == 0 ? 1 : grabbedHit.sign());
             previewScaleMul = EntityGizmoMath.takeScale(1.0 + signed * 0.5, st.gizmoSizeStep, marks);
@@ -461,8 +472,10 @@ public final class EntityGizmoController {
     }
 
     private static void preview(List<Entity> all, boolean sent) {
+        int scaleAxis = "face".equals(grabbedHit.kind()) && !Screen.hasShiftDown() && all.size() == 1
+            ? grabbedHit.axis() : -1;
         EntityGizmoPreview.show(all, new Vec3d(previewDx, previewDy, previewDz), "ring".equals(grabbedHit.kind()) ? grabbedHit.axis() : 1,
-            previewRotDeg, previewScaleMul, pivot(all), sent);
+            previewRotDeg, previewScaleMul, scaleAxis, pivot(all), sent);
     }
 
     /** What a turn or a size change also moves the entities about: the gizmo's centre; null for one, which stays in its place. */
@@ -518,6 +531,13 @@ public final class EntityGizmoController {
         double dx = hit.axis() == 0 ? delta : 0.0;
         double dy = hit.axis() == 1 ? delta : 0.0;
         double dz = hit.axis() == 2 ? delta : 0.0;
+        org.joml.Quaternionf localRot = getSelected().size() == 1 ? blockDisplayRotation(selected) : null;
+        if (localRot != null) {
+            org.joml.Vector3f d = localRot.transform(new org.joml.Vector3f((float) dx, (float) dy, (float) dz));
+            dx = d.x;
+            dy = d.y;
+            dz = d.z;
+        }
         send(EntityGizmoMath.formatMoveDeltaSpec(dx, dy, dz));
         return true;
     }
@@ -531,7 +551,7 @@ public final class EntityGizmoController {
         }
         sendAbout(EntityGizmoMath.formatRotateDeltaSpec(1, degrees));
         List<Entity> all = getSelected();
-        EntityGizmoPreview.show(all, Vec3d.ZERO, 1, degrees, 1.0, pivot(all), true);
+        EntityGizmoPreview.show(all, Vec3d.ZERO, 1, degrees, 1.0, -1, pivot(all), true);
     }
 
     public static void duplicateSelected() {
