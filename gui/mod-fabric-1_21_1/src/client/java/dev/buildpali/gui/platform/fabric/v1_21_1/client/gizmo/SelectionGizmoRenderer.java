@@ -178,12 +178,12 @@ public final class SelectionGizmoRenderer {
                                         float r, float g, float b, float a) {
         float x1 = x-s, y1 = y-s, z1 = z-s;
         float x2 = x+s, y2 = y+s, z2 = z+s;
-        // Bottom
-        bb.vertex(m,x1,y1,z1).color(r,g,b,a); bb.vertex(m,x1,y1,z2).color(r,g,b,a);
-        bb.vertex(m,x2,y1,z2).color(r,g,b,a); bb.vertex(m,x2,y1,z1).color(r,g,b,a);
-        // Top
-        bb.vertex(m,x1,y2,z1).color(r,g,b,a); bb.vertex(m,x2,y2,z1).color(r,g,b,a);
-        bb.vertex(m,x2,y2,z2).color(r,g,b,a); bb.vertex(m,x1,y2,z2).color(r,g,b,a);
+        // Bottom (-Y, CCW from outside)
+        bb.vertex(m,x1,y1,z1).color(r,g,b,a); bb.vertex(m,x2,y1,z1).color(r,g,b,a);
+        bb.vertex(m,x2,y1,z2).color(r,g,b,a); bb.vertex(m,x1,y1,z2).color(r,g,b,a);
+        // Top (+Y, CCW from outside)
+        bb.vertex(m,x1,y2,z1).color(r,g,b,a); bb.vertex(m,x1,y2,z2).color(r,g,b,a);
+        bb.vertex(m,x2,y2,z2).color(r,g,b,a); bb.vertex(m,x2,y2,z1).color(r,g,b,a);
         // Sides (all 4 proper outward-facing quads: North, South, West, East)
         float sa = a * 0.85f;
         // North (z1)
@@ -248,36 +248,36 @@ public final class SelectionGizmoRenderer {
         float minY = cy - hy, maxY = cy + hy;
         float minZ = cz - hz, maxZ = cz + hz;
 
-        // Bottom
+        // Bottom (-Y, CCW from outside)
         bb.vertex(m, minX, minY, minZ).color(r, g, b, a);
-        bb.vertex(m, minX, minY, maxZ).color(r, g, b, a);
-        bb.vertex(m, maxX, minY, maxZ).color(r, g, b, a);
         bb.vertex(m, maxX, minY, minZ).color(r, g, b, a);
-        // Top
+        bb.vertex(m, maxX, minY, maxZ).color(r, g, b, a);
+        bb.vertex(m, minX, minY, maxZ).color(r, g, b, a);
+        // Top (+Y, CCW from outside)
         bb.vertex(m, minX, maxY, minZ).color(r, g, b, a);
-        bb.vertex(m, maxX, maxY, minZ).color(r, g, b, a);
-        bb.vertex(m, maxX, maxY, maxZ).color(r, g, b, a);
         bb.vertex(m, minX, maxY, maxZ).color(r, g, b, a);
-        // Sides
+        bb.vertex(m, maxX, maxY, maxZ).color(r, g, b, a);
+        bb.vertex(m, maxX, maxY, minZ).color(r, g, b, a);
+        // North (-Z, CCW from outside)
+        bb.vertex(m, maxX, minY, minZ).color(r, g, b, a * 0.9f);
         bb.vertex(m, minX, minY, minZ).color(r, g, b, a * 0.9f);
         bb.vertex(m, minX, maxY, minZ).color(r, g, b, a * 0.9f);
         bb.vertex(m, maxX, maxY, minZ).color(r, g, b, a * 0.9f);
-        bb.vertex(m, maxX, minY, minZ).color(r, g, b, a * 0.9f);
-
+        // South (+Z, CCW from outside)
         bb.vertex(m, minX, minY, maxZ).color(r, g, b, a * 0.9f);
         bb.vertex(m, maxX, minY, maxZ).color(r, g, b, a * 0.9f);
         bb.vertex(m, maxX, maxY, maxZ).color(r, g, b, a * 0.9f);
         bb.vertex(m, minX, maxY, maxZ).color(r, g, b, a * 0.9f);
-
+        // West (-X, CCW from outside)
         bb.vertex(m, minX, minY, minZ).color(r, g, b, a * 0.85f);
         bb.vertex(m, minX, minY, maxZ).color(r, g, b, a * 0.85f);
         bb.vertex(m, minX, maxY, maxZ).color(r, g, b, a * 0.85f);
         bb.vertex(m, minX, maxY, minZ).color(r, g, b, a * 0.85f);
-
+        // East (+X, CCW from outside)
+        bb.vertex(m, maxX, minY, maxZ).color(r, g, b, a * 0.85f);
         bb.vertex(m, maxX, minY, minZ).color(r, g, b, a * 0.85f);
         bb.vertex(m, maxX, maxY, minZ).color(r, g, b, a * 0.85f);
         bb.vertex(m, maxX, maxY, maxZ).color(r, g, b, a * 0.85f);
-        bb.vertex(m, maxX, minY, maxZ).color(r, g, b, a * 0.85f);
     }
 
     /**
