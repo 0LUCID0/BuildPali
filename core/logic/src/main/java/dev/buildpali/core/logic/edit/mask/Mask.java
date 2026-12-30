@@ -100,22 +100,34 @@ public interface Mask {
     /**
      * A mask that always passes (matches everything).
      */
-    Mask ALLOW_ALL = (pos, blockId) -> true;
+    Mask ALLOW_ALL = new Mask() {
+        @Override public boolean test(BlockPos3i pos, String blockId) { return true; }
+        @Override public String toString() { return "true"; }
+    };
 
     /**
      * A mask that never passes (matches nothing).
      */
-    Mask DENY_ALL = (pos, blockId) -> false;
+    Mask DENY_ALL = new Mask() {
+        @Override public boolean test(BlockPos3i pos, String blockId) { return false; }
+        @Override public String toString() { return "false"; }
+    };
 
     /**
      * A mask that only passes for air blocks.
      */
-    Mask AIR_ONLY = (pos, blockId) -> isAir(blockId);
+    Mask AIR_ONLY = new Mask() {
+        @Override public boolean test(BlockPos3i pos, String blockId) { return isAir(blockId); }
+        @Override public String toString() { return "air()"; }
+    };
 
     /**
      * A mask that passes for non-air blocks.
      */
-    Mask NON_AIR = (pos, blockId) -> !isAir(blockId);
+    Mask NON_AIR = new Mask() {
+        @Override public boolean test(BlockPos3i pos, String blockId) { return !isAir(blockId); }
+        @Override public String toString() { return "existing()"; }
+    };
 
     /**
      * Checks if a block ID represents air.

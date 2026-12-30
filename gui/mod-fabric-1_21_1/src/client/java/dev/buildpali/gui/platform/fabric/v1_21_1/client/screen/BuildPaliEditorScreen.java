@@ -38,6 +38,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiStatus
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiToolOptionsPanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiToolsetLauncher;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.BlockEyedropper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.GuiInputDispatcher;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.SliderRest;
@@ -1924,8 +1925,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                     && client != null && client.world != null) {
                 ViewportRaycastManager.update(client, mouseX, mouseY, width, height, getViewportBounds());
                 var pos = ViewportRaycastManager.getTargetBlockPos();
-                if (pos != null) CurrentMaterial.set(net.minecraft.registry.Registries.BLOCK.getId(
-                    client.world.getBlockState(pos).getBlock()).toString());
+                if (pos != null) BlockEyedropper.pick(client, pos);
             } else if (button == 0 && viewportGesture == Action.LOOK && !movedDuringGesture && inputDispatcher != null
                     && (EditorState.get().activeTool == null || EditorState.get().activeTool.isBlank())) {
                 // a click of the look button with no tool in hand picks what is under it

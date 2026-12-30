@@ -12,7 +12,6 @@ import net.minecraft.text.Text;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.FeatureToolLogic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.GradientToolLogic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.StructureToolLogic;
@@ -231,11 +230,8 @@ public final class ActiveToolExecutionHandler {
                 // the block clicked becomes the material; the tool goes off (one pick)
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
-                String id = Registries.BLOCK.getId(client.world.getBlockState(bhr.getBlockPos()).getBlock()).toString();
-                CurrentMaterial.set(id.replace("minecraft:", ""));
-                state.eyedropBlock = id;
-                state.clickReplaceMaterial = id;
-                state.showToast(Text.translatable("gui.click.eyedropper_picked", id.replace("minecraft:", "")).getString(), false);
+                String block = BlockEyedropper.pick(client, bhr.getBlockPos());
+                state.showToast(Text.translatable("gui.click.eyedropper_picked", block).getString(), false);
                 state.deactivateActiveTool();
                 return true;
             }

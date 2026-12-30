@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.bench;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.bench.EditSpeedBenchmarkReport.Box;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.registry.Registries;
@@ -12,9 +13,7 @@ import net.minecraft.util.math.BlockPos;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Map;
-import java.util.Queue;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Handles sampling and block verification in the world during edit speed benchmarks.
@@ -29,7 +28,7 @@ public final class BenchmarkWorldSampler {
 
     /** No BuildPali job left, and every sample point the block the step expects. On the server thread. */
     public static boolean isDone(MinecraftServer server, EditSpeedBenchmark.Step s, Map<BlockPos, String> original) {
-        if (bpJobs() > 0) return false;
+        if (HarnessWorld.bpJobs() > 0) return false;
         ServerWorld w = server.getOverworld();
         for (BlockPos p : s.box().samples()) {
             String want = s.expect() != null ? s.expect() : original.getOrDefault(p, "minecraft:air");
@@ -87,17 +86,4 @@ public final class BenchmarkWorldSampler {
         }
         return out;
     }
-
-    /** BuildPali's running and waiting jobs, server-wide. */
-    public static int bpJobs() {
-        try {
-            Class<?> q = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue");
-            int active = ((AtomicInteger) q.getMethod("getServerActiveJobs").invoke(null)).get();
-            int waiting = ((Queue<?>) q.getMethod("getServerWaitingQueue").invoke(null)).size();
-            return active + waiting;
-        } catch (ReflectiveOperationException e) {
-            return 0;
-        }
-    }
 }
-

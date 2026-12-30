@@ -103,10 +103,8 @@ Tells when a command the AI ran has finished its edits, and what they were, by e
 
 Collects build outcomes and uses them to refine generation.
 
-- `ContinuousFeedbackLoop.java` — 연속 피드백 루프 피드백 수집 → 분석 → 학습 → 개선을 자동으로 반복합니다.
 - `FeedbackAnalyzer.java` — 피드백 분석 엔진 사용자 피드백을 분석하여 패턴과 인사이트를 추출합니다.
 - `FeedbackCollector.java` — 사용자 피드백 수집 엔진 AI 명령어에 대한 사용자 피드백을 수집하고 관리합니다.
-- `FeedbackLearner.java` — 피드백 학습 엔진 사용자 피드백에서 패턴을 추출하고 프롬프트를 자동으로 개선합니다.
 - `SentimentAnalyzer.java` — Scores Korean user feedback from -1 to 1 by matching a small positive/negative word list, for the feedback analyzer.
 - `UserFeedback.java` — 사용자 피드백 데이터 모델 AI 명령어에 대한 사용자의 평가/의견을 저장합니다.
 
@@ -214,11 +212,7 @@ Defines build requests and generation results shared between pipeline stages.
 
 Replays generated edits in an in-memory world for preview and evaluation.
 
-- `OfflineBlockPlacer.java` — 오프라인 블록 배치 처리
-- `OfflineSimulationEngine.java` — 오프라인 시뮬레이션 엔진 실제 게임 없이 AI 명령어의 예상 결과를 시뮬레이션합니다.
-- `SimulationMetrics.java` — 오프라인 시뮬레이션 성능 지표 수집
 - `VirtualVoxelWorld.java` — 테스트 및 벤치마크 검증용 인메모리 가상 복셀 월드 시뮬레이터.
-- `VirtualWorldContext.java` — 오프라인 시뮬레이션용 가상 월드 컨텍스트 실제 게임 없이 AI 명령어 실행 결과를 시뮬레이션합니다.
 - `VoxelIsometricSnapshotRenderer.java` — 복셀 세계(VirtualVoxelWorld 또는 블록 맵)를 고해상도 인게임 3D 아이소메트릭 스냅샷 이미지로 렌더링하는 렌더러.
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/strategy
@@ -452,6 +446,7 @@ Manages AI requests, replies and configuration.
 - `AiReplySanitizer.java` — Separates human-readable LLM prose/summaries from executable commands and tool-call JSON so the AI chat panel shows natural replies instead of raw command or JSON dumps.
 - `AiResponse.java` — One AI reply as returned by the AI service: the model's raw text plus the commands pulled out of it.
 - `AiRuntime.java` — Holds AI config, sessions, and pending executions.
+- `AiServerException.java` — The AI server answered with an HTTP error: its status and what it said, for the message shown to the player.
 - `AiService.java` — Minimal OpenAI/local LLM chat client for generating BuildPali commands.
 - `AiSession.java` — Per-player AI chat history kept by the AI runtime, with optional images, so follow-up requests carry earlier turns.
 - `AiSessionMessage.java` — One turn in an AI session: its role, its text, and an optional base64 image for vision models.
@@ -504,8 +499,10 @@ Executes and presents multi-step construction plans.
 Prepares build requests and execution context for AI commands.
 
 - `AiBuildingRequestFactory.java` — Builds structured generation requests and catalogs block registry snapshots for AI building pipelines.
+- `AiCommandPolicy.java` — Which commands a model's answer may run: building ones, never the server's own.
 - `AiCommandRunner.java` — AI 에이전트가 생성한 명령 시퀀스의 실행 파이프라인.
 - `AiContextSupport.java` — Context gathering, localization, and response execution support for AI commands.
+- `AiErrorText.java` — Says in the player's language why an AI request or command failed, instead of the exception's own English text.
 - `AiLocaleSupport.java` — AI 프롬프트용 locale i18n 해석 유틸.
 - `AiObjectInference.java` — Model-based (LLM) reasoning layer on top of the geometric WorldObjectScanner.
 - `AiPromptSupport.java` — Plan/멀티스텝 LLM 프롬프트 빌더 및 텍스트 파서.
@@ -582,7 +579,9 @@ Starts the development game client with the module classpath.
 
 ## ai/mod-fabric-1_21_1/src/test/java/dev/buildpali/ai/platform/fabric/v1_21_1/command/support
 
+- `AiCommandPolicyTest.java` — What a model's answer may run: building commands, not the server's own, however the line wraps them.
 - `AiCommandResultNoteTest.java` — Checks the note that tells the model which of its commands failed, with each command's own message.
+- `AiErrorTextTest.java` — Checks that AI failures and progress lines reach the player as language keys both language files have.
 - `AiSpatialAnchorHelperTest.java` — Pins @offset translation: plain commands pass through, setblock and /bp commands get absolute coordinates from the anchor.
 
 ## ai/mod-fabric-1_21_1/src/test/java/dev/buildpali/ai/platform/fabric/v1_21_1/mcp

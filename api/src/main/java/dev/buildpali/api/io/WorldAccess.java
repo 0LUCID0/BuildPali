@@ -72,6 +72,14 @@ public interface WorldAccess {
     String getWorldName();
 
     /**
+     * The same access to the world called {@code worldName} (as {@link #getWorldName} says it): an undo goes to where the
+     * edit was made, wherever the player is now. {@link #flush} here covers what was written through it.
+     */
+    default WorldAccess in(String worldName) {
+        return this;
+    }
+
+    /**
      * Flush any pending changes to the world.
      */
     void flush();

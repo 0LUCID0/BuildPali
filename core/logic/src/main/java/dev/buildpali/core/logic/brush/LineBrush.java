@@ -106,8 +106,6 @@ public class LineBrush extends AbstractBrush implements BrushTool {
 
     /** Clears the stored start point (reset line tool). */
     public void clearStart() { start = null; }
-    public boolean hasStart() { return start != null; }
-
     @Override public int getEstimatedBlockCount() { return size * thickness * thickness; }
     @Override public BrushTool copy() { LineBrush c = new LineBrush(material, thickness); return c; }
 }

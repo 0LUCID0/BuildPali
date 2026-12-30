@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.logic.util.InputDepth;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -411,7 +412,7 @@ public final class DisplayEdits {
         if (!(world.getEntity(id) instanceof ArmorStandEntity stand) || snbt == null || snbt.isBlank()) return;
         NbtCompound patch;
         try {
-            patch = StringNbtReader.parse(snbt);
+            patch = StringNbtReader.parse(InputDepth.checkNbt(snbt));
         } catch (Exception e) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", e), false);
             return;

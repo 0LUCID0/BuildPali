@@ -3,7 +3,6 @@ package dev.buildpali.core.platform.fabric.v1_21_1;
 import dev.buildpali.core.logic.edit.UserFunctions;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.clipboard.Clipboard;
-import dev.buildpali.api.history.HistoryService;
 import dev.buildpali.api.platform.PermissionUtil;
 import dev.buildpali.api.ui.ProgressDisplay;
 import dev.buildpali.api.world.BlockPos3i;
@@ -47,7 +46,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Supplier;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.AliasSync;
 
 /**
@@ -96,10 +94,6 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         return progressDisplay;
     }
 
-    public static void setProgressDisplay(ProgressDisplay display) {
-        progressDisplay = display;
-    }
-
     public static MinecraftServer getServer() {
         return BuildPaliServerLifecycle.getServer();
     }
@@ -142,10 +136,6 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         CommandRegistryState.saveAliases();
         // every change saves: the editors' alias lists follow
         AliasSync.sendAll(getServer());
-    }
-
-    public static void initCommandRegistry(Supplier<BuildPaliConfig> cfg, HistoryService history) {
-        CommandRegistryState.init(cfg, history);
     }
 
     public static void initAliasStorage(Path serverConfigDir) {

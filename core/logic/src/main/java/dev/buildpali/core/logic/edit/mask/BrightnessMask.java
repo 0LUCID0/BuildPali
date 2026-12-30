@@ -74,7 +74,7 @@ public class BrightnessMask implements WorldAwareMask {
 
     @Override
     public String toString() {
-        return "#brightness[" + minLevel + "][" + maxLevel + "]";
+        return "brightness(" + minLevel + ".." + maxLevel + (useSkyLight ? ",sky" : "") + ")";
     }
 
     // ─── Extended world accessor with light queries ──────────────────────────

@@ -74,9 +74,6 @@ public class StructuralIntegrityValidator {
         public IssueType getType() { return type; }
         public String getDescription() { return description; }
         public BlockPos getPrimaryPos() { return primaryPos; }
-        public int getSeverity() { return severity; }
-        public List<String> getRecommendedFixes() { return recommendedFixes; }
-
         @Override
         public String toString() {
             return "[" + type + " - Severity " + severity + "] " + description;

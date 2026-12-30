@@ -1,6 +1,6 @@
 # WorldEdit·FAWE 사용자를 위한 BuildPali 안내
 
-첫날은 아는 명령을 그대로 쓰면 됩니다. 그다음 정식 문법이 왜 더 쉬운지, WorldEdit·FAWE에 없는 것은 무엇인지, 없거나 다르게 동작하는 것은 무엇인지 차례로 설명합니다. 명령 하나하나의 인자는 [명령 레퍼런스](COMMAND_GUIDE.md)가, 기능별 구현·검증 상태는 [FEATURES](../../spec/FEATURES.md)가 원본입니다.
+첫날은 아는 명령을 그대로 쓰면 됩니다. 그다음 정식 문법이 왜 더 쉬운지, WorldEdit·FAWE와 견주어 더하거나 다르게 한 것은 무엇인지, 없거나 다르게 동작하는 것은 무엇인지 차례로 설명합니다. 기능 하나하나의 비교와 출처는 [건축 도구 기능 비교](../../FEATURE_COMPARISON.md)에 있습니다. 명령 하나하나의 인자는 [명령 레퍼런스](COMMAND_GUIDE.md)가, 기능별 구현·검증 상태는 [FEATURES](../../spec/FEATURES.md)가 원본입니다.
 
 ## 1. 첫날: 아는 명령 그대로
 
@@ -56,7 +56,13 @@ WorldEdit 이름을 받는 별칭 묶음 `we_compat`이 모드에 들어 있고 
 
 - **둘째 낱말의 짧은 이름**(`/br s`, `/brush cyl`): 별칭은 첫 낱말만 바꿉니다. `/br sphere …`, `/br cylinder …`처럼 긴 이름을 씁니다.
 - **`//expand vert`**: `/bp selection expand max vertical`을 씁니다.
-- **BuildPali 명령에 없는 플래그**(`//copy -m <마스크>`, `//paste -o`): 실행하지 않고 어느 옵션이 없는지 알려 줍니다.
+- **BuildPali 명령에 없는 플래그**(`//copy -m <마스크>`, `//paste -b`): 실행하지 않고 어느 옵션이 없는지 알려 줍니다.
+- **숫자 블록 ID**(`35:14`): 게임이 숫자 ID를 버렸고, 무엇이 무엇이었는지의 표를 따로 들고 있지 않습니다. 이름(`red_wool`)을 씁니다.
+- **`slot5`**: 칸 번호를 세는 법이 공개 설명서에 없어 엉뚱한 칸을 고를 수 있습니다. 손에 든 블록은 `hand()`, 핫바 전체는 `hotbar()`입니다.
+- **`#fullcopy`**: 칸마다 설계도를 하나씩 놓는 패턴입니다. 한 칸에 블록 하나를 내는 패턴으로는 만들 수 없고, 클립보드 브러시가 그 일을 합니다.
+- **패턴 자리의 식**(`=…`): 식의 값은 숫자인데 숫자 블록 ID가 없습니다. 식으로 자리를 고르려면 `if(expr(x>0),stone,dirt)`를 씁니다.
+- **마스크 자리의 `#clipboard`**: 클립보드를 월드의 어디에 맞춰 견줄지가 공개 설명서에 없습니다.
+- **`#anglecolor[거리]`의 거리**: 받지만 쓰지 않습니다. 경사는 늘 바로 옆 칸으로 잽니다.
 - **묶음에 없는 명령**(`//sel`, `//curve`, `/tool` 등): 2.1 표의 경로를 직접 쓰거나 별칭을 더합니다.
 
 자기 별칭은 인자 자리를 가질 수 있습니다.
@@ -77,8 +83,8 @@ WorldEdit 이름을 받는 별칭 묶음 `we_compat`이 모드에 들어 있고 
 | 분류 | 하는 일 | WorldEdit에서 오는 명령 예 |
 |---|---|---|
 | `selection` | 선택 영역 만들기·바꾸기·정보 | `//pos1` `//hpos1` `//expand` `//contract` `//shift` `//outset` `//inset` `//size` `//count` `//distr` `//chunk` `//sel` `//desel`(→ `selection clear`) |
-| `edit` | 선택 영역에 하는 편집 | `//setbiome` `//set` `//replace` `//walls` `//faces` `//outline` `//overlay` `//center` `//stack` `//move` `//smooth` `//naturalize` `//regen` `//deform` `//hollow` `//line` `//curve` `//forest` `//flora` `//snow` `//thaw` `//green`, `//generate`, FAWE `//ore` `//ores` `//caves`(→ `edit generate`·`ore`·`ores`·`caves`) |
-| `generate` | 도형·이미지·나무·바닐라 지형지물처럼 한 점에 새로 짓기 | `//sphere` `//cyl` `//pyramid`(속 비우기는 `-h`, 2.3), `//generatebiome`(점 둘레는 `near biome`, 선택 영역은 `edit biome set`) |
+| `edit` | 선택 영역에 하는 편집 | `//setbiome` `//set` `//replace` `//walls` `//faces` `//outline` `//overlay` `//center` `//stack` `//move` `//smooth` `//naturalize` `//regen` `//deform` `//hollow` `//line` `//forest` `//flora` `//snow` `//thaw` `//green`, `//generate`, FAWE `//ore` `//ores` `//caves`(→ `edit generate`·`ore`·`ores`·`caves`) |
+| `generate` | 도형·이미지·나무·바닐라 지형지물처럼 한 점에 새로 짓기 | `//sphere` `//cyl` `//pyramid`(속 비우기는 `-h`, 2.3), `//curve`(→ `generate path line`), `//generatebiome`(점 둘레는 `near biome`, 선택 영역은 `edit biome set`) |
 | `clipboard` | 클립보드 | `//copy` `//cut` `//paste` `//rotate` `//flip` `/clearclipboard`(→ `clipboard clear`), FAWE `//lazycopy` |
 | `schematic` | 설계도 파일 | `/schem save/load/list/delete/formats` |
 | `history` | 되돌리기·기록·스냅샷 | `//undo` `//redo` `//clearhistory`, `/snapshot …` `/restore`, FAWE `/history` `//rollback` |
@@ -87,7 +93,7 @@ WorldEdit 이름을 받는 별칭 묶음 `we_compat`이 모드에 들어 있고 
 | `world` | 월드 상태(바이옴·빛) | `/biomelist` `/biomeinfo` `//fixlighting` |
 | `mask` | 다음 편집에 걸리는 전역 마스크·변환 | `//gmask`, FAWE `//gsmask` `//gtransform` `//gtexture` |
 | `navigate` | 이동 | `/ascend` `/descend` `/ceil` `/thru` `/jumpto` `/up` `/unstuck` |
-| `system` | 서버·플레이어 설정, 작업, 별칭·플래그·프리셋, 스크립트 | `//limit` `//timeout` `//perf` `//fast` `/searchitem` `//calc` `/cs` |
+| `system` | 서버·플레이어 설정, 작업 | `//limit` `//timeout` `//perf` `//fast` `/searchitem` `//calc` |
 | `object` | 월드의 블록 묶음을 오브젝트로 다루기 | (BuildPali만) |
 | `ai` | AI 계획·승인, MCP 도구 서버 | (BuildPali만) |
 
@@ -104,8 +110,8 @@ WorldEdit에는 `//cyl`과 `//cylinder`, `/brush s`와 `/brush sphere`처럼 같
 옵션은 명령 끝의 옵션 자리 하나에 씁니다. 원래 형태는 `이름=값`이고, 한 글자 플래그는 그것을 줄인 것입니다.
 
 ```bash
-/bp clipboard copy entities=true biomes=true
-/bp clipboard copy -eb            # 같은 뜻. -be, -e -b도 같음
+/bp clipboard paste skipair=true origin=true
+/bp clipboard paste -ao           # 같은 뜻. -oa, -a -o도 같음
 /bp generate sphere stone 10 -h # = hollow=true (WorldEdit의 //hsphere)
 /bp edit move 5 up -as       # = skipair=true moveselection=true
 ```
@@ -117,7 +123,7 @@ WorldEdit에는 `//cyl`과 `//cylinder`, `/brush s`와 `/brush sphere`처럼 같
 | `-s` | `moveselection=true` | `//move -s`, `//stack -s` |
 | `-a` | `skipair=true` | `//paste -a`, `//move -a` |
 | `-e` | `entities=true` | `//copy -e` |
-| `-b` | `biomes=true` | `//copy -b` |
+| `-b` | `biomes=true` | `//copy -b`(지금은 복사·붙여넣기가 바이옴을 옮기지 않아 거절합니다) |
 | `-h` | `hollow=true` | `//hsphere`, `//hcyl`, `//hpyramid`, `/brush sphere -h` |
 | `-f` | `filled=true` | 채운 원 브러시 |
 | `-c` | `copy=true` | 오브젝트 옮기기 대신 복사 |
@@ -140,14 +146,14 @@ WorldEdit과 다른 점:
 |---|---|
 | `/brush sphere stone 5`, `/br s …` | `/bp tool brush sphere stone 5` |
 | `/brush cylinder …`, `/br cyl …` | `/bp tool brush cylinder …` |
-| `/brush smooth` `raise` `lower` `gravity` `paint` `set` `clipboard` `forest` `butcher` `extinguish`, `/brush apply` | `/bp tool brush <같은 이름>`, `/bp tool apply` |
-| FAWE `scatter` `spline` `catenary` `surfacespline` `heightmap` `image` `shatter` `line` `sweep` | `/bp tool brush <같은 이름>` |
+| `/brush smooth` `raise` `lower` `gravity` `paint` `set` `clipboard` `forest` `butcher` `extinguish` `splatter` `erode` `dilate` `morph`, `/brush apply` | `/bp tool brush <같은 이름>`, `/bp tool apply` |
+| FAWE `scatter` `spline` `catenary` `surfacespline` `heightmap` `image` `shatter` `line` `sweep` `stencil` `cliff` | `/bp tool brush <같은 이름>` |
 | `/size` `/mask` `/material`, FAWE `/transform` | `/bp tool size`, `tool mask`, `tool transform` |
 | `/none` | `/bp tool unbind` |
 | `/tool tree` `deltree` `lrbuild` `cycler` `info` `repl` `stacker` `floodfill` | `/bp tool bind tree`, `tool bind deletetree`, `tool bind replace` … `/bp tool bind flood` |
 | `//sp single/area/recursive` | `/bp tool bind superpickaxe single/area/recursive` |
 
-WorldEdit에 없는 브러시도 같은 자리에 있습니다: `dilate`, `morph`, `gradient`, `texture`, `stencil`, `cliff`, `splatter` 등. 녹이기·거칠게·이음 메우기·섞기·손으로 그리기는 GUI 에디터의 브러시 도구로 씁니다(`EditorBrushActionDispatcher`). 전체 목록은 [브러시 가이드](BRUSH_GUIDE.md)와 `/bp help tool brush`입니다. 브러시 설정은 저장하고 다시 부를 수 있습니다(`custom brush save`/`load`).
+WorldEdit·FAWE의 브러시 목록에 없는 브러시도 같은 자리에 있습니다: `gradient`, `texture` 등. 녹이기·거칠게·이음 메우기·섞기·손으로 그리기는 GUI 에디터의 브러시 도구로 씁니다(`EditorBrushActionDispatcher`). 전체 목록은 [브러시 가이드](BRUSH_GUIDE.md)와 `/bp help tool brush`입니다. 브러시 설정은 저장하고 다시 부를 수 있습니다(`custom brush save`/`load`).
 
 ### 2.5 마스크와 패턴
 
@@ -155,7 +161,9 @@ WorldEdit에 없는 브러시도 같은 자리에 있습니다: `dilate`, `morph
 - 이름 붙인 값은 `$이름`으로 부릅니다([패턴 문법 설계](../PATTERN_GRAMMAR_DESIGN.md)).
 - 전역 마스크는 `mask` 분류입니다: `//gmask` → `/bp mask set`, `//gsmask` → `/bp mask source`, `//gtransform` → `/bp mask transform`, `//gtexture` → `/bp mask texture`.
 
-## 3. WorldEdit·FAWE에 없는 것
+## 3. 더하거나 다르게 한 것
+
+WorldEdit·FAWE에도 있는 기능은 그렇다고 적었습니다. 양쪽 문서에서 없는 것을 확인한 목록은 [건축 도구 기능 비교](../../FEATURE_COMPARISON.md) 7절입니다.
 
 ### 3.1 말로 시키는 편집 (AI)
 
@@ -169,7 +177,7 @@ WorldEdit에 없는 브러시도 같은 자리에 있습니다: `dilate`, `morph
 
 ### 3.3 멈추지 않는 편집
 
-WorldEdit은 편집이 끝날 때까지 서버 스레드를 붙잡습니다. FAWE는 이것을 빠른 쓰기로 줄입니다. BuildPali는 편집을 **작업**으로 만듭니다.
+FAWE는 큰 편집을 서버 스레드 밖에서 처리합니다. WorldEdit는 한꺼번에 놓습니다. 틱마다 나누어 놓자는 요청에 개발자가 가까운 계획이 없다고 답했습니다([EngineHub/WorldEdit#2505](https://github.com/EngineHub/WorldEdit/issues/2505)). BuildPali는 편집을 **작업**으로 만듭니다.
 
 - 무거운 계산(도형, 식, 미로)은 서버 스레드 밖에서 하고, 블록 쓰기는 틱 끝마다 정해진 시간 안에서 나눠 합니다. 그래서 큰 편집 중에도 서버가 멈추지 않습니다(`NF-05`).
 - 작업은 서버 전체 대기열에 들어갑니다. 한 사람의 큰 편집이 다른 사람을 막지 않고, 같은 사람의 편집은 보낸 순서대로 적용됩니다(`NF-04`, `PlayerWorkQueue`, `JobFootprint`).
@@ -183,7 +191,7 @@ WorldEdit은 편집이 끝날 때까지 서버 스레드를 붙잡습니다. FAW
 ### 3.4 되돌리기와 기록
 
 - `history undo [auto|block|sel|all] [횟수]`: 선택 변경도 되돌릴 수 있습니다. 기본(`auto`)은 마지막 작업이 선택 변경이든 블록 편집이든 그것을 되돌립니다.
-- 기록 목록·찾기·시점 이동(`history list`, `history find`), 반경 되돌리기(`history rollback`, FAWE `//rollback`에 해당), 스냅샷(`history snapshot …`)이 있습니다.
+- 기록 목록·찾기·시점 이동(`history list`, `history find`), 반경 되돌리기(`history rollback`, FAWE `//rollback`에 해당), 스냅샷(`history snapshot …`)이 있습니다. 목록·찾기·롤백은 FAWE에도 있습니다. WorldEdit의 스냅샷은 월드 백업에서 읽고, BuildPali의 스냅샷은 미리 저장한 영역에서 읽습니다.
 - 여러 사람이 같은 칸을 고쳤을 때 동작이 다릅니다. 예: A가 돌을 놓고, B가 그 칸을 금으로 바꾼 뒤, A가 되돌립니다.
 
   | 순서 | WorldEdit·FAWE | BuildPali |
@@ -192,7 +200,7 @@ WorldEdit은 편집이 끝날 때까지 서버 스레드를 붙잡습니다. FAW
   | 이어서 B가 되돌림 | A가 되돌린 돌이 다시 생김 | 두 편집 전 블록(공기)이 돌아옴 |
   | A가 되돌린 뒤 다시 실행 | 그 칸을 덮어씀 | 지금 하는 새 편집처럼 덮어씀. 다시 되돌리면 B의 금이 돌아옴 |
 
-  `history rollback <플레이어>`(FAWE `//history rollback -u <이름>`)도 같습니다. FAWE의 롤백은 대상의 이전 블록을 그대로 써서 뒤에 다른 사람이 놓은 블록까지 지우고, 실행한 사람의 `//undo`로 되돌릴 수 없습니다. BuildPali의 롤백은 뒤에 다른 사람이 바꾼 칸을 남기고, 실행한 사람의 기록에 남아 `undo`로 되돌릴 수 있습니다.
+  `history rollback <플레이어>`(FAWE `//history rollback -u <이름>`)도 같습니다. FAWE의 롤백은 대상의 이전 블록을 그대로 써서 뒤에 다른 사람이 놓은 블록까지 지우고, 실행한 사람의 `//undo`로 되돌릴 수 없습니다(FAWE로 재 본 결과이고, 지금 문서에 있는 `//history restore`는 시험하지 않았습니다). BuildPali의 롤백은 뒤에 다른 사람이 바꾼 칸을 남기고, 실행한 사람의 기록에 남아 `undo`로 되돌릴 수 있습니다.
 
   BuildPali는 남겨 두거나 덮어쓴 칸이 있으면 그 수를 알려 줍니다. 손으로 부순 블록처럼 기록에 없는 변경은 이 판단에 들어가지 않습니다.
 
@@ -200,7 +208,7 @@ WorldEdit은 편집이 끝날 때까지 서버 스레드를 붙잡습니다. FAW
 
 WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼록)에 더해:
 
-- **여러 선택을 합치고 빼기**(`selection union`, `selection intersect`, `selection subtract`), 마술봉 선택(`selection connected`), 올가미 선택(`selection lasso`).
+- **여러 선택을 합치고 빼기**(`selection union`, `selection intersect`, `selection subtract`), 마술봉 선택(`selection connected`, FAWE `//sel fuzzy`와 비슷함), 올가미 선택(`selection lasso`).
 - **선택을 마스크로 거르기**: `selection trim [마스크]`는 상자를 마스크에 맞는 블록까지 줄입니다(WorldEdit `//trim`). 선택을 맞는 블록만 남은 블록 집합으로 바꾸는 필터는 GUI 선택 패널에 있습니다.
 - **어떤 모양이든 다듬기**: `selection refine grow|shrink|smooth|distort|box|convex`. 블록은 그대로이고 선택만 바뀝니다.
 - 선택은 저장하고(`selection region save`) 다시 접속해도 남게 할 수 있습니다(`SEL-10`).
@@ -208,10 +216,10 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 ### 3.6 그 밖에
 
 - **GUI 에디터**: 기즈모 이동·회전, 면 밀어내기, 편집 카메라, 블록 팔레트, 작업 모니터. GUI의 모든 동작은 `/bp` 명령 하나로 나타낼 수 있고 그 명령을 복사할 수 있습니다. 자세한 것은 [Axiom 사용자를 위한 안내](FROM_AXIOM.md)와 [GUI 화면 명세](../../spec/GUI_SCREEN_SPEC.md).
-- **생성**: 미로, 절차적 나무, 바닐라 지형지물·구조물(`generate feature`, `generate structure`), 이미지·높이맵, 색·그라디언트 패턴.
+- **생성**: 미로, 절차적 나무, 바닐라 지형지물·구조물(`generate feature`, `generate structure`), 이미지·높이맵, 색·그라디언트 패턴. 지형지물·구조물은 WorldEdit에도, 이미지·높이맵·색 패턴은 FAWE에도 있습니다.
 - **클립보드**: 자유 각도 회전·확대, 이름 붙인 여러 슬롯, 클립보드 기록, 붙여넣기 미리보기.
 - **별칭·매크로·사용자 플래그·패턴 프리셋**과 그 묶음 내보내기.
-- **권한**: 분류마다 권한 노드(`buildpali.<분류>`). 권한 모드가 답하면 그것을 따르고, 답이 없으면 OP 레벨로 판단합니다([서버 관리 가이드](SERVER_ADMIN_GUIDE.md)).
+- **권한**: 분류마다 권한 노드(`buildpali.<분류>`). 권한 모드가 답하면 그것을 따르고, 답이 없으면 OP 레벨로 판단합니다. WorldEdit·FAWE는 명령마다 노드가 있습니다([서버 관리 가이드](SERVER_ADMIN_GUIDE.md)).
 
 ## 4. 없거나 다른 것
 
@@ -242,7 +250,7 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 | 명령 모양 | `//set`, `/brush sphere`, `//sp` 같은 평평한 이름 수백 개 | 모두 `/bp <분류> <동작>` 아래. 분류 이름만 보고 무엇이 있을지 짐작할 수 있게 나눔 |
 | 옵션 | 명령마다 정한 `-a`, `-e` 같은 글자 | 원래 형태는 `이름=값`(`entities=true`). 한 글자 플래그는 그 줄임이고, 글자의 뜻은 모든 명령에서 같음 |
 | 브러시 | `/brush …`가 손에 든 아이템에 묶임 | 똑같이 아이템에 묶지만 도구의 한 종류라 `/bp tool brush …`. 풀기·목록은 `tool`이 함께 다룸 |
-| 큰 편집 | WorldEdit은 편집이 끝날 때까지 서버가 멈춤. FAWE는 섹션 단위로 빠르게 씀 | 편집은 서버 작업 대기열의 **작업(job)**. 틱마다 정해진 시간만 쓰고, 멈추기·재개·취소가 됨 |
-| 되돌리기 | 블록 편집만 | 블록 편집과 선택 변경을 함께 기록. 아직 도는 편집도 되돌릴 수 있음 |
+| 큰 편집 | FAWE는 큰 편집을 서버 스레드 밖에서 처리함. WorldEdit는 한꺼번에 놓음 | 편집은 서버 작업 대기열의 **작업(job)**. 틱마다 정해진 시간만 쓰고, 멈추기·재개·취소가 됨 |
+| 되돌리기 | 편집만(선택 변경은 되돌리지 않음) | 블록 편집과 선택 변경을 함께 기록. 아직 도는 편집도 되돌릴 수 있음 |
 | 화면 | 명령과 지팡이(선택 표시는 별도 CUI 모드) | 명령에 더해 GUI 에디터(gui 모듈). GUI의 모든 동작은 `/bp` 명령 하나로 서버에 감 |
 | 짧은 이름 | 명령 자체가 짧음 | 트리에는 긴 이름 하나만 두고, 짧은 이름은 별칭(`we_compat` 묶음, 사용자 별칭)이 맡음 |

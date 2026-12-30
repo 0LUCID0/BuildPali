@@ -1,10 +1,12 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers;
 
+import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiErrorText;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import dev.buildpali.api.platform.PermissionUtil;
 import dev.buildpali.ai.logic.mcp.EditProposal;
 import dev.buildpali.ai.logic.mcp.McpServerConfig;
 import dev.buildpali.ai.platform.fabric.v1_21_1.BuildPaliAiFabricMod;
@@ -30,13 +32,17 @@ public final class AiMcpHandler {
                 .executes(AiMcpHandler::executeStatus)
                 .then(CommandManager.literal("status").executes(AiMcpHandler::executeStatus))
                 .then(CommandManager.literal("start")
+                        .requires(source -> PermissionUtil.hasPermission(source, "buildpali.config", 4))   // opens a port on the server
                         .executes(ctx -> executeStart(ctx, McpServerConfig.DEFAULT_PORT))
                         .then(CommandManager.argument("port", IntegerArgumentType.integer(1, 65535))
                                 .executes(ctx -> executeStart(
                                         ctx, IntegerArgumentType.getInteger(ctx, "port")))))
-                .then(CommandManager.literal("stop").executes(AiMcpHandler::executeStop))
+                .then(CommandManager.literal("stop")
+                        .requires(source -> PermissionUtil.hasPermission(source, "buildpali.config", 4))
+                        .executes(AiMcpHandler::executeStop))
                 .then(CommandManager.literal("proposals").executes(AiMcpHandler::executeProposals))
                 .then(CommandManager.literal("approve")
+                        .requires(source -> PermissionUtil.hasPermission(source, "buildpali.edit", 2))   // it writes the blocks
                         .then(CommandManager.argument("id", StringArgumentType.word())
                                 .suggests((c, b) -> {
                                     suggestProposalIds(b);
@@ -45,6 +51,7 @@ public final class AiMcpHandler {
                                 .executes(ctx -> executeApprove(
                                         ctx, StringArgumentType.getString(ctx, "id")))))
                 .then(CommandManager.literal("apply")
+                        .requires(source -> PermissionUtil.hasPermission(source, "buildpali.edit", 2))   // it writes the blocks
                         .then(CommandManager.argument("id", StringArgumentType.word())
                                 .suggests((c, b) -> {
                                     suggestProposalIds(b);
@@ -61,6 +68,7 @@ public final class AiMcpHandler {
                                 .executes(ctx -> executeReject(
                                         ctx, StringArgumentType.getString(ctx, "id")))))
                 .then(CommandManager.literal("trace")
+                        .requires(source -> PermissionUtil.hasPermission(source, "buildpali.config", 4))   // a log file on the server
                         .executes(AiMcpHandler::executeTraceStatus)
                         .then(CommandManager.literal("on").executes(ctx -> executeTraceSet(ctx, true)))
                         .then(CommandManager.literal("off").executes(ctx -> executeTraceSet(ctx, false)))));
@@ -116,7 +124,7 @@ public final class AiMcpHandler {
                     svc.getTokenFile().toString()), true);
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
-            src.sendError(Text.translatable("ai.mcp.start_failed", String.valueOf(e.getMessage())));
+            src.sendError(Text.translatable("ai.mcp.start_failed", AiErrorText.of(e)));
             return 0;
         }
     }

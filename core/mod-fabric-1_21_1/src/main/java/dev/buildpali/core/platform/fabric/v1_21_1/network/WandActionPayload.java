@@ -10,27 +10,17 @@ import net.minecraft.util.Identifier;
  * Used by both client and server for packet encoding/decoding.
  */
 public record WandActionPayload(String action) implements CustomPayload {
+
+    /** Longest action: a word and three coordinates. */
+    public static final int MAX_ACTION = 64;
     
     public static final CustomPayload.Id<WandActionPayload> ID = 
         new CustomPayload.Id<>(Identifier.of("buildpali", "wand_action"));
     
     public static final PacketCodec<PacketByteBuf, WandActionPayload> CODEC = 
         PacketCodec.of(
-            (payload, buf) -> {
-                try {
-                    buf.writeString(payload != null && payload.action != null ? payload.action : "", 32767);
-                } catch (Throwable t) {
-                    buf.writeString("", 32767);
-                }
-            },
-            buf -> {
-                try {
-                    return new WandActionPayload(buf.readString(32767));
-                } catch (Throwable t) {
-                    return new WandActionPayload("");
-                }
-            }
-        );
+            (payload, buf) -> buf.writeString(payload.action(), MAX_ACTION),
+            buf -> new WandActionPayload(buf.readString(MAX_ACTION)));
     
     @Override
     public Id<? extends CustomPayload> getId() {

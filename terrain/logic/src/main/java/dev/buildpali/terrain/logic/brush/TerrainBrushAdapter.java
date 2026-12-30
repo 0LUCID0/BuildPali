@@ -88,12 +88,5 @@ public class TerrainBrushAdapter implements Brush {
 
         return count;
     }
-
-    /**
-     * 내부 TerrainBrush를 반환한다.
-     */
-    public TerrainBrush getTerrainBrush() {
-        return terrainBrush;
-    }
 }
 

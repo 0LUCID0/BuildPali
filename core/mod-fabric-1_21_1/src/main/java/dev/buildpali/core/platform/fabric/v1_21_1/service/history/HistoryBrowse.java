@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.history;
 
+import dev.buildpali.api.msg.InputException;
+import net.minecraft.server.world.ServerWorld;
 import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.history.DiskBackedChangeSet;
@@ -93,7 +95,7 @@ public final class HistoryBrowse {
     public record Hit(String sourceId, int entries, int blocks, long newest) {}
 
     /** Whose edits of the last {@code minutes} changed blocks within {@code radius} of {@code at}, newest first. */
-    public static List<Hit> find(BlockPos3i at, int radius, int minutes, Predicate<String> sources) {
+    public static List<Hit> find(ServerWorld world, BlockPos3i at, int radius, int minutes, Predicate<String> sources) {
         var history = CommandServices.getHistoryService();
         List<Hit> hits = new ArrayList<>();
         if (history == null) return hits;
@@ -109,9 +111,13 @@ public final class HistoryBrowse {
                     continue;
                 }
                 int[] n = {0};
-                HistoryRollback.forEachChange(cs, (p, change) -> {
-                    if (HistoryRollback.near(p, at, radius)) n[0]++;
-                });
+                try {
+                    HistoryRollback.forEachChange(world, cs, (p, change) -> {
+                        if (HistoryRollback.near(p, at, radius)) n[0]++;
+                    });
+                } catch (InputException unreadable) {
+                    continue;   // its file is broken (logged there): the others still show
+                }
                 if (n[0] == 0) continue;
                 entries++;
                 blocks += n[0];
@@ -133,7 +139,7 @@ public final class HistoryBrowse {
         BlockPos3i at = center != null ? center : BlockPos3i.of(viewer.getBlockX(), viewer.getBlockY(), viewer.getBlockZ());
         String place = center == null ? "" : " at=" + center.getX() + "," + center.getY() + "," + center.getZ();
         String me = viewer.getUuidAsString();
-        List<Hit> hits = find(at, radius, minutes, s -> everyone || s.equals(me));
+        List<Hit> hits = find(viewer.getServerWorld(), at, radius, minutes, s -> everyone || s.equals(me));
         if (hits.isEmpty()) {
             viewer.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.find.none",
                 "radius", String.valueOf(radius), "minutes", String.valueOf(minutes)), false);

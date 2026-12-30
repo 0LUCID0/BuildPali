@@ -1,0 +1,307 @@
+"""Real dedicated-server checks no JUnit test can make: two players at once, a player without permission, a flood, and a server killed during an edit.
+
+Parts:
+- Server: one of our own folder and world, started from the built core jar
+- Player: the benchmark's bot plus raw BuildPali packets
+- permissions, packets, two_players, kill: the checks, each printing PASS or FAIL with what was seen
+"""
+import argparse
+import glob
+import json
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bench"))
+import dedicated_ab_bench as bench  # noqa: E402
+from mc1211_bot import Mc1211Bot, pack_string  # noqa: E402
+
+RESULTS = []
+RCON_PASSWORD = "local-check"   # a server on this PC that lives for one run
+
+
+def check(name, ok, saw=""):
+    RESULTS.append(ok)
+    print(f"{'PASS' if ok else 'FAIL'} {name} {saw}", flush=True)
+
+
+class Player(Mc1211Bot):
+    def _handle_packet(self, pid, payload, wire_total, uncomp_total):
+        super()._handle_packet(pid, payload, wire_total, uncomp_total)
+        if self.closed:   # the bot stops answering; close for real so the server sees it leave
+            self.close()
+
+    def bp(self, line):
+        self.send_command("/bp " + line)
+
+    def payload(self, channel, body):
+        self._send_packet(0x12, pack_string(channel) + body)
+
+    def wand(self, action):
+        self.payload("buildpali:wand_action", pack_string(action))
+
+
+class Server:
+    def __init__(self, folder, java):
+        self.folder, self.java, self.runs = folder, java, 0
+        self.proc = self.rc = self.log = None
+
+    def start(self):
+        self.runs += 1
+        self.proc, self.log = bench.start_server(self.java, self.folder, "fabric-server-launch.jar",
+                                                 ["-Xms1g", "-Xmx4g"], f"console-{self.runs}.log")
+        self.rc = bench.RconClient("127.0.0.1", bench.RCON_PORT, RCON_PASSWORD)
+
+    def stop(self):
+        bench.stop_server(self.rc, self.proc, self.log)
+
+    def kill(self):
+        """Ends this server's own process at once, as a crash or a power cut would."""
+        self.proc.kill()
+        self.proc.wait(timeout=30)
+        self.rc.close()
+        self.log.close()
+
+    def text(self):
+        with open(os.path.join(self.folder, f"console-{self.runs}.log"), encoding="utf-8", errors="replace") as f:
+            return f.read()
+
+    def has(self, pos, block, world="overworld"):
+        return "passed" in self.rc.cmd(f"execute in {world} if block {pos[0]} {pos[1]} {pos[2]} {block}").lower()
+
+    def wait(self, seconds, what):
+        end = time.time() + seconds
+        while time.time() < end:
+            if what():
+                return True
+            time.sleep(0.1)
+        return False
+
+    def player(self, name, op):
+        p = Player("127.0.0.1", bench.SERVER_PORT, name)
+        p.connect()
+        p.mark_edit((0, 0, 0, 0, 0, 0))
+        self.rc.cmd(("op " if op else "deop ") + name)
+        self.rc.cmd(f"gamemode creative {name}")
+        self.rc.cmd(f"execute in overworld run tp {name} 8 120 8")
+        time.sleep(1)
+        return p
+
+
+def select(p, a, b):
+    p.bp(f"selection pos1 {a[0]} {a[1]} {a[2]}")
+    p.bp(f"selection pos2 {b[0]} {b[1]} {b[2]}")
+    time.sleep(0.3)
+
+
+def permissions(s):
+    s.rc.cmd("fill 0 100 0 8 100 8 stone")
+    s.rc.cmd("fill 0 101 0 8 105 8 air")
+    guest = s.player("Guest", op=False)
+    guest.wand("pos1:0,100,0")
+    guest.wand("pos2:8,100,8")
+    lines = ["selection pos1 0 100 0", "selection pos2 8 100 8", "edit set gold_block", "generate sphere gold_block 3 at=4,100,4",
+             "tool brush sphere gold_block 3", "object create", "navigate up 5", "system speed 9", "history undo",
+             "clipboard copy", "system report", "system configuration landProtection false", "near replace stone gold_block 5"]
+    for line in lines:
+        guest.bp(line)
+        time.sleep(0.1)
+    for tool in ("op", "brush", "shape", "stroke"):   # the editor's own packet, as if the client had the panel open
+        for act in ("set", "apply", "paste", "undo"):
+            guest.payload("buildpali:editor_action", editor(tool, act, "gold_block"))
+    time.sleep(2)
+    count = s.rc.cmd("execute in overworld if blocks 0 100 0 8 100 8 0 100 0 all")
+    changed = [(x, z) for x in range(0, 9, 2) for z in range(0, 9, 2) if not s.has((x, 100, z), "stone")]
+    check("permissions.guest_changes_nothing", not changed, f"changed={changed} {count}")
+    check("permissions.guest_is_told", len(guest.messages()) >= len(lines), f"messages={len(guest.messages())}")
+    check("permissions.server_runs", "players" in s.rc.cmd("list"))
+    guest.close()
+    time.sleep(1)
+
+
+def editor(tool, act, block):
+    """The bytes of EditorActionPayload: tool, action, shape, block, radius, amount, centre, mask."""
+    centre = struct.pack(">Q", (4 << 38) | (4 << 12) | 100)
+    shape = "" if tool == "op" else "sphere"
+    return b"".join(map(pack_string, (tool, act, shape, block))) + struct.pack(">ii", 3, 3) + centre + pack_string("")
+
+
+def packets(s):
+    a = s.player("Alice", op=True)
+    mspt = lambda: s.rc.cmd("tick query")
+    for i in range(3000):
+        a.wand(f"pos1:{i % 100},100,3")
+    time.sleep(1)
+    check("packets.flood_survived", not a.closed and "players" in s.rc.cmd("list"), mspt().replace("\n", " ")[:160])
+    check("packets.flood_logged", "faster than allowed" in s.text())
+    for action in ("pos1:2147483647,2147483647,2147483647", "pos1:nan,1,1", "jumpto:29999999,100,29999999", "thru:1,99999,1", ":", "x" * 60):
+        a.wand(action)
+        time.sleep(0.1)
+    nested = "{a:" + "[" * 5000 + "]" * 5000 + "}"
+    a.payload("buildpali:nbt_edit", pack_string("block:4,100,4") + pack_string(nested))
+    for line in ("edit set " + "(" * 90 + "stone" + ")" * 90, "edit replace " + "!" * 100 + "stone dirt",
+                 "generate sphere stone " + "-" * 90 + "1"):
+        a.bp(line[:250])
+        time.sleep(0.2)
+    time.sleep(1)
+    check("packets.deep_input_survived", s.proc.poll() is None and not a.closed and "StackOverflow" not in s.text())
+    a.payload("buildpali:wand_action", pack_string("y" * 30000))
+    s.wait(5, lambda: a.closed or "Alice" not in s.rc.cmd("list"))
+    check("packets.too_long_disconnects_the_sender", "Alice" not in s.rc.cmd("list") and s.proc.poll() is None)
+    a.close()
+    time.sleep(1)
+
+
+def two_players(s):
+    s.rc.cmd("fill 0 100 0 20 100 0 stone")
+    a, b = s.player("Alice", op=True), s.player("Bob", op=True)
+    select(a, (0, 100, 0), (10, 100, 0))
+    a.bp("edit set gold_block")
+    s.wait(5, lambda: s.has((10, 100, 0), "gold_block"))
+    select(b, (5, 100, 0), (15, 100, 0))
+    b.bp("edit set diamond_block")
+    s.wait(5, lambda: s.has((15, 100, 0), "diamond_block"))
+    a.bp("history undo")
+    s.wait(5, lambda: s.has((0, 100, 0), "stone"))
+    time.sleep(0.5)
+    check("two.undo_keeps_the_other_players_blocks",
+          s.has((0, 100, 0), "stone") and s.has((5, 100, 0), "diamond_block") and s.has((10, 100, 0), "diamond_block"))
+    b.bp("history undo")
+    s.wait(5, lambda: s.has((15, 100, 0), "stone"))
+    time.sleep(0.5)
+    check("two.then_the_other_undo_gives_the_start_back",
+          all(s.has((x, 100, 0), "stone") for x in (0, 5, 10, 15)))
+
+    # a big edit; its player leaves before it can be done, and comes back
+    lo, hi = (0, 130, 0), (127, 190, 127)
+    select(a, lo, hi)
+    a.bp("edit set gold_block")
+    time.sleep(0.15)
+    a.close()
+    done = s.wait(60, lambda: s.has(hi, "gold_block") and s.has(lo, "gold_block"))
+    time.sleep(2)
+    check("two.edit_finishes_after_leaving", done and all(s.has((x, 160, x), "gold_block") for x in range(0, 128, 16)))
+    a = s.player("Alice", op=True)
+    a.bp("history undo")
+    check("two.undone_after_coming_back", s.wait(60, lambda: s.has(hi, "air") and s.has(lo, "air") and s.has((64, 160, 64), "air")))
+
+    # the same edit while its player goes to the Nether, undone from there
+    s.rc.cmd("execute in the_nether run forceload add 0 0 127 127")
+    s.wait(60, lambda: "passed" in s.rc.cmd("execute in the_nether if loaded 120 100 120").lower())
+    s.rc.cmd("execute in the_nether run setblock 64 160 64 obsidian")
+    select(a, lo, hi)
+    a.bp("edit set gold_block")
+    time.sleep(0.15)
+    s.rc.cmd("execute in the_nether run tp Alice 8 160 8")
+    done = s.wait(60, lambda: s.has(hi, "gold_block") and s.has(lo, "gold_block"))
+    time.sleep(2)
+    check("two.edit_stays_in_its_dimension", done and s.has((64, 160, 64), "gold_block") and s.has((64, 160, 64), "obsidian", "the_nether"))
+    a.bp("history undo")
+    back = s.wait(60, lambda: s.has(hi, "air") and s.has(lo, "air") and s.has((64, 160, 64), "air"))
+    check("two.undo_from_another_dimension", back and s.has((64, 160, 64), "obsidian", "the_nether"))
+    s.rc.cmd("execute in the_nether run forceload remove all")
+    a.close()
+    b.close()
+    time.sleep(1)
+
+
+def unreadable_json(folder):
+    bad = []
+    for f in glob.glob(os.path.join(folder, "config", "**", "*.json"), recursive=True):
+        try:
+            with open(f, encoding="utf-8") as r:
+                json.load(r)
+        except ValueError as e:
+            bad.append(f"{os.path.relpath(f, folder)}: {e}")
+    return bad
+
+
+def kill(s):
+    lo, hi = (0, 130, 0), (127, 190, 127)
+    most = 0
+    for i, delay in enumerate((0.1, 0.3, 0.8, 2.0)):
+        a = s.player("Alice", op=True)
+        s.rc.cmd("fill 0 100 0 20 100 0 stone")
+        block = ("gold_block", "diamond_block", "iron_block", "emerald_block")[i]
+        select(a, lo, hi)
+        a.bp("edit set " + block)
+        for n in range(5):
+            a.bp(f"custom alias add crash{i}{n} edit set stone")
+        s.wait(20, lambda: s.has(lo, block) or s.has(hi, block))   # some of it is in the world, the rest may not be
+        s.rc.sock.settimeout(0.05)
+        try:
+            s.rc.cmd("save-all flush")   # its chunks are being written when the process ends
+        except OSError:
+            pass
+        time.sleep(delay)
+        s.kill()
+        a.close()
+        bad = unreadable_json(s.folder)
+        s.start()
+        s.rc.cmd("forceload add 0 0 127 127")
+        s.wait(60, lambda: "passed" in s.rc.cmd("execute if loaded 120 100 120").lower())
+        solid = sum(not s.has((x, y, x), "air") for x in range(0, 128, 9) for y in range(130, 191, 10))
+        log = s.text()
+        errors = [l for l in log.splitlines() if any(w in l for w in ("Failed to read chunk", "corrupt", "Couldn't load chunk", ".broken", "Exception"))]
+        most = max(most, solid)
+        check(f"kill.{i}.settings_whole", not bad, bad)
+        check(f"kill.{i}.world_loads", not errors, f"filled samples={solid}/105 {errors[:2]}")
+        a = s.player("Alice", op=True)
+        select(a, lo, hi)
+        a.bp("edit set air")
+        check(f"kill.{i}.edits_again", s.wait(60, lambda: s.has(hi, "air") and s.has(lo, "air") and s.has((64, 160, 64), "air")))
+        a.close()
+        time.sleep(1)
+    check("kill.some_of_an_edit_was_saved", most > 0, "else no run ended while chunks were written")
+
+
+def prepare(folder, ready):
+    """A folder of our own; the launcher's downloads come from the benchmark's server when that is there."""
+    if os.path.isdir(folder) and not os.path.isfile(os.path.join(folder, "server-safety.txt")):
+        sys.exit(f"{folder} is not a folder this script made; pass another --work-dir")
+    shutil.rmtree(folder, ignore_errors=True)
+    os.makedirs(folder)
+    with open(os.path.join(folder, "server-safety.txt"), "w", encoding="utf-8") as f:
+        f.write("Made by tools/checks/server_safety.py and deleted at its next run.\n")
+    for name in ("fabric-server-launch.jar", "libraries", ".fabric", "versions"):
+        src = os.path.join(ready, name)
+        if os.path.isdir(src):
+            shutil.copytree(src, os.path.join(folder, name))
+        elif os.path.isfile(src):
+            shutil.copy2(src, folder)
+    bench.ensure_fabric_mods(folder, light_engine="vanilla")
+    bench.write_server_config(folder, RCON_PASSWORD)
+    with open(os.path.join(folder, "server.properties"), "a", encoding="utf-8") as f:
+        f.write("level-type=minecraft\\:flat\nserver-ip=127.0.0.1\n")
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("--work-dir", default=r"C:\Users\kjm28\dev-out\bp-server-safety")
+    p.add_argument("--ready-server", default=r"C:\Users\kjm28\dev-out\bp-bench-ab\fabric")
+    p.add_argument("--only", default="permissions,packets,two_players,kill")
+    p.add_argument("--accept-eula", action="store_true")
+    args = p.parse_args()
+    if not args.accept_eula:
+        sys.exit("Pass --accept-eula to acknowledge the Minecraft EULA (https://aka.ms/MinecraftEULA).")
+    prepare(args.work_dir, args.ready_server)
+    s = Server(args.work_dir, bench.resolve_java21(""))
+    s.start()
+    try:
+        s.rc.cmd("forceload add 0 0 127 127")
+        s.wait(60, lambda: "passed" in s.rc.cmd("execute if loaded 120 100 120").lower())
+        for name in args.only.split(","):
+            globals()[name](s)
+        s.stop()
+    finally:
+        if s.proc.poll() is None:
+            s.kill()
+    print(f"{sum(RESULTS)} of {len(RESULTS)} passed", flush=True)
+    sys.exit(0 if all(RESULTS) else 1)
+
+
+if __name__ == "__main__":
+    main()

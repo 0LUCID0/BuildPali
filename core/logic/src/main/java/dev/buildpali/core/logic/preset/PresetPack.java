@@ -1,6 +1,5 @@
 package dev.buildpali.core.logic.preset;
 
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -57,10 +56,6 @@ public final class PresetPack {
 
     public String getDescription() {
         return description;
-    }
-
-    public void setDescription(String description) {
-        this.description = description != null ? description : "";
     }
 
     public String getSourceFile() {
@@ -174,9 +169,5 @@ public final class PresetPack {
         if (count <= 0) return;
         if (sb.length() > 0) sb.append(", ");
         sb.append(label).append('=').append(count);
-    }
-
-    public Map<String, String> unmodifiablePatterns() {
-        return Collections.unmodifiableMap(patterns);
     }
 }

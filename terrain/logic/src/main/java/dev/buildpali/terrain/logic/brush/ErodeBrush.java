@@ -6,9 +6,7 @@ import dev.buildpali.api.terrain.brush.TerrainBrush;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.Arrays;
 
@@ -159,18 +157,6 @@ public class ErodeBrush implements TerrainBrush {
         }
 
         return changes;
-    }
-
-    private static long packXZ(int x, int z) {
-        return ((long) x << 32) | (z & 0xFFFFFFFFL);
-    }
-
-    private static int unpackX(long packed) {
-        return (int) (packed >> 32);
-    }
-
-    private static int unpackZ(long packed) {
-        return (int) packed;
     }
 }
 

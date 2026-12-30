@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.object;
 
+import dev.buildpali.api.io.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import dev.buildpali.api.clipboard.ClipboardBlockEntry;
@@ -87,7 +88,7 @@ public final class VoxelObjectArchiveCodec {
         if (parent != null) {
             Files.createDirectories(parent);
         }
-        Files.write(path, writeArchive(archive));
+        SafeFiles.write(path, writeArchive(archive));
     }
 
     public static void writeObjects(Path path, String sceneName, int dataVersion, List<VoxelObject> objects) throws IOException {
@@ -100,7 +101,7 @@ public final class VoxelObjectArchiveCodec {
      */
     public static void replaceThumbnail(Path path, byte[] thumbnail) throws IOException {
         byte[] updated = replaceThumbnail(Files.readAllBytes(path), thumbnail);
-        Files.write(path, updated);
+        SafeFiles.write(path, updated);
     }
 
     /**

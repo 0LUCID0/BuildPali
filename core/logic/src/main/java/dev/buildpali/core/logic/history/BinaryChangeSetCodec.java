@@ -35,7 +35,7 @@ import java.util.zip.InflaterInputStream;
 final class BinaryChangeSetCodec {
 
     private static final int MAGIC = 0x42504831; // "BPH1"
-    private static final byte VERSION = 3;
+    private static final byte VERSION = 4;
     private static final byte DATA_NONE = 0;
     private static final byte DATA_SNBT = 1;
     private static final byte DATA_RAW = 2;
@@ -159,6 +159,7 @@ final class BinaryChangeSetCodec {
         writeNullableString(out, impl.getDescription());
         writeString(out, impl.getSourceId());
         out.writeLong(impl.getTimestampMillis());
+        writeNullableString(out, impl.getWorldName());
 
         BlockChangeTable table = impl.tableInternal();
         BlockChangeTable.Snapshot sparse = table.snapshot();
@@ -252,6 +253,7 @@ final class BinaryChangeSetCodec {
         String desc = readNullableString(in, scratch, false);
         String sourceId = readString(in, scratch, false);
         long ts = in.readLong();
+        String worldName = readNullableString(in, scratch, false);
 
         int paletteCount = in.readInt();
         Block[] unifiedPalette = new Block[paletteCount];
@@ -317,7 +319,7 @@ final class BinaryChangeSetCodec {
         }
 
         BlockChangeTable table = BlockChangeTable.fromDecodedPages(sections, unifiedPalette, kp, bp, ap, pages, sparseCount);
-        return ChangeSetImpl.fromDecoded(id, desc != null ? desc : "", sourceId, ts, table, entities);
+        return ChangeSetImpl.fromDecoded(id, desc != null ? desc : "", sourceId, ts, table, entities).madeIn(worldName);
     }
 
     private static long zigZag(long v) {

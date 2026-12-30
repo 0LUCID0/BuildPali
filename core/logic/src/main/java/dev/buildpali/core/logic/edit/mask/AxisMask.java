@@ -47,6 +47,6 @@ public class AxisMask implements WorldAwareMask {
 
     @Override
     public String toString() {
-        return "#" + "xyz".charAt(axis) + "axis";
+        return "axis(" + "xyz".charAt(axis) + ")";
     }
 }

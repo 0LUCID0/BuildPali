@@ -31,13 +31,6 @@ public final class MazeUtils {
         return new int[]{x + width / 2, z + depth / 2};
     }
 
-    /**
-     * Calculates Manhattan distance between two points.
-     */
-    public static int manhattanDistance(int x1, int z1, int x2, int z2) {
-        return Math.abs(x1 - x2) + Math.abs(z1 - z2);
-    }
-
     // ==================== GRID OPERATIONS ====================
 
     /**
@@ -50,13 +43,6 @@ public final class MazeUtils {
             minY,
             minZ + gz * cellDepth
         );
-    }
-
-    /**
-     * Packs x/z coordinates into a single long for use as map key.
-     */
-    public static long packCoords(int x, int z) {
-        return ((long) x << 32) | (z & 0xFFFFFFFFL);
     }
 
     /**
@@ -133,62 +119,10 @@ public final class MazeUtils {
         }
     }
 
-    /**
-     * Carves a corridor (passage) between two points.
-     * Uses L-shaped path: horizontal first, then vertical.
-     */
-    public static void carveLCorridor(BitSet isWall, int x1, int z1, int x2, int z2,
-                                      int hWidth, int vWidth, int gridWidth, int gridDepth) {
-        // Horizontal segment
-        int startX = Math.min(x1, x2);
-        int endX = Math.max(x1, x2);
-        int hOffset = hWidth / 2;
-        for (int x = startX; x <= endX; x++) {
-            for (int i = 0; i < hWidth; i++) {
-                int z = z1 - hOffset + i;
-                if (x >= 0 && x < gridWidth && z >= 0 && z < gridDepth) {
-                    isWall.clear(x * gridDepth + z);
-                }
-            }
-        }
-
-        // Vertical segment
-        int startZ = Math.min(z1, z2);
-        int endZ = Math.max(z1, z2);
-        int vOffset = vWidth / 2;
-        for (int z = startZ; z <= endZ; z++) {
-            for (int i = 0; i < vWidth; i++) {
-                int x = x2 - vOffset + i;
-                if (x >= 0 && x < gridWidth && z >= 0 && z < gridDepth) {
-                    isWall.clear(x * gridDepth + z);
-                }
-            }
-        }
-    }
-
     // ==================== DIRECTION HELPERS ====================
 
     /** Direction offsets: Right, Down, Left, Up */
     public static final int[] DX = {1, 0, -1, 0};
     public static final int[] DZ = {0, 1, 0, -1};
-
-    /**
-     * Gets the opposite direction.
-     */
-    public static int oppositeDirection(int dir) {
-        return (dir + 2) % 4;
-    }
-
-    /**
-     * Shuffles a direction array in-place using Fisher-Yates.
-     */
-    public static void shuffleDirections(int[] dirs, Random random) {
-        for (int i = 3; i > 0; i--) {
-            int j = random.nextInt(i + 1);
-            int temp = dirs[i];
-            dirs[i] = dirs[j];
-            dirs[j] = temp;
-        }
-    }
 }
 

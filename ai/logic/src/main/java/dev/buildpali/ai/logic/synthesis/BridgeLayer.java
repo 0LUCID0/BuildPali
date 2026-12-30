@@ -48,11 +48,7 @@ public final class BridgeLayer {
     public List<String> getSystemLogs() { return systemLogs; }
     
     public EconomyModBridge getEconomyBridge() { return economyBridge; }
-    public void setEconomyBridge(EconomyModBridge bridge) { this.economyBridge = bridge; }
-    
     public QuestModBridge getQuestBridge() { return questBridge; }
-    public void setQuestBridge(QuestModBridge bridge) { this.questBridge = bridge; }
-    
     private static class DefaultEconomyBridge implements EconomyModBridge {
         private final BridgeLayer layer;
         DefaultEconomyBridge(BridgeLayer layer) { this.layer = layer; }

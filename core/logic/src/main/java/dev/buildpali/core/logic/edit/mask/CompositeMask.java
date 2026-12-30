@@ -2,7 +2,8 @@ package dev.buildpali.core.logic.edit.mask;
 
 import dev.buildpali.api.world.BlockPos3i;
 
-import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * AND, OR, XOR and NOT over other masks. It passes a bound world down to its parts, so a
@@ -103,6 +104,20 @@ public final class CompositeMask implements WorldAwareMask {
 
     @Override
     public String toString() {
-        return kind == Kind.NOT ? "!(" + parts[0] + ")" : kind + Arrays.toString(parts);
+        if (kind == Kind.NOT) return "!" + grouped(parts[0], "|^&");
+        String sign = kind == Kind.AND ? "&" : kind == Kind.XOR ? "^" : "|";
+        String weaker = kind == Kind.AND ? "|^" : kind == Kind.XOR ? "|" : "";   // ! & ^ | bind in that order
+        List<String> written = new ArrayList<>();
+        for (Mask m : parts) written.add(grouped(m, weaker));
+        return String.join(sign, written);
+    }
+
+    /** {@code mask} written out, in brackets when it joins masks with one of {@code signs}. */
+    private static String grouped(Mask mask, String signs) {
+        String text = mask.toString();
+        boolean joined = signs.indexOf('|') >= 0 && MaskParser.splitTop(text, '|', true).size() > 1
+            || signs.indexOf('^') >= 0 && MaskParser.splitXor(text).size() > 1
+            || signs.indexOf('&') >= 0 && MaskParser.splitTop(text, '&', true).size() > 1;
+        return joined ? "(" + text + ")" : text;
     }
 }

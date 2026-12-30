@@ -75,8 +75,8 @@ BP의 인자 변수(`/bp custom arguments add`, `$name`)는 이름 붙인 값을
 
 | 분류 | 함수 | 뜻 | 옛 형식 | BP 지금 |
 |---|---|---|---|---|
-| 출처 | `hand()` | 손에 든 블록 | `hand`, `#hand` | ✓ |
-| 출처 | `offhand()`, `slot(n)`, `pos1()` | 다른 손·슬롯·첫 점의 블록 | `offhand`, `slot5`, `pos1` | ✗ |
+| 출처 | `hand()`, `offhand()`, `pos1()` | 손·다른 손에 든 블록, 첫 점의 블록(상태와 데이터까지). `hand([facing=east])`처럼 상태를 덧씌움 | `hand`, `offhand`, `pos1`, `hand[facing=east]` | ✓ |
+| 출처 | `slot(n)` | 그 칸의 블록 | `slot5` | ✗ |
 | 출처 | `hotbar()` | 핫바 블록 중 하나 | `#hotbar` | ✓ (BP 추가) |
 | 출처 | `clipboard()`, `clipboard(x,y,z)` | 클립보드 블록 | `#clipboard@[x,y,z]`, `#copy` | ✓ |
 | 출처 | `fullcopy(...)` | 스키매틱·폴더·주소의 블록 | FAWE `#fullcopy` | ✗ |
@@ -117,7 +117,7 @@ BP의 인자 변수(`/bp custom arguments add`, `$name`)는 이름 붙인 값을
 | 높이 | `y(65..)`, `y(..127)`, `y(64..128)` | 높이, 양 끝 포함 | |
 | 식 | `expr(y<64 && x<0)` | 식이 참인 곳 | `=y<64&&x<0` |
 | 상수 | `true`, `false` | 전부 / 없음 | `all`, `any` / `none` |
-| 이름 | `existing()`, `solid()`, `air()`, `surface()`, `wall()`, `underground()`, `region()`, `natural()`, `ores()`, `logs()`, `leaves()`, `liquid()`, `hotbar()` | 이름 붙은 마스크. 인자가 없어도 `()` 필수 | `#existing`, `#solid`, `#surface`·`exposed`, `#region`·`#sel` 등 |
+| 이름 | `existing()`, `solid()`, `fullcube()`, `air()`, `surface()`, `wall()`, `underground()`, `region()`, `natural()`, `ores()`, `logs()`, `leaves()`, `liquid()`, `hotbar()` | 이름 붙은 마스크. 인자가 없어도 `()` 필수 | `#existing`, `#solid`, `#surface`·`exposed`, `#region`·`#sel` 등 |
 | 위치 | `above(m)`, `below(m)`, `offset(이동량,m)`, `offset(x,y,z,m)`, `within(중심,반경)`, `axis(x|y|z)` | 아래·위·떨어진 곳이 m, 축 | `>m`, `<m`, `#offset[..]`, `#xaxis` |
 | 이웃 | `touching(m)`, `touching(m,1..3)`, `beside(m,1..4)` | 이웃 수가 범위 안(위아래 포함 / 옆만). 기본 `1..6`, `1..4` | `~m`, `~[m][1][3]`, `#adjacent[..]`, `#beside` |
 | 이웃 | `around(m,14..26)`, `near(m,거리)` | 모서리까지 26칸 중 개수 / 거리(블록) 안에 m이 있음 | 없음 (BP 추가) |
@@ -142,7 +142,7 @@ BP의 인자 변수(`/bp custom arguments add`, `$name`)는 이름 붙인 값을
 
 - **이름 정리가 필요한 곳**: BP의 `#biome`(인자 없이 표면 블록)은 FAWE의 `#biome[plains]`(바이옴 칠하기)와 이름이 같습니다. 정규형에서는 `biomesurface()`와 `biome(plains)`로 나눕니다.
 - **BP가 이미 정규형 쪽으로 와 있는 것**: 마스크의 `&`, `|`, 높이 마스크. 정규형으로 옮기는 비용이 작습니다.
-- **없는 것 [정함: 정규형에 넣고 구현은 나중]**: 패턴의 `offhand`·`slot`·`pos1`, `#fullcopy`, 패턴의 식, 표지판·머리·스포너 데이터, 마스크의 `#id`·`#data`. 문법과 이름은 지금 정해 두고, 구현 전까지는 읽을 때 "아직 지원하지 않음"으로 거절합니다(조용히 무시하지 않음).
+- **없는 것 [정함: 정규형에 넣고 구현은 나중]**: 패턴의 `slot`, `#fullcopy`, 패턴의 식, 마스크의 `#id`·`#data`. 문법과 이름은 지금 정해 두고, 구현 전까지는 읽을 때 "아직 지원하지 않음"으로 거절합니다(조용히 무시하지 않음).
 - **BP만 있는 것**: `scatter`, `gradient`, `hotbar`, `biomesurface`, `height`, `natural`·`ores` 같은 이름 마스크. 정규형 함수 이름을 위 표대로 붙입니다.
 
 표지판·머리·스포너의 `|` 데이터(`oak_sign|글`)는 `sign(...)`이나 `nbt(...)`로 씁니다. 함수 이름은 영어 하나로 두고, GUI에는 번역된 이름으로 보입니다.
@@ -237,7 +237,7 @@ EBNF 밖의 패턴 규칙(읽은 뒤 거절):
 
 - 괄호 없는 함수 이름(`hand`, `clipboard` 등)이 블록이 아니면 `hand()`처럼 고친 형태를 보여 주며 거절합니다.
 - WorldEdit·FAWE 형식(`50%stone`, `stone:3`, `##`, `^`, `*`, `$plains`, `%2%stone`, `#simplex[...]`, `#gradient[...]`, `#hand`, `#color:...` 등)은 `WorldEditPatterns`가 바꾼 형태를 보여 주며 거절합니다.
-- 예약 함수(`offhand()`, `slot()`, `pos1()`, `fullcopy()`, `expr()`)는 "아직 지원하지 않음"으로 거절합니다.
+- 예약 함수(`slot()`, `fullcopy()`, `expr()`)는 "아직 지원하지 않음"으로 거절합니다.
 
 `block`, `tag`, `range`, `number`, `mask`는 위 마스크 문법의 것과 같습니다.
 

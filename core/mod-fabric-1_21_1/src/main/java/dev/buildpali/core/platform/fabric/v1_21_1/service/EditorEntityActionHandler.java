@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.logic.util.InputDepth;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
 
 import dev.buildpali.api.world.BlockPos3i;
@@ -70,7 +71,7 @@ final class EditorEntityActionHandler {
             String nbt = p.block() == null ? "" : p.block().trim();
             try {
                 Entity e = SummonCommand.summon(player.getCommandSource(), Registries.ENTITY_TYPE.getEntry(typeId).orElseThrow(),
-                    Vec3d.ofBottomCenter(center), nbt.isEmpty() ? new NbtCompound() : StringNbtReader.parse(nbt), nbt.isEmpty());
+                    Vec3d.ofBottomCenter(center), nbt.isEmpty() ? new NbtCompound() : StringNbtReader.parse(InputDepth.checkNbt(nbt)), nbt.isEmpty());
                 EntityHistory.Change placed = new EntityHistory.Change(e.getUuid(), null, EntityHistory.snapshot(e));
                 if (placed.after() != null) EntityHistory.record(player, "Summon entity", List.of(placed));
                 player.sendMessage(Text.translatable("commands.summon.success", e.getDisplayName()), false);

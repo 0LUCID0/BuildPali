@@ -88,10 +88,5 @@ public final class KeywordSet<E extends Enum<E> & Keyword> implements ValueType 
         return Collections.unmodifiableList(canonical);
     }
 
-    /** The enum this set reads. */
-    public Class<E> keywordClass() {
-        return keywords;
-    }
-
     @Override public String toString() { return name; }
 }

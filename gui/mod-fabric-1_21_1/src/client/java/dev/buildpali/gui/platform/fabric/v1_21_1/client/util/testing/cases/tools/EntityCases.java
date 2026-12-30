@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EntityHistory;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoPreview;
@@ -13,8 +14,12 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.integration.SelectionCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.SelectionCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.AliasArgCases;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.PermissionCases;
+import net.fabricmc.fabric.api.util.TriState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.UiCases;
+import net.minecraft.block.Blocks;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.util.ScreenshotRecorder;
@@ -30,6 +35,7 @@ import net.minecraft.registry.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.Difficulty;
 import org.joml.Quaternionf;
@@ -44,6 +50,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
 
 /**
@@ -717,6 +724,235 @@ public final class EntityCases {
             () -> result("move, stack, clone and cut take the selection's entities along with -e and leave them without it;"
                 + " a moved entity stays the same one, and one undo puts blocks and entities back"), 0));
 
+        // What the player may not place is not picked up either: moved or cut, it would be gone.
+        cases.add(new Case("entities.refused_ones_stay", 435,
+            () -> { },
+            () -> {
+                begin();
+                BlockPos r = regionMin(435);
+                clearEntities(435);
+                Runnable idle = () -> MouseCases.stepUntil(4, 60, () -> bpJobs() == 0);
+                MouseCases.step(4, () -> {
+                    PermissionCases.hook();
+                    spawn("command_block_minecart", r, 1.5, 1, 1.5, "{NoGravity:1b}");
+                    spawn("armor_stand", r, 2.5, 1, 1.5, "{NoGravity:1b}");
+                });
+                MouseCases.stepUntil(4, 100, () -> near(r, 0, 4).size() == 2);   // its chunk can come in after them
+                MouseCases.step(4, () -> {
+                    select(r.add(1, 1, 1), r.add(2, 3, 2));
+                    PermissionCases.ANSWERS.put("buildpali.blockentity.privileged", TriState.FALSE);
+                    if (PermissionCases.allowed("buildpali.blockentity.privileged", 2)) problems.add("the node was not refused");
+                    AliasArgCases.run("/bp edit move 5 east -e");
+                });
+                idle.run();
+                MouseCases.step(4, () -> {
+                    if (near(r, 1, 1.9).size() != 1 || near(r, 7, 7.9).size() != 1) {
+                        problems.add("move -e: left " + near(r, 0, 4) + ", there " + near(r, 5, 12));
+                    }
+                    AliasArgCases.run("/bp history undo");
+                });
+                idle.run();
+                MouseCases.step(4, () -> {
+                    if (near(r, 0, 4).size() != 2) problems.add("undo of move -e: " + near(r, 0, 4) + near(r, 5, 12));
+                    AliasArgCases.run("/bp clipboard cut -e");
+                });
+                idle.run();
+                MouseCases.step(4, () -> {
+                    if (regionList(435).size() != 1 || near(r, 1, 1.9).size() != 1) problems.add("cut -e left " + regionList(435));
+                    AliasArgCases.run("/bp history undo");
+                });
+                idle.run();
+                MouseCases.step(2, () -> {
+                    PermissionCases.ANSWERS.clear();
+                    PermissionCases.allowed("buildpali.blockentity.privileged", 2);   // forgets the refusal
+                    clearEntities(435);
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> {
+                PermissionCases.ANSWERS.clear();
+                return result("without the privileged node a move or a cut leaves the command block minecart where it is and takes the armor stand");
+            }, 0));
+
+        // Saved as .nbt and as .schem and loaded again, the entities stand where they stood in the build.
+        cases.add(new Case("entities.files_keep_entities", 409,
+            () -> { },
+            () -> {
+                begin();
+                BlockPos r = regionMin(409);
+                Runnable idle = () -> MouseCases.stepUntil(4, 60, () -> bpJobs() == 0);
+                buildWithEntities(409, idle);
+                MouseCases.step(4, () -> AliasArgCases.run("/bp clipboard copy -e"));
+                idle.run();
+                MouseCases.step(4, () -> {
+                    AliasArgCases.run("/bp schematic save harness_entities");
+                    EditorState.get().copyEntities = true;
+                    GuiEditorPackets.schemSaveSelection("harness_picked");
+                    EditorState.get().copyEntities = false;
+                });
+                MouseCases.step(4, () -> AliasArgCases.run("/bp schematic export harness_entities overwrite=true"));
+                for (String file : new String[]{"harness_entities.nbt", "harness_picked.nbt", "harness_entities.schem"}) {
+                    MouseCases.step(4, () -> {
+                        AliasArgCases.run("/bp clipboard clear");
+                        AliasArgCases.run("/bp schematic load " + file);
+                    });
+                    MouseCases.step(4, () -> AliasArgCases.run("/bp clipboard paste at=" + at(r.add(6, 1, 1))));
+                    idle.run();
+                    MouseCases.step(4, () -> {
+                        expect(file, r, "armor_stand", 6.5, 2, 2.5, "CustomName", "'\"kept\"'");
+                        expect(file, r, "item_frame", 7.5, 1.5, 2.03125, "Facing", "3b");
+                        if (near(r, 5, 12).size() != 2) problems.add(file + " pasted " + near(r, 5, 12));
+                        AliasArgCases.run("/bp history undo");
+                    });
+                    idle.run();
+                    MouseCases.step(2, () -> {
+                        if (!near(r, 5, 12).isEmpty()) problems.add("undo of " + file + " left " + near(r, 5, 12));
+                    });
+                }
+                MouseCases.step(6, () -> teleportLooking(r.add(6, 1, 1), 0f, 0f));
+                MouseCases.step(4, () -> AliasArgCases.run("/bp schematic paste harness_entities.nbt"));
+                idle.run();
+                MouseCases.step(4, () -> {
+                    if (near(r, 5, 12).size() != 2) problems.add("schematic paste brought " + near(r, 5, 12));
+                    AliasArgCases.run("/bp history undo");
+                });
+                idle.run();
+                MouseCases.step(2, () -> {
+                    if (!near(r, 5, 12).isEmpty()) problems.add("undo of schematic paste left " + near(r, 5, 12));
+                    AliasArgCases.run("/bp schematic delete harness_entities.nbt");
+                    AliasArgCases.run("/bp schematic delete harness_picked.nbt");
+                    clearEntities(409);
+                    clearBlocks(409);
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> result("entities saved with a build stand in their places after loading the .nbt, the browser's own save and the .schem, by load and paste"
+                + " and by schematic paste, one undo each"), 0));
+
+        // The brushes that paste and the gizmo's own drag bring entities by the same rule as the commands.
+        cases.add(new Case("entities.brush_and_gizmo", 410,
+            () -> { },
+            () -> {
+                begin();
+                BlockPos r = regionMin(410);
+                Runnable idle = () -> MouseCases.stepUntil(4, 60, () -> bpJobs() == 0);
+                buildWithEntities(410, idle);
+                MouseCases.step(4, () -> AliasArgCases.run("/bp clipboard copy -e"));
+                idle.run();
+                for (String brush : new String[]{"clipboard", "populateschematic 1 1 0"}) {
+                    MouseCases.step(4, () -> {
+                        AliasArgCases.run("/fill " + at(r.add(6, 1, 6)).replace(',', ' ') + " " + at(r.add(10, 1, 10)).replace(',', ' ') + " stone");
+                        runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
+                        AliasArgCases.run("/bp tool brush " + brush);
+                        teleportLooking(r.add(8, 5, 8), 0f, 90f);
+                    });
+                    MouseCases.stepUntil(4, 60, () -> playerNear(r.add(8, 5, 8), 1.5));
+                    MouseCases.step(6, () -> rightClickBlock(r.add(8, 1, 8)));
+                    idle.run();
+                    MouseCases.step(4, () -> {
+                        if (near(r, 5, 12).size() != 2) problems.add(brush + " brought " + near(r, 5, 12));
+                        AliasArgCases.run("/bp history undo");
+                    });
+                    idle.run();
+                    MouseCases.step(4, () -> {
+                        if (!near(r, 5, 12).isEmpty()) problems.add("undo of " + brush + " left " + near(r, 5, 12));
+                        AliasArgCases.run("/bp tool unbind");
+                    });
+                }
+                MouseCases.step(4, () -> {
+                    runRaw("item replace entity @s weapon.mainhand with minecraft:air");
+                    AliasArgCases.run("/fill " + at(r.add(6, 1, 6)).replace(',', ' ') + " " + at(r.add(10, 4, 10)).replace(',', ' ') + " air");
+                    clearItems(410);
+                    select(r.add(1, 1, 1), r.add(2, 3, 2));
+                });
+                for (boolean along : new boolean[]{true, false}) {
+                    MouseCases.step(6, () -> dragEast(5, along));
+                    idle.run();
+                    MouseCases.step(6, () -> {
+                        if (!serverHas(r.add(6, 1, 1), "minecraft:gold_block")) problems.add("the gizmo moved no block, entities " + along);
+                        int came = (int) near(r, 5, 12).stream().filter(n -> !n.equals("item")).count();
+                        if (came != (along ? 2 : 0)) problems.add("the gizmo, entities " + along + ": " + near(r, 5, 12));
+                        AliasArgCases.run("/bp history undo");
+                    });
+                    idle.run();
+                    MouseCases.step(4, () -> {
+                        if (!near(r, 5, 12).isEmpty()) problems.add("undo of the gizmo left " + near(r, 5, 12));
+                        select(r.add(1, 1, 1), r.add(2, 3, 2));
+                    });
+                }
+                MouseCases.step(2, () -> {
+                    clearEntities(410);
+                    clearBlocks(410);
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> result("the clipboard and populate brushes paste the copied entities, and the gizmo's arrow takes them along"
+                + " only with 'include entities' on, one undo each"), 0));
+
+        cases.add(new Case("entities.unloaded_history", 433,
+            () -> { },
+            () -> {
+                begin();
+                BlockPos home = regionMin(433);
+                BlockPos far = home.add(2048, 4, 0);
+                ChunkPos chunk = new ChunkPos(far);
+                UUID[] placed = new UUID[1];
+                Set<UUID> existing = new HashSet<>();
+                MouseCases.step(2, () -> teleportLooking(far.add(0, 2, 0), 0f, 0f));
+                MouseCases.stepUntil(3, 300, () -> entityDataLoaded(chunk));
+                MouseCases.step(2, () -> {
+                    existing.addAll(onServer(sv -> sv.getOverworld().getEntitiesByClass(DisplayEntity.BlockDisplayEntity.class,
+                        new Box(far).expand(1), display -> true).stream().map(Entity::getUuid).toList(), List.<UUID>of()));
+                    AliasArgCases.run("/bp entity place block gold_block at=" + at(far));
+                });
+                MouseCases.stepUntil(3, 100, () -> {
+                    placed[0] = onServer(sv -> sv.getOverworld().getEntitiesByClass(DisplayEntity.BlockDisplayEntity.class,
+                        new Box(far).expand(1), display -> !existing.contains(display.getUuid()))
+                        .stream().map(Entity::getUuid).findFirst().orElse(null), null);
+                    return placed[0] != null;
+                });
+                MouseCases.step(2, () -> {
+                    if (placed[0] == null) problems.add("no gold block display before undo");
+                    teleportLooking(home, 0f, 0f);
+                });
+                MouseCases.stepUntil(4, 450, () -> !entityDataLoaded(chunk));
+                MouseCases.step(2, () -> {
+                    if (entityDataLoaded(chunk)) problems.add("entity chunk stayed loaded before undo");
+                    if (placed[0] != null) AliasArgCases.run("/bp history undo");
+                });
+                // the restore holds the chunk for a tick only, so what it left is read by going there
+                MouseCases.stepUntil(20, 700, EntityCases::entitiesSettled);
+                MouseCases.step(2, () -> teleportLooking(far.add(0, 2, 0), 0f, 0f));
+                MouseCases.stepUntil(20, 300, () -> entityDataLoaded(chunk));
+                MouseCases.step(2, () -> {
+                    if (!entityDataLoaded(chunk) || entityPresent(placed[0])) problems.add("remote undo did not remove the display");
+                    teleportLooking(home, 0f, 0f);
+                });
+                MouseCases.stepUntil(4, 450, () -> !entityDataLoaded(chunk));
+                MouseCases.step(2, () -> {
+                    if (entityDataLoaded(chunk)) problems.add("undo kept its chunk ticket");
+                    if (placed[0] != null) AliasArgCases.run("/bp history redo");
+                });
+                MouseCases.stepUntil(20, 700, EntityCases::entitiesSettled);
+                MouseCases.step(2, () -> teleportLooking(far.add(0, 2, 0), 0f, 0f));
+                MouseCases.stepUntil(20, 300, () -> entityDataLoaded(chunk));
+                MouseCases.step(2, () -> {
+                    if (!entityPresent(placed[0])) problems.add("remote redo did not restore the same UUID");
+                    onServer(sv -> {
+                        Entity display = placed[0] == null ? null : sv.getOverworld().getEntity(placed[0]);
+                        if (display != null) display.discard();
+                        return true;
+                    }, false);
+                    teleportLooking(home, 0f, 0f);
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> result("undo and redo load the distant entity chunk and preserve the display UUID"), 0));
+
         // Every way of clearing entities comes back with one undo, riders on their mounts.
         cases.add(new Case("entities.remove_undo", 395,
             () -> { },
@@ -754,6 +990,59 @@ public final class EntityCases {
             () -> { },
             MouseCases::run,
             () -> result("entities cleared by either command or the panel come back with one undo, the pig in its cart"), 0));
+    }
+
+    private static boolean entityDataLoaded(ChunkPos chunk) {
+        return onServer(sv -> sv.getOverworld().isChunkLoaded(chunk.toLong()), false);
+    }
+
+    /** Whether the player's undone and redone entity steps are all carried out. */
+    private static boolean entitiesSettled() {
+        String me = MinecraftClient.getInstance().player.getUuidAsString();
+        return bpJobs() == 0 && onServer(sv -> EntityHistory.whenSettled(me).isDone(), false);
+    }
+
+    private static boolean entityPresent(UUID id) {
+        return id != null && onServer(sv -> sv.getOverworld().getEntity(id) != null, false);
+    }
+
+    /** Gold and stone at 1..2, a named armor stand on the gold and an item frame on the stone's face; selected. */
+    private static void buildWithEntities(int region, Runnable idle) {
+        BlockPos r = regionMin(region);
+        clearEntities(region);
+        MouseCases.step(2, () -> {
+            block(r.add(1, 1, 1), "gold_block");
+            block(r.add(2, 1, 1), "stone");
+        });
+        idle.run();
+        MouseCases.step(2, () -> {
+            spawn("armor_stand", r, 1.5, 2, 2.5, "{NoGravity:1b,CustomName:'\"kept\"'}");
+            spawn("item_frame", r, 2.5, 1.5, 2.03125, "{Facing:3b,Item:{id:\"minecraft:apple\",count:1}," + tile(r.add(2, 1, 2)) + "}");
+            select(r.add(1, 1, 1), r.add(2, 3, 2));
+        });
+        MouseCases.step(4, () -> {
+            if (regionList(region).size() != 2) problems.add("setup: " + regionList(region));
+        });
+    }
+
+    /** Drags the selection's east arrow {@code blocks} blocks, with "include entities" as {@code along}. */
+    private static void dragEast(int blocks, boolean along) {
+        double[] b = SelectionCases.selBounds();
+        if (b == null) {
+            problems.add("no selection to drag");
+            return;
+        }
+        double cx = (b[0] + b[3]) / 2, cy = (b[1] + b[4]) / 2, cz = (b[2] + b[5]) / 2;
+        EditorState st = EditorState.get();
+        st.deactivateActiveTool();
+        st.builderTool = "";
+        st.copyEntities = along;
+        try {
+            SelectionCases.simulateHandleDrag(false, new Vec3d(cx + Math.max(1.2, (b[3] - b[0]) / 2 + 0.8), cy, cz), new Vec3d(1, 0, 0),
+                blocks, new Vec3d(cx, cy, cz - 12));
+        } finally {
+            st.copyEntities = false;
+        }
     }
 
     private static void begin() {
@@ -869,6 +1158,17 @@ public final class EntityCases {
 
     private static void clearEntities(int region) {
         onServer(sv -> { entities(sv, region).forEach(Entity::discard); return true; }, false);
+    }
+
+    /** Takes away the build a case put up itself; {@link HarnessWorld} regions are air. */
+    private static void clearBlocks(int region) {
+        BlockPos r = regionMin(region);
+        onServer(sv -> {
+            for (BlockPos p : BlockPos.iterate(r, r.add(15, 6, 15))) {
+                if (!sv.getOverworld().isAir(p)) sv.getOverworld().setBlockState(p.toImmutable(), Blocks.AIR.getDefaultState(), 2);
+            }
+            return true;
+        }, false);
     }
 
     /** Which entities a region holds, by identity. */

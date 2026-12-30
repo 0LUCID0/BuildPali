@@ -1,4 +1,5 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.selection;
+import dev.buildpali.api.io.SafeFiles;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 
 
@@ -6,15 +7,11 @@ import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import dev.buildpali.api.world.BlockPos3i;
 
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.OutputStreamWriter;
 import java.io.Reader;
 import java.lang.reflect.Type;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -37,8 +34,8 @@ public final class SelectionStorage {
         try (Reader reader = Files.newBufferedReader(file)) {
             Map<String, PersistedSelection> parsed = GSON.fromJson(reader, MAP_TYPE);
             return parsed != null ? parsed : new HashMap<>();
-        } catch (IOException ex) {
-            LOGGER.warn("Failed to load selection storage {}", file, ex);
+        } catch (IOException | RuntimeException ex) {
+            LOGGER.warn("Could not read the selections from {}; the file is kept as {}", file, SafeFiles.keepBroken(file), ex);
             return new HashMap<>();
         }
     }
@@ -53,61 +50,11 @@ public final class SelectionStorage {
         saveAtomicWithResult(file, data);
     }
 
-    // Atomic save with result: write to temp, fsync, optionally backup current file, then move into place
+    /** Whether it was saved; when not, the file is as it was. */
     public static boolean saveAtomicWithResult(Path file, Map<String, PersistedSelection> data) {
         try {
-            Files.createDirectories(file.getParent());
-            Path tmp = file.resolveSibling(file.getFileName().toString() + ".tmp");
-
-            // Write JSON to tmp using FileOutputStream so we can fsync
-            try (FileOutputStream fos = new FileOutputStream(tmp.toFile());
-                 OutputStreamWriter osw = new OutputStreamWriter(fos, StandardCharsets.UTF_8)) {
-                GSON.toJson(data, MAP_TYPE, osw);
-                osw.flush();
-                // Ensure data is flushed to disk
-                try {
-                    fos.getFD().sync();
-                } catch (IOException syncEx) {
-                    LOGGER.warn("Failed to fsync temp selection file {}", tmp, syncEx);
-                }
-            }
-
-            // Backup existing file if present
-            Path backup = null;
-            try {
-                if (Files.exists(file)) {
-                    backup = file.resolveSibling(file.getFileName().toString() + ".bak");
-                    Files.copy(file, backup, StandardCopyOption.REPLACE_EXISTING);
-                }
-            } catch (IOException copyEx) {
-                LOGGER.warn("Failed to create backup of selection file {}", file, copyEx);
-            }
-
-            // Try atomic move first
-            try {
-                Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-                return true;
-            } catch (IOException atomErr) {
-                // Fallback to non-atomic move
-                try {
-                    Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
-                    return true;
-                } catch (IOException moveErr) {
-                    LOGGER.error("Failed to move temp selection file {} -> {}", tmp, file, moveErr);
-                    // Attempt to restore backup if available
-                    if (backup != null && Files.exists(backup)) {
-                        try {
-                            Files.copy(backup, file, StandardCopyOption.REPLACE_EXISTING);
-                            LOGGER.warn("Restored selection file from backup {}", backup);
-                        } catch (IOException restoreEx) {
-                            LOGGER.error("Failed to restore selection file from backup {}", backup, restoreEx);
-                        }
-                    }
-                    // Cleanup tmp if still exists
-                    try { Files.deleteIfExists(tmp); } catch (Throwable ignored) {}
-                    return false;
-                }
-            }
+            SafeFiles.write(file, GSON.toJson(data, MAP_TYPE));
+            return true;
         } catch (IOException ex) {
             LOGGER.error("Failed to save selection storage {}", file, ex);
             return false;

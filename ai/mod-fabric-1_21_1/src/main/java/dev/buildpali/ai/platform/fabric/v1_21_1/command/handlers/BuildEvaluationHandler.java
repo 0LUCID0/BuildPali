@@ -10,7 +10,6 @@ import dev.buildpali.ai.logic.analysis.evaluation.AntiBiasBuildEvaluator;
 import dev.buildpali.ai.logic.analysis.evaluation.BuildEvaluationRequest;
 import dev.buildpali.ai.logic.analysis.evaluation.BuildEvaluationResult;
 import dev.buildpali.ai.logic.analysis.evaluation.EvaluationDimension;
-import dev.buildpali.ai.logic.analysis.evaluation.ResourcePackColorVarianceDetector;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -220,28 +219,5 @@ public final class BuildEvaluationHandler {
         ServerCommandSource source = ctx.getSource();
         source.sendError(Text.translatable("ai.analysis.color.client_rgb_required"));
         return 0;
-    }
-
-    public static int analyzeAndDisplayColorVariance(
-            ServerCommandSource source,
-            Map<String, Map<String, Integer>> packColors
-    ) {
-        if (packColors == null || packColors.size() < 2) {
-            source.sendError(Text.translatable("ai.analysis.color.need_two_packs"));
-            return 0;
-        }
-        ResourcePackColorVarianceDetector detector = new ResourcePackColorVarianceDetector();
-        Map<String, ResourcePackColorVarianceDetector.ColorVariance> variance = detector.detectVariance(packColors);
-
-        source.sendFeedback(() -> Text.translatable("ai.analysis.color.header"), false);
-        for (Map.Entry<String, ResourcePackColorVarianceDetector.ColorVariance> entry : variance.entrySet()) {
-            ResourcePackColorVarianceDetector.ColorVariance cv = entry.getValue();
-            String color = cv.isHighVariance() ? "§c" : "§a";
-            source.sendFeedback(() -> Text.translatable("ai.analysis.color.entry",
-                    entry.getKey(), color, String.format("%.1f", cv.getAverageDistance()), cv.isHighVariance()), false);
-        }
-        source.sendFeedback(() -> Text.translatable("ai.analysis.divider"), false);
-
-        return Command.SINGLE_SUCCESS;
     }
 }

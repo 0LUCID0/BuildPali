@@ -94,38 +94,9 @@ public interface MazeAlgorithm {
 
         public List<BlockPos3i> getWallPositions() { return wallPositions; }
         public List<BlockPos3i> getFloorPositions() { return floorPositions; }
-        public List<BlockPos3i> getCorridorPositions() { return corridorPositions; }
         public List<Room> getRooms() { return rooms; }
         public int getRoomCount() { return roomCount; }
-        public int getCorridorCount() { return corridorCount; }
-        public int getTotalWalls() { return wallPositions != null ? wallPositions.size() : 0; }
-
         public int getActualRoomWidth() { return actualRoomWidth; }
-        public int getActualRoomDepth() { return actualRoomDepth; }
-        public boolean wasSizeAdjusted() { return sizeWasAdjusted; }
-        public String getOriginalSizeSpec() { return originalSizeSpec; }
-
-        public int getActualCorridorWidthH() { return actualCorridorWidthH; }
-        public int getActualCorridorWidthV() { return actualCorridorWidthV; }
-
-        /**
-         * Gets the actual corridor width as a display string.
-         */
-        public String getActualCorridorWidthString() {
-            if (actualCorridorWidthH <= 0 && actualCorridorWidthV <= 0) return "auto";
-            if (actualCorridorWidthH == actualCorridorWidthV) return String.valueOf(actualCorridorWidthH);
-            return actualCorridorWidthH + "/" + actualCorridorWidthV;
-        }
-
-        /**
-         * Gets the actual size as a display string.
-         * Example: "5x3" or "5" (if square)
-         */
-        public String getActualSizeString() {
-            if (actualRoomWidth <= 0) return "auto";
-            if (actualRoomWidth == actualRoomDepth) return String.valueOf(actualRoomWidth);
-            return actualRoomWidth + "x" + actualRoomDepth;
-        }
     }
 
     /**

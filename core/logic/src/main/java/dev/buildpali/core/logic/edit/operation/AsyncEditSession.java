@@ -82,29 +82,6 @@ public class AsyncEditSession {
     }
 
     /**
-     * Sets the base priority for batches created by this session.
-     *
-     * @param priority priority value (higher = more urgent)
-     * @return this session for chaining
-     */
-    public AsyncEditSession setPriority(int priority) {
-        this.basePriority = priority;
-        return this;
-    }
-
-    /**
-     * Enables or disables chunk-based batching optimization.
-     *
-     * Note: this method does not return the session (void) - keep usage explicit
-     * to avoid unused-return-value warnings from static analysis.
-     *
-     * @param enabled true to enable chunk batching
-     */
-    public void setChunkBatching(boolean enabled) {
-        this.chunkBatching = enabled;
-    }
-
-    /**
      * Gets the source ID for this session.
      * @return source ID (typically player UUID)
      */

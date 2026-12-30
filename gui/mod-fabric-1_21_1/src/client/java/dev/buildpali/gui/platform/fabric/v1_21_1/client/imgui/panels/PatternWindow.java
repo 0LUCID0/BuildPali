@@ -336,7 +336,7 @@ public final class PatternWindow {
                     commit();
                 }
             }
-            case PERLIN, SIMPLEX, VORONOI -> {
+            case PERLIN, SIMPLEX, RIDGED, VORONOI -> {
                 ImGui.alignTextToFramePadding();
                 note(tr("gui.pattern.param.scale"));
                 ImGui.sameLine(0, 4f);

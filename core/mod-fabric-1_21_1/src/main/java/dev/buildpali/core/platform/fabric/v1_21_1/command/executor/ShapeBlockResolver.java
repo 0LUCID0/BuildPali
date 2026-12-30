@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
+import dev.buildpali.core.logic.util.InputDepth;
 import dev.buildpali.api.materials.MappingException;
 import dev.buildpali.api.materials.UnknownMappingPolicy;
 import dev.buildpali.api.world.Block;
@@ -122,7 +123,7 @@ public final class ShapeBlockResolver {
             String snbt = spec.substring(braceStart);
             spec = spec.substring(0, braceStart).trim();
             try {
-                beData = StringNbtReader.parse(snbt);
+                beData = StringNbtReader.parse(InputDepth.checkNbt(snbt));
             } catch (Exception e) {
                 throw new IllegalArgumentException("Invalid block NBT: " + e.getMessage());
             }

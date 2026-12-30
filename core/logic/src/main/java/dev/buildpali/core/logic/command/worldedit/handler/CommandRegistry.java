@@ -33,22 +33,6 @@ public class CommandRegistry {
     }
 
     /**
-     * Find a handler for the given command.
-     *
-     * @param command the full command string
-     * @return an entry containing the matcher and handler, or empty if no match
-     */
-    public Optional<MatcherEntry> findHandler(String command) {
-        for (CommandHandlerEntry entry : handlers.values()) {
-            Matcher matcher = entry.pattern.matcher(command);
-            if (matcher.matches()) {
-                return Optional.of(new MatcherEntry(matcher, entry.handler));
-            }
-        }
-        return Optional.empty();
-    }
-
-    /**
      * Matcher and handler pair.
      */
     public static class MatcherEntry {

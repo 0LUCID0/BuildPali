@@ -33,6 +33,6 @@ public class HotbarMask implements WorldAwareMask {
 
     @Override
     public String toString() {
-        return "#hotbar";
+        return "hotbar()";
     }
 }

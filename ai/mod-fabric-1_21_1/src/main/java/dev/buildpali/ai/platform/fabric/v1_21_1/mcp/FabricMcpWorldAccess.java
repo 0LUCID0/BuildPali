@@ -1,5 +1,9 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.mcp;
 
+import dev.buildpali.api.io.WorldAccess;
+import dev.buildpali.api.msg.InputException;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.RegistryKeys;
 import dev.buildpali.ai.logic.mcp.InMemoryMcpWorldAccess;
 import dev.buildpali.ai.logic.mcp.McpWorldAccess;
 import dev.buildpali.api.world.Block;
@@ -94,6 +98,16 @@ public class FabricMcpWorldAccess implements McpWorldAccess {
         BlockState state = withProperties(mcBlock.getDefaultState(), block.getProperties());
         BlockPos bp = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
         runOnServerThread(world, () -> world.setBlockState(bp, state, net.minecraft.block.Block.NOTIFY_ALL));
+    }
+
+    /** The world an undone edit was made in: the active one follows who used /bp ai mcp last. */
+    @Override
+    public WorldAccess in(String worldName) {
+        ServerWorld now = currentWorld();
+        Identifier id = Identifier.tryParse(worldName);
+        ServerWorld there = now == null || id == null ? null : now.getServer().getWorld(RegistryKey.of(RegistryKeys.WORLD, id));
+        if (there == null) throw new InputException("msg.history.world_gone", "The world of this edit is not there: " + worldName, "world", worldName);
+        return new FabricMcpWorldAccess(() -> there);
     }
 
     @Override

@@ -3,11 +3,9 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
-import java.util.Set;
 import java.util.Locale;
 /**
  * Simulates a small redstone circuit tick by tick with vanilla Java rules, to check that a source powers its target.
@@ -150,7 +148,6 @@ public class VirtualRedstoneSimulator {
         public List<String> getEventLog() { return eventLog; }
         public List<String> getWarnings() { return warnings; }
         public boolean isQuasiConnectivityTriggered() { return quasiConnectivityTriggered; }
-        public boolean isPistonSpitOutBlock() { return pistonSpitOutBlock; }
         public String formatSummary() {
             StringBuilder sb = new StringBuilder();
             sb.append("Redstone Simulation: ").append(targetPowered ? "SUCCESS (Target Activated)" : "FAILED (Target Inactive)").append('\n');

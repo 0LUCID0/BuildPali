@@ -14,6 +14,7 @@ import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayerEntity;
 
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -39,10 +40,25 @@ public final class PatternBindings {
     private PatternBindings() {}
 
     public static void bindFor(ServerPlayerEntity player) {
+        bindFor(player, firstCorner(player));
+    }
+
+    /** The first corner {@code player}'s selection has now: an edit takes it when it is issued, as it may start later. */
+    public static BlockPos3i firstCorner(ServerPlayerEntity player) {
+        SelectionService sel = player == null ? null : BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
+        return sel == null ? null : sel.getPos1();
+    }
+
+    /** {@link #bindFor(ServerPlayerEntity)} for an edit issued when the selection's first corner was {@code pos1}. */
+    public static void bindFor(ServerPlayerEntity player, BlockPos3i pos1) {
         if (player == null) return;
         String id = player.getUuidAsString();
-        HandPattern.bind(id, player.getMainHandStack().getItem() instanceof BlockItem bi
-            ? Registries.BLOCK.getId(bi.getBlock()).toString() : null);
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(id);
+        Map<HandPattern.Source, Block> held = new EnumMap<>(HandPattern.Source.class);
+        if (player.getMainHandStack().getItem() instanceof BlockItem b) held.put(HandPattern.Source.HAND, blockOf(b));
+        if (player.getOffHandStack().getItem() instanceof BlockItem b) held.put(HandPattern.Source.OFFHAND, blockOf(b));
+        HandPattern.bind(id, held);
+        HandPattern.bindCorner(id, pos1);
         // FAWE's #hotbar: the blocks in the nine hotbar slots
         List<String> hotbar = new ArrayList<>();
         for (int slot = 0; slot < 9; slot++) {
@@ -52,7 +68,6 @@ public final class PatternBindings {
         }
         HotbarPattern.bind(id, hotbar);
         // #gradient runs across the selection box
-        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(id);
         if (sel != null && sel.isComplete()) PlayerEditState.bindSelection(id, sel.getMin(), sel.getMax());
         else PlayerEditState.bindSelection(id, null, null);
 
@@ -68,6 +83,10 @@ public final class PatternBindings {
             TILED.put(id, tiled);
         }
         ClipboardPattern.bind(id, tiled, BlockPos3i.of(0, 0, 0));   // world coordinates, tiled
+    }
+
+    private static Block blockOf(BlockItem item) {
+        return new PlatformBlock(Registries.BLOCK.getId(item.getBlock()).toString());
     }
 
     /**

@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.BasicClipboardActionHandler.inTurn;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
@@ -202,7 +203,7 @@ public final class HistoryCommands {
             .then(CommandManager.literal("selection")
                 .executes(SelectionHistoryHandler::executeSelHistoryClear))
             .then(CommandManager.literal("clipboard")
-                .executes(BasicClipboardActionHandler::executeHistoryClear))
+                .executes(ctx -> inTurn(ctx, BasicClipboardActionHandler::executeHistoryClear)))
             .then(CommandManager.literal("tool")
                 .executes(ToolHistoryHandler::executeToolHistoryClear)));
 
@@ -218,12 +219,12 @@ public final class HistoryCommands {
         // ========== CLIPBOARD HISTORY ==========
 
         history.then(CommandManager.literal("clipboard")
-            .executes(BasicClipboardActionHandler::executeHistoryList)
+            .executes(ctx -> inTurn(ctx, BasicClipboardActionHandler::executeHistoryList))
             .then(CommandManager.literal("list")
-                .executes(BasicClipboardActionHandler::executeHistoryList))
+                .executes(ctx -> inTurn(ctx, BasicClipboardActionHandler::executeHistoryList)))
             .then(CommandManager.literal("use")
                 .then(CommandManager.argument("index", IntegerArgumentType.integer(0, 9))
-                    .executes(BasicClipboardActionHandler::executeHistorySlot))));
+                    .executes(ctx -> inTurn(ctx, BasicClipboardActionHandler::executeHistorySlot)))));
 
         // ========== TOOL HISTORY INFO ==========
 

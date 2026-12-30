@@ -17,7 +17,6 @@ public final class NavConfig {
 
     public static int getRaycastMax() { return parseIntProp("bp.nav.raycast.max", 256); }
     public static int getThruMaxDist() { return parseIntProp("bp.nav.maxdist", 256); }
-    public static int getThruAsyncThreshold() { return parseIntProp("bp.nav.async.threshold", 128); }
     public static int getVerticalSearchDistance() { return parseIntProp("bp.nav.vertical.search", 512); }
     public static int getVerticalDownWindow() { return parseIntProp("bp.nav.vertical.downWindow", 6); }
 

@@ -86,10 +86,6 @@ public class AgentToolLoop {
         return registry;
     }
 
-    public int getMaxTurns() {
-        return maxTurns;
-    }
-
     /**
      * 파싱된 도구 호출 목록을 즉시 순차 실행합니다.
      */

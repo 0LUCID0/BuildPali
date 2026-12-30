@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.schem;
 
+import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.BasicClipboardActionHandler.inTurn;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -65,7 +66,7 @@ public final class SchemIOCommandHandler {
                     if (from == null) return 0;
                     return "object".equals(from)
                         ? ObjectArchiveCommandHandler.executeSave(ctx, name)
-                        : executeSave(ctx, name);
+                        : inTurn(ctx, c -> executeSave(ctx, name));
                 })));
 
         schem.then(CommandManager.literal("load")
@@ -87,27 +88,27 @@ public final class SchemIOCommandHandler {
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schematic", "info"))
             .then(CommandManager.argument("name", PatternArgumentType.pattern())
                 .suggests(SchemIOCommandHandler::suggestNames)
-                .executes(ctx -> executeInfo(ctx, StringArgumentType.getString(ctx, "name")))));
+                .executes(ctx -> inTurn(ctx, c -> executeInfo(ctx, StringArgumentType.getString(ctx, "name"))))));
 
         schem.then(CommandManager.literal("list")
-            .executes(SchemIOCommandHandler::executeList));
+            .executes(ctx -> inTurn(ctx, SchemIOCommandHandler::executeList)));
 
         schem.then(CommandManager.literal("code")
-            .executes(ctx -> executeCode(ctx, "blueprint"))
+            .executes(ctx -> inTurn(ctx, c -> executeCode(ctx, "blueprint")))
             .then(CommandManager.argument("name", StringArgumentType.word())
-                .executes(ctx -> executeCode(ctx, StringArgumentType.getString(ctx, "name")))));
+                .executes(ctx -> inTurn(ctx, c -> executeCode(ctx, StringArgumentType.getString(ctx, "name"))))));
 
         schem.then(CommandManager.literal("delete")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schematic", "delete"))
             .then(CommandManager.argument("name", PatternArgumentType.pattern())
                 .suggests(SchemIOCommandHandler::suggestNames)
-                .executes(ctx -> executeDelete(ctx, StringArgumentType.getString(ctx, "name")))));
+                .executes(ctx -> inTurn(ctx, c -> executeDelete(ctx, StringArgumentType.getString(ctx, "name"))))));
 
         schem.then(CommandManager.literal("move")
             .then(CommandManager.argument("name", StringArgumentType.string())
                 .suggests(SchemIOCommandHandler::suggestNames)
                 .then(CommandManager.argument("folder", StringArgumentType.greedyString())
-                    .executes(ctx -> {
+                    .executes(ctx -> inTurn(ctx, c -> {
                         String name = StringArgumentType.getString(ctx, "name");
                         try {
                             String moved = manager().move(name, StringArgumentType.getString(ctx, "folder"));
@@ -117,15 +118,15 @@ public final class SchemIOCommandHandler {
                             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.schem.move_failed", "detail", e)));
                             return 0;
                         }
-                    }))));
+                    })))));
 
         schem.then(CommandManager.literal("export")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schematic", "export"))
             .then(CommandManager.argument("name", PatternArgumentType.pattern())
                 .suggests(SchemIOCommandHandler::suggestFolders)
-                .executes(ctx -> executeExport(ctx, StringArgumentType.getString(ctx, "name"), false))
+                .executes(ctx -> inTurn(ctx, c -> executeExport(ctx, StringArgumentType.getString(ctx, "name"), false)))
                 .then(OptionsArgument.slot(OptionsArgument.declare("overwrite", CommandOptions.Kind.BOOLEAN),
-                    (ctx, o) -> executeExport(ctx, StringArgumentType.getString(ctx, "name"), o.flag("overwrite"))))));
+                    (ctx, o) -> inTurn(ctx, c -> executeExport(ctx, StringArgumentType.getString(ctx, "name"), o.flag("overwrite")))))));
     }
 
     public static CompletableFuture<Suggestions> suggestNames(
@@ -156,26 +157,15 @@ public final class SchemIOCommandHandler {
     }
 
     private static int executeLoadOrObject(CommandContext<ServerCommandSource> ctx, String name) {
-        try {
-            Clipboard loaded = manager().load(name);
-            if (loaded != null && loaded.getBlockCount() > 0) {
-                return applyLoadedClipboard(ctx, name, loaded, false);
-            }
-        } catch (FileNotFoundException e) {
-            if (hasArchive(name)) return ObjectArchiveCommandHandler.executeLoad(ctx, name);
-        } catch (Exception e) {
-            ctx.getSource().sendError(Text.literal(String.valueOf(e.getMessage())));
-            return 0;
-        }
-        ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.schem.not_found", "name", name));
-        return 0;
+        if (hasArchive(name) && !hasSchematic(name)) return ObjectArchiveCommandHandler.executeLoad(ctx, name);
+        return inTurn(ctx, c -> load(ctx, name) == null ? 0 : 1);
     }
 
     private static int executePasteOrObject(CommandContext<ServerCommandSource> ctx, String name, boolean hidden) {
         if (hidden || (hasArchive(name) && !hasSchematic(name))) {
             return ObjectArchiveCommandHandler.executePaste(ctx, name, hidden);
         }
-        return executeLoad(ctx, name, true);
+        return executePaste(ctx, name);
     }
 
     private static boolean hasSchematic(String name) {
@@ -284,41 +274,47 @@ public final class SchemIOCommandHandler {
         }
     }
 
-    public static int executeLoad(CommandContext<ServerCommandSource> ctx, String name, boolean paste) {
+    /** Makes the file {@code name} the player's clipboard and says so; null (said too) when it can't be read. */
+    private static Clipboard load(CommandContext<ServerCommandSource> ctx, String name) {
         ServerCommandSource source = ctx.getSource();
         try {
-            Clipboard clipboard;
-            try {
-                clipboard = manager().load(name);
-            } catch (FileNotFoundException e) {
-                source.sendError(BuildPaliCoreFabricMod.msg("msg.schem.not_found", "name", name));
-                return 0;
-            }
-            if (clipboard == null || clipboard.getBlockCount() == 0) {
-                source.sendError(BuildPaliCoreFabricMod.msg("msg.schem.not_found", "name", name));
-                return 0;
-            }
-            return applyLoadedClipboard(ctx, name, clipboard, paste);
+            Clipboard clipboard = manager().load(name);
+            if (clipboard == null || clipboard.getBlockCount() == 0) throw new FileNotFoundException(name);
+            ServerPlayerEntity player = source.getPlayerOrThrow();
+            BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), clipboard);
+            ShapeBiomeGhostHelper.sendClipboardGhostMapFromClipboard(player, clipboard);
+            int blocks = clipboard.getBlockCount();
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.loaded", "name", name, "blocks", blocks), false);
+            int entities = ClipboardEngine.entitiesOf(clipboard).size();
+            if (entities > 0) source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.loaded_entities", "count", entities), false);
+            return clipboard;
+        } catch (FileNotFoundException e) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.schem.not_found", "name", name));
         } catch (Exception e) {
             source.sendError(Text.literal(String.valueOf(e.getMessage())));
-            return 0;
         }
+        return null;
     }
 
-    private static int applyLoadedClipboard(CommandContext<ServerCommandSource> ctx, String name,
-                                            Clipboard clipboard, boolean paste) throws Exception {
-        ServerCommandSource source = ctx.getSource();
-        ServerPlayerEntity player = source.getPlayerOrThrow();
-        BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), clipboard);
-        ShapeBiomeGhostHelper.sendClipboardGhostMapFromClipboard(player, clipboard);
-        int blocks = clipboard.getBlockCount();
-        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.loaded", "name", name, "blocks", blocks), false);
-        if (paste) {
-            BlockPos3i target = BlockPos3i.of((int) Math.floor(player.getX()),
-                (int) Math.floor(player.getY()), (int) Math.floor(player.getZ()));
-            return ClipboardEngine.paste(player, target, false) >= 0 ? 1 : 0;
+    /** Loads {@code name} and pastes it where the player stands now. */
+    private static int executePaste(CommandContext<ServerCommandSource> ctx, String name) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
+            return 0;
         }
-        return 1;
+        BlockPos3i here = BlockPos3i.of((int) Math.floor(player.getX()),
+            (int) Math.floor(player.getY()), (int) Math.floor(player.getZ()));
+        Clipboard[] loaded = {null};
+        int read = inTurn(ctx, c -> (loaded[0] = load(ctx, name)) == null ? 0 : 1);
+        if (read == 0) return 0;
+        int[] result = {1};
+        ClipboardEngine.pasteInTurn(player, () -> loaded[0], cb -> here, false, (cb, target, blocks) -> {
+            if (blocks >= 0) return;
+            result[0] = 0;
+            if (blocks == ClipboardEngine.ERR_TOO_LARGE) ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.too_large"));
+        });
+        return result[0];
     }
 
     public static int executeExport(CommandContext<ServerCommandSource> ctx, String name, boolean overwrite) {

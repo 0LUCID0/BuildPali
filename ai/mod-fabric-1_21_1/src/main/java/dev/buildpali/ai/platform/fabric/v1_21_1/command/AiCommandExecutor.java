@@ -85,13 +85,6 @@ public class AiCommandExecutor {
     }
 
     /**
-     * Check if command is currently executing
-     */
-    public boolean isExecuting() {
-        return started && latch.getCount() > 0;
-    }
-
-    /**
      * Check if command has completed
      */
     public boolean isCompleted() {

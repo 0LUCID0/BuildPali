@@ -64,14 +64,6 @@ public class ErosionBrush extends AbstractBrush implements BrushTool {
         this.material = block;
     }
 
-    public int getIterations() {
-        return iterations;
-    }
-
-    public void setIterations(int iterations) {
-        this.iterations = MathUtil.clamp(iterations, 1, 5);
-    }
-
     @Override
     public BrushTool copy() {
         return new ErosionBrush(size, iterations);
@@ -89,6 +81,5 @@ public class ErosionBrush extends AbstractBrush implements BrushTool {
     private java.util.Random rnd() {
         return random != null ? random : ThreadLocalRandom.current();
     }
-
 }
 

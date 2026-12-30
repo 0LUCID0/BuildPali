@@ -34,7 +34,7 @@ public final class CompassEventHandler {
     private static ActionResult onAttackBlock(PlayerEntity player, World world, Hand hand, BlockPos pos, Direction direction) {
         if (world.isClient()) return ActionResult.PASS;
         if (!(player instanceof ServerPlayerEntity serverPlayer)) return ActionResult.PASS;
-        if (!PermissionService.modeAllowsTools(serverPlayer)) return ActionResult.PASS;   // survival: the plain item
+        if (!PermissionService.mayUse(serverPlayer, PermissionService.NAVIGATE_NODE)) return ActionResult.PASS;   // survival, or no permission: the plain item
         if (hand != Hand.MAIN_HAND) return ActionResult.PASS;
         if (!WandItems.isNavWand(serverPlayer, serverPlayer.getStackInHand(hand))) return ActionResult.PASS;
         navigate(serverPlayer, pos, true);
@@ -44,7 +44,7 @@ public final class CompassEventHandler {
     private static ActionResult onUseBlock(PlayerEntity player, World world, Hand hand, BlockHitResult hitResult) {
         if (world.isClient()) return ActionResult.PASS;
         if (!(player instanceof ServerPlayerEntity serverPlayer)) return ActionResult.PASS;
-        if (!PermissionService.modeAllowsTools(serverPlayer)) return ActionResult.PASS;   // survival: the plain item
+        if (!PermissionService.mayUse(serverPlayer, PermissionService.NAVIGATE_NODE)) return ActionResult.PASS;   // survival, or no permission: the plain item
         if (hand != Hand.MAIN_HAND) return ActionResult.PASS;
         if (!WandItems.isNavWand(serverPlayer, serverPlayer.getStackInHand(hand))) return ActionResult.PASS;
         navigate(serverPlayer, hitResult.getBlockPos(), false);
@@ -58,7 +58,7 @@ public final class CompassEventHandler {
     public static void navigate(ServerPlayerEntity player, BlockPos pos, boolean left) {
         MinecraftServer server = player.getServer();
         if (server == null) return;
-        final String cmd = String.format("/bp navigate %s %d %d %d", left ? "jumpto" : "thru",
+        final String cmd = String.format("/bp navigate %s %d %d %d", left ? "jumpto" : "through",
                 pos.getX(), pos.getY(), pos.getZ());
         try {
             server.execute(() -> {

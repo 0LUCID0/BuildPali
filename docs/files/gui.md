@@ -310,7 +310,7 @@ The editor's Dear ImGui panels: toolset launcher, tool options, right dock, over
 Routes pointer and keyboard input to active tools.
 
 - `ActiveToolExecutionHandler.java` — AXIOM 스타일 활성 도구 실행 핸들러 (ActiveToolExecutionHandler) 책임: 패널 외부 중앙 뷰포트 좌클릭 시 활성 도구(Replace, Pattern, Brush, Shape 등) 실행 및 커맨드 발송
-- `BlockEyedropper.java` — 블록 스포이드 — 게임 세계에서 블록을 선택해 패턴/마스크에 추가.
+- `BlockEyedropper.java` — Takes a block of the world as the material, with its state: the one place every eyedropper click and key goes through.
 - `CapabilityClient.java` — The capabilities' client side: clicks for Replace Mode, Force Place, Tinker and Angel Placement become editor packets (the vanilla click is cancelled, so nothing is placed twice), and Fast Place clears the item-use co...
 - `ClickInteractionHandler.java` — Handles click-based interactions for eyedropper and click-replace modes.
 - `CountSelectionHandler.java` — 아이템 개수 선택 모드 핸들러 (CountSelectionHandler) 책임: 마우스 휠 스크롤을 통한 아이템 개수 조절 및 분할 스택 적용 전담
@@ -753,6 +753,7 @@ Core edit, selection, history, pattern/mask, lighting, and block face-table regr
 - `HistoryCases.java` — Editor harness cases: Undo, redo and the history commands.
 - `LightFillCases.java` — Editor harness cases: section-aligned fills, their undo, and the light they leave (fast build vs vanilla).
 - `LightPlacementCases.java` — Editor harness case for light placement against the game's real light: no dark floor cell left, light as vanilla's.
+- `MultiPlayerCases.java` — Editor harness cases: an edit while its player goes to another dimension, and the undo asked for from there.
 - `PatternMaskCases.java` — Editor harness cases: Pattern and mask syntax, FAWE extensions included.
 - `SelectionCases.java` — Editor harness cases: selection commands (set, walls, stack, move, expand, clone) and gizmo rotate, flip, extrude, drag.
 - `SelectionViewportCases.java` — Editor harness cases: viewport reach and cursor ray, editor camera, magic/lasso/freehand selection, ring rotate, builder ghosts.

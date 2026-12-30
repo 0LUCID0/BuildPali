@@ -76,11 +76,4 @@ public final class SpatialPartitionPlan extends ModuleArtifact {
         }
         return null;
     }
-
-    public SpatialSector findSectorAt(int x, int z) {
-        for (SpatialSector s : sectors) {
-            if (s.contains(x, z)) return s;
-        }
-        return null;
-    }
 }

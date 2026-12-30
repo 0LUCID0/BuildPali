@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.command.syntax;
 
+import dev.buildpali.api.io.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
@@ -8,7 +9,6 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
 import java.lang.reflect.Type;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,10 +35,7 @@ public final class FlagStorage {
             out.put(owner.getKey(), mine);
         }
         try {
-            Files.createDirectories(file.getParent());
-            try (Writer w = Files.newBufferedWriter(file)) {
-                GSON.toJson(out, w);
-            }
+            SafeFiles.write(file, GSON.toJson(out));
         } catch (IOException e) {
             LOGGER.error("Failed to save flags to {}", file, e);
         }
@@ -65,7 +62,7 @@ public final class FlagStorage {
             }
             LOGGER.debug("Loaded {} flags from {}", loaded, file);
         } catch (IOException | RuntimeException e) {
-            LOGGER.error("Failed to load flags from {}", file, e);
+            LOGGER.error("Could not read the flags from {}; the file is kept as {}", file, SafeFiles.keepBroken(file), e);
         }
     }
 }

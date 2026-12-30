@@ -4,6 +4,7 @@ import dev.buildpali.core.logic.command.macro.MacroStep;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
@@ -57,6 +58,15 @@ class MacroStorageTest {
         assertEquals(Set.of("roof"), service.shared(PLAYER).keySet());
         assertFalse(service.rename(PLAYER, "roof", "attic"), "a shared one is not the player's to rename");
         assertFalse(service.delete(PLAYER, "roof"));
+    }
+
+    /** A file cut off half way (a crash, a full disk): the next save keeps what was in it. */
+    @Test
+    void aBrokenFileIsKept(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("m.json");
+        Files.writeString(file, "{\"a\": {\"b\": ");
+        assertTrue(reopened(file).set(PLAYER, "wall", MacroStep.all(List.of("edit walls stone"))));
+        assertEquals("{\"a\": {\"b\": ", Files.readString(dir.resolve("m.json.broken")));
     }
 
     @Test

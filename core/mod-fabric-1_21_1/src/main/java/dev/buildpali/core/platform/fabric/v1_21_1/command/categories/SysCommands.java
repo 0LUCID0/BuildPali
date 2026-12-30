@@ -133,6 +133,7 @@ public final class SysCommands {
 
         // /bp system report — WorldEdit's /we report: versions, mods and your editing state, to a file
         sys.then(CommandManager.literal("report")
+            .requires(PermissionService::managesServer)   // a new file on the server each time
             .executes(ctx -> SysReport.write(ctx.getSource())));
 
         // /bp system bridge connect [url] | disconnect | status — runtime external WebSocket bridge control

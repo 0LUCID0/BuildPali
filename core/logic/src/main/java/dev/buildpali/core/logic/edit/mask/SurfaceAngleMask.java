@@ -68,6 +68,6 @@ public class SurfaceAngleMask implements WorldAwareMask {
 
     @Override
     public String toString() {
-        return "#surfaceangle[" + min + "][" + max + "][" + size + "]";
+        return "surfaceangle(" + MaskFunctions.formatNum(min) + ".." + MaskFunctions.formatNum(max) + "," + size + ")";
     }
 }

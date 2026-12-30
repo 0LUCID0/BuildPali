@@ -1,10 +1,8 @@
 package dev.buildpali.core.logic.clipboard.transform;
 
 import dev.buildpali.api.msg.InputException;
-import java.util.Collections;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.Set;
 import java.util.Locale;
 
 /**
@@ -24,10 +22,6 @@ public final class TransformRegistry {
     public void register(String name, TransformParser parser) {
         if (name == null || parser == null) return;
         parsers.put(name.toLowerCase(Locale.ROOT), parser);
-    }
-
-    public Set<String> getAvailableTransforms() {
-        return Collections.unmodifiableSet(parsers.keySet());
     }
 
     /**

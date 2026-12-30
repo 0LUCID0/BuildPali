@@ -95,9 +95,6 @@ final class EditorOpActionDispatcher {
 
     static void handleOp(ServerPlayerEntity player, EditorActionPayload p) {
         String action = p.action() == null ? "" : p.action();
-        String node = directOpNode(action);
-        if (node != null && !PermissionService.hasPermission(player.getCommandSource(), node, 2)) return;
-
         if ("bp_command".equals(action)) {
             String cmd = ((p.block() == null ? "" : p.block()) + (p.mask() == null ? "" : p.mask())).trim();
             if (cmd.isEmpty() || cmd.indexOf('\n') >= 0 || cmd.indexOf('\r') >= 0) return;
@@ -119,6 +116,18 @@ final class EditorOpActionDispatcher {
             } catch (NumberFormatException ignored) { }
             return;
         }
+        if ("text".equals(action) && EditorBrushActionDispatcher.throttled(player)) return;
+        // what is done here rather than as a /bp line must be in directOpNode; anything else is a line, which the
+        // command tree checks (EditorOpLine), or nothing
+        String node = directOpNode(action);
+        if (node == null) {
+            runOp(player, action, p);
+            return;
+        }
+        if (!node.isEmpty() && !PermissionService.mayUse(player, node)) return;
+        // these read the world where the packet says, now: only where it is loaded, so that no packet makes land
+        if (READS_CENTER.contains(action) && (p.center() == null || !player.getServerWorld().isChunkLoaded(p.center()))) return;
+
         // only these three: the others (entity_xform, entity_dup, ...) name one entity and are handled further down
         if ("entity_count".equals(action) || "entity_remove".equals(action) || "entity_summon".equals(action)) {
             EditorEntityActionHandler.handleEntity(player, action, p);
@@ -240,7 +249,6 @@ final class EditorOpActionDispatcher {
             SelLassoHandler.lassoFromEditor(player, pts, p.amount(), p.radius());
             return;
         }
-        if ("text".equals(action) && EditorBrushActionDispatcher.throttled(player)) return;
         if ("sel_base".equals(action)) {   // a box select in add/subtract/intersect began: keep the selection there is
             dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionCombine.keepBase(player);
             return;
@@ -272,9 +280,7 @@ final class EditorOpActionDispatcher {
                     words.contains("intersect") ? "intersect" : words.contains("union") ? "union" : words.contains("subtract") ? "subtract" : "new", true);
                 if (r.limitHit) player.sendMessage(BuildPaliCoreFabricMod.msg("msg.magic_select.limit", "max", max), true);
             }
-            return;
         }
-        runOp(player, action, p);
     }
 
     static void handleWorld(ServerPlayerEntity player, String what, String value) {
@@ -411,13 +417,19 @@ final class EditorOpActionDispatcher {
         }
     }
 
-    private static String directOpNode(String op) {
+    private static final Set<String> READS_CENTER = Set.of("magic_select", "sel_paint",
+        "cap_replace", "cap_angel", "cap_tinker", "cap_force");
+
+    /** The node an operation done here takes: "" for one that only shows the player their own; null for one not done here. */
+    static String directOpNode(String op) {
         return switch (op) {
             case "palette_count", "display_spawn", "display_edit", "display_delete",
                  "entity_xform", "entity_dup", "entity_del", "entity_pose", "display_adv",
                  "cap_reach", "cap_speed", "cap_replace", "cap_angel", "cap_tinker", "cap_force", "cap_flag",
                  "entity_count", "entity_remove", "entity_summon" -> "buildpali.edit";
-            case "magic_select", "lasso", "sel_filter", "sel_paint", "sel_set" -> "buildpali.selection";
+            case "magic_select", "lasso", "sel_filter", "sel_paint", "sel_set", "sel_base", "sel_combine" ->
+                "buildpali.selection";
+            case "job_list" -> "";
             case "history_list" -> "buildpali.history";
             case "cliphist_list" -> "buildpali.clipboard";
             default -> null;

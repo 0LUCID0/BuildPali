@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.plan;
 
+import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiErrorText;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.ai.platform.fabric.v1_21_1.BuildPaliAiFabricMod;
@@ -73,7 +74,7 @@ public final class AiPlanMultiStepHandler {
                     AiPlanPresentationHelper.sendLargePlanIntro(player, goal, steps);
                 });
             } catch (Exception e) {
-                server.execute(() -> source.sendError(Text.translatable("ai.common.failed", e.getMessage())));
+                server.execute(() -> source.sendError(Text.translatable("ai.common.failed", AiErrorText.of(e))));
             }
         });
 
@@ -177,7 +178,7 @@ public final class AiPlanMultiStepHandler {
                     }
                 });
             } catch (Exception e) {
-                server.execute(() -> source.sendError(Text.translatable("ai.common.failed", e.getMessage())));
+                server.execute(() -> source.sendError(Text.translatable("ai.common.failed", AiErrorText.of(e))));
             }
         });
 
@@ -390,7 +391,7 @@ public final class AiPlanMultiStepHandler {
                     AiPlanPresentationHelper.sendLargePlanIntro(player, goal, steps);
                 });
             } catch (Exception e) {
-                server.execute(() -> source.sendError(Text.translatable("ai.common.failed", e.getMessage())));
+                server.execute(() -> source.sendError(Text.translatable("ai.common.failed", AiErrorText.of(e))));
             }
         });
 

@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.system;
 
+import dev.buildpali.api.io.SafeFiles;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Placement;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
@@ -12,7 +13,6 @@ import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
@@ -95,7 +95,7 @@ public final class SysReport {
             Path dir = loader.getGameDir().resolve("buildpali").resolve("reports");
             Files.createDirectories(dir);
             Path file = dir.resolve("report-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + ".txt");
-            Files.writeString(file, r.toString(), StandardCharsets.UTF_8);
+            SafeFiles.write(file, r.toString());
             String shown = loader.getGameDir().relativize(file).toString().replace('\\', '/');
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.report.written", "file", shown), false);
             return 1;

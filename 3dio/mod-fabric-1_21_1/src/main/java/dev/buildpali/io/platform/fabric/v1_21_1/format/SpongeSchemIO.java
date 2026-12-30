@@ -6,9 +6,11 @@ import dev.buildpali.api.clipboard.ClipboardData;
 import dev.buildpali.api.clipboard.ClipboardIO;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.clipboard.ClipboardEntity;
 import dev.buildpali.core.logic.clipboard.ClipboardImpl;
 import dev.buildpali.core.logic.clipboard.ClipboardMetadataImpl;
 import dev.buildpali.core.logic.clipboard.StoredClipboardData;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.FileEntities;
 import net.minecraft.SharedConstants;
 import net.minecraft.block.BlockEntityProvider;
 import net.minecraft.block.BlockState;
@@ -26,6 +28,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,7 +44,8 @@ import java.util.stream.Collectors;
  *
  * <p>Written as WorldEdit 7.3 writes it: an unnamed root holding {@code Schematic} with Version 3, the game's
  * DataVersion, Width/Height/Length, {@code Offset} = the minimum position (positions are relative to the paste point), and {@code Blocks{Palette, Data, BlockEntities}},
- * one unsigned varint per cell in YZX order; palette keys are full block states, block entities {Pos, Id, Data}.</p>
+ * one unsigned varint per cell in YZX order; palette keys are full block states, block entities {Pos, Id, Data}, and
+ * {@code Entities} the same three with Pos in decimals.</p>
  */
 public final class SpongeSchemIO implements ClipboardIO {
 
@@ -113,7 +117,40 @@ public final class SpongeSchemIO implements ClipboardIO {
             index++;
         }
         if (index < total) throw new IOException("Truncated block data: " + index + " of " + total + " cells");
+        clipboard.setEntities(entities(schem, new int[]{width, height, length}));
         return clipboard;
+    }
+
+    /**
+     * Entities {Id, Pos, Data}, Pos counted from the schematic's corner; before v3 the data is in Extra or beside Pos. A
+     * writer that kept world positions is known by one outside the box, which the file's offset brings back into it.
+     */
+    private static List<ClipboardEntity> entities(NbtCompound schem, int[] size) {
+        List<ClipboardEntity> out = new ArrayList<>();
+        NbtList list = schem.getList("Entities", NbtElement.COMPOUND_TYPE);
+        int[] offset = schem.getIntArray("Offset");
+        for (int i = 0; i < list.size(); i++) {
+            NbtCompound e = list.getCompound(i);
+            double[] at = FileEntities.place(e, "Pos");
+            if (at.length != 3) continue;
+            if (!inside(at, size) && offset.length == 3) {
+                for (int a = 0; a < 3; a++) at[a] -= offset[a];
+            }
+            if (!inside(at, size)) continue;
+            NbtCompound data = e.contains("Data", NbtElement.COMPOUND_TYPE) ? e.getCompound("Data")
+                : e.contains("Extra", NbtElement.COMPOUND_TYPE) ? e.getCompound("Extra") : e;
+            ClipboardEntity read = FileEntities.read(e.getString("Id"), data, at, schem.getInt("DataVersion"));
+            if (read != null) out.add(read);
+        }
+        return out;
+    }
+
+    /** In the box or on its faces, a block of leeway for what hangs outside. */
+    private static boolean inside(double[] at, int[] size) {
+        for (int a = 0; a < 3; a++) {
+            if (at[a] < -1 || at[a] > size[a] + 1) return false;
+        }
+        return true;
     }
 
     /** Block-entity data by position. v3 nests it as {Pos, Id, Data}; v1/v2 put the fields beside Pos and Id. */
@@ -198,6 +235,17 @@ public final class SpongeSchemIO implements ClipboardIO {
         // WorldEdit's origin and the offset from it to the minimum corner is the minimum itself
         schem.putIntArray("Offset", new int[]{min[0], min[1], min[2]});
         schem.put("Blocks", blocks);
+        NbtList entities = new NbtList();
+        for (ClipboardEntity e : FileEntities.of(clipboard)) {
+            NbtCompound entry = new NbtCompound(), entityData = FileEntities.data(e);
+            entry.putString("Id", entityData.getString("id"));
+            entry.put("Pos", FileEntities.place(e.x - min[0], e.y - min[1], e.z - min[2]));
+            entityData.remove("id");
+            entityData.remove("Pos");
+            entry.put("Data", entityData);
+            entities.add(entry);
+        }
+        if (!entities.isEmpty()) schem.put("Entities", entities);
         NbtCompound meta = new NbtCompound();
         meta.putLong("Date", System.currentTimeMillis());
         schem.put("Metadata", meta);
