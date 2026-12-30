@@ -553,6 +553,7 @@ Assigns reusable palette entries to block states.
 
 Maps editor operations to permission requirements.
 
+- `GroupLimits.java` — Resolves per-group edit limits (buildpali.limits.
 - `PermissionMapper.java` — Simple permission mapper that loads key->permission mappings from a CSV file.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/physics
@@ -975,6 +976,7 @@ Regression tests for core logic history behavior.
 
 Regression tests for core logic permission behavior.
 
+- `GroupLimitsTest.java` — Verifies GroupLimits resolution rules for server-wide defaults, single groups, and overlapping groups.
 - `PermissionMapperTest.java` — Pins that permissions.csv maps command paths to permission nodes, a missing file maps nothing, and checks use the node.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/physics

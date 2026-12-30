@@ -2,6 +2,9 @@ package dev.buildpali.core.platform.fabric.v1_21_1.config;
 import dev.buildpali.api.materials.UnknownMappingPolicy;
 import dev.buildpali.core.logic.edit.operation.ClientUpdateBudget;
 import dev.buildpali.core.logic.edit.operation.EditTickBudget;
+import dev.buildpali.core.logic.permission.GroupLimits;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.function.Supplier;
 
 
@@ -58,6 +61,10 @@ public class BuildPaliConfig {
 
     // Selection settings
     private int maxSelectionVolume = 10_000_000;  // 1000만 블록
+    /** Server-wide maximum jobs waiting or running at once per player. */
+    private int maxConcurrentJobs = 4;
+    /** Optional per-group limits table keyed by group name ({@code buildpali.limits.<group>}). */
+    private Map<String, GroupLimits.Entry> groupLimits = new LinkedHashMap<>();
 
     // Legacy mapping failure policy (controls how platform handles unknown legacy id:meta mappings)
     private UnknownMappingPolicy unknownMappingPolicy = UnknownMappingPolicy.WARN_AND_FALLBACK;
@@ -279,6 +286,22 @@ public class BuildPaliConfig {
 
     public int getMaxSelectionVolume() {
         return maxSelectionVolume;
+    }
+
+    public int getMaxConcurrentJobs() {
+        return Math.max(1, Math.min(64, maxConcurrentJobs));
+    }
+
+    public void setMaxConcurrentJobs(int maxConcurrentJobs) {
+        this.maxConcurrentJobs = Math.max(1, Math.min(64, maxConcurrentJobs));
+    }
+
+    public Map<String, GroupLimits.Entry> getGroupLimits() {
+        return groupLimits != null ? groupLimits : Map.of();
+    }
+
+    public void setGroupLimits(Map<String, GroupLimits.Entry> groupLimits) {
+        this.groupLimits = groupLimits != null ? new LinkedHashMap<>(groupLimits) : new LinkedHashMap<>();
     }
 
     // Radius limits, by what an edit costs (sent to the editor: its sliders and Ctrl+wheel stop here). They were
