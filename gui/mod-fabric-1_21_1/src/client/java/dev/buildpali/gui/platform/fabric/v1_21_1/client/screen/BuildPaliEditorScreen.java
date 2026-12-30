@@ -1106,11 +1106,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             if (leftBlocks.isEmpty()) {
                 ImGuiWidgets.paragraph(tr("gui.layout.empty_left"));
             } else {
-                float availW = Math.max(60f, ImGui.getContentRegionAvail().x);
-                for (int i = 0; i < leftBlocks.size(); i++) {
-                    if (i > 0) ImGui.separator();
-                    renderBlock(leftBlocks.get(i).id(), availW, false, st);
-                }
+                drawDockBlocks(Slot.LEFT_DOCK, Math.max(60f, ImGui.getContentRegionAvail().x), false, st);
             }
         }
         ImGuiFit.end();
@@ -1132,14 +1128,70 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
 
             List<BlockPlacement> rightBlocks = workspaceLayout.blocksIn(Slot.RIGHT_DOCK);
             if (!rightBlocks.isEmpty()) {
-                float availW = Math.max(60f, ImGui.getContentRegionAvail().x);
-                for (BlockPlacement bp : rightBlocks) {
-                    ImGui.separator();
-                    renderBlock(bp.id(), availW, false, st);
-                }
+                drawDockBlocks(Slot.RIGHT_DOCK, Math.max(60f, ImGui.getContentRegionAvail().x), true, st);
             }
         }
         ImGuiFit.end();
+    }
+
+    /** Renders a dock's blocks across its vertical split panes (up to 3) and optional tab stacks. */
+    private void drawDockBlocks(Slot slot, float availW, boolean leadingSeparator, EditorState st) {
+        int splits = workspaceLayout.splitCount(slot);
+        List<Integer> activeSplits = new ArrayList<>();
+        for (int s = 0; s < splits; s++) {
+            if (!workspaceLayout.blocksIn(slot, s).isEmpty()) activeSplits.add(s);
+        }
+        if (activeSplits.size() <= 1) {
+            int only = activeSplits.isEmpty() ? 0 : activeSplits.get(0);
+            drawDockStacks(slot, only, availW, leadingSeparator, st);
+            return;
+        }
+        if (leadingSeparator) ImGui.separator();
+        float availH = Math.max(80f, ImGui.getContentRegionAvail().y);
+        float gap = ImGui.getStyle().getItemSpacingY();
+        float paneH = Math.max(40f, (availH - gap * (activeSplits.size() - 1)) / activeSplits.size());
+        for (int i = 0; i < activeSplits.size(); i++) {
+            int splitIdx = activeSplits.get(i);
+            if (ImGui.beginChild("##bp_dock_split_" + slot.name() + "_" + splitIdx, availW, paneH, true)) {
+                float innerW = Math.max(60f, ImGui.getContentRegionAvail().x);
+                drawDockStacks(slot, splitIdx, innerW, false, st);
+            }
+            ImGuiFit.endChild();
+        }
+    }
+
+    private void drawDockStacks(Slot slot, int split, float availW, boolean leadingSeparator, EditorState st) {
+        List<List<BlockPlacement>> stacks = workspaceLayout.tabStacksIn(slot, split);
+        for (int i = 0; i < stacks.size(); i++) {
+            if (leadingSeparator || i > 0) ImGui.separator();
+            List<BlockPlacement> stack = stacks.get(i);
+            if (stack.size() == 1) {
+                renderBlock(stack.get(0).id(), availW, false, st);
+                continue;
+            }
+            String group = workspaceLayout.tabGroupOf(stack.get(0).id());
+            BlockId active = workspaceLayout.activeTab(group);
+            boolean found = false;
+            for (BlockPlacement bp : stack) {
+                if (bp.id() == active) { found = true; break; }
+            }
+            if (!found) active = stack.get(0).id();
+            for (int t = 0; t < stack.size(); t++) {
+                BlockId id = stack.get(t).id();
+                if (t > 0) ImGui.sameLine();
+                String label = tr(id.langKey) + "##docktab_" + group + "_" + id.name();
+                if (id == active) {
+                    if (ImGuiWidgets.primaryButton(label)) {
+                        workspaceLayout.setActiveTab(group, id);
+                    }
+                } else if (ImGuiWidgets.secondaryButton(label)) {
+                    workspaceLayout.setActiveTab(group, id);
+                    active = id;
+                    saveWorkspaceLayout();
+                }
+            }
+            renderBlock(active, availW, false, st);
+        }
     }
 
     private boolean activityPanelVisible() {
