@@ -23,6 +23,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManag
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.focus.FocusManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.WorkspaceLayoutHistory;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout.BlockId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout.BlockPlacement;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout.ShortcutItem;
@@ -149,6 +150,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     private final ImGuiToolsetLauncher toolsetLauncher = new ImGuiToolsetLauncher();
 
     private EditorWorkspaceLayout workspaceLayout = EditorWorkspaceLayout.defaults();
+    private final WorkspaceLayoutHistory workspaceLayoutHistory = new WorkspaceLayoutHistory();
     private ImGuiLayoutState.LayoutFrame lastLayout;
 
     private GuiLifecycleManager lifecycleManager;
@@ -329,6 +331,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         if (st != null) {
             this.sectionOpenAsPopup = st.sectionOpenAsPopup;
             this.workspaceLayout = EditorWorkspaceLayout.fromJson(st.workspaceLayoutJson);
+            this.workspaceLayoutHistory.reset(this.workspaceLayout.toJson());
             if (!initializedWorkspace) {
                 if (st.leftDockFolded) layoutState.setLeftCollapsed(true, width);
                 if (st.rightDockFolded) layoutState.setRightCollapsed(true, width);
@@ -377,10 +380,36 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     }
 
     private void saveWorkspaceLayout() {
+        String json = workspaceLayout.toJson();
+        workspaceLayoutHistory.record(json);
         EditorState st = EditorState.get();
         if (st != null) {
-            st.workspaceLayoutJson = workspaceLayout.toJson();
+            st.workspaceLayoutJson = json;
         }
+        EditorConfigPersistenceManager.autoSaveSettings();
+    }
+
+    /** Reverts the most recent workspace layout change (Roadmap 3). */
+    public boolean undoWorkspaceLayout() {
+        String prev = workspaceLayoutHistory.undo();
+        if (prev == null) return false;
+        applyWorkspaceLayoutSnapshot(prev);
+        return true;
+    }
+
+    /** Re-applies a previously undone workspace layout change (Roadmap 3). */
+    public boolean redoWorkspaceLayout() {
+        String next = workspaceLayoutHistory.redo();
+        if (next == null) return false;
+        applyWorkspaceLayoutSnapshot(next);
+        return true;
+    }
+
+    private void applyWorkspaceLayoutSnapshot(String json) {
+        this.workspaceLayout = EditorWorkspaceLayout.fromJson(json);
+        EditorState st = EditorState.get();
+        if (st != null) st.workspaceLayoutJson = json;
+        layoutState.setTopContextBarVisible(!workspaceLayout.blocksIn(Slot.TOP_CONTEXT_BAR).isEmpty());
         EditorConfigPersistenceManager.autoSaveSettings();
     }
 

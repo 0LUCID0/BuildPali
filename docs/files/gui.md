@@ -315,6 +315,7 @@ Dear ImGui core integration engine: GL3 context lifecycle, dynamic Hangul font a
 - `ImGuiSceneFramebuffer.java` — Offscreen framebuffer bridge that renders native Minecraft DrawContext scenes (such as WorldSliceCanvas and TimeDialCanvas) into an OpenGL texture consumed by ImGui.image(...).
 - `ImGuiThemeBridge.java` — Synchronizes EditorStyle tokens and BuildPali IDE framing metrics into ImGuiStyle.
 - `ImGuiWindowManager.java` — Manages ImGui Popups (max 1 transient), Modals (single blocking backdrop), and independent draggable/closable Windows (multi-window with cascade placement and Escape priority).
+- `WorkspaceLayoutHistory.java` — Bounded undo/redo history of serialized EditorWorkspaceLayout JSON snapshots so layout edits can be undone.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/imgui/panels
 
@@ -1243,6 +1244,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 - `ImGuiFontRangesTest.java` — Checks that text seen at runtime adds extended Hangul glyph ranges to the ImGui font and that adjacent ranges merge.
 - `ImGuiLayoutStateTest.java` — Checks dock slide animation speed, dock width clamping, and collapsing one dock when the screen is narrow.
 - `ImGuiWindowManagerTest.java` — Checks ImGui window management: popup/modal replacement, kept placement, cascading and clamping, Escape order, session restore.
+- `WorkspaceLayoutHistoryTest.java` — Checks bounded undo/redo history for workspace layout JSON snapshots, deduplication, and redo clearing.
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/imgui/panels
 
