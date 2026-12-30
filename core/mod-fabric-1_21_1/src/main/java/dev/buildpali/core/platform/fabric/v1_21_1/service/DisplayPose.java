@@ -28,7 +28,7 @@ public record DisplayPose(Vector3f translation, Quaternionf left, Vector3f scale
     public static DisplayPose upright(float size, String kind) {
         float s = Math.clamp(size, MIN_SCALE, MAX_SCALE);
         Vector3f shift = switch (kind) {
-            case "block" -> new Vector3f(-s / 2f, 0f, -s / 2f);
+            case "block" -> new Vector3f(-s / 2f, -s / 2f, -s / 2f);
             case "item" -> new Vector3f(0f, s / 2f, 0f);
             default -> new Vector3f();
         };

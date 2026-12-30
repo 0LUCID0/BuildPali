@@ -30,7 +30,7 @@ class DisplayPoseTest {
 
     @Test
     void aTurnGoesAboutTheEntityNotTheModelsCorner() {
-        Vector3f middle = drawn(DisplayPose.upright(1f, "block").turned(DisplayPose.turn("y", 45)), new Vector3f(0.5f, 0f, 0.5f));
+        Vector3f middle = drawn(DisplayPose.upright(1f, "block").turned(DisplayPose.turn("y", 45)), new Vector3f(0.5f, 0.5f, 0.5f));
         near(new Vector3f(), middle, "the block's middle");
     }
 
@@ -45,7 +45,7 @@ class DisplayPoseTest {
     @Test
     void sizingATurnedBlockKeepsItsMiddle() {
         DisplayPose turned = DisplayPose.upright(1f, "block").turned(DisplayPose.turn("y", 30));
-        near(new Vector3f(), drawn(turned.sized(3f, 1f, 0.5f), new Vector3f(0.5f, 0f, 0.5f)), "the block's middle");
+        near(new Vector3f(), drawn(turned.sized(3f, 1f, 0.5f), new Vector3f(0.5f, 0.5f, 0.5f)), "the block's middle");
         assertEquals(16f, turned.sized(100f, 100f, 100f).size(), "the largest size the game takes");
     }
 

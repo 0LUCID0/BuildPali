@@ -74,7 +74,8 @@ public final class DisplayEdits {
         rot.add(NbtFloat.of(0f));
         nbt.put("Rotation", rot);
         Entity e = EntityType.loadEntityWithPassengers(nbt, world, ent -> {
-            ent.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, yaw, 0f);
+            double yOff = "block".equals(kind) ? 0.5 : 0.0;
+            ent.refreshPositionAndAngles(at.getX() + 0.5, at.getY() + yOff, at.getZ() + 0.5, yaw, 0f);
             return ent;
         });
         if (e == null || !world.spawnNewEntityAndPassengers(e)) {
