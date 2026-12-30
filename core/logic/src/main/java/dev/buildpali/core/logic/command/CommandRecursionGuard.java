@@ -1,4 +1,4 @@
-package dev.buildpali.core.platform.fabric.v1_21_1.command;
+package dev.buildpali.core.logic.command;
 
 /**
  * Thread-local recursion guard to prevent infinite command/alias/macro execution loops.

@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command;
 
+import dev.buildpali.core.logic.command.CommandRecursionGuard;
+
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;

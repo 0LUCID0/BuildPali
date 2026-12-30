@@ -103,6 +103,7 @@ Stores copied blocks and their placement bounds.
 - `ClipboardImpl.java` — In-memory clipboard that stores copied blocks and their entity data by position, with a movable paste origin.
 - `ClipboardMetadataImpl.java` — Simple metadata implementation.
 - `EntityFilter.java` — Selects which entities travel with a clipboard, move, stack or clone edit (off, decor, all).
+- `PackedBlockPos.java` — Position packing utility for clipboard coordinates.
 - `PalettedBlockStorage.java` — Memory-efficient block storage using palette-based compression with bit packing.
 - `ReceivedClipboards.java` — Holds clipboards shared by other players in a separate per-receiver inbox.
 - `StoredBlock.java` — A block as a file holds it: id, properties and, for a block entity, its data as SNBT text (see Block#getDataKey()).
@@ -138,8 +139,10 @@ Transforms clipboard geometry and directional block states.
 
 Registers and dispatches editor commands.
 
+- `CommandRecursionGuard.java` — Thread-local recursion guard to prevent infinite command/alias/macro execution loops.
 - `EditorOpLine.java` — The /bp line of an editor button: the server runs it and the editor shows it, so what is shown is what ran.
 - `OutputPolicy.java` — Per-player chat and action-bar output preferences for alias expansion, result detail, repeating-line coalescing, job progress, and error hints.
+- `RateEstimator.java` — A job's write rate: blocks placed per second over the last few seconds of its writes, for its ETA.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/command/alias
 
@@ -797,6 +800,7 @@ Regression tests for core logic clipboard transform behavior.
 ## core/logic/src/test/java/dev/buildpali/core/logic/command
 
 - `OutputPolicyTest.java` — Verifies OutputPolicy defaults, parsing, alias expansion thresholds, coalescing windows, and chat milestones.
+- `RateEstimatorTest.java` — A job's write rate for its ETA: measured from its writes, never guessed.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/command/alias
 
@@ -1137,7 +1141,6 @@ Stores copied blocks and their placement bounds.
 - `ClipboardDiskSwap.java` — Handles saving and loading clipboard records to and from compressed disk files.
 - `ClipboardManager.java` — Memory-optimized clipboard manager with palette compression and disk swap.
 - `NamedClipboardSlotManager.java` — Manages player-specific named clipboard slots (save, load, list, delete).
-- `PackedBlockPos.java` — Position packing utility for clipboard coordinates.
 - `PlayerClipboardRecord.java` — Storage record for in-memory or disk-swapped player clipboard data.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command
@@ -1150,7 +1153,6 @@ Registers and dispatches editor commands.
 - `BlockCountEstimator.java` — Estimates block count based on command type and parameters.
 - `CommandConstants.java` — Fixed search radii used when freeing a stuck player and when looking for a nearby safe spot.
 - `CommandExecutionHelper.java` — Runs edit commands: checks their mask, holds the ones over the player's limit.
-- `CommandRecursionGuard.java` — Thread-local recursion guard to prevent infinite command/alias/macro execution loops.
 - `CommandRegistryState.java` — Shared state for command registry.
 - `CommandServices.java` — Central service locator for command-related services.
 - `CommandUtils.java` — Common utility methods for command execution.
@@ -1168,7 +1170,6 @@ Registers and dispatches editor commands.
 - `NestedCommands.java` — Runs a command from inside another one at once.
 - `OwnedBuilder.java` — Builds for a player who let it in, without being one (an outside program): it has a name, a selection, a clipboard and an undo of its own, but no rights of its own.
 - `PlayerWorkQueue.java` — Manages work queue for a player's concurrent jobs.
-- `RateEstimator.java` — A job's write rate: blocks placed per second over the last few seconds of its writes, for its ETA.
 - `SchematicManagerState.java` — Manages schematic storage state.
 - `ServerBuilder.java` — Who builds when no player does: a command block, a function or the console gets a stand-in, which has a selection, a clipboard and an undo of its own (one for the whole server).
 
@@ -1664,7 +1665,6 @@ Checks the availability of localized core messages.
 - `ChunkAndToolCommandsTest.java` — Command-tree coverage for selection info (SEL-04), chunk selection (SEL-05), chunk info (UT-09), flood tool (TL-05), clipboard clear (CLIP-01) and the edit/history commands behind REG-03, UT-05, HIS-02, UT-07.
 - `JobFootprintTest.java` — Which jobs of different players have to wait for one another.
 - `MazeBlockEstimateTest.java` — The maze's block count before it runs (for the limit check and the progress bar) against what the generators really place: within a third for the box, the round shapes and levels; the box-only estimate the shapes used...
-- `RateEstimatorTest.java` — A job's write rate for its ETA: measured from its writes, never guessed.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/argument
 

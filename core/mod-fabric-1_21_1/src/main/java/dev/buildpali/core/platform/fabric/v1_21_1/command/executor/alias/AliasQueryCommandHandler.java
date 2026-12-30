@@ -19,7 +19,7 @@ import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.logic.command.alias.AliasArgs;
 import dev.buildpali.core.logic.command.alias.AliasTemplate;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.AliasContext;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandRecursionGuard;
+import dev.buildpali.core.logic.command.CommandRecursionGuard;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.DynamicRootCommandManager;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.AliasCommands;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.RootAliasCommands;

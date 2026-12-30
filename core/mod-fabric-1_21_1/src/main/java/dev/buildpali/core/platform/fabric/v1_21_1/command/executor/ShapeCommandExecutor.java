@@ -21,7 +21,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandExecutionHelper
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.JobFootprint;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.RateEstimator;
+import dev.buildpali.core.logic.command.RateEstimator;
 import dev.buildpali.core.platform.fabric.v1_21_1.concurrency.FabricScheduler;
 import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;

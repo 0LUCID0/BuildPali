@@ -5,7 +5,7 @@ import dev.buildpali.api.history.EditEvents;
 import dev.buildpali.api.edit.operation.BatchQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.RateEstimator;
+import dev.buildpali.core.logic.command.RateEstimator;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 

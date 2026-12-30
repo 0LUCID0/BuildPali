@@ -9,7 +9,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import dev.buildpali.core.logic.command.macro.MacroStep;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandRecursionGuard;
+import dev.buildpali.core.logic.command.CommandRecursionGuard;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandUtils;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.DynamicRootCommandManager;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.MacroSync;

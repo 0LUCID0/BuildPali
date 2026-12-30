@@ -1,4 +1,4 @@
-package dev.buildpali.core.platform.fabric.v1_21_1.command;
+package dev.buildpali.core.logic.command;
 
 import java.util.ArrayDeque;
 
