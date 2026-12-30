@@ -35,16 +35,33 @@ public final class EntityGizmoPreview {
         Quaternionf localRot = all.size() == 1 ? EntityGizmoController.blockDisplayRotation(all.get(0)) : null;
         Quaternionf turn = EntityGizmoMath.localDeltaTurn(axis, degrees, localRot);
         long until = sent ? System.currentTimeMillis() + WAIT_MS : Long.MAX_VALUE;
-        float sx = scaleAxis == -1 || scaleAxis == 0 ? (float) scale : 1f;
-        float sy = scaleAxis == -1 || scaleAxis == 1 ? (float) scale : 1f;
-        float sz = scaleAxis == -1 || scaleAxis == 2 ? (float) scale : 1f;
         for (Entity e : all) {
             boolean model = e instanceof DisplayEntity;
+            float sx = 1f, sy = 1f, sz = 1f;
+            if (model) {
+                float fx = scaleAxis == -1 || scaleAxis == 0 ? (float) scale : 1f;
+                float fy = scaleAxis == -1 || scaleAxis == 1 ? (float) scale : 1f;
+                float fz = scaleAxis == -1 || scaleAxis == 2 ? (float) scale : 1f;
+                if (e instanceof DisplayEntity.BlockDisplayEntity bd) {
+                    var cur = DisplayEntity.getTransformation(bd.getDataTracker()).getScale();
+                    sx = clampedFactor(cur.x, fx);
+                    sy = clampedFactor(cur.y, fy);
+                    sz = clampedFactor(cur.z, fz);
+                } else {
+                    sx = fx;
+                    sy = fy;
+                    sz = fz;
+                }
+            }
             Vec3d target = pivot == null ? e.getPos() : EntityGizmoMath.about(e.getPos(), pivot, turn, scale);
             ways.put(e.getUuid(), new Way(target.add(move), model || axis == 1 ? turn : new Quaternionf(),
-                model ? sx : 1f, model ? sy : 1f, model ? sz : 1f,
-                sent ? EntityValues.of(e) : null, until));
+                sx, sy, sz, sent ? EntityValues.of(e) : null, until));
         }
+    }
+
+    private static float clampedFactor(float cur, float factor) {
+        if (cur <= 0f) return factor;
+        return Math.max(0.05f, Math.min(16f, cur * factor)) / cur;
     }
 
     static void clear() {
