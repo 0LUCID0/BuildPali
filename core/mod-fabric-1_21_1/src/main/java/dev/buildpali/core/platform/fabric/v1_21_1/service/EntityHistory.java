@@ -9,11 +9,16 @@ import dev.buildpali.core.logic.history.PlatformChangeSet;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService;
 import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.api.history.EditIds;
+import dev.buildpali.api.io.SafeFiles;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
+import net.minecraft.util.WorldSavePath;
+import java.io.ByteArrayInputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.boss.dragon.EnderDragonPart;
@@ -85,13 +90,70 @@ public final class EntityHistory {
 
     public static void register() {
         ServerTickEvents.END_WORLD_TICK.register(EntityHistory::resume);
+        ServerWorldEvents.LOAD.register((server, world) -> loadWaiting(world));
         ServerWorldEvents.UNLOAD.register((server, world) -> {
             var players = WAITING.remove(world);
-            if (players != null) players.forEach((player, queue) -> {
-                queue.changes.getFirst().release(world, player);
-                queue.finished.cancel(false);
-            });
+            if (players != null) {
+                saveWaiting(world, players);
+                players.forEach((player, queue) -> {
+                    if (!queue.changes.isEmpty()) queue.changes.getFirst().release(world, player);
+                    queue.finished.cancel(false);
+                });
+            }
         });
+    }
+
+    private static Path waitingFile(ServerWorld world) {
+        String dim = world.getRegistryKey().getValue().toString().replace(':', '_').replace('/', '_');
+        return world.getServer().getSavePath(WorldSavePath.ROOT).resolve("buildpali")
+            .resolve("pending-entity-restores-" + dim + ".bin");
+    }
+
+    private static void saveWaiting(ServerWorld world, Map<String, RestoreQueue> players) {
+        if (players.isEmpty()) return;
+        List<Map.Entry<String, Restore>> entries = new ArrayList<>();
+        players.forEach((player, queue) -> {
+            for (Restore r : queue.changes) entries.add(Map.entry(player, r));
+        });
+        if (entries.isEmpty()) return;
+        try {
+            SafeFiles.write(waitingFile(world), out -> {
+                DataOutputStream dos = new DataOutputStream(out);
+                dos.writeInt(entries.size());
+                for (var e : entries) {
+                    dos.writeUTF(e.getKey());
+                    Restore r = e.getValue();
+                    dos.writeLong(r.id.getMostSignificantBits());
+                    dos.writeLong(r.id.getLeastSignificantBits());
+                    write(dos, r.from);
+                    write(dos, r.to);
+                }
+            });
+        } catch (IOException ex) {
+            BuildPaliCoreFabricMod.LOGGER.error("Failed to save pending entity restores for {}", world.getRegistryKey().getValue(), ex);
+        }
+    }
+
+    private static void loadWaiting(ServerWorld world) {
+        Path file = waitingFile(world);
+        if (!Files.isRegularFile(file)) return;
+        try {
+            byte[] bytes = Files.readAllBytes(file);
+            try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(bytes))) {
+                int count = in.readInt();
+                var players = WAITING.computeIfAbsent(world, k -> new HashMap<>());
+                for (int i = 0; i < count; i++) {
+                    String player = in.readUTF();
+                    UUID id = new UUID(in.readLong(), in.readLong());
+                    NbtCompound from = in.readBoolean() ? NbtIo.readCompound(in) : null;
+                    NbtCompound to = in.readBoolean() ? NbtIo.readCompound(in) : null;
+                    players.computeIfAbsent(player, k -> new RestoreQueue()).changes.addLast(new Restore(id, from, to));
+                }
+            }
+            Files.deleteIfExists(file);
+        } catch (IOException ex) {
+            BuildPaliCoreFabricMod.LOGGER.error("Failed to load pending entity restores from {}", file, ex);
+        }
     }
 
     /**
