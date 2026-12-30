@@ -141,6 +141,7 @@ Registers and dispatches editor commands.
 
 - `CommandRecursionGuard.java` — Thread-local recursion guard to prevent infinite command/alias/macro execution loops.
 - `EditorOpLine.java` — The /bp line of an editor button: the server runs it and the editor shows it, so what is shown is what ran.
+- `NavConfig.java` — Navigation limits (raycast reach, thru distance, safe-spot and nearby radii), each overridable by a bp.nav.* system property.
 - `OutputPolicy.java` — Per-player chat and action-bar output preferences for alias expansion, result detail, repeating-line coalescing, job progress, and error hints.
 - `RateEstimator.java` — A job's write rate: blocks placed per second over the last few seconds of its writes, for its ETA.
 
@@ -1166,7 +1167,6 @@ Registers and dispatches editor commands.
 - `MacroRecorder.java` — Decides which lines a player gives go into the macro they record: every one that does something, once and as it was written.
 - `MacroSync.java` — Shows a player's editor the macros they can play: all on join, then each change.
 - `ModeRefusal.java` — Says why a /bp line is refused in survival mode; the command tree hides it there, so the game would only call it unknown.
-- `NavConfig.java` — Navigation limits (raycast reach, thru distance, safe-spot and nearby radii), each overridable by a bp.nav.* system property.
 - `NestedCommands.java` — Runs a command from inside another one at once.
 - `OwnedBuilder.java` — Builds for a player who let it in, without being one (an outside program): it has a name, a selection, a clipboard and an undo of its own, but no rights of its own.
 - `PlayerWorkQueue.java` — Manages work queue for a player's concurrent jobs.

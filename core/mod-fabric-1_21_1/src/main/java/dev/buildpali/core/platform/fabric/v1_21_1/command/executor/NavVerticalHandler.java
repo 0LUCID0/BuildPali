@@ -2,7 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.NavConfig;
+import dev.buildpali.core.logic.command.NavConfig;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService;
 import net.minecraft.block.Blocks;
 import net.minecraft.server.command.ServerCommandSource;
