@@ -139,10 +139,16 @@ public final class EntityGizmoMath {
 
     /** Scales only one axis ({@code 0}=X, {@code 1}=Y, {@code 2}=Z) by {@code factor}. */
     public static String formatAxisScaleSpec(int axis, double factor) {
+        return formatAxisScaleSpec(axis, factor, 0);
+    }
+
+    /** Scales one axis by {@code factor}; when {@code anchorSign} is +1/-1, keeps the opposite face fixed. */
+    public static String formatAxisScaleSpec(int axis, double factor, int anchorSign) {
         double f = Math.max(0.05, Math.min(16.0, factor));
         double sx = axis == 0 ? f : 1.0;
         double sy = axis == 1 ? f : 1.0;
         double sz = axis == 2 ? f : 1.0;
-        return String.format(Locale.ROOT, "scale=%.4f,%.4f,%.4f", sx, sy, sz);
+        String base = String.format(Locale.ROOT, "scale=%.4f,%.4f,%.4f", sx, sy, sz);
+        return anchorSign == 0 ? base : base + String.format(Locale.ROOT, ";scale_anchor=%d:%d", axis, anchorSign > 0 ? 1 : -1);
     }
 }

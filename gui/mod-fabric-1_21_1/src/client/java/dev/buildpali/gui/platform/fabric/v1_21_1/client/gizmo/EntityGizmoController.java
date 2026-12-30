@@ -575,7 +575,8 @@ public final class EntityGizmoController {
                 var sc = DisplayEntity.getTransformation(bd.getDataTracker()).getScale();
                 double cur = grabbedHit.axis() == 0 ? sc.x : (grabbedHit.axis() == 1 ? sc.y : sc.z);
                 if (cur > 1e-4) {
-                    double target = EntityGizmoMath.takeScale(cur + signed * 2.0, st.gizmoSizeStep, marks);
+                    // One-way face drag keeps the opposite face fixed, so dragging by `signed` changes size by `signed`.
+                    double target = EntityGizmoMath.takeScale(cur + signed, st.gizmoSizeStep, marks);
                     previewScaleMul = target / cur;
                 } else {
                     previewScaleMul = EntityGizmoMath.takeScale(1.0 + signed * 0.5, st.gizmoSizeStep, marks);
@@ -617,9 +618,10 @@ public final class EntityGizmoController {
                 }
             } else if ("face".equals(hit.kind()) && Math.abs(previewScaleMul - 1.0) > 1e-4) {
                 boolean uniform = Screen.hasShiftDown() || getSelected().size() > 1;
+                int anchorSign = uniform ? 0 : hit.sign();
                 sendAbout(uniform
                     ? EntityGizmoMath.formatUniformScaleSpec(previewScaleMul)
-                    : EntityGizmoMath.formatAxisScaleSpec(hit.axis(), previewScaleMul));
+                    : EntityGizmoMath.formatAxisScaleSpec(hit.axis(), previewScaleMul, anchorSign));
             }
         }
         List<Entity> all = getSelected();
@@ -631,8 +633,9 @@ public final class EntityGizmoController {
     private static void preview(List<Entity> all, boolean sent) {
         int scaleAxis = "face".equals(grabbedHit.kind()) && !Screen.hasShiftDown() && all.size() == 1
             ? grabbedHit.axis() : -1;
+        int anchorSign = scaleAxis >= 0 ? grabbedHit.sign() : 0;
         EntityGizmoPreview.show(all, new Vec3d(previewDx, previewDy, previewDz), "ring".equals(grabbedHit.kind()) ? grabbedHit.axis() : 1,
-            previewRotDeg, previewScaleMul, scaleAxis, pivot(all), sent);
+            previewRotDeg, previewScaleMul, scaleAxis, anchorSign, pivot(all), sent);
     }
 
     /** What a turn or a size change also moves the entities about: the gizmo's centre; null for one, which stays in its place. */

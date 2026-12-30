@@ -90,6 +90,10 @@ public final class ImGuiEntityPanels {
     private int backdropColor = 0xFF1E1E1E;
     private boolean fullBright;
     private boolean stepsOpen;
+    private boolean relativeOpen;
+    private final float[] relPos = new float[3];
+    private final float[] relRot = new float[3];
+    private final float[] relScale = {1f, 1f, 1f};
     private boolean arms = true;
     private boolean noPlate;
     private boolean small;
@@ -385,6 +389,7 @@ public final class ImGuiEntityPanels {
                 GuiEditorPackets.entityTransform(e.getUuid(), EntityGizmoMath.formatSizeSpec(size));
             }
         }
+        drawRelativeTransform(e);
         if (e instanceof DisplayEntity) {
             ImGui.separator();
             drawDisplay(e, st);
@@ -396,7 +401,35 @@ public final class ImGuiEntityPanels {
         if (secondaryButton(tr("gui.entity.panel.nbt") + "##ent_nbt")) openScreen.accept(EditorScreenId.ENTITY_EDITOR.id);
     }
 
-    private static void drawActions(Entity e, EditorState st, int count) {
+    private void drawRelativeTransform(Entity e) {
+        if (disclosure("##ent_rel", tr("gui.entity.gizmo.relative"), relativeOpen)) relativeOpen = !relativeOpen;
+        if (!relativeOpen) return;
+        note(tr("gui.entity.gizmo.rel_pos"));
+        editableFloat3("ent_rpos", relPos, -1000f, 1000f, "%.2f");
+        if (smallButton(tr("gui.panel.display.apply") + "##ent_rpos_apply")) {
+            GuiEditorPackets.entityTransform(e.getUuid(),
+                EntityGizmoMath.formatMoveDeltaSpec(relPos[0], relPos[1], relPos[2]));
+            relPos[0] = relPos[1] = relPos[2] = 0f;
+        }
+        if (shown.size() != null) {
+            note(tr("gui.entity.gizmo.rel_rot"));
+            editableFloat3("ent_rrot", relRot, -360f, 360f, "%.1f");
+            if (smallButton(tr("gui.panel.display.apply") + "##ent_rrot_apply")) {
+                GuiEditorPackets.entityTransform(e.getUuid(),
+                    String.format(Locale.ROOT, "rot=%.2f,%.2f,%.2f", relRot[0], relRot[1], relRot[2]));
+                relRot[0] = relRot[1] = relRot[2] = 0f;
+            }
+            note(tr("gui.entity.gizmo.rel_scale"));
+            editableFloat3("ent_rscl", relScale, 0.05f, 16f, "%.2f");
+            if (smallButton(tr("gui.panel.display.apply") + "##ent_rscl_apply")) {
+                GuiEditorPackets.entityTransform(e.getUuid(),
+                    String.format(Locale.ROOT, "scale=%.4f,%.4f,%.4f", relScale[0], relScale[1], relScale[2]));
+                relScale[0] = relScale[1] = relScale[2] = 1f;
+            }
+        }
+    }
+
+    private void drawActions(Entity e, EditorState st, int count) {
         if (smallButton(tr("gui.entity.gizmo.duplicate") + "##ent_dup")) {
             EntityGizmoController.duplicateSelected();
             st.showToast(tr("gui.entity.gizmo.duplicated"), false);

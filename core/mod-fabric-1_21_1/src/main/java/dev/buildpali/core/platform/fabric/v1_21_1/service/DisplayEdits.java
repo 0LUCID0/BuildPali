@@ -415,7 +415,22 @@ public final class DisplayEdits {
         if (scaleMul != null && e instanceof DisplayEntity) {
             DisplayPose pose = DisplayPose.of(after);
             Vector3f per = "1".equals(kv.get("scale_abs")) ? pose.scale() : new Vector3f(1f);
-            pose.sized((float) scaleMul[0] / per.x, (float) scaleMul[1] / per.y, (float) scaleMul[2] / per.z).writeTo(after);
+            int anchorAxis = -1, anchorSign = 0;
+            String anchor = kv.get("scale_anchor");
+            if (anchor != null) {
+                String[] parts = anchor.split(":");
+                if (parts.length == 2) {
+                    try {
+                        anchorAxis = Integer.parseInt(parts[0].trim());
+                        anchorSign = Integer.parseInt(parts[1].trim());
+                    } catch (NumberFormatException ignored) {
+                        anchorAxis = -1;
+                        anchorSign = 0;
+                    }
+                }
+            }
+            pose.sized((float) scaleMul[0] / per.x, (float) scaleMul[1] / per.y, (float) scaleMul[2] / per.z,
+                anchorAxis, anchorSign).writeTo(after);
         }
 
         if (!open.test(BlockPos.ofFloored(nx, ny, nz))) return null;

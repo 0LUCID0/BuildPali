@@ -58,10 +58,30 @@ public record DisplayPose(Vector3f translation, Quaternionf left, Vector3f scale
 
     /** Sized by a factor along each of the model's own axes, about the entity's point. */
     public DisplayPose sized(float fx, float fy, float fz) {
+        return sized(fx, fy, fz, -1, 0);
+    }
+
+    /**
+     * Sized by a factor along each of the model's own axes while keeping {@code entity.pos} fixed.
+     * When {@code anchorAxis} is 0/1/2 and {@code anchorSign} is +1/-1, the opposite face stays fixed (one-way scale).
+     */
+    public DisplayPose sized(float fx, float fy, float fz, int anchorAxis, int anchorSign) {
         Vector3f size = new Vector3f(Math.clamp(scale.x * fx, MIN_SCALE, MAX_SCALE),
             Math.clamp(scale.y * fy, MIN_SCALE, MAX_SCALE), Math.clamp(scale.z * fz, MIN_SCALE, MAX_SCALE));
         Vector3f shift = new Quaternionf(left).conjugate().transform(new Vector3f(translation));
-        shift.mul(ratio(size.x, scale.x), ratio(size.y, scale.y), ratio(size.z, scale.z));
+        if (anchorAxis >= 0 && anchorAxis <= 2 && anchorSign != 0) {
+            float oldS = scale.get(anchorAxis);
+            float newS = size.get(anchorAxis);
+            float delta = newS - oldS;
+            // +face dragged (anchorSign > 0): keep min corner fixed; -face dragged: shift min corner by -delta.
+            if (anchorSign < 0) shift.setComponent(anchorAxis, shift.get(anchorAxis) - delta);
+            // Other two axes still scale proportionally around their center.
+            for (int k = 0; k < 3; k++) {
+                if (k != anchorAxis) shift.setComponent(k, shift.get(k) * ratio(size.get(k), scale.get(k)));
+            }
+        } else {
+            shift.mul(ratio(size.x, scale.x), ratio(size.y, scale.y), ratio(size.z, scale.z));
+        }
         return new DisplayPose(left.transform(shift), left, size, right);
     }
 

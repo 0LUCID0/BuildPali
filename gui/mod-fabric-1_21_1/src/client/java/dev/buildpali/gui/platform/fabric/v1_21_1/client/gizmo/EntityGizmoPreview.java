@@ -21,7 +21,8 @@ public final class EntityGizmoPreview {
     private static final long WAIT_MS = 1500;
 
     /** One entity's way: to {@code target}, turned and scaled about its center; {@code was}: its values before. */
-    private record Way(Vec3d target, Quaternionf turn, float sx, float sy, float sz, EntityValues was, long until) {
+    private record Way(Vec3d target, Quaternionf turn, float sx, float sy, float sz,
+                       int anchorAxis, int anchorSign, float localShift, EntityValues was, long until) {
         boolean unitScale() { return sx == 1f && sy == 1f && sz == 1f; }
     }
 
@@ -32,12 +33,18 @@ public final class EntityGizmoPreview {
 
     /** Shows {@code all} moved, turned about {@code axis} and scaled ({@code scaleAxis}: 0/1/2 for one axis, -1 uniform). */
     static void show(List<Entity> all, Vec3d move, int axis, double degrees, double scale, int scaleAxis, Vec3d pivot, boolean sent) {
+        show(all, move, axis, degrees, scale, scaleAxis, 0, pivot, sent);
+    }
+
+    /** As {@link #show(List, Vec3d, int, double, double, int, Vec3d, boolean)}, with optional one-way {@code anchorSign} (+1/-1). */
+    static void show(List<Entity> all, Vec3d move, int axis, double degrees, double scale, int scaleAxis, int anchorSign, Vec3d pivot, boolean sent) {
         Quaternionf frameRot = EntityGizmoController.activeGizmoRotation(all);
         Quaternionf turn = EntityGizmoMath.localDeltaTurn(axis, degrees, frameRot);
         long until = sent ? System.currentTimeMillis() + WAIT_MS : Long.MAX_VALUE;
         for (Entity e : all) {
             boolean model = e instanceof DisplayEntity;
             float sx = 1f, sy = 1f, sz = 1f;
+            float localShift = 0f;
             if (model) {
                 float fx = scaleAxis == -1 || scaleAxis == 0 ? (float) scale : 1f;
                 float fy = scaleAxis == -1 || scaleAxis == 1 ? (float) scale : 1f;
@@ -47,6 +54,12 @@ public final class EntityGizmoPreview {
                     sx = clampedFactor(cur.x, fx);
                     sy = clampedFactor(cur.y, fy);
                     sz = clampedFactor(cur.z, fz);
+                    if (scaleAxis >= 0 && scaleAxis <= 2 && anchorSign != 0) {
+                        float oldS = cur.get(scaleAxis);
+                        float factor = scaleAxis == 0 ? sx : (scaleAxis == 1 ? sy : sz);
+                        float deltaS = oldS * (factor - 1f);
+                        localShift = (anchorSign > 0 ? 0.5f : -0.5f) * deltaS;
+                    }
                 } else {
                     sx = fx;
                     sy = fy;
@@ -55,7 +68,7 @@ public final class EntityGizmoPreview {
             }
             Vec3d target = pivot == null ? e.getPos() : EntityGizmoMath.about(e.getPos(), pivot, turn, scale);
             ways.put(e.getUuid(), new Way(target.add(move), model || axis == 1 ? turn : new Quaternionf(),
-                sx, sy, sz, sent ? EntityValues.of(e) : null, until));
+                sx, sy, sz, scaleAxis, anchorSign, localShift, sent ? EntityValues.of(e) : null, until));
         }
     }
 
@@ -110,6 +123,12 @@ public final class EntityGizmoPreview {
             Quaternionf localRot = EntityGizmoController.blockDisplayRotation(e);
             if (localRot != null && !way.unitScale()) {
                 matrices.multiply(localRot);
+                if (way.localShift() != 0f) {
+                    float ox = way.anchorAxis() == 0 ? way.localShift() : 0f;
+                    float oy = way.anchorAxis() == 1 ? way.localShift() : 0f;
+                    float oz = way.anchorAxis() == 2 ? way.localShift() : 0f;
+                    matrices.translate(ox, oy, oz);
+                }
                 matrices.scale(way.sx(), way.sy(), way.sz());
                 matrices.multiply(new Quaternionf(localRot).conjugate());
             } else {
