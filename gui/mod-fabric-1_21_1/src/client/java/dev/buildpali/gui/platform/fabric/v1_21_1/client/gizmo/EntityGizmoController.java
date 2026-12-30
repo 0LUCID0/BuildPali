@@ -182,8 +182,25 @@ public final class EntityGizmoController {
         return still ? entityBox(e) : entityBox(e).offset(EntityGizmoPreview.offset(e));
     }
 
-    /** The gizmo about everything picked. */
+    /** The gizmo about everything picked (for a single BlockDisplayEntity, sized from its real local extents). */
     public static GizmoLayout currentLayout(List<Entity> all, Vec3d cam) {
+        if (all.size() == 1 && all.get(0) instanceof DisplayEntity.BlockDisplayEntity bd) {
+            Vec3d[] obb = blockDisplayCorners(bd);
+            if (obb != null) {
+                double cx = 0, cy = 0, cz = 0;
+                for (Vec3d c : obb) { cx += c.x; cy += c.y; cz += c.z; }
+                cx /= 8.0; cy /= 8.0; cz /= 8.0;
+                var s = DisplayEntity.getTransformation(bd.getDataTracker()).getScale();
+                double hx = Math.max(0.25, Math.abs(s.x) * 0.5);
+                double hy = Math.max(0.25, Math.abs(s.y) * 0.5);
+                double hz = Math.max(0.25, Math.abs(s.z) * 0.5);
+                boolean still = grabbedHit != null && !"axis".equals(grabbedHit.kind());
+                Vec3d off = still ? Vec3d.ZERO : EntityGizmoPreview.offset(bd);
+                return GizmoLayout.ofBox(
+                    cx + off.x - hx, cy + off.y - hy, cz + off.z - hz,
+                    cx + off.x + hx, cy + off.y + hy, cz + off.z + hz, cam);
+            }
+        }
         Box b = shownBox(all.get(0));
         for (Entity e : all) b = b.union(shownBox(e));
         return GizmoLayout.ofBox(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ, cam);

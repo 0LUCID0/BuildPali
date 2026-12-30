@@ -138,7 +138,7 @@ public final class EntityGizmoRenderer {
                     float hs = (float) lay.plateHalf(k);
                     for (int sign : new int[]{-1, 1}) {
                         double[] fc = lay.faceCenter(k, sign);
-                        fc[k] += sign * 0.02;
+                        fc[k] += sign * 0.005;
                         boolean act = activeHit != null && "face".equals(activeHit.kind())
                             && activeHit.axis() == k && activeHit.sign() == sign;
                         float[] c = act ? new float[]{1f, 1f, 1f} : axisColor[k];
