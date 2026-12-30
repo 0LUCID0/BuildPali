@@ -494,7 +494,19 @@ public final class EntityGizmoController {
             previewDz = grabLineDir.z * snapped;
         } else if ("face".equals(grabbedHit.kind())) {
             double signed = delta * (grabbedHit.sign() == 0 ? 1 : grabbedHit.sign());
-            previewScaleMul = EntityGizmoMath.takeScale(1.0 + signed * 0.5, st.gizmoSizeStep, marks);
+            if (selected.size() == 1 && !Screen.hasShiftDown()
+                    && selected.get(0) instanceof DisplayEntity.BlockDisplayEntity bd) {
+                var sc = DisplayEntity.getTransformation(bd.getDataTracker()).getScale();
+                double cur = grabbedHit.axis() == 0 ? sc.x : (grabbedHit.axis() == 1 ? sc.y : sc.z);
+                if (cur > 1e-4) {
+                    double target = EntityGizmoMath.takeScale(cur + signed * 2.0, st.gizmoSizeStep, marks);
+                    previewScaleMul = target / cur;
+                } else {
+                    previewScaleMul = EntityGizmoMath.takeScale(1.0 + signed * 0.5, st.gizmoSizeStep, marks);
+                }
+            } else {
+                previewScaleMul = EntityGizmoMath.takeScale(1.0 + signed * 0.5, st.gizmoSizeStep, marks);
+            }
         }
         preview(selected, false);
         return true;

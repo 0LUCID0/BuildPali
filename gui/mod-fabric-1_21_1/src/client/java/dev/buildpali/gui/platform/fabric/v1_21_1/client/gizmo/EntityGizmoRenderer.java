@@ -92,12 +92,13 @@ public final class EntityGizmoRenderer {
             float cy = (float) ((box.minY + box.maxY) * 0.5);
             float cz = (float) ((box.minZ + box.maxZ) * 0.5);
             boolean isSel = EntityGizmoController.isSelected(e);
+            if (isSel) continue; // Selected entity already has wireframe + gizmo; center cube obscures small block displays.
             boolean isHov = hovered != null && hovered.getUuid().equals(e.getUuid());
-            float sz = isSel ? 0.085f : (isHov ? 0.075f : 0.055f);
-            float r = isSel ? 1.0f : (isHov ? 1.0f : 0.35f);
-            float g = isSel ? 1.0f : (isHov ? 0.9f : 0.85f);
-            float b = isSel ? 1.0f : (isHov ? 0.35f : 0.95f);
-            SelectionGizmoRenderer.drawCornerCube(bb, m, cx, cy, cz, sz, r, g, b, (isSel || isHov ? 0.95f : 0.65f) * alphaScale);
+            float sz = isHov ? 0.065f : 0.05f;
+            float r = isHov ? 1.0f : 0.35f;
+            float g = isHov ? 0.9f : 0.85f;
+            float b = isHov ? 0.35f : 0.95f;
+            SelectionGizmoRenderer.drawCornerCube(bb, m, cx, cy, cz, sz, r, g, b, (isHov ? 0.9f : 0.6f) * alphaScale);
             drewAnything = true;
         }
 
@@ -135,8 +136,8 @@ public final class EntityGizmoRenderer {
             }
 
             // Thin 12-edge bounding wireframe (replaces decorative floating corner cubes)
-            float edgeAlpha = (grabbing ? 0.18f : 0.45f) * alphaScale;
-            float eth = 0.014f * lsc;
+            float edgeAlpha = (grabbing ? 0.16f : 0.34f) * alphaScale;
+            float eth = 0.011f * lsc;
             float lx0 = (float) localLay.lo[0], ly0 = (float) localLay.lo[1], lz0 = (float) localLay.lo[2];
             float lx1 = (float) localLay.hi[0], ly1 = (float) localLay.hi[1], lz1 = (float) localLay.hi[2];
             // X edges
@@ -182,7 +183,7 @@ public final class EntityGizmoRenderer {
                         boolean act = activeHit != null && "face".equals(activeHit.kind())
                             && activeHit.axis() == k && activeHit.sign() == sign;
                         float[] c = act ? new float[]{1f, 1f, 1f} : axisColor[k];
-                        float a = act ? 0.85f : (grabbing ? ("face".equals(grabKind) && k == grabAxis ? 0.4f : 0.1f) : 0.3f);
+                        float a = act ? 0.85f : (grabbing ? ("face".equals(grabKind) && k == grabAxis ? 0.4f : 0.08f) : 0.22f);
                         SelectionGizmoRenderer.drawPlate(bb, lm, fc, uv, hs, c[0], c[1], c[2], a * alphaScale);
                     }
                 }
