@@ -16,6 +16,8 @@ bp clipboard flip <axis>
 bp clipboard info
 bp clipboard paste
 bp clipboard paste <opts>
+bp clipboard received
+bp clipboard received <index>
 bp clipboard rotate
 bp clipboard rotate <angle>
 bp clipboard rotate <angle> <axis>

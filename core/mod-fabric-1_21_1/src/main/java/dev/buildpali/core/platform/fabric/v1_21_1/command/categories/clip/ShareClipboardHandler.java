@@ -36,6 +36,46 @@ public final class ShareClipboardHandler {
         return true;
     }
 
+    /** {@code /bp clipboard received}: lists shared clipboards in the receiver's inbox. */
+    public static int executeListReceived(CommandContext<ServerCommandSource> ctx) {
+        ServerCommandSource source = ctx.getSource();
+        ServerPlayerEntity player = source.getPlayer();
+        if (player == null) {
+            source.sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
+            return 0;
+        }
+        List<ReceivedClipboards.Entry> list = INBOX.list(player.getUuidAsString());
+        if (list.isEmpty()) {
+            source.sendFeedback(() -> net.minecraft.text.Text.literal("No received clipboards."), false);
+            return 1;
+        }
+        StringBuilder sb = new StringBuilder("Received clipboards:");
+        for (int i = 0; i < list.size(); i++) {
+            ReceivedClipboards.Entry e = list.get(i);
+            sb.append("\n ").append(i + 1).append(". from ").append(e.senderName())
+                .append(" (").append(e.blockCount()).append(" blocks)");
+        }
+        String msg = sb.toString();
+        source.sendFeedback(() -> net.minecraft.text.Text.literal(msg), false);
+        return 1;
+    }
+
+    /** {@code /bp clipboard received <index>}: takes the 1-based entry into the player's active clipboard. */
+    public static int executeTakeReceived(CommandContext<ServerCommandSource> ctx, int oneBasedIndex) {
+        ServerCommandSource source = ctx.getSource();
+        ServerPlayerEntity player = source.getPlayer();
+        if (player == null) {
+            source.sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
+            return 0;
+        }
+        if (!takeReceived(player, oneBasedIndex - 1)) {
+            source.sendError(net.minecraft.text.Text.literal("No received clipboard at index " + oneBasedIndex + "."));
+            return 0;
+        }
+        source.sendFeedback(() -> net.minecraft.text.Text.literal("Loaded received clipboard #" + oneBasedIndex + "."), false);
+        return 1;
+    }
+
     /**
      * /bp clipboard share <target>
      * Copies an isolated snapshot of the sender's active clipboard into the target player's clipboard.

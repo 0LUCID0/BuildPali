@@ -239,11 +239,15 @@ final class EditCommandExecutors {
                                     boolean move, Copies copies) {
         Direction way = Direction.block(direction);
         ServerPlayerEntity player = ctx.getSource().getPlayer();
-        if (!options.flag("entities") || way == null || player == null) return executeWithOptions(ctx, cmd, options);
+        String entOpt = options.value("entities", null);
+        dev.buildpali.core.logic.clipboard.EntityFilter filter = entOpt != null
+            ? dev.buildpali.core.logic.clipboard.EntityFilter.parse(entOpt)
+            : options.flag("entities") ? dev.buildpali.core.logic.clipboard.EntityFilter.ALL : dev.buildpali.core.logic.clipboard.EntityFilter.OFF;
+        if (filter == dev.buildpali.core.logic.clipboard.EntityFilter.OFF || way == null || player == null) return executeWithOptions(ctx, cmd, options);
         BlockPos3i[] box = OptionsArgument.box(ctx, options);
         if (box == OptionsArgument.INVALID_BOX) return 0;
         return CommandExecutionHelper.executeShapeCommand(ctx, cmd, options.value("mask", null), box, blocks ->
-            EntitiesAlong.run(player, box, move, cmd, (x, y, z) -> copies.at(way, x, y, z), blocks));
+            EntitiesAlong.run(player, box, move, cmd, (x, y, z) -> copies.at(way, x, y, z), blocks, filter));
     }
 
     static int executeExtrude(CommandContext<ServerCommandSource> ctx, int amount, String direction, CommandOptions options) {

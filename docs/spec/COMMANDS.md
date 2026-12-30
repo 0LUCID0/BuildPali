@@ -14,6 +14,7 @@
 | `/bp clipboard flip` | `<axis>` | 클립보드 뒤집기 |
 | `/bp clipboard info` |  | 클립보드 정보 |
 | `/bp clipboard paste` | `<opts>` | 클립보드 붙여넣기 |
+| `/bp clipboard received` | `<index>` | 다른 플레이어가 보낸 클립보드 목록 보기 또는 불러오기 |
 | `/bp clipboard rotate` | `<angle> <axis>` | 클립보드 회전 |
 | `/bp clipboard scale` | `<factor>` | 클립보드 크기 바꾸기 (0.25~4배) |
 | `/bp clipboard share` | `<target>` | 클립보드를 다른 플레이어에게 보내기 |

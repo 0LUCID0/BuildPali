@@ -6,6 +6,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.io.BlockEntityWriteGate;
 import dev.buildpali.api.region.Region;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.blockentity.BlockEntityActor;
+import dev.buildpali.core.logic.clipboard.EntityFilter;
 import dev.buildpali.core.logic.clipboard.ClipboardEntity;
 import dev.buildpali.core.logic.clipboard.EntityFilter;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform;
@@ -75,7 +76,12 @@ final class EntityCopies {
 
     /** The data of {@link #find}'s entities, each as a new one with its place counted from {@code min}. */
     static List<ClipboardEntity> read(ServerWorld world, BlockPos3i min, BlockPos3i max, Region shape) {
-        List<Entity> found = find(world, min, max, shape);
+        return read(world, min, max, shape, EntityFilter.ALL);
+    }
+
+    /** The data of {@link #find}'s entities matching {@code filter}, each counted from {@code min}. */
+    static List<ClipboardEntity> read(ServerWorld world, BlockPos3i min, BlockPos3i max, Region shape, EntityFilter filter) {
+        List<Entity> found = find(world, min, max, shape, filter);
         Set<Entity> all = new HashSet<>(found);
         List<ClipboardEntity> out = new ArrayList<>();
         for (Entity e : found) {
@@ -93,7 +99,11 @@ final class EntityCopies {
      * Those {@code player} may not place stay where they are: taken, they could not be put down again.
      */
     static List<ClipboardEntity> take(ServerPlayerEntity player, BlockPos3i min, BlockPos3i max, Region shape, String description) {
-        List<Entity> found = find(player.getServerWorld(), min, max, shape);
+        return take(player, min, max, shape, description, EntityFilter.ALL);
+    }
+
+    static List<ClipboardEntity> take(ServerPlayerEntity player, BlockPos3i min, BlockPos3i max, Region shape, String description, EntityFilter filter) {
+        List<Entity> found = find(player.getServerWorld(), min, max, shape, filter);
         BlockEntityActor actor = BlockEntityWriteGate.actorOf(player);
         List<Entity> may = found.stream().filter(e -> BlockEntityWriteGate.mayWrite(e.getRootVehicle(), actor)).toList();
         if (may.size() < found.size()) {

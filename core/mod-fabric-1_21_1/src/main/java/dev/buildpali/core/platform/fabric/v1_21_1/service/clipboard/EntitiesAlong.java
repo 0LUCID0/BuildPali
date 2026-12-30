@@ -3,6 +3,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard;
 import dev.buildpali.api.region.Region;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.clipboard.ClipboardEntity;
+import dev.buildpali.core.logic.clipboard.EntityFilter;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
@@ -32,6 +33,11 @@ public final class EntitiesAlong {
      * @param move the originals go to the first offset and stay the same entities; otherwise they stay and new ones come
      */
     public static int run(ServerPlayerEntity player, BlockPos3i[] box, boolean move, String description, Offsets offsets, IntSupplier blocks) {
+        return run(player, box, move, description, offsets, blocks, EntityFilter.ALL);
+    }
+
+    public static int run(ServerPlayerEntity player, BlockPos3i[] box, boolean move, String description, Offsets offsets, IntSupplier blocks, EntityFilter filter) {
+        if (filter == null || filter == EntityFilter.OFF) return blocks.getAsInt();
         var sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
         if (box == null && (sel == null || !sel.isComplete())) return blocks.getAsInt();   // it says what is missing
         BlockPos3i a = box == null ? sel.getMin() : box[0], b = box == null ? sel.getMax() : box[1];
@@ -42,7 +48,7 @@ public final class EntitiesAlong {
         for (int[] o : offsets.of(max.getX() - min.getX() + 1, max.getY() - min.getY() + 1, max.getZ() - min.getZ() + 1)) {
             targets.add(BlockPos3i.of(min.getX() + o[0], min.getY() + o[1], min.getZ() + o[2]));
         }
-        long coming = (long) EntityCopies.find(player.getServerWorld(), min, max, shape).size() * targets.size();
+        long coming = (long) EntityCopies.find(player.getServerWorld(), min, max, shape, filter).size() * targets.size();
         if (coming > DisplayEdits.MAX_ROTATED_DISPLAYS) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.entity.too_many", "count", coming, "max", DisplayEdits.MAX_ROTATED_DISPLAYS));
             return 0;
@@ -51,8 +57,8 @@ public final class EntitiesAlong {
         try (var edit = PlayerWorkQueue.getOrCreate(player.getUuidAsString()).oneEdit(description)) {
             // before the blocks go: a painting whose wall has gone drops
             SessionEditRunner.inOrder(player, () -> {
-                held.addAll(move ? EntityCopies.take(player, min, max, shape, description)
-                    : EntityCopies.allowed(player, EntityCopies.read(player.getServerWorld(), min, max, shape)));
+                held.addAll(move ? EntityCopies.take(player, min, max, shape, description, filter)
+                    : EntityCopies.allowed(player, EntityCopies.read(player.getServerWorld(), min, max, shape, filter)));
                 return null;
             });
             int done = blocks.getAsInt();

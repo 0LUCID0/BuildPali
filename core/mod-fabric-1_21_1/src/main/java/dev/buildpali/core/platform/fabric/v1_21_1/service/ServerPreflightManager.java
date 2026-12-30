@@ -99,8 +99,7 @@ public final class ServerPreflightManager {
     public static boolean queuePreflightAction(ServerPlayerEntity player, String description, int blocks, Runnable action) {
         if (player == null) return false;
         try {
-            BuildPaliConfig cfg = BuildPaliCoreFabricMod.getConfig();
-            int max = cfg != null ? cfg.getMaxSelectionVolume() : 200_000;
+            int max = EditLimits.forPlayer(player).maxBlocksPerEdit();
             if (blocks <= max) {
                 return false; // No preflight required
             }

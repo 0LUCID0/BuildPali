@@ -145,6 +145,12 @@ public final class ClipCommands {
                 .executes(ctx -> inTurn(ctx, c -> ShareClipboardHandler.executeShare(ctx,
                     StringArgumentType.getString(ctx, "target"))))));
 
+        clip.then(CommandManager.literal("received")
+            .executes(ctx -> inTurn(ctx, c -> ShareClipboardHandler.executeListReceived(ctx)))
+            .then(CommandManager.argument("index", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1))
+                .executes(ctx -> inTurn(ctx, c -> ShareClipboardHandler.executeTakeReceived(ctx,
+                    com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "index"))))));
+
         parent.then(clip);
     }
 }

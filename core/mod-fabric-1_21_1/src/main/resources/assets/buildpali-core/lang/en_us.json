@@ -254,6 +254,7 @@
   "help.cmd.clipboard.flip": "Flip clipboard",
   "help.cmd.clipboard.info": "Clipboard info",
   "help.cmd.clipboard.paste": "Paste clipboard",
+  "help.cmd.clipboard.received": "List or load clipboards shared by other players",
   "help.cmd.clipboard.rotate": "Rotate clipboard",
   "help.cmd.clipboard.scale": "Scale the clipboard (0.25 to 4 times)",
   "help.cmd.clipboard.share": "Send your clipboard to another player",
