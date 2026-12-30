@@ -1,4 +1,4 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client.layout;
+package dev.buildpali.gui.common.layout;
 
 /**
  * The rectangle left for the 3D viewport after the toolbar and both side docks take their space, with a point hit

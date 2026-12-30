@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.ViewportBounds;
+import dev.buildpali.gui.common.layout.ViewportBounds;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.util.hit.BlockHitResult;

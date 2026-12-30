@@ -2,7 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.ViewportBounds;
+import dev.buildpali.gui.common.layout.ViewportBounds;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;

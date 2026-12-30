@@ -1,7 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
 
 import dev.buildpali.gui.common.toast.ToastQueue;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.ViewportBounds;
+import dev.buildpali.gui.common.layout.ViewportBounds;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;

@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.ViewportBounds;
+import dev.buildpali.gui.common.layout.ViewportBounds;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface.RegionSnapshot;
 
 import java.util.List;

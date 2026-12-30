@@ -31,6 +31,9 @@ Platform-free layout maths: modal and panel widths and fill percents from the sc
 
 - `ResizeEdge.java` — Edge and corner handles used for resizing floating editor panels.
 - `ResponsiveLayoutMath.java` — 플랫폼 비종속 반응형 레이아웃 연산 유틸리티 (Responsive Layout Math).
+- `ScissorEdges.java` — A GUI clip rectangle in window pixels, its edges rounded the way a filled rectangle's are drawn (a pixel is inside when its centre is).
+- `UiScale.java` — Axiom 스타일 UI 스케일 팩터 (UiScale) Axiom의 getUiScale() = globalScale × contentScale 공식을 owo 환경에 이식한 것.
+- `ViewportBounds.java` — The rectangle left for the 3D viewport after the toolbar and both side docks take their space, with a point hit test.
 
 ## gui/common/src/main/java/dev/buildpali/gui/common/math
 
@@ -83,6 +86,7 @@ Pure-logic plan for the in-game editor harness: which cases belong to which suit
 ## gui/common/src/test/java/dev/buildpali/gui/common/layout
 
 - `ResponsiveLayoutBoundsTest.java` — Checks that responsive widths and fill, column and weighted percentages stay inside the screen at every size.
+- `ScissorEdgesTest.java` — Checks that a panel body's clip area starts right under its header at fractional scales and is unchanged at whole scales.
 
 ## gui/common/src/test/java/dev/buildpali/gui/common/math
 
@@ -398,7 +402,6 @@ Calculates viewport, panel and slot geometry.
 - `GuiLayoutConstants.java` — GUI 레이아웃 상수 정의 책임: GUI 레이아웃 관련 상수 관리
 - `PanelLayoutManager.java` — 패널 레이아웃 관리자 책임: 패널 생성, 배치, 도킹 상태 관리
 - `SlotPositionCalculator.java` — 슬롯 위치 계산 유틸리티 책임: 인벤토리 슬롯의 화면 좌표 계산 (중앙 정렬 지원)
-- `ViewportBounds.java` — The rectangle left for the 3D viewport after the toolbar and both side docks take their space, with a point hit test.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/lifecycle
 
@@ -717,7 +720,6 @@ Theme, scale, typography, and toast feedback helpers for the BuildPali editor UI
 - `GlyphPixelSnap.java` — Puts each glyph's top-left corner on a whole screen pixel while the editor runs at a fractional GUI scale.
 - `LeverComponent.java` — An on/off lever backed by vanilla ButtonWidget: the label on the left, the state word and a switch on the right; a click (or Enter/Space) flips it.
 - `PanelPositionHelper.java` — 패널 렌더링 및 이벤트 위치 동기화 유틸리티 모든 패널이 이동해도 렌더링과 클릭 이벤트가 정확하게 일치하도록 보장
-- `ScissorEdges.java` — A GUI clip rectangle in window pixels, its edges rounded the way a filled rectangle's are drawn (a pixel is inside when its centre is).
 - `SliceLayout.java` — The world panel's picture as data, apart from its drawing (WorldSlice) so a unit test can check it without the game: the ground, the cave carved out of it, what stands in the cave, the vines, and where each rule's thi...
 - `TimeDialCanvas.java` — Pure DrawContext port of BuildPali's circular sky dial (TimeDial): noon at top, midnight at bottom, sunrise left, sunset right, plus live weather/flow corner switches and centered digital time readout with up/down ste...
 - `TimeDialMath.java` — Pure text-scaling, clock formatting, and sky simulation math for the world panel's time dial display.
@@ -727,7 +729,6 @@ Theme, scale, typography, and toast feedback helpers for the BuildPali editor UI
 - `UIFeedbackRenderer.java` — UI 피드백 렌더링 모듈 (로딩, 진행, 알림) Axiom 스타일의 세련된 피드백 시스템
 - `UIResponsiveManager.java` — UI 반응형 디자인 및 접근성 관리 모듈 Axiom 스타일의 반응형 레이아웃 및 접근성 구현
 - `UIThemeManager.java` — 빌드빨리 (BuildPali) UI 테마 및 색상 브리지 모듈.
-- `UiScale.java` — Axiom 스타일 UI 스케일 팩터 (UiScale) Axiom의 getUiScale() = globalScale × contentScale 공식을 owo 환경에 이식한 것.
 - `UserFontManager.java` — Discovers and loads user-provided .ttf/.otf fonts from config/buildpali/fonts/ at runtime for both the editor UI and the Text tool.
 - `ViewportRenderer.java` — 브라우저 탭 스타일 Viewport 렌더링 헬퍼 모든 패널에서 일관된 스크롤바와 Viewport를 제공
 - `WidgetTooltipManager.java` — 위젯 툴팁 관리자 - 마우스 오버 시 도움말 표시 Axiom 스타일의 일관된 툴팁 구현
@@ -1305,7 +1306,6 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 - `EditorGuiScaleTest.java` — Checks editor GUI scale steps, clamping and labels, and the integer/even fallback for bitmap and Unicode fonts.
 - `EditorStyleTest.java` — Checks editor theme presets: export/import round trip, rejecting bad imports, colour maths, WCAG contrast, per-preset colours.
 - `GlyphPixelSnapTest.java` — Checks that text at fractional GUI scales lands on whole pixels, moves a line as one, and leaves whole scales unchanged.
-- `ScissorEdgesTest.java` — Checks that a panel body's clip area starts right under its header at fractional scales and is unchanged at whole scales.
 - `SliceLayoutTest.java` — The world panel's picture as data: the unit level, no game.
 - `ToastNotificationManagerTest.java` — Checks toast notifications: queueing, concurrent limit, lifecycle and fade, and their size on small and large screens.
 

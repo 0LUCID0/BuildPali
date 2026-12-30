@@ -7,7 +7,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.PanelConfig;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import net.minecraft.client.MinecraftClient;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale;
+import dev.buildpali.gui.common.layout.UiScale;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager;
 
 /**

@@ -46,7 +46,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.SliderRest;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.PanelLayoutManager;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.ViewportBounds;
+import dev.buildpali.gui.common.layout.ViewportBounds;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.lifecycle.GuiLifecycleManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockCatalogRegistry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.CommandAssist;

@@ -34,7 +34,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManag
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.OptimalShotDirector;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ActiveToolExecutionHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.ViewportBounds;
+import dev.buildpali.gui.common.layout.ViewportBounds;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore;
 import java.util.ArrayDeque;

@@ -1,4 +1,4 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
+package dev.buildpali.gui.common.layout;
 
 /**
  * A GUI clip rectangle in window pixels, its edges rounded the way a filled rectangle's are drawn (a pixel is inside

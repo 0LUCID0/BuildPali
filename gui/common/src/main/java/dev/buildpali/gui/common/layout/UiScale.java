@@ -1,4 +1,4 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
+package dev.buildpali.gui.common.layout;
 
 /**
  * Axiom 스타일 UI 스케일 팩터 (UiScale)
