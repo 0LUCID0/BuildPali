@@ -1,18 +1,13 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessCommandAudit;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessFiles;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessLight;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld;
 
-import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.SnowBlock;
-import net.minecraft.world.LightType;
 
 import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
@@ -77,13 +72,7 @@ public final class EditCases {
 
     /** The server-side physics setting for this player (PlacementPhysics, integrated server). */
     public static boolean serverPhysicsEnabled() {
-        try {
-            return (Boolean) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics")
-                    .getMethod("isEnabled", String.class).invoke(null, MC.player.getUuidAsString());
-        } catch (Throwable t) {
-            LOGGER.warn("[EditorTest] physics probe failed: {}", t.toString());
-            return false;
-        }
+        return PlacementPhysics.isEnabled(MC.player.getUuidAsString());
     }
 
     /** Natural terrain captured before edit.regen_restores_terrain edits it. */
@@ -749,20 +738,10 @@ public final class EditCases {
                     int snow = countIn(new BlockPos[]{r.add(5, 2, 5), r.add(6, 2, 6)}, "minecraft:snow");
                     boolean lapis = isBlock(r.add(8, 2, 8), "minecraft:lapis_block");
                     boolean activeUnchanged = onServer(sv -> {
-                        try {
-                            Object sel = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod")
-                                .getMethod("getPlayerSelection", String.class).invoke(null, MC.player.getUuidAsString());
-                            if (sel == null || !(Boolean) sel.getClass().getMethod("isComplete").invoke(sel)) return false;
-                            Object min = sel.getClass().getMethod("getMin").invoke(sel);
-                            Object max = sel.getClass().getMethod("getMax").invoke(sel);
-                            return min.equals(dev.buildpali.api.world.BlockPos3i.of(
-                                r.getX() + 2, r.getY() + 1, r.getZ() + 5))
-                                && max.equals(dev.buildpali.api.world.BlockPos3i.of(
-                                r.getX() + 2, r.getY() + 1, r.getZ() + 6));
-                        } catch (Throwable t) {
-                            LOGGER.warn("[EditorTest] selection probe failed: {}", t.toString());
-                            return false;
-                        }
+                        var sel = BuildPaliCoreFabricMod.getPlayerSelection(MC.player.getUuidAsString());
+                        return sel != null && sel.isComplete()
+                            && sel.getMin().equals(dev.buildpali.api.world.BlockPos3i.of(r.getX() + 2, r.getY() + 1, r.getZ() + 5))
+                            && sel.getMax().equals(dev.buildpali.api.world.BlockPos3i.of(r.getX() + 2, r.getY() + 1, r.getZ() + 6));
                     }, false);
                     rotateFlipBoxLog = log + " emerald=" + emerald + " snow=" + snow + " lapisAt=" + lapis + " selKept=" + activeUnchanged;
                     rotateFlipBoxOk = log.toString().equals("rotGold=3 rotZ=true flipOld=false flipNew=true")

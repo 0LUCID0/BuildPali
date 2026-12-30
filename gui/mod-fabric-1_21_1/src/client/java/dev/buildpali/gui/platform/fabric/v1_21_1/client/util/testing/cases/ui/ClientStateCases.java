@@ -1,11 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.event.WandEventHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessFiles;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessLight;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import net.minecraft.server.MinecraftServer;
@@ -67,10 +63,8 @@ public final class ClientStateCases {
     public static boolean orderTypedOk, orderRunOk, orderTrailOk;
 
     /** A wand click setting pos1 ({@code first}) or pos2, the way the wand does it. On the server thread. */
-    public static void wandClick(MinecraftServer sv, BlockPos p, boolean first) throws ReflectiveOperationException {
-        ServerPlayerEntity sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
-        Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.event.WandEventHandler")
-            .getMethod("setPosition", ServerPlayerEntity.class, BlockPos.class, boolean.class).invoke(null, sp, p, first);
+    public static void wandClick(MinecraftServer sv, BlockPos p, boolean first) {
+        WandEventHandler.setPosition(sv.getPlayerManager().getPlayer(MC.player.getUuid()), p, first);
     }
 
     /** A position as "Pos1 set" writes it. */
@@ -554,13 +548,9 @@ public final class ClientStateCases {
                     orderMark = CHAT.size();
                     orderBarMark = OVERLAY.size();
                     onServer(sv -> {
-                        try {
-                            for (int i = 0; i < 4; i++) wandClick(sv, r.add(5 + i, 1, 5), true);
-                            ServerPlayerEntity sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
-                            sv.getCommandManager().executeWithPrefix(sp.getCommandSource(), "/bp selection pos2 " + xyz(r.add(9, 2, 6)).replace(',', ' '));
-                        } catch (Exception e) {
-                            LOGGER.warn("[EditorTest] wand clicks failed: {}", e.toString());
-                        }
+                        for (int i = 0; i < 4; i++) wandClick(sv, r.add(5 + i, 1, 5), true);
+                        ServerPlayerEntity sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
+                        sv.getCommandManager().executeWithPrefix(sp.getCommandSource(), "/bp selection pos2 " + xyz(r.add(9, 2, 6)).replace(',', ' '));
                         return true;
                     }, false);
                     orderStep = 1;
@@ -584,12 +574,8 @@ public final class ClientStateCases {
                     orderMark = CHAT.size();
                     orderT0 = System.currentTimeMillis();
                     onServer(sv -> {
-                        try {
-                            wandClick(sv, r.add(5, 1, 8), true);
-                            wandClick(sv, r.add(6, 1, 8), true);
-                        } catch (Exception e) {
-                            LOGGER.warn("[EditorTest] wand clicks failed: {}", e.toString());
-                        }
+                        wandClick(sv, r.add(5, 1, 8), true);
+                        wandClick(sv, r.add(6, 1, 8), true);
                         return true;
                     }, false);
                     orderStep = 2;

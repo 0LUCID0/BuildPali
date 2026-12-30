@@ -86,7 +86,7 @@ public final class HarnessWorld {
         try {
             return server.submit(() -> query.apply(server)).get(20, TimeUnit.SECONDS);
         } catch (Exception e) {
-            LOGGER.warn("[EditorTest] server query failed: {}", e.toString());
+            caseError("server query", e.getCause() != null ? e.getCause() : e);
             return fallback;
         }
     }

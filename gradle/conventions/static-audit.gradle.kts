@@ -986,7 +986,8 @@ tasks.register("staticAudit") {
         }
 
         // 23. classes and members looked up by name break only at run time (AGENTS.md, reflection): allowed for the light
-        //     engine mods, which may not be installed, and for the dev runs' launcher. The in-game harness is not checked.
+        //     engine mods, which may not be installed, and for the dev runs' launcher. The in-game harness may look up what it cannot compile against (the ai
+        //     mod, Axiom, Minecraft's private members), not core: a renamed method answered "no job is running" for months.
         run {
             val allowed = setOf("StarlightLightWriter.java", "StarlightChunkRelighter.java", "LauncherWrapper.java")
             val lookup = Regex("""\bClass\.forName\(|\.getMethod\(|\.getDeclared(Method|Field|Constructor)\(|\bsetAccessible\(""")
@@ -997,6 +998,15 @@ tasks.register("staticAudit") {
                 f.readLines().forEachIndexed { i, line ->
                     if (lookup.containsMatchIn(line))
                         problems += "${rel(f)}:${i + 1}: looks a class or member up by name (call it directly; core to GUI: EditorView; Minecraft internals: a mixin accessor)"
+                }
+            }
+            fileTree(root) {
+                include("*/*/src/client/java/**/util/testing/**/*.java")
+                exclude("**/build/**")
+            }.forEach { f ->
+                f.readLines().forEachIndexed { i, line ->
+                    if ("Class.forName(\"dev.buildpali.core" in line)
+                        problems += "${rel(f)}:${i + 1}: looks a core class up by name (the harness compiles against core: call it directly)"
                 }
             }
         }

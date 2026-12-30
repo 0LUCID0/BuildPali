@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system;
 
-import com.google.gson.JsonArray;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -184,15 +184,7 @@ public final class GoldenRunCases {
     }
 
     private static int activeJobs() {
-        return onServer(server -> {
-            try {
-                Object q = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod")
-                    .getMethod("getOrCreatePlayerWorkQueue", String.class).invoke(null, MC.player.getUuidAsString());
-                return (Integer) q.getClass().getMethod("getActiveCount").invoke(q);
-            } catch (ReflectiveOperationException e) {
-                return 0;
-            }
-        }, 0);
+        return BuildPaliCoreFabricMod.getOrCreatePlayerWorkQueue(MC.player.getUuidAsString()).getActiveCount();
     }
 
     private static Object session(MinecraftServer server) throws ReflectiveOperationException {

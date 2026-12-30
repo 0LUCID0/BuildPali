@@ -1,13 +1,9 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects;
 import dev.buildpali.core.logic.edit.operation.ClientUpdateBudget;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessChunks;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessFiles;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessLight;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
@@ -19,21 +15,14 @@ import dev.buildpali.gui.integration.SystemCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import net.minecraft.util.math.BlockPos;
 import java.io.File;
-import java.nio.file.Files;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.WorldRuleStore;
-import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.FenceBlock;
 import net.minecraft.block.RedstoneLampBlock;
 import net.minecraft.block.ScaffoldingBlock;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.FallingBlockEntity;
-import net.minecraft.entity.ItemEntity;
 import net.minecraft.registry.Registries;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.Box;
 import net.minecraft.world.GameRules;
 import net.minecraft.world.LightType;
 import java.util.List;
@@ -45,11 +34,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
 import dev.buildpali.core.logic.edit.BlockColorTable;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -222,15 +207,9 @@ public final class UtilCases {
             new GameRules.Key<>(name, GameRules.Category.MISC));
     }
 
-    /** This player's side effects on the integrated server (SideEffects.describe()), or "?". */
+    /** This player's side effects on the integrated server (SideEffects.describe()). */
     public static String serverSideEffects() {
-        try {
-            Object s = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects")
-                    .getMethod("of", String.class).invoke(null, MC.player.getUuidAsString());
-            return (String) s.getClass().getMethod("describe").invoke(s);
-        } catch (Throwable t) {
-            return "?";
-        }
+        return SideEffects.of(MC.player.getUuidAsString()).describe();
     }
 
     /** world.properties_panel: the time before it, and whether it opened the right dock. */

@@ -1,11 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessFiles;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessLight;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld;
 
 import java.util.ArrayList;
 import net.minecraft.inventory.Inventory;
@@ -18,7 +14,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import net.minecraft.util.math.BlockPos;
 import java.io.File;
 import java.nio.file.Files;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
@@ -156,15 +151,8 @@ public final class SchemCases {
 
     /** Block count of the player's server-side clipboard (integrated server: same JVM). */
     public static int serverClipboardCount() {
-        try {
-            Object cb = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod")
-                    .getMethod("getPlayerClipboard", String.class)
-                    .invoke(null, MC.player.getUuidAsString());
-            return cb == null ? 0 : (Integer) cb.getClass().getMethod("getBlockCount").invoke(cb);
-        } catch (Throwable t) {
-            LOGGER.warn("[EditorTest] clipboard probe failed: {}", t.toString());
-            return -1;
-        }
+        var cb = BuildPaliCoreFabricMod.getPlayerClipboard(MC.player.getUuidAsString());
+        return cb == null ? 0 : cb.getBlockCount();
     }
 
     /**

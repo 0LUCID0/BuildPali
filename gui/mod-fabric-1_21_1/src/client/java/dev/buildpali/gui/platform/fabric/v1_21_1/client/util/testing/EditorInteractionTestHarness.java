@@ -30,6 +30,7 @@ import org.slf4j.LoggerFactory;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.Collections;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -174,6 +175,16 @@ public final class EditorInteractionTestHarness {
     public static int waitTicks = 0;
     /** Why the run stopped early, if it did (shown in the report). */
     public static String harnessError = null;
+    /**
+     * What threw while the running case was set up, stepped or asked the server something. The case fails for it: what
+     * was skipped or answered by a fallback would otherwise look as if nothing was wrong.
+     */
+    private static final List<String> CASE_ERRORS = Collections.synchronizedList(new ArrayList<>());
+
+    public static void caseError(String where, Throwable t) {
+        LOGGER.warn("[EditorTest] {} threw", where, t);
+        CASE_ERRORS.add(where + ": " + t);
+    }
 
     /** brush.transform_and_smask, util.gsmask_gtransform: the stepper. */
     public static int extraStep = 0;
@@ -739,6 +750,7 @@ public final class EditorInteractionTestHarness {
                     }
                 }
                 LOGGER.info("[EditorTest] === case {}/{}: {} ===", caseIndex + 1, CASES.size(), c.name());
+                CASE_ERRORS.clear();
                 pendingBaseline = solidCount(client, c.region());
                 pendingSnapshot = snapshot(client, c.region());
                 if (pendingBaseline > 0) {
@@ -790,6 +802,9 @@ public final class EditorInteractionTestHarness {
                     detail = c.verify().get();
                 } catch (Throwable t) {
                     detail = "ERROR " + t;
+                }
+                if (!CASE_ERRORS.isEmpty()) {
+                    detail = "FAIL threw " + List.copyOf(CASE_ERRORS).stream().distinct().limit(3).toList() + "; " + detail;
                 }
                 applied = detail.startsWith("PASS") || detail.startsWith("SOFT");
                 LOGGER.info("[EditorTest]   apply  : {}", detail);
@@ -925,7 +940,7 @@ public final class EditorInteractionTestHarness {
         try {
             if (r != null) r.run();
         } catch (Throwable t) {
-            LOGGER.warn("[EditorTest] {} threw {}", label, t.toString());
+            caseError(label, t);
         }
     }
 
@@ -975,11 +990,11 @@ public final class EditorInteractionTestHarness {
                         if (((ChunkHolder) h).getRefCount() > 0) n++;
                     }
                 } catch (ReflectiveOperationException e) {
-                    return 0;
+                    throw new IllegalStateException("cannot tell whether chunks are being made", e);
                 }
             }
             return n;
-        }, 0);
+        }, 1);
         quitQuiet = busy == 0 ? quitQuiet + 1 : 0;
         if (quitQuiet < 20 && ++quitWait < 600) {
             waitTicks = 1;

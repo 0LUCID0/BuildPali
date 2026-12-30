@@ -1,7 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
 
 import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
@@ -104,17 +104,9 @@ public final class DocTreeCases {
 
     private static List<String> lint;
 
-    /** The aliases every player gets (installed preset packs included); empty when core is not reachable. */
-    @SuppressWarnings("unchecked")
+    /** The aliases every player gets (installed preset packs included). */
     private static Map<String, String> globalAliases() {
-        try {
-            Object registry = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod")
-                .getMethod("getAliasRegistry").invoke(null);
-            return registry == null ? Map.of()
-                : (Map<String, String>) registry.getClass().getMethod("getGlobalAliases").invoke(registry);
-        } catch (ReflectiveOperationException e) {
-            return Map.of();
-        }
+        return BuildPaliCoreFabricMod.getAliasRegistry().getGlobalAliases();
     }
 }
 
