@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels;
 
+import dev.buildpali.gui.common.tree.VirtualTreeState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiFit;
 import imgui.ImDrawList;
 import imgui.ImGui;

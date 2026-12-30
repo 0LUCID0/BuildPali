@@ -36,6 +36,12 @@ Platform-free toast notification queue: capacity, timeouts and fade alpha for st
 
 - `ToastQueue.java` — 플랫폼 비종속 토스트 알림 큐 (Toast Queue).
 
+## gui/common/src/main/java/dev/buildpali/gui/common/tree
+
+Version-independent virtualized tree state and row flattening for editor outliners and lists.
+
+- `VirtualTreeState.java` — Pure state and flattening logic for the editor's virtualized tree widget (supports 5,000+ rows without lag).
+
 ## gui/common/src/main/java/dev/buildpali/gui/testing
 
 Pure-logic plan for the in-game editor harness: which cases belong to which suite, deterministic shards, report names.
@@ -60,6 +66,10 @@ Pure-logic plan for the in-game editor harness: which cases belong to which suit
 ## gui/common/src/test/java/dev/buildpali/gui/common/search
 
 - `FuzzyMatcherTest.java` — Checks fuzzy search scoring order (prefix, initials, contains, fuzzy) and result ranking for empty and mismatched queries.
+
+## gui/common/src/test/java/dev/buildpali/gui/common/tree
+
+- `VirtualTreeStateTest.java` — Unit tests for VirtualTreeState expand/collapse, filtering, and 5,000-row flattening.
 
 ## gui/common/src/test/java/dev/buildpali/gui/testing
 
@@ -305,7 +315,6 @@ The editor's Dear ImGui panels: toolset launcher, tool options, right dock, over
 - `PatternWindow.java` — The window that chooses the current material: one block and its states, or a mix of several.
 - `SettingRows.java` — One row per setting: its name and help at the left, its control at the right, a mark and a way back when it was changed.
 - `SliderRest.java` — Lets whatever is dragged rest a little where people aim: a slider at its marks and where it was, a dock at its usual width.
-- `VirtualTreeState.java` — Pure state and flattening logic for the editor's virtualized tree widget (supports 5,000+ rows without lag).
 - `WrappedText.java` — Breaks a control's text into lines as wide as its place, so a narrow dock shows all of it and hides nothing behind dots.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/input
@@ -1225,7 +1234,6 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 
 - `ImGuiStatusBarTest.java` — Checks which widgets of the bottom bar stay when it gets narrower.
 - `SliderRestTest.java` — Checks that a drag rests on its marks, is never thrown forward or back, and is at the mouse again away from them.
-- `VirtualTreeStateTest.java` — Unit tests for VirtualTreeState expand/collapse, filtering, and 5,000-row flattening.
 - `WrappedTextTest.java` — Checks that a text is broken into lines of its width with every character kept, at words and joints where it can.
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/input

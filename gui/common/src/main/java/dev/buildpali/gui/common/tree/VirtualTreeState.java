@@ -1,4 +1,4 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels;
+package dev.buildpali.gui.common.tree;
 
 import java.util.ArrayList;
 import java.util.HashSet;
