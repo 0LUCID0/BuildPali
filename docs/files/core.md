@@ -498,6 +498,7 @@ Tracks changes for undo, redo and branching, and keeps them with the world over 
 - `HistorySummary.java` — One line saying what a change set did, for the history view: "placed gold_block ×28", "removed 12 blocks", "changed 40 blocks (3 kinds)".
 - `LiveBlocks.java` — Whether a cell still holds the block an edit left there: what a person changed counts, what the game changes by itself (a fence's arms, a lamp going on) does not.
 - `PlatformChangeSet.java` — A step made of something only the platform knows (entities, biomes, light levels), with how to write it to a history file, so that it is kept over a restart like a step of blocks.
+- `SealedFile.java` — A history file with a checksum at its end, so that one whose content was spoiled is refused instead of read as something else.
 - `SnapshotFiles.java` — The files named snapshots are kept in, one per snapshot in a folder per player: a short head to list them by, then the packed blocks, read only when a snapshot is put back.
 - `SnapshotManager.java` — Per-player named snapshots: kept with the world until their player deletes them.
 

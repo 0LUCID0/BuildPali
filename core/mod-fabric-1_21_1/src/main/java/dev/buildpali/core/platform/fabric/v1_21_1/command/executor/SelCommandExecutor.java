@@ -61,7 +61,7 @@ public final class SelCommandExecutor {
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (sel != null) {
             SelectionHistoryService.recordSelection(playerId, sel.getPos1(), sel.getPos2(), sel.getWorld());
-            UnifiedHistoryService.recordSelectionChange(playerId, sel.getPos1(), sel.getPos2(), sel.getWorld());
+            UnifiedHistoryService.recordSelectionChange(playerId, sel.getPos1(), sel.getPos2());
         }
     }
 

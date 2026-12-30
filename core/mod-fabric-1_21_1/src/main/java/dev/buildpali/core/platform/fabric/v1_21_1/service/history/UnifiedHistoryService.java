@@ -56,9 +56,9 @@ public final class UnifiedHistoryService {
     /**
      * Records a selection change in the unified history.
      */
-    public static void recordSelectionChange(String playerId, BlockPos3i pos1, BlockPos3i pos2, String world) {
+    public static void recordSelectionChange(String playerId, BlockPos3i pos1, BlockPos3i pos2) {
         UnifiedHistory history = playerHistories.computeIfAbsent(playerId, k -> new UnifiedHistory());
-        SelectionState state = new SelectionState(pos1, pos2, world);
+        SelectionState state = new SelectionState(pos1, pos2);
         history.push(HistoryEntry.createSelectionChange(state));
     }
 
