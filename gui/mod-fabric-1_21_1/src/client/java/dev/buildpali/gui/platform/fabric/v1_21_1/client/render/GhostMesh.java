@@ -688,12 +688,18 @@ final class GhostMesh {
         Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(matrices.peek().getPositionMatrix());
         matrices.pop();
         for (UploadedLayer ul : uploadedLayers) {
-            RenderSystem.enableDepthTest();
             ul.layer.startDrawing();
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthMask(false);
+            RenderSystem.enablePolygonOffset();
+            RenderSystem.polygonOffset(-1.0f, -1.0f);
             RenderSystem.enableBlend();
             ul.buffer.bind();
             ul.buffer.draw(view, RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
             VertexBuffer.unbind();
+            RenderSystem.polygonOffset(0.0f, 0.0f);
+            RenderSystem.disablePolygonOffset();
+            RenderSystem.depthMask(true);
             ul.layer.endDrawing();
         }
     }

@@ -31,6 +31,9 @@ public final class ClipboardPasteGhostRenderer {
 
         int w = f.clipboardW, h = f.clipboardH, d = f.clipboardD;
 
+        RenderSystem.enableDepthTest();
+        RenderSystem.enablePolygonOffset();
+        RenderSystem.polygonOffset(-1.0f, -1.0f);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.depthMask(false);
@@ -52,6 +55,8 @@ public final class ClipboardPasteGhostRenderer {
             renderPasteFill(m, base, w, h, d);
         } finally {
             matrices.pop();
+            RenderSystem.polygonOffset(0.0f, 0.0f);
+            RenderSystem.disablePolygonOffset();
             RenderSystem.depthMask(true);
             RenderSystem.disableBlend();
         }

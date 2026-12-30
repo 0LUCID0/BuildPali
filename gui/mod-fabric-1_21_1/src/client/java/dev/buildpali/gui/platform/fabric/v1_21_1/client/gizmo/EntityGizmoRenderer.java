@@ -42,6 +42,9 @@ public final class EntityGizmoRenderer {
         List<Entity> selected = EntityGizmoController.getSelected();
         Entity hovered = EntityGizmoController.getHoveredEntity();
 
+        RenderSystem.enableDepthTest();
+        RenderSystem.enablePolygonOffset();
+        RenderSystem.polygonOffset(-2.0f, -2.0f);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.depthMask(false);
@@ -144,6 +147,8 @@ public final class EntityGizmoRenderer {
         } catch (Exception ignored) {
         } finally {
             matrices.pop();
+            RenderSystem.polygonOffset(0.0f, 0.0f);
+            RenderSystem.disablePolygonOffset();
             RenderSystem.depthMask(true);
             RenderSystem.disableBlend();
         }
