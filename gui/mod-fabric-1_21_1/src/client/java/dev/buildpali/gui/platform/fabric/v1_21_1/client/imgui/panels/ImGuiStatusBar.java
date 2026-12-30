@@ -497,9 +497,19 @@ public final class ImGuiStatusBar {
         return x + width + GAP;
     }
 
+    /** Sorts mouse actions by button order (left, right, middle, wheel) and then modifier bits. */
+    static Action[] sortedGuide(Action[] actions, java.util.function.ToIntFunction<Action> chordOf) {
+        Action[] sorted = actions.clone();
+        java.util.Arrays.sort(sorted, java.util.Comparator
+            .comparingInt((Action a) -> chordOf.applyAsInt(a) & 3)
+            .thenComparingInt(a -> chordOf.applyAsInt(a) & ~3));
+        return sorted;
+    }
+
     /** What the mouse does, fixed to the middle of the window so that it never moves while editing. */
     private static void drawGuide(ImDrawList dl, ImGuiLayoutState.Rect r, EditorState st, float from, float to, float iy, float cy) {
-        Action[] guide = {Action.USE, Action.LOOK, Action.PAN, Action.ZOOM};
+        Action[] guide = sortedGuide(new Action[]{Action.USE, Action.LOOK, Action.PAN, Action.ZOOM},
+            a -> ViewportBindings.get(st.controlScheme, st.viewportBindings, a));
         for (int shown = guide.length; shown >= 2; shown -= 2) {
             float total = 0f;
             for (int i = 0; i < shown; i++) total += mouseGuide(dl, st, guide[i], 0f, 0f, 0f, false);

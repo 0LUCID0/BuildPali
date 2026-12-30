@@ -49,4 +49,24 @@ class ImGuiStatusBarTest {
         assertEquals("gradient(\u2026)", ImGuiStatusBar.materialLabel("gradient(stone,cobblestone)"));
         assertEquals("very_long_blo\u2026", ImGuiStatusBar.materialLabel("minecraft:very_long_block_name_here"));
     }
+
+    @Test
+    void mouseGuideIsSortedByButtonOrderLeftRightMiddleWheel() {
+        var actions = new dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.Action[]{
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.Action.USE,
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.Action.LOOK,
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.Action.PAN,
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.Action.ZOOM
+        };
+        var sorted = ImGuiStatusBar.sortedGuide(actions, a -> switch (a) {
+            case USE -> 1;   // right
+            case LOOK -> 0;  // left
+            case PAN -> 2;   // middle
+            case ZOOM -> 3;  // wheel
+        });
+        assertEquals(dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.Action.LOOK, sorted[0]);
+        assertEquals(dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.Action.USE, sorted[1]);
+        assertEquals(dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.Action.PAN, sorted[2]);
+        assertEquals(dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.Action.ZOOM, sorted[3]);
+    }
 }

@@ -110,6 +110,40 @@ public final class EntityGizmoController {
             return new Box(e.getX() - 0.35, e.getY() - 0.35, e.getZ() - 0.35,
                 e.getX() + 0.35, e.getY() + 0.35, e.getZ() + 0.35);
         }
+        if (e instanceof DisplayEntity.BlockDisplayEntity bd) {
+            var tr = DisplayEntity.getTransformation(bd.getDataTracker());
+            var t = tr.getTranslation();
+            var l = tr.getLeftRotation();
+            var s = tr.getScale();
+            var r = tr.getRightRotation();
+            double minX = Double.POSITIVE_INFINITY, minY = Double.POSITIVE_INFINITY, minZ = Double.POSITIVE_INFINITY;
+            double maxX = Double.NEGATIVE_INFINITY, maxY = Double.NEGATIVE_INFINITY, maxZ = Double.NEGATIVE_INFINITY;
+            org.joml.Vector3f v = new org.joml.Vector3f();
+            float yawRad = (float) Math.toRadians(-bd.getYaw());
+            float pitchRad = (float) Math.toRadians(bd.getPitch());
+            for (int cx = 0; cx <= 1; cx++) {
+                for (int cy = 0; cy <= 1; cy++) {
+                    for (int cz = 0; cz <= 1; cz++) {
+                        v.set(cx, cy, cz);
+                        r.transform(v);
+                        v.mul(s);
+                        l.transform(v);
+                        v.add(t);
+                        v.rotateX(pitchRad).rotateY(yawRad);
+                        double wx = bd.getX() + v.x;
+                        double wy = bd.getY() + v.y;
+                        double wz = bd.getZ() + v.z;
+                        if (wx < minX) minX = wx;
+                        if (wy < minY) minY = wy;
+                        if (wz < minZ) minZ = wz;
+                        if (wx > maxX) maxX = wx;
+                        if (wy > maxY) maxY = wy;
+                        if (wz > maxZ) maxZ = wz;
+                    }
+                }
+            }
+            return new Box(minX, minY, minZ, maxX, maxY, maxZ).expand(0.04);
+        }
         Box b = e.getBoundingBox();
         double minW = Math.max(b.getLengthX(), Math.max(b.getLengthY(), b.getLengthZ()));
         if (minW < 0.7) {
