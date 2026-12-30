@@ -31,6 +31,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.EntityCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.FormatCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.GenCases;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.ObjectCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.SchemCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.ToolCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.ToolSweepCases;
@@ -412,6 +413,7 @@ final class HarnessRegistry {
         ChatVariableCases.add(sweep);
         PermissionCases.add(sweep);
         MultiPlayerCases.add(sweep);
+        ObjectCases.add(sweep);
         BlockEntityPolicyCases.add(sweep);
         AiRunnerCases.add(sweep);
         GoldenRunCases.add(sweep);

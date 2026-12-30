@@ -516,7 +516,7 @@ Exchanges editor messages across the platform boundary.
 Represents voxel objects, metadata and spatial transformations.
 
 - `ObjectFilter.java` — Which of a player's objects a command means: a type, a species or material, and who made it.
-- `PlacementBatch.java` — Moves several objects at once: all are lifted out of the world first, then set down, so none leaves a hole in another or takes a neighbour's old block for ground.
+- `PlacementBatch.java` — Moves several objects, or takes them away, at once: all are lifted out of the world first, then set down, so none leaves a hole in another or takes a neighbour's old block for ground.
 - `ShapeObjectRecipe.java` — A round shape kept as an object's recipe, rebuilt through the shape registry so a turned or scaled shape is re-sampled.
 - `TreeSpecies.java` — Turns a tree into another species: its logs and leaves change, its shape, log directions and all else stay.
 - `VoxelInstanceSegmenter.java` — Groups the cells of a scene that touch by a side: the plain way to tell one thing from the next.
@@ -525,7 +525,7 @@ Represents voxel objects, metadata and spatial transformations.
 - `VoxelObjectBaker.java` — The one rule that turns a block source and its total transform into world blocks, without losing or doubling a block.
 - `VoxelObjectExtractor.java` — Extracts block entries from region bounds and creates a VoxelObject with its exact centre as pivot.
 - `VoxelObjectModifier.java` — Object edits: placement edits only change the total transform (the source stays as scanned), source edits change blocks.
-- `VoxelObjectPlacement.java` — What a placed object last wrote and what lay beneath it, so a re-bake writes only what changed and moving restores the ground.
+- `VoxelObjectPlacement.java` — What a placed object last wrote, in which world, and what lay beneath it, so a re-bake writes only what changed and moving restores the ground.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/object/classify
 
@@ -1442,7 +1442,7 @@ Server-side voxel objects: each player's recognized objects and selection, findi
 - `ObjectSceneReader.java` — Reads a box of the world for the object scan without holding the server up.
 - `TreeFooting.java` — Grass over the dirt a tree stood on, once the tree has gone: a trunk turns the grass under it to dirt.
 - `VoxelObjectArchiveService.java` — Manages persistence, summary inspection, and Track B streaming placement of BuildPali .bpobj (BPO1) object-centric archives under config/buildpali/objects/.
-- `VoxelObjectSessionManager.java` — Each player's objects, the selected ones, and where each now stands in the world (its placement), so edits re-bake losslessly.
+- `VoxelObjectSessionManager.java` — Each player's objects, the selected ones, and where each now stands (its placement, in one dimension), so edits re-bake losslessly.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service
 

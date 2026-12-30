@@ -62,7 +62,9 @@ public final class ObjectSelectionCommandHandler {
             boolean isSel = selected.contains(key);
             say(ctx.getSource(), "msg.object.list_entry", "mark", isSel ? "§a▶" : "§7 ", "id", key, "name", obj.name() + note(obj),
                 "blocks", formatCount(obj.blockCount()), "type", typeName(obj.objectType()), "pivot", obj.pivot());
+            sayElsewhere(ctx.getSource(), player, key);
         }
+        say(ctx.getSource(), "msg.object.list_ids");
 
         return objects.size();
     }
@@ -79,7 +81,14 @@ public final class ObjectSelectionCommandHandler {
 
         say(ctx.getSource(), "msg.object.selected", "name", obj.name(), "type", typeName(obj.objectType()),
             "blocks", formatCount(obj.blockCount()), "min", obj.minBound(), "max", obj.maxBound());
+        sayElsewhere(ctx.getSource(), player, VoxelObjectSessionManager.getInstance().getSelectedObjectId(player.getUuidAsString()));
         return 1;
+    }
+
+    /** Tells where the object of this key stands when that is another dimension than the player's. */
+    private static void sayElsewhere(ServerCommandSource to, ServerPlayerEntity player, String key) {
+        String dimension = VoxelObjectSessionManager.getInstance().elsewhere(player, key);
+        if (dimension != null) say(to, "msg.object.stands_in", "id", key, "dimension", dimension);
     }
 
     public static int executeTarget(CommandContext<ServerCommandSource> ctx) {
@@ -97,7 +106,7 @@ public final class ObjectSelectionCommandHandler {
     }
 
     private static int selectAt(CommandContext<ServerCommandSource> ctx, ServerPlayerEntity player, BlockPos targetPos) {
-        Map.Entry<String, VoxelObject> found = VoxelObjectSessionManager.getInstance().findObjectAt(player.getUuidAsString(), targetPos);
+        Map.Entry<String, VoxelObject> found = VoxelObjectSessionManager.getInstance().findObjectAt(player, targetPos);
         if (found == null) {
             say(ctx.getSource(), "msg.object.not_in_object", "pos", targetPos.toShortString());
             return 0;
@@ -169,6 +178,7 @@ public final class ObjectSelectionCommandHandler {
         say(ctx.getSource(), "msg.object.info", "id", selId, "name", obj.name(), "type", typeName(obj.objectType()),
             "blocks", formatCount(obj.blockCount()), "w", w, "h", h, "d", d, "min", min, "max", max, "pivot", obj.pivot());
 
+        sayElsewhere(ctx.getSource(), player, selId);
         if (obj.recipe() != null) {
             say(ctx.getSource(), "msg.object.recipe", "recipe", obj.recipe().toSummaryString());
         }

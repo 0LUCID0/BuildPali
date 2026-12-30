@@ -59,6 +59,9 @@ public final class ObjectModificationCommandHandler {
                     case ONE_ONLY:
                         say(src, "msg.object.one_only");
                         break;
+                    case ELSEWHERE:
+                        say(src, "msg.object.elsewhere", "dimension", r.dimension);
+                        break;
                     case DRIFT_REFUSED:
                         say(src, "msg.object.drift_refused", "count", formatCount(r.drifted));
                         break;
@@ -149,17 +152,29 @@ public final class ObjectModificationCommandHandler {
         });
     }
 
-    /** {@code object delete}: the selected objects. */
+    /** {@code object delete}: the selected objects; none when one of them stands in another dimension. */
     public static int executeDelete(CommandContext<ServerCommandSource> ctx) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) return 0;
         ServerCommandSource src = ctx.getSource();
         VoxelObjectSessionManager all = VoxelObjectSessionManager.getInstance();
-        all.remove(player, objects -> List.copyOf(all.getSelectedIds(player.getUuidAsString())), gone -> {
-            if (gone.objects() == 0) say(src, "msg.object.nothing_selected");
+        String[] elsewhere = {null};
+        all.remove(player, objects -> {
+            List<String> selected = all.getSelectedIds(player.getUuidAsString());
+            elsewhere[0] = all.elsewhere(player, selected);
+            return elsewhere[0] == null ? selected : List.of();
+        }, gone -> {
+            if (elsewhere[0] != null) say(src, "msg.object.elsewhere", "dimension", elsewhere[0]);
+            else if (gone.objects() == 0) say(src, "msg.object.nothing_selected");
             else say(src, "msg.object.deleted", "objects", formatCount(gone.objects()), "count", formatCount(gone.blocks()));
+            sayLeft(src, gone);
         });
         return 1;
+    }
+
+    /** Tells how many blocks a removal left because somebody changed them after the scan. */
+    static void sayLeft(ServerCommandSource to, VoxelObjectSessionManager.Removed gone) {
+        if (gone.left() > 0) say(to, "msg.object.left_changed", "count", formatCount(gone.left()));
     }
 
     /** The species the blocks of this game make up, the mods' too. */

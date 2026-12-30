@@ -564,6 +564,9 @@
 | CMD-OBJECT-27 | `object keep <종류> [같은 옵션]`은 스캔한 것 가운데 그 종류가 아닌 것을 지운다. 그 종류는 만든 것이든 불확실한 것이든 남고, 지형은 늘 남으며, 불확실하거나 분류하지 못한 것은 `unsure=true`가 아니면 남기고 수를 알린다. 남길 것이 하나도 없으면 아무것도 지우지 않는다 | `ObjectFilterTest`, `object.acts_on_all_trees` | `ObjectFilter`, `ObjectGroupCommandHandler` |
 | CMD-OBJECT-28 | `object species <수종>`은 고른 나무의 원목과 잎만 그 수종으로 바꾼다. 원목 방향과 잎 상태, 덩굴 같은 나머지는 그대로이고, 이름과 수종 정보도 바뀐다. 이름이 같은 원목과 잎이 있으면 모드의 나무도 고를 수 있다(`모드:이름`) | `TreeSpeciesTest`, `object.acts_on_all_trees` | `TreeSpecies`, `ObjectModificationCommandHandler` |
 | CMD-OBJECT-29 | 여러 오브젝트를 고르면 `move`·`clone`·`delete`·`replace`·`species`·`reset`·`bake`가 모두에 한 번에 걸리고 되돌리기도 한 번이다. 함께 옮기는 것끼리는 서로를 덮거나 땅으로 여기지 않는다. 하나라도 거절되면 아무것도 쓰지 않는다. `rotate`·`flip`·`scale`·`repeat`는 하나만 골랐을 때 된다 | `PlacementBatchTest`, `object.acts_on_all_trees` | `PlacementBatch`, `VoxelObjectSessionManager`, `ObjectModificationCommandHandler` |
+| CMD-OBJECT-30 | 오브젝트는 스캔하거나 놓은 차원을 기억한다. 다른 차원에서는 편집과 삭제를 거절하고 그 차원의 이름을 알리며, `use <종류>`·`delete <종류>`·`keep`·`target`은 지금 차원의 오브젝트만 다룬다. `list`·`info`·`use <id>`는 다른 차원에 있는 것을 표시한다. 보관 파일에서 불러온 것은 처음 놓을 때 차원이 정해진다 | `PlacementBatchTest`, `object.other_dimension` | `VoxelObjectSessionManager`, `VoxelObjectPlacement`, `ObjectGroupCommandHandler`, `ObjectSelectionCommandHandler` |
+| CMD-OBJECT-31 | `object delete`와 `object keep`은 스캔하거나 놓은 뒤 다른 블록으로 바뀐 칸을 지우지 않고 몇 칸인지 알린다. 같은 블록의 상태만 달라진 것(잎의 거리, 울타리 연결, 열린 문)과 상자에 든 것이 달라진 것은 여전히 오브젝트의 칸이다 | `PlacementBatchTest`, `object.delete_leaves_changed_cells` | `PlacementBatch`, `VoxelObjectSessionManager`, `ObjectModificationCommandHandler` |
+| CMD-OBJECT-32 | `object list`는 번호가 마지막 스캔의 것이고 다시 스캔하면 바뀔 수 있음을 알린다 | 수동 | `ObjectSelectionCommandHandler` |
 | CMD-OBJECT-02 | `object list/use/target/next/prev/clear/info`로 객체를 고르고 해제하며 정보를 본다 | `OptionsSiblingOrderingTest` | `ObjectSelectionCommandHandler`, `VoxelObjectSessionManager`, `ObjectCommands` |
 
 #### 2. 객체 조작 및 변형

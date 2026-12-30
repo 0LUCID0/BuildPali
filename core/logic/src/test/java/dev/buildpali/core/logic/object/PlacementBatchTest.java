@@ -57,7 +57,7 @@ class PlacementBatchTest {
             Arrays.asList(bake(VoxelObjectModifier.translate(stone, 1, 0, 0)), bake(VoxelObjectModifier.translate(gold, 1, 0, 0))), this::at);
         world.putAll(on.writes());
         assertEquals("asgaa", row(), "neither overwrote the other");
-        PlacementBatch gone = PlacementBatch.of(on.after(), Collections.emptyList(), this::at);
+        PlacementBatch gone = PlacementBatch.removal(on.after(), this::at);
         world.putAll(gone.writes());
         assertEquals("aadaa", row(), "the dirt under the second comes back, and no copy of a neighbour with it");
     }
@@ -68,5 +68,53 @@ class PlacementBatchTest {
         world.put(new BlockPos3i(0, 0, 0), SimpleBlock.of("minecraft:stone"));
         assertEquals(0, PlacementBatch.of(Collections.singletonList(VoxelObjectPlacement.scanned(bake(stone))),
             Collections.singletonList(bake(stone)), this::at).writes().size());
+    }
+
+    @Test
+    void aBlockPutThereSinceStaysAndIsCountedAndAHoleIsNot() {
+        VoxelObject stone = block(0, "minecraft:stone"), gold = block(1, "minecraft:gold_block"), brick = block(2, "minecraft:bricks");
+        world.put(new BlockPos3i(0, 0, 0), SimpleBlock.of("minecraft:stone"));
+        world.put(new BlockPos3i(1, 0, 0), SimpleBlock.of("minecraft:dirt"));   // was gold; the bricks at 2 were dug out
+        PlacementBatch gone = PlacementBatch.removal(Arrays.asList(VoxelObjectPlacement.scanned(bake(stone)),
+            VoxelObjectPlacement.scanned(bake(gold)), VoxelObjectPlacement.scanned(bake(brick))), this::at);
+        world.putAll(gone.writes());
+        assertEquals("adaaa", row());
+        assertEquals(1, gone.left());
+    }
+
+    @Test
+    void aStateTheGameChangedIsStillTheObject() {
+        Block far = SimpleBlock.of("minecraft:oak_leaves").withProperty("distance", "7");
+        VoxelObject leaves = block(0, "minecraft:oak_leaves");
+        world.put(new BlockPos3i(0, 0, 0), far);
+        PlacementBatch gone = PlacementBatch.removal(Collections.singletonList(VoxelObjectPlacement.scanned(bake(leaves))), this::at);
+        world.putAll(gone.writes());
+        assertEquals("aaaaa", row());
+        assertEquals(0, gone.left());
+    }
+
+    @Test
+    void objectsLyingOnEachOtherGoInWhicheverOrderTheyAreListed() {
+        VoxelObject low = block(0, "minecraft:stone"), high = block(0, "minecraft:gold_block");
+        world.put(new BlockPos3i(0, 0, 0), SimpleBlock.of("minecraft:dirt"));
+        PlacementBatch first = PlacementBatch.of(Collections.emptyList(), Collections.singletonList(bake(low)), this::at);
+        world.putAll(first.writes());
+        PlacementBatch second = PlacementBatch.of(Collections.emptyList(), Collections.singletonList(bake(high)), this::at);
+        world.putAll(second.writes());
+        assertEquals("gaaaa", row());
+        for (boolean upperFirst : new boolean[] {true, false}) {
+            VoxelObjectPlacement a = first.after().get(0), b = second.after().get(0);
+            PlacementBatch gone = PlacementBatch.removal(upperFirst ? Arrays.asList(b, a) : Arrays.asList(a, b), this::at);
+            assertEquals("minecraft:dirt", gone.writes().get(new BlockPos3i(0, 0, 0)).getId());
+            assertEquals(0, gone.left());
+        }
+    }
+
+    @Test
+    void aPlacementKeepsItsDimensionWhenItIsBakedAgain() {
+        VoxelObjectBaker.Bake bake = bake(block(0, "minecraft:stone"));
+        VoxelObjectPlacement there = VoxelObjectPlacement.scanned(bake).in("minecraft:the_nether");
+        assertEquals("minecraft:the_nether", there.replan(bake, this::at).after().world());
+        assertEquals(null, VoxelObjectPlacement.empty().world());
     }
 }

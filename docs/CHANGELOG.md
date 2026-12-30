@@ -8,6 +8,8 @@
 - `/bp object scan`이 지은 것도 건물, 길, 레드스톤, 장식으로 나누고 재료로 이름을 붙입니다(`spruce_building_1`). 돌집의 벽을 땅으로 잘못 빼지 않습니다.
 - `/bp object scan` 바로 뒤에 보낸 `object list`, `object use` 등은 스캔이 끝나기를 기다렸다가 새 결과로 동작합니다.
 - 스캔한 것 가운데 한 종류를 한 번에 다룹니다: `/bp object use tree kind=oak`는 모두 고르고, `/bp object delete tree`는 자란 나무만 지우고(사람이 만든 나무는 `made=built`나 `made=all`일 때만), `/bp object keep tree`는 나무만 남깁니다. 되돌리기는 한 번입니다.
+- 스캔한 오브젝트는 차원을 기억합니다. 네더에서 `/bp object delete tree`를 실행해도 오버월드의 나무와 같은 좌표에 있는 네더 블록이 지워지지 않습니다.
+- `/bp object delete`와 `/bp object keep`은 스캔한 뒤 다른 블록으로 바뀐 칸을 남기고 몇 칸인지 알려 줍니다.
 - `/bp object species spruce`가 고른 나무를 모양 그대로 다른 수종으로 바꿉니다. 모드의 나무도 됩니다.
 - 오브젝트를 여러 개 골라 함께 옮기고, 복제하고, 재질을 바꿀 수 있습니다.
 - `.bpobj` 오브젝트 아카이브에 종류·재료·만든 이·확신도가 함께 저장됩니다(형식 3).

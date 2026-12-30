@@ -8,6 +8,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -28,11 +29,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Each player's objects, the selected ones, and where each now stands in the world (its placement), so edits re-bake losslessly.
+ * Each player's objects, the selected ones, and where each now stands (its placement, in one dimension), so edits re-bake losslessly.
  *
  * <p>Parts:
  * <ul>
  *   <li>what a player has: {@link #registerObjects}, {@link #registerArchiveObjects}, {@link #getObjects};</li>
+ *   <li>which stand in the player's dimension: {@link #here}, {@link #elsewhere}; edits touch no others;</li>
  *   <li>which are selected: {@link #select}, {@link #selectNext}, {@link #findObjectAt};</li>
  *   <li>edits of the selected, each one undo step: {@link #edit}, {@link #place}, {@link #remove};</li>
  *   <li>undo: {@link #snapshot}, {@link #restore}.</li>
@@ -60,9 +62,37 @@ public final class VoxelObjectSessionManager {
     /** An object found in the world where it stands, with its bake; {@link #standing} makes one on any thread. */
     record Standing(VoxelObject object, VoxelObjectPlacement placement) {}
 
-    /** {@code object} as it stands: its blocks are in the world, what lay beneath them is unknown (air). */
-    static Standing standing(VoxelObject object) {
-        return new Standing(object, VoxelObjectPlacement.scanned(VoxelObjectBaker.bake(object, bakeOptions())));
+    /** {@code object} as it stands in {@code dimension}: its blocks are there, what lay beneath them is unknown (air). */
+    static Standing standing(VoxelObject object, String dimension) {
+        return new Standing(object, VoxelObjectPlacement.scanned(VoxelObjectBaker.bake(object, bakeOptions())).in(dimension));
+    }
+
+    /** The name a placement remembers {@code world} by, such as {@code minecraft:the_nether}. */
+    static String dimension(World world) {
+        return world.getRegistryKey().getValue().toString();
+    }
+
+    /** The dimension the object of this key stands in when that is not {@code player}'s, else null (also when it stands nowhere yet). */
+    public String elsewhere(ServerPlayerEntity player, String key) {
+        Map<String, VoxelObjectPlacement> placed = placements.get(player.getUuidAsString());
+        VoxelObjectPlacement p = placed == null ? null : placed.get(key);
+        return p == null || p.world() == null || p.world().equals(dimension(player.getWorld())) ? null : p.world();
+    }
+
+    /** The other dimension the first of these objects that stands in one is in, or null. */
+    public String elsewhere(ServerPlayerEntity player, Collection<String> keys) {
+        for (String key : keys) {
+            String dimension = elsewhere(player, key);
+            if (dimension != null) return dimension;
+        }
+        return null;
+    }
+
+    /** The player's objects without those that stand in another dimension. */
+    public Map<String, VoxelObject> here(ServerPlayerEntity player) {
+        Map<String, VoxelObject> here = new LinkedHashMap<>(getObjects(player.getUuidAsString()));
+        here.keySet().removeIf(key -> elsewhere(player, key) != null);
+        return here;
     }
 
     /**
@@ -231,12 +261,13 @@ public final class VoxelObjectSessionManager {
     }
 
     /**
-     * Finds which registered object is at or encompasses the given target block position: first a block it placed,
-     * then the box around its placement.
+     * Finds which of the player's objects in their dimension is at or encompasses the given block position: first a
+     * block it placed, then the box around its placement.
      */
-    public Map.Entry<String, VoxelObject> findObjectAt(String playerUuid, BlockPos targetPos) {
-        Map<String, VoxelObject> map = playerObjects.get(playerUuid);
-        if (map == null || map.isEmpty()) return null;
+    public Map.Entry<String, VoxelObject> findObjectAt(ServerPlayerEntity player, BlockPos targetPos) {
+        String playerUuid = player.getUuidAsString();
+        Map<String, VoxelObject> map = here(player);
+        if (map.isEmpty()) return null;
         BlockPos3i target = BlockPos3i.of(targetPos.getX(), targetPos.getY(), targetPos.getZ());
         Map<String, Map<BlockPos3i, ClipboardBlockEntry>> placed = new LinkedHashMap<>();
         for (Map.Entry<String, VoxelObject> entry : map.entrySet()) {
@@ -275,7 +306,7 @@ public final class VoxelObjectSessionManager {
 
     /** What an object edit did, or why it wrote nothing. */
     public static final class EditResult {
-        public enum Status { OK, NOTHING_SELECTED, ONE_ONLY, DRIFT_REFUSED, DATA_REFUSED, PAIR_REFUSED }
+        public enum Status { OK, NOTHING_SELECTED, ONE_ONLY, ELSEWHERE, DRIFT_REFUSED, DATA_REFUSED, PAIR_REFUSED }
 
         public final Status status;
         public final int written;
@@ -290,6 +321,8 @@ public final class VoxelObjectSessionManager {
         public final VoxelObject object;
         /** How many objects were edited. */
         public int objects = 1;
+        /** For {@link Status#ELSEWHERE}: the dimension a selected object stands in, not the player's. */
+        public String dimension;
         /** The box whose block shapes (fence and pane connections, stair corners) are recomputed after the write. */
         BlockPos3i[] reshape;
         final java.util.concurrent.CompletableFuture<?> commit;
@@ -357,7 +390,7 @@ public final class VoxelObjectSessionManager {
      * inside an object's footprint since its last bake are absorbed into its source when that bake was a bijection,
      * otherwise nothing is written; then the edit; then the bake, refused if it would double or lose block-entity
      * data; then only the changed cells are written, ground the objects leave gets its underlay back. One object
-     * refused, and none is written. With {@code copy} the results are new objects and the originals stay.
+     * refused, and none is written; one that stands in another dimension than the player is refused too. With {@code copy} the results are new objects and the originals stay.
      * {@code edit} gives null for an object it does not touch.
      *
      * @param several whether the edit makes sense on more than one object; without it, more than one is refused
@@ -378,6 +411,12 @@ public final class VoxelObjectSessionManager {
         keys.retainAll(map.keySet());
         if (keys.isEmpty()) return EditResult.of(EditResult.Status.NOTHING_SELECTED);
         if (keys.size() > 1 && !several) return EditResult.of(EditResult.Status.ONE_ONLY);
+        String elsewhere = elsewhere(player, keys);
+        if (elsewhere != null) {
+            EditResult refused = EditResult.of(EditResult.Status.ELSEWHERE);
+            refused.dimension = elsewhere;
+            return refused;
+        }
 
         ServerWorld world = (ServerWorld) player.getWorld();
         Function<BlockPos3i, Block> reader = new FabricWorldAccess(world)::getBlock;
@@ -429,7 +468,7 @@ public final class VoxelObjectSessionManager {
         for (int i = 0; i < edited.size(); i++) {
             String key = copy ? freeKey(map) : edited.get(i);
             map.put(key, results.get(i));
-            putPlacement(playerUuid, key, batch.after().get(i));
+            putPlacement(playerUuid, key, batch.after().get(i).in(dimension(world)));
             now.add(key);
         }
         if (copy) select(playerUuid, now);
@@ -477,7 +516,7 @@ public final class VoxelObjectSessionManager {
             String key = freeKey(map);
             map.put(key, obj);
             selectedObjects.put(playerUuid, List.of(key));
-            putPlacement(playerUuid, key, plan.after());
+            putPlacement(playerUuid, key, plan.after().in(dimension(player.getWorld())));
             EditResult r = new EditResult(EditResult.Status.OK, plan.writes().size(), bake.blocks().size(), 0, 0, 0, 0,
                 obj, session.commit());
             report.accept(r);
@@ -495,13 +534,13 @@ public final class VoxelObjectSessionManager {
         return new BlockPos3i[]{BlockPos3i.of(b[0] - 1, b[1] - 1, b[2] - 1), BlockPos3i.of(b[3] + 1, b[4] + 1, b[5] + 1)};
     }
 
-    /** What {@link #remove} took away. */
-    public record Removed(int objects, int blocks) {}
+    /** What {@link #remove} took away; {@code left}: blocks at the objects' places that somebody put there since. */
+    public record Removed(int objects, int blocks, int left) {}
 
     /**
-     * Takes the objects {@code which} picks (by key, among all of the player's) out of the world: their blocks give way
-     * to what lay beneath (air for a scanned object), as one undoable edit that also brings the objects back, and they
-     * are unregistered.
+     * Takes the objects {@code which} picks (by key, among those in the player's dimension) out of the world: their
+     * blocks give way to what lay beneath (air for a scanned object), as one undoable edit that also brings the objects
+     * back, and they are unregistered. A block that is not the object's any more stays.
      */
     public void remove(ServerPlayerEntity player, Function<Map<String, VoxelObject>, Collection<String>> which, Consumer<Removed> report) {
         SessionEditRunner.inOrder(player, true, () -> {
@@ -510,19 +549,20 @@ public final class VoxelObjectSessionManager {
             List<VoxelObjectPlacement> from = new ArrayList<>();
             Set<BlockPos3i> trees = new HashSet<>();
             Set<String> gone = new LinkedHashSet<>();
-            for (Map.Entry<String, VoxelObject> e : map.entrySet()) gone.add(e.getKey());
-            gone.retainAll(new HashSet<>(which.apply(Collections.unmodifiableMap(map))));
+            Map<String, VoxelObject> here = here(player);
+            gone.addAll(here.keySet());
+            gone.retainAll(new HashSet<>(which.apply(here)));
             for (String key : gone) {
                 VoxelObjectPlacement p = placementOf(playerUuid, key, map.get(key));
                 from.add(p);
                 if (map.get(key).objectType() == VoxelObjectType.TREE) trees.addAll(p.underlay().keySet());
             }
             if (gone.isEmpty()) {
-                report.accept(new Removed(0, 0));
+                report.accept(new Removed(0, 0, 0));
                 return null;
             }
             ServerWorld world = (ServerWorld) player.getWorld();
-            PlacementBatch batch = PlacementBatch.of(from, List.of(), new FabricWorldAccess(world)::getBlock);
+            PlacementBatch batch = PlacementBatch.removal(from, new FabricWorldAccess(world)::getBlock);
             AsyncEditSession session = write(player, world, batch.writes(), trees);
             map.keySet().removeAll(gone);
             Map<String, VoxelObjectPlacement> placed = placements.get(playerUuid);
@@ -530,7 +570,7 @@ public final class VoxelObjectSessionManager {
             List<String> left = new ArrayList<>(getSelectedIds(playerUuid));
             left.removeAll(gone);
             select(playerUuid, left);
-            report.accept(new Removed(gone.size(), batch.writes().size()));
+            report.accept(new Removed(gone.size(), batch.writes().size(), batch.left()));
             return session.commit();
         });
     }

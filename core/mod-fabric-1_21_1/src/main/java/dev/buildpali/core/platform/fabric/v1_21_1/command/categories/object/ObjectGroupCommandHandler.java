@@ -85,10 +85,11 @@ public final class ObjectGroupCommandHandler {
         if (filter == null) return 0;
         return ObjectSelectionCommandHandler.inTurn(ctx, () -> {
             VoxelObjectSessionManager all = VoxelObjectSessionManager.getInstance();
-            Map<String, VoxelObject> objects = all.getObjects(player.getUuidAsString());
+            Map<String, VoxelObject> objects = all.here(player);
             Picked picked = Picked.of(objects, filter);
             if (picked.keys.isEmpty()) {
-                say(ctx.getSource(), objects.isEmpty() ? "msg.object.none" : "msg.object.none_match");
+                if (objects.isEmpty()) sayNoneHere(ctx.getSource(), player);
+                else say(ctx.getSource(), "msg.object.none_match");
             } else {
                 all.select(player.getUuidAsString(), picked.keys);
                 say(ctx.getSource(), "msg.object.selected_many", "count", formatCount(picked.keys.size()),
@@ -97,6 +98,14 @@ public final class ObjectGroupCommandHandler {
             picked.sayLeftOut(ctx.getSource());
             return picked.keys.size();
         });
+    }
+
+    /** There is no object in the player's dimension: names the one they are in, or says there are none. */
+    private static void sayNoneHere(ServerCommandSource to, ServerPlayerEntity player) {
+        VoxelObjectSessionManager all = VoxelObjectSessionManager.getInstance();
+        String dimension = all.elsewhere(player, all.getObjects(player.getUuidAsString()).keySet());
+        if (dimension != null) say(to, "msg.object.elsewhere", "dimension", dimension);
+        else say(to, "msg.object.none");
     }
 
     /** {@code object delete <type>}: all scanned objects of that type; the trees somebody built only when asked for. */
@@ -111,8 +120,10 @@ public final class ObjectGroupCommandHandler {
             none[0] = objects.isEmpty();
             return (picked[0] = Picked.of(objects, filter)).keys;
         }, gone -> {
-            if (gone.objects() == 0) say(src, none[0] ? "msg.object.none" : "msg.object.none_match");
+            if (none[0]) sayNoneHere(src, player);
+            else if (gone.objects() == 0) say(src, "msg.object.none_match");
             else say(src, "msg.object.deleted", "objects", formatCount(gone.objects()), "count", formatCount(gone.blocks()));
+            ObjectModificationCommandHandler.sayLeft(src, gone);
             picked[0].sayLeftOut(src);
         });
         return 1;
@@ -138,11 +149,12 @@ public final class ObjectGroupCommandHandler {
             if (n[1] == 0) gone.clear();   // nothing to keep: a slip, not a wish to clear the place
             return gone;
         }, gone -> {
-            if (n[0] == 0) say(src, "msg.object.none");
+            if (n[0] == 0) sayNoneHere(src, player);
             else if (n[1] == 0) say(src, "msg.object.none_match");
             else if (gone.objects() == 0) say(src, "msg.object.nothing_to_remove");
             else say(src, "msg.object.kept", "type", type, "kept", formatCount(n[1]), "objects", formatCount(gone.objects()),
                 "count", formatCount(gone.blocks()));
+            ObjectModificationCommandHandler.sayLeft(src, gone);
             if (n[2] > 0) say(src, "msg.object.left_unsure", "count", formatCount(n[2]));
         });
         return 1;

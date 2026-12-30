@@ -15,7 +15,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 /**
- * What a placed object last wrote and what lay beneath it, so a re-bake writes only what changed and moving restores the ground.
+ * What a placed object last wrote, in which world, and what lay beneath it, so a re-bake writes only what changed and moving restores the ground.
  *
  * <p>The footprint is the world cells the last bake wrote; the underlay is what those cells held before the object
  * first covered them. A new bake writes the underlay back where the object left, snapshots the world where it arrives,
@@ -24,7 +24,7 @@ import java.util.function.Function;
  *
  * <p>Parts:
  * <ul>
- *   <li>making one: {@link #empty()}, {@link #scanned(VoxelObjectBaker.Bake)};</li>
+ *   <li>making one: {@link #empty()}, {@link #scanned(VoxelObjectBaker.Bake)}, {@link #in(String)};</li>
  *   <li>re-baking: {@link #replan}, {@link #removal()};</li>
  *   <li>drift: {@link #drift}, {@link #absorb}.</li>
  * </ul>
@@ -35,22 +35,34 @@ public final class VoxelObjectPlacement {
 
     private final VoxelObjectBaker.Bake lastBake;
     private final Map<BlockPos3i, Block> underlay;
+    private final String world;
 
-    private VoxelObjectPlacement(VoxelObjectBaker.Bake lastBake, Map<BlockPos3i, Block> underlay) {
+    private VoxelObjectPlacement(VoxelObjectBaker.Bake lastBake, Map<BlockPos3i, Block> underlay, String world) {
         this.lastBake = lastBake;
         this.underlay = underlay;
+        this.world = world;
     }
 
     /** An object not in the world yet. */
     public static VoxelObjectPlacement empty() {
-        return new VoxelObjectPlacement(null, Collections.<BlockPos3i, Block>emptyMap());
+        return new VoxelObjectPlacement(null, Collections.<BlockPos3i, Block>emptyMap(), null);
     }
 
     /** An object found in the world where it stands: what lay beneath it is unknown, so it is air. */
     public static VoxelObjectPlacement scanned(VoxelObjectBaker.Bake bake) {
         Map<BlockPos3i, Block> under = new HashMap<>(bake.blocks().size() * 2);
         for (BlockPos3i p : bake.blocks().keySet()) under.put(p, AIR);
-        return new VoxelObjectPlacement(bake, under);
+        return new VoxelObjectPlacement(bake, under, null);
+    }
+
+    /** The same placement, in the dimension {@code world}: the same coordinates elsewhere are not this object's. */
+    public VoxelObjectPlacement in(String world) {
+        return new VoxelObjectPlacement(lastBake, underlay, world);
+    }
+
+    /** The dimension it stands in, or null while it is not in a world. */
+    public String world() {
+        return world;
     }
 
     /** The bake currently in the world, or null. */
@@ -100,7 +112,7 @@ public final class VoxelObjectPlacement {
             }
             writes.put(p, b);
         }
-        return new Plan(writes, new VoxelObjectPlacement(next, nextUnder));
+        return new Plan(writes, new VoxelObjectPlacement(next, nextUnder, this.world));
     }
 
     /** Writes that take the object out of the world (its underlay back). */
@@ -149,6 +161,14 @@ public final class VoxelObjectPlacement {
     private static boolean sameState(Block a, Block b) {
         if (a == null || b == null) return a == b;
         return ClipboardTransformAdapters.toBlockStateSorted(a).equals(ClipboardTransformAdapters.toBlockStateSorted(b));
+    }
+
+    /**
+     * Whether {@code here} is still the block that was placed. The kind decides, not the state: the game itself keeps
+     * changing the distance of leaves, connections, power and open doors.
+     */
+    static boolean sameKind(Block placed, Block here) {
+        return here != null && placed.getId().equals(here.getId());
     }
 
     /** Whether two blocks are the same to a player: state and data. */
