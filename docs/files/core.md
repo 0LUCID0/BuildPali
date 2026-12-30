@@ -103,6 +103,7 @@ Stores copied blocks and their placement bounds.
 - `ClipboardMetadataImpl.java` — Simple metadata implementation.
 - `EntityFilter.java` — Selects which entities travel with a clipboard, move, stack or clone edit (off, decor, all).
 - `PalettedBlockStorage.java` — Memory-efficient block storage using palette-based compression with bit packing.
+- `ReceivedClipboards.java` — Holds clipboards shared by other players in a separate per-receiver inbox.
 - `StoredBlock.java` — A block as a file holds it: id, properties and, for a block entity, its data as SNBT text (see Block#getDataKey()).
 - `StoredClipboardData.java` — A clipboard with the name it is saved or read under: what dev.buildpali.api.clipboard.ClipboardIO moves.
 
@@ -774,6 +775,7 @@ Regression tests for core logic clipboard behavior.
 - `ClipboardImplTest.java` — Unit tests for ClipboardImpl.
 - `EntityFilterTest.java` — Verifies EntityFilter parsing, decoration matching, and three-state cycling.
 - `PalettedBlockStorageTest.java` — Unit tests for PalettedBlockStorage.
+- `ReceivedClipboardsTest.java` — Verifies ReceivedClipboards keeps shared snapshots newest-first in an isolated bounded inbox.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/clipboard/transform
 

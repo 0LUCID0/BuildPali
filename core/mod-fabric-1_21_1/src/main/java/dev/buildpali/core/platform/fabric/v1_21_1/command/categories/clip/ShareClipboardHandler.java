@@ -5,17 +5,36 @@ import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.api.clipboard.ClipboardMetadata;
 import dev.buildpali.core.logic.clipboard.ClipboardImpl;
 import dev.buildpali.core.logic.clipboard.ClipboardMetadataImpl;
+import dev.buildpali.core.logic.clipboard.ReceivedClipboards;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardHistory;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
+
+import java.util.List;
 
 /**
  * Handles sharing the active clipboard between players.
  */
 public final class ShareClipboardHandler {
+    private static final ReceivedClipboards INBOX = new ReceivedClipboards();
+
     private ShareClipboardHandler() {}
+
+    /** Lists clipboards shared with {@code playerId}, newest first. */
+    public static List<ReceivedClipboards.Entry> received(String playerId) {
+        return INBOX.list(playerId);
+    }
+
+    /** Takes the shared clipboard at {@code index} (0 = newest) into {@code player}'s active clipboard. */
+    public static boolean takeReceived(ServerPlayerEntity player, int index) {
+        if (player == null) return false;
+        ReceivedClipboards.Entry entry = INBOX.take(player.getUuidAsString(), index);
+        if (entry == null) return false;
+        BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), entry.clipboard());
+        BasicClipboardActionHandler.syncGhost(player);
+        return true;
+    }
 
     /**
      * /bp clipboard share <target>
@@ -50,11 +69,10 @@ public final class ShareClipboardHandler {
             return 0;
         }
         String targetUuid = target.getUuidAsString();
-        BuildPaliCoreFabricMod.setPlayerClipboard(targetUuid, copy);
-        ClipboardHistory.push(targetUuid, copy);
-        BasicClipboardActionHandler.syncGhost(target);
-        final int count = copy.getBlockCount();
         final String senderName = sender.getName().getString();
+        // Decision 18: never overwrite the receiver's active clipboard or push into their own history.
+        INBOX.add(targetUuid, senderName, copy);
+        final int count = copy.getBlockCount();
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.clip.share.sent", "target", targetName, "count", count), false);
         target.sendMessage(BuildPaliCoreFabricMod.msg("msg.clip.share.received", "sender", senderName, "count", count), false);
         return 1;
