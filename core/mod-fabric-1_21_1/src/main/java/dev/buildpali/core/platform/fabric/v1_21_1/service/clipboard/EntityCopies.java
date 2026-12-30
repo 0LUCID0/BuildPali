@@ -7,6 +7,7 @@ import dev.buildpali.api.region.Region;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.blockentity.BlockEntityActor;
 import dev.buildpali.core.logic.clipboard.ClipboardEntity;
+import dev.buildpali.core.logic.clipboard.EntityFilter;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.FlipAxis;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.RotationAxis;
@@ -56,10 +57,17 @@ final class EntityCopies {
 
     /** The entities standing in a cell of min..max (of {@code shape} when there is one), players excepted. */
     static List<Entity> find(ServerWorld world, BlockPos3i min, BlockPos3i max, Region shape) {
+        return find(world, min, max, shape, EntityFilter.ALL);
+    }
+
+    /** The entities matching {@code filter} standing in min..max (of {@code shape} when there is one), players excepted. */
+    static List<Entity> find(ServerWorld world, BlockPos3i min, BlockPos3i max, Region shape, EntityFilter filter) {
+        if (filter == null || filter == EntityFilter.OFF) return List.of();
         // the box a block wider: a display has no size of its own, and one on the box's face is not found by it
         Box box = new Box(min.getX(), min.getY(), min.getZ(), max.getX() + 1, max.getY() + 1, max.getZ() + 1);
         return world.getOtherEntities(null, box.expand(1), e -> {
             if (e instanceof PlayerEntity || !box.contains(e.getPos())) return false;
+            if (!filter.matches(Registries.ENTITY_TYPE.getId(e.getType()).toString())) return false;
             BlockPos cell = e.getBlockPos();
             return shape == null || shape.contains(BlockPos3i.of(cell.getX(), cell.getY(), cell.getZ()));
         });
