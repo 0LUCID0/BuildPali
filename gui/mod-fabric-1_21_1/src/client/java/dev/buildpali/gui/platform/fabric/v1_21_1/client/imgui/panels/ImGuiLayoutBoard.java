@@ -194,6 +194,16 @@ public final class ImGuiLayoutBoard {
                     handledBadge = true;
                     break;
                 }
+                if (bp.visible() && (bp.slot() == Slot.LEFT_DOCK || bp.slot() == Slot.RIGHT_DOCK) && r[2] >= 64f) {
+                    float splitX = badgeX - 14f;
+                    if (contains(splitX, badgeY, 12f, 12f, mx, my)) {
+                        int next = (layout.splitOf(bp.id()) + 1) % EditorWorkspaceLayout.MAX_DOCK_SPLITS;
+                        layout.setSplit(bp.id(), next);
+                        if (saveWorkspaceLayout != null) saveWorkspaceLayout.run();
+                        handledBadge = true;
+                        break;
+                    }
+                }
             }
             if (!handledBadge) {
                 for (BlockPlacement bp : layout.allPlacements()) {
@@ -324,7 +334,9 @@ public final class ImGuiLayoutBoard {
             float[] r = animRects.get(bp.id());
             if (r == null) continue;
             boolean hov = draggingBlock == null && contains(r[0], r[1], r[2], r[3], mx, my);
-            drawBlockCard(dl, bp.id(), bp.visible(), r[0], r[1], r[2], r[3], hov, false);
+            boolean showSplit = bp.visible() && (bp.slot() == Slot.LEFT_DOCK || bp.slot() == Slot.RIGHT_DOCK);
+            int splitIdx = showSplit ? layout.splitOf(bp.id()) : -1;
+            drawBlockCard(dl, bp.id(), bp.visible(), r[0], r[1], r[2], r[3], hov, false, splitIdx);
         }
 
         if (draggingBlock != null && moved) {
@@ -335,7 +347,7 @@ public final class ImGuiLayoutBoard {
             fx -= (fw - dragW) * 0.5f;
             fy -= (fh - dragH) * 0.5f;
             dl.addRectFilled(fx + 3f, fy + 4f, fx + fw + 3f, fy + fh + 4f, 0x66000000, 4f);
-            drawBlockCard(dl, draggingBlock, true, fx, fy, fw, fh, true, true);
+            drawBlockCard(dl, draggingBlock, true, fx, fy, fw, fh, true, true, -1);
         }
     }
 
@@ -360,7 +372,8 @@ public final class ImGuiLayoutBoard {
         float w,
         float h,
         boolean hovered,
-        boolean dragged
+        boolean dragged,
+        int splitIdx
     ) {
         int fill = EditorStyle.get(
             dragged ? EditorStyle.Token.CHIP_ARMED
@@ -382,9 +395,16 @@ public final class ImGuiLayoutBoard {
         }
         String label = tr(id.langKey);
         int txtCol = EditorStyle.get(visible ? EditorStyle.Token.TEXT : EditorStyle.Token.TEXT_MUTED);
-        dl.pushClipRect(textLeft, y + 1f, Math.max(textLeft + 4f, x + w - 16f), y + h - 1f, true);
+        boolean showSplitBadge = !dragged && splitIdx >= 0 && w >= 64f;
+        float clipRight = Math.max(textLeft + 4f, x + w - (showSplitBadge ? 28f : 16f));
+        dl.pushClipRect(textLeft, y + 1f, clipRight, y + h - 1f, true);
         dl.addText(textLeft, cy, ImGuiThemeBridge.abgr(txtCol), label);
         dl.popClipRect();
+
+        if (showSplitBadge) {
+            int sCol = EditorStyle.get(splitIdx > 0 ? EditorStyle.Token.ACCENT : EditorStyle.Token.TEXT_MUTED);
+            dl.addText(x + w - 24f, y + 2f, ImGuiThemeBridge.abgr(sCol), String.valueOf(splitIdx + 1));
+        }
 
         if (!dragged && w >= 28f) {
             String badge = visible ? "x" : "+";
