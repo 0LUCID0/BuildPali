@@ -551,6 +551,14 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 | ImGuiWindowFlags.NoMove)) {
             if (ImGui.button(tr("gui.done"))) overlayPanels.editingWorkspace = false;
             ImGui.sameLine();
+            ImGui.beginDisabled(!workspaceLayoutHistory.canUndo());
+            if (ImGui.button(tr("gui.panel.actions.undo") + "##layout_undo")) undoWorkspaceLayout();
+            ImGui.endDisabled();
+            ImGui.sameLine();
+            ImGui.beginDisabled(!workspaceLayoutHistory.canRedo());
+            if (ImGui.button(tr("gui.panel.actions.redo") + "##layout_redo")) redoWorkspaceLayout();
+            ImGui.endDisabled();
+            ImGui.sameLine();
             if (ImGui.button(tr("gui.layout.components"))) ImGui.openPopup("##workspace_components");
             if (ImGuiFit.beginPopup("##workspace_components")) {
                 for (BlockId parent : List.of(BlockId.SELECTION_ACTIONS, BlockId.GLOBAL_ACTIONS, BlockId.ACTIVITY_PANEL)) {
