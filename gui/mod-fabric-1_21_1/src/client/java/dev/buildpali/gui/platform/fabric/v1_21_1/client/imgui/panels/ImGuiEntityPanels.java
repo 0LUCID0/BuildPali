@@ -478,6 +478,19 @@ public final class ImGuiEntityPanels {
     }
 
     private void drawStand(Entity e, EditorState st) {
+        if (e instanceof ArmorStandEntity stand) {
+            int curJoint = EntityGizmoController.getSelectedJoint();
+            if (textTab(tr("gui.entity.kind.armor_stand") + "##asj_none", curJoint < 0, false, null)) {
+                EntityGizmoController.setSelectedJoint(-1);
+            }
+            for (int j = 0; j < JOINTS.length; j++) {
+                if (j % 2 != 0) ImGui.sameLine(0, 6f);
+                if (textTab(tr("gui.panel.entity.joint." + JOINTS[j]) + "##asj_" + j, curJoint == j, false, null)) {
+                    EntityGizmoController.setSelectedJoint(j);
+                }
+            }
+            ImGui.separator();
+        }
         if (toggleSwitchRow("##as_arms", tr("gui.entity_pose_modal.toggle.arms"), arms)) arms = !arms;
         if (toggleSwitchRow("##as_nbp", tr("gui.entity_pose_modal.toggle.no_plate"), noPlate)) noPlate = !noPlate;
         if (toggleSwitchRow("##as_sml", tr("gui.entity_pose_modal.toggle.small"), small)) small = !small;

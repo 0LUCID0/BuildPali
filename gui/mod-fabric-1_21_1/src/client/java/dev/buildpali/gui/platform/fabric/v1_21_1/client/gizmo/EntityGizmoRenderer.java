@@ -104,6 +104,10 @@ public final class EntityGizmoRenderer {
 
         if (!selected.isEmpty()) {
             drewAnything = true;
+            if (selected.size() == 1
+                    && selected.get(0) instanceof net.minecraft.entity.decoration.ArmorStandEntity stand) {
+                drawArmorStandGizmo(bb, m, cam, stand, alphaScale);
+            } else {
             GizmoLayout localLay = EntityGizmoController.localLayout(selected, cam);
             GizmoLayout lay = EntityGizmoController.currentLayout(selected, cam);
             float sc = (float) lay.scale;
@@ -215,6 +219,7 @@ public final class EntityGizmoRenderer {
                     (float) lay.center[0], (float) lay.center[1], (float) lay.center[2],
                     radius, (act ? 0.095f : 0.075f) * sc, k, c[0], c[1], c[2], a * alphaScale);
             }
+            }
         }
 
         if (drewAnything) {
@@ -222,5 +227,86 @@ public final class EntityGizmoRenderer {
         } else {
             bb.end().close();
         }
+    }
+
+    private static void drawArmorStandGizmo(BufferBuilder bb, Matrix4f m, Vec3d cam,
+                                            net.minecraft.entity.decoration.ArmorStandEntity stand, float alphaScale) {
+        float[][] axisColor = {{1.0f, 0.27f, 0.27f}, {0.3f, 0.9f, 0.35f}, {0.3f, 0.45f, 1.0f}};
+        boolean grabbing = EntityGizmoController.isGrabbing();
+        GizmoLayout.Hit activeHit = grabbing
+            ? EntityGizmoController.getGrabbedHit() : EntityGizmoController.getHoveredHit();
+        int selJoint = EntityGizmoController.getSelectedJoint();
+        int hovJoint = EntityGizmoController.getHoveredJoint();
+
+        // Draw 6 clickable joint pivot dots directly on the armor stand (large enough to peek past limb sticks).
+        float dotBase = stand.isSmall() ? 0.044f : 0.068f;
+        for (int j = 0; j < ArmorStandJoints.COUNT; j++) {
+            Vec3d p = ArmorStandJoints.pivot(stand, j);
+            boolean isSel = j == selJoint;
+            boolean isHov = j == hovJoint;
+            float sz = isSel ? dotBase * 1.35f : (isHov ? dotBase * 1.2f : dotBase);
+            float r = isSel ? 1.0f : (isHov ? 1.0f : 0.35f);
+            float g = isSel ? 1.0f : (isHov ? 0.85f : 0.9f);
+            float b = isSel ? 1.0f : (isHov ? 0.25f : 1.0f);
+            float a = (isSel ? 1.0f : (isHov ? 0.95f : (grabbing ? 0.2f : 0.72f))) * alphaScale;
+            SelectionGizmoRenderer.drawCornerCube(bb, m, (float) p.x, (float) p.y, (float) p.z, sz, r, g, b, a);
+        }
+
+        if (selJoint >= 0) {
+            // Joint mode: 3 compact X/Y/Z rotation rings right around the active joint, rotated by stand yaw.
+            GizmoLayout jLay = ArmorStandJoints.jointLayout(stand, selJoint, cam);
+            float sc = (float) jLay.scale;
+            org.joml.Quaternionf jRot = ArmorStandJoints.facing(stand);
+            Matrix4f jm = new Matrix4f(m)
+                .translate((float) jLay.center[0], (float) jLay.center[1], (float) jLay.center[2])
+                .rotate(jRot)
+                .translate((float) -jLay.center[0], (float) -jLay.center[1], (float) -jLay.center[2]);
+            for (int k = 0; k < 3; k++) {
+                boolean act = activeHit != null && "ring".equals(activeHit.kind()) && activeHit.axis() == k;
+                float[] c = act ? new float[]{1f, 1f, 1f} : axisColor[k];
+                float a = act ? 1.0f : (grabbing ? 0.14f : 0.85f);
+                float radius = (float) jLay.ringRadius(k);
+                SelectionGizmoRenderer.drawRotationRing(bb, jm,
+                    (float) jLay.center[0], (float) jLay.center[1], (float) jLay.center[2],
+                    radius, (act ? 0.085f : 0.062f) * sc, k, c[0], c[1], c[2], a * alphaScale);
+            }
+            return;
+        }
+
+        // Whole-stand mode: 3 move arrows + only the Y (yaw) rotation ring (X/Z body rings do nothing on armor stands).
+        GizmoLayout lay = EntityGizmoController.currentLayout(List.of(stand), cam);
+        float sc = (float) lay.scale;
+        int grabAxis = grabbing && activeHit != null ? activeHit.axis() : -1;
+        if (grabbing && grabAxis >= 0) {
+            float[] gc = axisColor[grabAxis];
+            float reach = (float) Math.max(lay.ringRadius(grabAxis) + 1.5, 4.0);
+            double[] g0 = lay.center.clone(), g1 = lay.center.clone();
+            g0[grabAxis] -= reach;
+            g1[grabAxis] += reach;
+            SelectionGizmoRenderer.drawStemLine(bb, m,
+                (float) g0[0], (float) g0[1], (float) g0[2],
+                (float) g1[0], (float) g1[1], (float) g1[2],
+                0.022f * sc, gc[0], gc[1], gc[2], 0.85f * alphaScale);
+        }
+        for (int k = 0; k < 3; k++) {
+            int side = lay.arrowSide(k, cam);
+            boolean act = activeHit != null && "axis".equals(activeHit.kind()) && activeHit.axis() == k;
+            float[] c = act ? new float[]{1f, 1f, 1f} : axisColor[k];
+            float a = act ? 1.0f : (grabbing ? 0.12f : 0.95f);
+            double[] a0 = lay.arrowPoint(k, side, lay.arrowStart());
+            double[] a1 = lay.arrowPoint(k, side, lay.arrowShaftEnd());
+            double[] tip = lay.arrowPoint(k, side, lay.arrowTip());
+            SelectionGizmoRenderer.drawStemLine(bb, m,
+                (float) a0[0], (float) a0[1], (float) a0[2],
+                (float) a1[0], (float) a1[1], (float) a1[2],
+                0.045f * sc, c[0], c[1], c[2], a * alphaScale);
+            SelectionGizmoRenderer.drawCone(bb, m, a1, tip, k, (float) lay.coneRadius(), c[0], c[1], c[2], a * alphaScale);
+        }
+        boolean yawAct = activeHit != null && "ring".equals(activeHit.kind()) && activeHit.axis() == 1;
+        float[] yc = yawAct ? new float[]{1f, 1f, 1f} : axisColor[1];
+        float ya = yawAct ? 1.0f : (grabbing ? 0.12f : 0.82f);
+        SelectionGizmoRenderer.drawRotationRing(bb, m,
+            (float) lay.center[0], (float) lay.center[1], (float) lay.center[2],
+            (float) lay.ringRadius(1), (yawAct ? 0.095f : 0.075f) * sc, 1, yc[0], yc[1], yc[2], ya * alphaScale);
     }
 }

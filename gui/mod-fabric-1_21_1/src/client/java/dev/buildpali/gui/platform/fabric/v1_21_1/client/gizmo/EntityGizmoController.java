@@ -37,6 +37,9 @@ public final class EntityGizmoController {
     private static Entity hoveredEntity = null;
     private static GizmoLayout.Hit hoveredHit = null;
     private static GizmoLayout.Hit grabbedHit = null;
+    private static int selectedJoint = -1;
+    private static int hoveredJoint = -1;
+    private static net.minecraft.util.math.EulerAngle grabJointStart = null;
 
     private static Vec3d grabLineOrigin = null;
     private static Vec3d grabLineDir = null;
@@ -76,6 +79,19 @@ public final class EntityGizmoController {
 
     public static GizmoLayout.Hit getGrabbedHit() {
         return grabbedHit;
+    }
+
+    public static int getSelectedJoint() {
+        return selectedJoint;
+    }
+
+    public static void setSelectedJoint(int joint) {
+        selectedJoint = joint >= 0 && joint < ArmorStandJoints.COUNT ? joint : -1;
+        resetDrag();
+    }
+
+    public static int getHoveredJoint() {
+        return hoveredJoint;
     }
 
 
@@ -224,6 +240,10 @@ public final class EntityGizmoController {
 
     public static void select(Entity e) {
         if (e == null || !isManageable(e)) return;
+        if (!picked.contains(e.getUuid()) || picked.size() != 1) {
+            selectedJoint = -1;
+            hoveredJoint = -1;
+        }
         picked.clear();
         picked.add(e.getUuid());
     }
@@ -244,6 +264,8 @@ public final class EntityGizmoController {
         EntityGizmoPreview.clear();
         hoveredEntity = null;
         hoveredHit = null;
+        selectedJoint = -1;
+        hoveredJoint = -1;
         resetDrag();
     }
 
@@ -251,6 +273,7 @@ public final class EntityGizmoController {
         grabbedHit = null;
         grabLineOrigin = null;
         grabLineDir = null;
+        grabJointStart = null;
         grabT0 = Double.NaN;
         ringStartAngle = Double.NaN;
         previewDx = 0.0;
@@ -277,6 +300,7 @@ public final class EntityGizmoController {
         if (isGrabbing()) return;
         hoveredEntity = null;
         hoveredHit = null;
+        hoveredJoint = -1;
         if (mc == null || mc.world == null || !(mc.currentScreen instanceof EditorUiSurface)) return;
         pickPlaced();
         Vec3d[] ray = SelectionGrabRayHelper.currentRay();
@@ -286,22 +310,38 @@ public final class EntityGizmoController {
 
         List<Entity> selected = getSelected();
         if (!selected.isEmpty()) {
-            GizmoLayout frameLay = currentLayout(selected, ray[0]);
-            org.joml.Quaternionf frameRot = activeGizmoRotation(selected);
-            Vec3d[] fr = localRay(ray, frameLay, frameRot);
-            GizmoLayout.Hit frameHit = frameLay.hit(fr[0], fr[1], true, true, false, reach);
-
-            GizmoLayout.Hit faceHit = null;
-            if (canResize(selected)) {
-                GizmoLayout localLay = localLayout(selected, ray[0]);
-                org.joml.Quaternionf localRot = selected.size() == 1 ? blockDisplayRotation(selected.get(0)) : null;
-                Vec3d[] lr = localRay(ray, localLay, localRot);
-                faceHit = localLay.hit(lr[0], lr[1], false, false, true, reach);
-            }
-            if (faceHit != null && (frameHit == null || "axis".equals(frameHit.kind()) || faceHit.t() < frameHit.t())) {
-                hoveredHit = faceHit;
+            if (selected.size() == 1 && selected.get(0) instanceof ArmorStandEntity stand) {
+                hoveredJoint = ArmorStandJoints.hitJoint(stand, ray[0], ray[1], reach);
+                if (selectedJoint >= 0) {
+                    GizmoLayout jLay = ArmorStandJoints.jointLayout(stand, selectedJoint, ray[0]);
+                    org.joml.Quaternionf jRot = ArmorStandJoints.facing(stand);
+                    Vec3d[] jr = localRay(ray, jLay, jRot);
+                    hoveredHit = jLay.hit(jr[0], jr[1], true, false, false, reach);
+                } else {
+                    GizmoLayout lay = currentLayout(selected, ray[0]);
+                    GizmoLayout.Hit hit = lay.hit(ray[0], ray[1], true, true, false, reach);
+                    // Armor stands only visually rotate about Y; ignore X/Z body rings.
+                    if (hit != null && "ring".equals(hit.kind()) && hit.axis() != 1) hit = null;
+                    hoveredHit = hit;
+                }
             } else {
-                hoveredHit = frameHit;
+                GizmoLayout frameLay = currentLayout(selected, ray[0]);
+                org.joml.Quaternionf frameRot = activeGizmoRotation(selected);
+                Vec3d[] fr = localRay(ray, frameLay, frameRot);
+                GizmoLayout.Hit frameHit = frameLay.hit(fr[0], fr[1], true, true, false, reach);
+
+                GizmoLayout.Hit faceHit = null;
+                if (canResize(selected)) {
+                    GizmoLayout localLay = localLayout(selected, ray[0]);
+                    org.joml.Quaternionf localRot = selected.size() == 1 ? blockDisplayRotation(selected.get(0)) : null;
+                    Vec3d[] lr = localRay(ray, localLay, localRot);
+                    faceHit = localLay.hit(lr[0], lr[1], false, false, true, reach);
+                }
+                if (faceHit != null && (frameHit == null || "axis".equals(frameHit.kind()) || faceHit.t() < frameHit.t())) {
+                    hoveredHit = faceHit;
+                } else {
+                    hoveredHit = frameHit;
+                }
             }
         }
         hoveredEntity = pickEntity(ray[0], ray[1], reach);
@@ -336,6 +376,11 @@ public final class EntityGizmoController {
     public static boolean onLeftClick(double mouseX, double mouseY) {
         tick();
         Entity selected = getSelectedEntity();
+        if (selected instanceof ArmorStandEntity stand && getSelected().size() == 1
+                && hoveredJoint >= 0 && (hoveredHit == null || selectedJoint < 0)) {
+            selectedJoint = hoveredJoint;
+            return true;
+        }
         if (selected != null && hoveredHit != null) {
             if (!ClientPermissionStore.has("buildpali.edit")) {
                 ClientPermissionStore.notifyDenied("buildpali.edit");
@@ -345,6 +390,16 @@ public final class EntityGizmoController {
             if (ray == null) return false;
             grabbedHit = hoveredHit;
             List<Entity> selectedList = getSelected();
+            if (selectedList.size() == 1 && selected instanceof ArmorStandEntity stand
+                    && selectedJoint >= 0 && "ring".equals(grabbedHit.kind())) {
+                GizmoLayout jLay = ArmorStandJoints.jointLayout(stand, selectedJoint, ray[0]);
+                org.joml.Quaternionf jRot = ArmorStandJoints.facing(stand);
+                Vec3d[] jr = localRay(ray, jLay, jRot);
+                ringStartAngle = jLay.ringAngle(grabbedHit.axis(), jr[0], jr[1]);
+                grabJointStart = ArmorStandJoints.get(stand, selectedJoint);
+                previewRotDeg = 0.0;
+                return true;
+            }
             boolean isFace = "face".equals(grabbedHit.kind());
             GizmoLayout lay = isFace ? localLayout(selectedList, ray[0]) : currentLayout(selectedList, ray[0]);
             org.joml.Quaternionf frameRot = isFace
@@ -469,6 +524,19 @@ public final class EntityGizmoController {
             : st.gizmoRests ? EntityGizmoMath.Marks.REST : EntityGizmoMath.Marks.NONE;
 
         if ("ring".equals(grabbedHit.kind())) {
+            if (selected.size() == 1 && selected.get(0) instanceof ArmorStandEntity stand
+                    && selectedJoint >= 0 && grabJointStart != null) {
+                GizmoLayout jLay = ArmorStandJoints.jointLayout(stand, selectedJoint, ray[0]);
+                org.joml.Quaternionf jRot = ArmorStandJoints.facing(stand);
+                Vec3d[] jr = localRay(ray, jLay, jRot);
+                double cur = jLay.ringAngle(grabbedHit.axis(), jr[0], jr[1]);
+                if (!Double.isNaN(cur) && !Double.isNaN(ringStartAngle)) {
+                    previewRotDeg = EntityGizmoMath.takeAngle(cur - ringStartAngle, st.gizmoTurnStep, marks);
+                    ArmorStandJoints.set(stand, selectedJoint,
+                        ArmorStandJoints.rotated(grabJointStart, grabbedHit.axis(), previewRotDeg));
+                }
+                return true;
+            }
             GizmoLayout lay = currentLayout(selected, ray[0]);
             org.joml.Quaternionf frameRot = activeGizmoRotation(selected);
             Vec3d[] rr = localRay(ray, lay, frameRot);
@@ -517,6 +585,16 @@ public final class EntityGizmoController {
         Entity selected = getSelectedEntity();
         GizmoLayout.Hit hit = grabbedHit;
         if (selected != null && hit != null) {
+            if (getSelected().size() == 1 && selected instanceof ArmorStandEntity stand
+                    && selectedJoint >= 0 && grabJointStart != null && "ring".equals(hit.kind())) {
+                if (Math.abs(previewRotDeg) > 1e-4) {
+                    var updated = ArmorStandJoints.rotated(grabJointStart, hit.axis(), previewRotDeg);
+                    ArmorStandJoints.set(stand, selectedJoint, updated);
+                    GuiEditorPackets.entityPose(stand.getUuid(), ArmorStandJoints.poseSnbt(stand, selectedJoint, updated));
+                }
+                resetDrag();
+                return true;
+            }
             if ("axis".equals(hit.kind())
                     && (Math.abs(previewDx) > 1e-5 || Math.abs(previewDy) > 1e-5 || Math.abs(previewDz) > 1e-5)) {
                 send(EntityGizmoMath.formatMoveDeltaSpec(previewDx, previewDy, previewDz));
@@ -570,6 +648,10 @@ public final class EntityGizmoController {
     }
 
     public static void cancelGrab() {
+        Entity selected = getSelectedEntity();
+        if (selected instanceof ArmorStandEntity stand && selectedJoint >= 0 && grabJointStart != null) {
+            ArmorStandJoints.set(stand, selectedJoint, grabJointStart);
+        }
         EntityGizmoPreview.clear();
         resetDrag();
     }
@@ -577,6 +659,10 @@ public final class EntityGizmoController {
     public static boolean onRightClick(double mouseX, double mouseY, EditorUiSurface surface) {
         if (isGrabbing()) {
             cancelGrab();
+            return true;
+        }
+        if (selectedJoint >= 0) {
+            selectedJoint = -1;
             return true;
         }
         tick();
