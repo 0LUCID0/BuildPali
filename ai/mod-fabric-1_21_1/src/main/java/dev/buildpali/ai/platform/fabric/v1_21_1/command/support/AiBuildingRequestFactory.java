@@ -1,6 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.support;
 
-import dev.buildpali.ai.logic.analysis.MaterialClassifier;
+import dev.buildpali.core.logic.analysis.MaterialClassifier;
 import dev.buildpali.ai.logic.pipeline.schema.BuildingGenerationRequest;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.command.ServerCommandSource;

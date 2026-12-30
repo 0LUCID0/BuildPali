@@ -79,7 +79,7 @@ class VoxelObjectArchiveCodecTest {
             HalfBlockPos.of(BlockPos3i.of(100, 64, -200)),
             blocks1,
             new Transform3d(5.5, 0, -5, 12.5, 90, -3, 1, 2, 1.5, true, false, true),
-            new VoxelObjectMetadata("Structure", true, false, 1700000000000L),
+            new VoxelObjectMetadata("Structure", true, false, 1700000000000L).withFinding("spruce", dev.buildpali.api.object.ObjectOrigin.BUILT, 0.75),
             VoxelObjectType.BUILDING,
             shapeRecipe, RotationMode.NEAREST, VoxelObject.CURRENT_BAKE_RULE
         );
@@ -114,7 +114,7 @@ class VoxelObjectArchiveCodecTest {
         assertTrue(VoxelObjectArchiveCodec.isArchive(encoded));
 
         VoxelObjectArchive decoded = VoxelObjectArchiveCodec.readArchive(encoded);
-        assertEquals(2, decoded.header().formatVersion());
+        assertEquals(3, decoded.header().formatVersion());
         assertEquals(3955, decoded.header().dataVersion());
         assertEquals("Citadel Scene", decoded.header().sceneName());
         assertEquals(2, decoded.uniqueAssetCount());

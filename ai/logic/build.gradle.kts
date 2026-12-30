@@ -22,9 +22,9 @@ repositories {
 }
 
 dependencies {
-    // Core logic should NOT be a dependency of ai:logic to avoid circular coupling.
-    // If ai:logic needs shared types, depend on :api instead.
+    // the fixed block rules (what a block is made of, what a circuit holds) are core's; core never depends on ai
     implementation(project(":api"))
+    implementation(project(":core:logic"))
     // logging: the game's SLF4J at run time (not bundled); tests get its no-op default
     compileOnly("org.slf4j:slf4j-api:${rootProject.property("slf4j_version")}")
     testImplementation("org.slf4j:slf4j-api:${rootProject.property("slf4j_version")}")

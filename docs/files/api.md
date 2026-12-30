@@ -175,12 +175,22 @@ Handles compatible access to block metadata.
 Represents voxel objects, metadata and spatial transformations.
 
 - `HalfBlockPos.java` — A point on the half-block grid, in block-centre coordinates, so an object's pivot can sit on a block corner exactly.
+- `ObjectOrigin.java` — Whether the game grew an object or somebody placed it.
 - `ProceduralRecipe.java` — Represents a reverse-engineered procedural generation recipe.
 - `RotationMode.java` — How an object built from blocks is turned by an angle that is not a quarter turn, which decides whether it stays lossless.
 - `Transform3d.java` — The total placement of an object relative to its source blocks (mirror, scale, turn, offset), kept apart so edits never rewrite the source.
 - `VoxelObject.java` — An object made of blocks: its source blocks, a pivot and one total transform, kept apart so turning or moving it is never lossy.
-- `VoxelObjectMetadata.java` — Metadata properties for a VoxelObject (Layer name, visibility, lock status, creation time).
+- `VoxelObjectMetadata.java` — What a VoxelObject is known by beside its blocks: layer, visibility, lock, creation time, and what a scan made of it.
 - `VoxelObjectType.java` — Defines the semantic category of an objectified voxel assembly.
+
+## api/src/main/java/dev/buildpali/api/object/classify
+
+What an object classifier is given and what it answers: a box of blocks in, the objects found in it out.
+
+- `ClassifiedObject.java` — One object a classifier found: its cells in the scene, what it is, and how sure the classifier is.
+- `ObjectClassifier.java` — Divides a scanned box of blocks into objects: trees one by one, and what else stands there.
+- `ObjectScan.java` — What a classifier found in a scene: its objects, largest first, and how many cells it set aside as ground.
+- `ObjectScene.java` — A box of blocks to classify: for every cell the number of its block state, and for every state its block and tags.
 
 ## api/src/main/java/dev/buildpali/api/platform
 

@@ -268,6 +268,9 @@ class MaskPatternSyntaxTest {
         try {
             assertEquals("minecraft:stone", parsePattern("offhand()").apply(ctx, at, kept).getId());
             assertSame(kept, parsePattern("hand()").apply(ctx, at, kept), "an empty hand keeps the block");
+            held.put(HandPattern.Source.OFFHAND, resolve("oak_leaves"));
+            assertEquals("true", parsePattern("offhand()").apply(ctx, at, kept).getProperties().get("persistent"), "leaves from an item stay");
+            assertEquals("false", parsePattern("offhand([persistent=false])").apply(ctx, at, kept).getProperties().get("persistent"));
             Block corner = parsePattern("pos1([facing=east])").apply(ctx, at, kept);
             assertEquals("minecraft:oak_stairs", corner.getId());
             Map<String, String> states = new HashMap<>();

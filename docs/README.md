@@ -47,7 +47,7 @@
 | [`docs/spec/GUI_SCREEN_SPEC.md`](spec/GUI_SCREEN_SPEC.md) | (1차 검토 끝) 에디터 GUI 화면 명세: 화면 골격, 도구·패널·모달·설정·단축키, 사용자 관점 검토 항목. UI 라이브러리와 무관한 이전·포팅 기준 |
 | [`docs/guides/gui-development/RENDERING_CLIPPING_GUIDE.md`](guides/gui-development/RENDERING_CLIPPING_GUIDE.md) | UI 시저 클리핑(Scissor), HUD 도킹 오버레이, 커스텀 렌더링 규약 |
 | [`docs/guides/TEXTURE_FEATURES.md`](guides/TEXTURE_FEATURES.md) | 절차적 텍스처, 팔레트 그라디언트, 표면 페인팅 명세 |
-| [`docs/guides/OBJECT_CLASSIFIER_DESIGN.md`](guides/OBJECT_CLASSIFIER_DESIGN.md) | (계획 제안) 오브젝트 분류기: 땅 분리, 나무 나누기, 규칙 분류, AI 확장의 경계와 단계 |
+| [`docs/guides/OBJECT_CLASSIFIER_DESIGN.md`](guides/OBJECT_CLASSIFIER_DESIGN.md) | 오브젝트 분류기: 땅 분리와 나무 나누기의 이유와 평가 결과, 남은 단계(목록 화면, 나머지 종류, AI 확장) |
 | [`docs/guides/BUILD_PHYSICS_DESIGN.md`](guides/BUILD_PHYSICS_DESIGN.md) | (설계, 1단계 만듦) 건축물 물리 검사: 게임 규칙(거리 모양, 이동 수치, 떨어지는 블록), 검사 기준의 이유, 몹 경로와 다음 단계 |
 | [`docs/guides/OBJECT_TRANSFORM_DESIGN.md`](guides/OBJECT_TRANSFORM_DESIGN.md) | (설계, 승인) 오브젝트·클립보드·도형의 원본을 지키는 변환과 손실 없는 회전(전단 세 번), 반 칸 피벗, 밑그림, 어긋남, `:api` 변경 |
 | [`docs/guides/PATTERN_GRAMMAR_DESIGN.md`](guides/PATTERN_GRAMMAR_DESIGN.md) | (설계 제안) 패턴·마스크 문법 구조화: 기호 하나에 뜻 하나, 함수 형식, 이름 붙인 값(`$이름`), WorldEdit·FAWE 호환 입력 |

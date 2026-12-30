@@ -1,4 +1,4 @@
-package dev.buildpali.ai.logic.analysis.redstone;
+package dev.buildpali.core.logic.analysis.redstone;
 
 import java.util.ArrayList;
 import java.util.Collections;

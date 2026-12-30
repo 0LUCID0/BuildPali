@@ -93,6 +93,10 @@ public final class VoxelObject {
         return new VoxelObject(id, name, pivot, blocks, t, metadata, objectType, recipe, rotationMode, bakeRule);
     }
 
+    public VoxelObject withName(String n) {
+        return new VoxelObject(id, n, pivot, blocks, transform, metadata, objectType, recipe, rotationMode, bakeRule);
+    }
+
     public VoxelObject withMetadata(VoxelObjectMetadata m) {
         return new VoxelObject(id, name, pivot, blocks, transform, m, objectType, recipe, rotationMode, bakeRule);
     }

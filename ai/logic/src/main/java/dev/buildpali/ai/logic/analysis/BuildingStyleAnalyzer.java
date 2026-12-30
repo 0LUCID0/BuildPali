@@ -1,7 +1,6 @@
 package dev.buildpali.ai.logic.analysis;
 
-import dev.buildpali.ai.logic.analysis.MaterialClassifier.BuildingStyle;
-import dev.buildpali.ai.logic.analysis.MaterialClassifier.MaterialType;
+import dev.buildpali.core.logic.analysis.MaterialClassifier.MaterialType;
 
 import java.util.*;
 
@@ -11,6 +10,33 @@ import java.util.*;
 public final class BuildingStyleAnalyzer {
 
     private BuildingStyleAnalyzer() {}
+
+    /**
+     * 건축 스타일 분류
+     */
+    public enum BuildingStyle {
+        MEDIEVAL("medieval", "Medieval", MaterialType.STONE, MaterialType.WOOD),
+        MODERN("modern", "Modern", MaterialType.CONCRETE, MaterialType.GLASS),
+        RUSTIC("rustic", "Rustic", MaterialType.WOOD, MaterialType.NATURAL),
+        INDUSTRIAL("industrial", "Industrial", MaterialType.METAL, MaterialType.STONE),
+        JAPANESE("japanese", "Japanese", MaterialType.WOOD, MaterialType.NATURAL),
+        FANTASY("fantasy", "Fantasy", MaterialType.DECORATIVE, MaterialType.STONE),
+        NATURAL("natural", "Nature", MaterialType.NATURAL, MaterialType.WOOD),
+        MIXED("mixed", "Mixed", MaterialType.UNKNOWN);
+
+        private final String id;
+        private final String displayName;
+        private final MaterialType[] primaryMaterials;
+
+        BuildingStyle(String id, String displayName, MaterialType... primaryMaterials) {
+            this.id = id;
+            this.displayName = displayName;
+            this.primaryMaterials = primaryMaterials;
+        }
+
+        public String getId() { return id; }
+        public String getDisplayName() { return displayName; }
+    }
 
     /**
      * Estimates architectural building style from material distribution.

@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Architecture boundary rules enforced at unitTest time:
  * 1) :api must not import implementation modules or platform/MC classes.
  * 2) *:logic modules must remain pure Java (no Minecraft/Loader/LWJGL imports; Brigadier only).
+ * 3) core:logic must not import the modules that build on it (ai, gui, terrain, 3dio).
  */
 public class ArchitectureBoundaryTest {
 
@@ -75,6 +76,15 @@ public class ArchitectureBoundaryTest {
         assertTrue(scannedDirs >= 1, "Expected at least one *:logic source directory under " + root);
         assertTrue(violations.isEmpty(),
                 "Architecture violations in *:logic modules:\n" + String.join("\n", violations));
+    }
+
+    @Test
+    public void coreLogicWorksWithoutTheOtherModules() throws IOException {
+        Path root = findRepoRoot();
+        List<String> violations = new ArrayList<>();
+        scanImportLines(root, root.resolve("core/logic/src/main/java"), Arrays.asList(
+                "dev.buildpali.gui.", "dev.buildpali.terrain.", "dev.buildpali.ai.", "dev.buildpali.io3d."), false, violations);
+        assertTrue(violations.isEmpty(), "core:logic uses a module that builds on it:\n" + String.join("\n", violations));
     }
 
     private static void scanImportLines(

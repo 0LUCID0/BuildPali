@@ -15,6 +15,21 @@
 Implements editing, transformations and history using the shared API.
 
 
+## core/logic/src/main/java/dev/buildpali/core/logic/analysis
+
+Rules that say what blocks are: material, role and shape by id, and what a redstone circuit is made of.
+
+- `BlockHierarchyClassifier.java` — Classifies blocks into architectural role, family, and subtype hierarchies.
+- `MaterialClassifier.java` — What a block is made of and used for: its material, and its role, family and shape.
+- `MaterialTypeRuleEngine.java` — Engine for classifying block identifiers into primary material types.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/analysis/redstone
+
+Counts and describes the redstone parts among given blocks; running a circuit is the ai module's simulator.
+
+- `RedstoneCircuitAnalyzer.java` — Counts redstone parts in a clipboard or block list and scores how compact the circuit is, with hints to shrink it.
+- `RedstoneCircuitProfile.java` — Immutable result of a redstone scan: part counts by kind, size and density, a 0-100 compactness score, and hints.
+
 ## core/logic/src/main/java/dev/buildpali/core/logic/blockentity
 
 The block-entity write policy: which block-entity data an actor (AI, player, operator) may write, decided in one place for every path that puts block-entity data into the world.
@@ -504,14 +519,28 @@ Exchanges editor messages across the platform boundary.
 
 Represents voxel objects, metadata and spatial transformations.
 
+- `ObjectFilter.java` — Which of a player's objects a command means: a type, a species or material, and who made it.
+- `PlacementBatch.java` — Moves several objects at once: all are lifted out of the world first, then set down, so none leaves a hole in another or takes a neighbour's old block for ground.
 - `ShapeObjectRecipe.java` — A round shape kept as an object's recipe, rebuilt through the shape registry so a turned or scaled shape is re-sampled.
-- `VoxelInstanceSegmenter.java` — High-performance 3D connected-component voxel instance segmenter.
+- `TreeSpecies.java` — Turns a tree into another species: its logs and leaves change, its shape, log directions and all else stay.
+- `VoxelInstanceSegmenter.java` — Groups the cells of a scene that touch by a side: the plain way to tell one thing from the next.
 - `VoxelObjectArchive.java` — In-memory representation of a BuildPali object-centric archive (.bpobj / BPO1).
 - `VoxelObjectArchiveCodec.java` — Reads and writes .bpobj object archives (BPO1) and bakes their objects into world edit batches.
 - `VoxelObjectBaker.java` — The one rule that turns a block source and its total transform into world blocks, without losing or doubling a block.
 - `VoxelObjectExtractor.java` — Extracts block entries from region bounds and creates a VoxelObject with its exact centre as pivot.
 - `VoxelObjectModifier.java` — Object edits: placement edits only change the total transform (the source stays as scanned), source edits change blocks.
 - `VoxelObjectPlacement.java` — What a placed object last wrote and what lay beneath it, so a re-bake writes only what changed and moving restores the ground.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/object/classify
+
+The rule classifier behind /bp object scan: ground set aside, trees taken one by one, the rest by contact.
+
+- `BlockRoles.java` — What each block state of a scene can be part of (ground, trunk, crown, ...), read from its tags and state.
+- `BuiltSplitter.java` — Groups what people built into things and says what each is: building, circuit, decoration, or a tree made by hand.
+- `GroundFinder.java` — Tells the natural ground from what is built of the same blocks: a house of terracotta or stone is no hill.
+- `PathFinder.java` — Finds the paths of a scene: blocks laid in or flat on the ground under the open sky, in long narrow stretches.
+- `RuleObjectClassifier.java` — The default classifier: sets the ground aside, takes the trees one by one, then the paths, then what else is built.
+- `TreeSplitter.java` — Takes the trees of a scene apart: one trunk each, and every crown block with the trunk it is nearest to.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/palette
 
@@ -694,6 +723,14 @@ Regression tests for core logic edit operation behavior.
 
 - `BatchQueuePackedTest.java` — Checks that the batch queue writes every block of a submitted batch and reports them all as successes.
 
+## core/logic/src/test/java/dev/buildpali/core/logic/analysis
+
+- `MaterialClassifierHierarchyTest.java` — Pins the role, family and subtype the material classifier gives known blocks, and its per-layer block counts.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/analysis/redstone
+
+- `RedstoneCircuitAnalyzerTest.java` — Pins the redstone analyzer's counts, compactness score, summary and hints for a small circuit.
+
 ## core/logic/src/test/java/dev/buildpali/core/logic/benchmark
 
 - `BenchmarkHarnessTest.java` — Times legacy versus BuildPali hot paths (hashing, parsing, random, loops, engine) and prints the numbers; asserts nothing.
@@ -853,6 +890,7 @@ Regression tests for core logic edit pattern behavior.
 - `PatternCompletionTest.java` — Checks where pattern completion types and that it offers only the canonical weighted form for a number.
 - `PatternDeterminismTest.java` — Random patterns pick from the cell's position and the seed: the same seed repeats a result, and threads or the order cells are processed in do not change it.
 - `PickPatternTest.java` — Proves pick() chooses one entry by weight for a whole edit, repeats it for the same seed, and prints what it parses.
+- `PlacedLeavesTest.java` — Leaves an edit places do not wither, unless natural ones were asked for or the pattern keeps the state there was.
 - `PositionChoicesTest.java` — Proves pick(...) in an entity's options depends only on the seed, the place and the option, and which seed a command reports.
 - `SingleBlockPatternTest.java` — Unit tests for SingleBlockPattern.
 - `SpacedPatternTest.java` — spaced(): no two chosen cells nearer than the distance, no large hole, the same cells from any order.
@@ -909,12 +947,24 @@ Regression tests for core logic history behavior.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/object
 
+- `ObjectFilterTest.java` — Which objects a type word means: trees somebody built and guesses are never taken unasked.
+- `PlacementBatchTest.java` — Objects moved together do not eat each other: a row steps along by one and the world holds the row, one further on.
 - `ShapeObjectRecipeTest.java` — Pins shape objects (CMD-OBJECT-19..21): a turned, scaled or mirrored shape object equals a freshly generated shape, and the recipe survives the archive.
+- `TreeSpeciesTest.java` — A species is found by its block names, mods' included, and keeps log directions and leaf states.
 - `VoxelObjectArchiveCodecTest.java` — Pins that object archives round-trip hierarchy, recipes and entities, store shared assets once, and bake like the baker.
 - `VoxelObjectBakerTest.java` — Pins the bake rule's guarantees: shear turns keep every block exactly once, undo exactly, centre even widths, and keep data.
 - `VoxelObjectModifierTest.java` — Pins that object placement edits only change the transform (source untouched, world re-baked) and source edits change blocks.
 - `VoxelObjectPlacementTest.java` — Pins that a re-bake writes only changed cells, gives the ground back where the object leaves, and absorbs or refuses drift.
 - `VoxelObjectTest.java` — Pins that extracting an object centres its pivot and baking it back after an offset puts each block at the moved spot.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/object/classify
+
+- `Designs.java` — Draws the things people build for the evaluation scenes: houses, towers, props, redstone and hand-built trees.
+- `ObjectClassifierScoreTest.java` — Scores the classifier on the evaluation scenes against grouping by contact alone, and holds it to what it reached.
+- `RuleObjectClassifierTest.java` — What the rules make of single cases: ground, touching trees, hand-built trees, hedges, posts, floating land, mod blocks.
+- `SceneScore.java` — How well a scan agrees with a labelled scene: trees found, leaves on the wrong tree, trees merged, buildings mixed in.
+- `Scenes.java` — Builds the evaluation scenes: vanilla trees set close together as forests, with wooden buildings among them, and for every block which thing it belongs to.
+- `Settlements.java` — Lays designs out as villages in a wood: rows of them with trees between and a path along each row.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/palette
 
@@ -993,6 +1043,11 @@ Regression tests for core logic shape maze behavior.
 - `InputDepthTest.java` — Text nested thousands deep is refused with a message; it used to overflow the stack, which stops the server.
 - `Lz4BlockCodecTest.java` — Pins that the LZ4 frame codec round-trips overlapping matches, stores random data raw, and rejects corrupt or cut frames.
 - `ThumbnailRaytracerTest.java` — Pins the thumbnail raytracer's face shading, partial shapes, cutout and translucent layers, AO, and best-corner choice.
+
+## core/logic/src/test/resources/object-scenes
+
+- `block-tags.txt` — The vanilla block tags the object classifier reads, one tag a line with its blocks; written by TreeSceneExporter.
+- `vanilla-trees.txt` — Trees the game grew (24 kinds, 4 of each) as block lists, for the classifier's evaluation scenes; written by TreeSceneExporter.
 
 ## core/mod-fabric-1_21_1
 
@@ -1141,7 +1196,7 @@ Registers editor command families with the game dispatcher.
 - `ModCommandRegister.java` — Builds the whole /bp command tree by asking each category (selection, edit, clipboard, tool, system, ...) to register under it.
 - `NavCommands.java` — Navigation commands - player movement utilities.
 - `NearBrushCommands.java` — The near commands for terrain operations that were brushes only (COMMAND_STRUCTURE_DESIGN 2.7): each runs the same brush once at a point (at=, or where the player stands) with a radius, so a player who cannot click -...
-- `ObjectCommands.java` — World Objectification commands (/bp object scan, use, target, move, rotate, scale, flip, reset, bake, clone, delete, replace, repeat, analyze, info).
+- `ObjectCommands.java` — World Objectification commands (/bp object scan, use, target, move, rotate, scale, flip, reset, bake, clone, delete, keep, species, replace, repeat, analyze, info).
 - `PresetCommands.java` — Unified preset pack command family (GUI_SCREEN_SPEC.md L37): /bp custom preset list | info | import [overwrite] | export [types...|all] | on | off | delete
 - `RootAliasCommands.java` — Root-level aliases dynamically mounted on the Brigadier dispatcher.
 - `SchemCommands.java` — Schematic commands.
@@ -1189,8 +1244,9 @@ Runs history, snapshot and branching actions.
 Subcommand handlers for /bp object command category.
 
 - `ObjectArchiveCommandHandler.java` — Handles /bp object archive save|load|paste|info|list|delete subcommands backed by VoxelObjectArchiveService.
+- `ObjectGroupCommandHandler.java` — Runs the object commands that name a type instead of one object: select, delete or keep all trees, buildings and so on.
 - `ObjectModificationCommandHandler.java` — Turns object commands into edits of the selected object's transform or source and reports what the re-bake did.
-- `ObjectScanCommandHandler.java` — Handles /bp object scan and segmentation execution.
+- `ObjectScanCommandHandler.java` — Runs /bp object scan: which area it means, and what the player is told of the objects found.
 - `ObjectSelectionCommandHandler.java` — Handles object selection, cycling, targeting, and inspection commands.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/schem
@@ -1388,10 +1444,13 @@ Exchanges editor messages across the platform boundary.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/object
 
-Server-side voxel objects: each player's recognized objects and selection, and saving or placing .bpobj archives.
+Server-side voxel objects: each player's recognized objects and selection, finding them in the world, and saving or placing .bpobj archives.
 
+- `ObjectScanService.java` — Finds the objects of an area: reads it over several ticks, classifies off the server thread, and registers what stands there.
+- `ObjectSceneReader.java` — Reads a box of the world for the object scan without holding the server up.
+- `TreeFooting.java` — Grass over the dirt a tree stood on, once the tree has gone: a trunk turns the grass under it to dirt.
 - `VoxelObjectArchiveService.java` — Manages persistence, summary inspection, and Track B streaming placement of BuildPali .bpobj (BPO1) object-centric archives under config/buildpali/objects/.
-- `VoxelObjectSessionManager.java` — Each player's objects, the selected one, and where each now stands in the world (its placement), so edits re-bake losslessly.
+- `VoxelObjectSessionManager.java` — Each player's objects, the selected ones, and where each now stands in the world (its placement), so edits re-bake losslessly.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service
 
@@ -1631,6 +1690,9 @@ Checks the availability of localized core messages.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/object
 
+- `TreeSceneExporter.java` — Writes the vanilla trees and block tags the object classifier's evaluation scenes are built from.
+- `VanillaBuildings.java` — The houses and lamps of the game's villages and outposts as text, read from the installed game when a test runs.
+- `VanillaVillageScoreTest.java` — Scores the classifier on the game's own village houses, read from the game when the test runs, set in woods.
 - `VoxelObjectArchiveServiceTest.java` — Pins that object archives save, list, load and delete under safe names only, and that their BPT1 thumbnails stay intact.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service

@@ -1,10 +1,11 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.support;
 
-import dev.buildpali.ai.logic.analysis.MaterialClassifier;
+import dev.buildpali.ai.logic.analysis.BuildingStyleAnalyzer;
+import dev.buildpali.core.logic.analysis.MaterialClassifier;
 import dev.buildpali.ai.logic.analysis.PatternRecognition;
 import dev.buildpali.ai.logic.analysis.SymmetryAnalysis;
-import dev.buildpali.ai.logic.analysis.redstone.RedstoneCircuitAnalyzer;
-import dev.buildpali.ai.logic.analysis.redstone.RedstoneCircuitProfile;
+import dev.buildpali.core.logic.analysis.redstone.RedstoneCircuitAnalyzer;
+import dev.buildpali.core.logic.analysis.redstone.RedstoneCircuitProfile;
 import net.minecraft.block.BlockState;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -102,13 +103,13 @@ public final class AiSelectionSupport {
         Map<MaterialClassifier.MaterialType, Integer> materialCounts =
                 MaterialClassifier.analyzeMaterials(fullBlockNames);
 
-        String materialSummary = MaterialClassifier.formatMaterialSummary(materialCounts);
+        String materialSummary = BuildingStyleAnalyzer.formatMaterialSummary(materialCounts);
         if (!materialSummary.isEmpty() && !materialSummary.equals(MATERIAL_SUMMARY_EMPTY)) {
             sb.append(" ").append(materialSummary);
         }
 
-        MaterialClassifier.BuildingStyle style = MaterialClassifier.estimateStyle(materialCounts);
-        if (style != MaterialClassifier.BuildingStyle.MIXED) {
+        BuildingStyleAnalyzer.BuildingStyle style = BuildingStyleAnalyzer.estimateStyle(materialCounts);
+        if (style != BuildingStyleAnalyzer.BuildingStyle.MIXED) {
             sb.append(" style:").append(style.getId());
         }
 

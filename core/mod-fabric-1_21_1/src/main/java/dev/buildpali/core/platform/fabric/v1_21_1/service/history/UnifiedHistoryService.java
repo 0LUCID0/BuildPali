@@ -101,8 +101,13 @@ public final class UnifiedHistoryService {
 
     /** An edit issued on {@code before} starts: the history it writes is undone back to that selection. */
     public static void jobStarting(String playerId, SelSnapshot before) {
-        if (before == null) jobSelection.remove(playerId);
-        else jobSelection.put(playerId, before);
+        if (before == null) {
+            jobSelection.remove(playerId);
+            return;
+        }
+        // the objects as they are now: a scan or an object edit ahead of this one has changed them since it was issued
+        jobSelection.put(playerId, before.objects() == null ? before : new SelSnapshot(before.pos1(), before.pos2(), before.region(),
+            dev.buildpali.core.platform.fabric.v1_21_1.object.VoxelObjectSessionManager.getInstance().snapshot(playerId), before.world()));
     }
 
     /** {@code s} as the player's selection again. */

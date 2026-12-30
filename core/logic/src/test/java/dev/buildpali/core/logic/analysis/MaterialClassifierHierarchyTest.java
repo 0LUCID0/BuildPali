@@ -1,4 +1,4 @@
-package dev.buildpali.ai.logic.analysis;
+package dev.buildpali.core.logic.analysis;
 
 import org.junit.jupiter.api.Test;
 

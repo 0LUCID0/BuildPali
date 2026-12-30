@@ -4,6 +4,15 @@
 
 ### Added
 
+- `/bp object scan`이 숲을 나무 한 그루씩 나눕니다. 땅은 빼고, 통나무집·기둥·잎 울타리는 나무와 섞지 않으며, 나무마다 자연인지 만든 것인지 알려 줍니다. 선택 영역이 있으면 그 안을 스캔하고, 끝에 걸친 나무도 온전히 찾습니다. 스캔하는 동안 서버가 멈추지 않습니다.
+- `/bp object scan`이 지은 것도 건물, 길, 레드스톤, 장식으로 나누고 재료로 이름을 붙입니다(`spruce_building_1`). 돌집의 벽을 땅으로 잘못 빼지 않습니다.
+- `/bp object scan` 바로 뒤에 보낸 `object list`, `object use` 등은 스캔이 끝나기를 기다렸다가 새 결과로 동작합니다.
+- 스캔한 것 가운데 한 종류를 한 번에 다룹니다: `/bp object use tree kind=oak`는 모두 고르고, `/bp object delete tree`는 자란 나무만 지우고(사람이 만든 나무는 `made=built`나 `made=all`일 때만), `/bp object keep tree`는 나무만 남깁니다. 되돌리기는 한 번입니다.
+- `/bp object species spruce`가 고른 나무를 모양 그대로 다른 수종으로 바꿉니다. 모드의 나무도 됩니다.
+- 오브젝트를 여러 개 골라 함께 옮기고, 복제하고, 재질을 바꿀 수 있습니다.
+- `.bpobj` 오브젝트 아카이브에 종류·재료·만든 이·확신도가 함께 저장됩니다(형식 3).
+- 스캔한 나무를 옮기거나 지우면 줄기 밑의 흙이 주변처럼 잔디가 됩니다.
+- 편집으로 놓은 잎은 시들지 않습니다: `/bp edit set oak_leaves`. 자연 잎을 원하면 `oak_leaves[persistent=false]`로 씁니다. 나무 생성 도구가 만든 나무는 자연 잎입니다.
 - 패턴 `anystate(oak_stairs[half=bottom])`은 아래쪽 계단을 유지하면서 방향 등 나머지 속성을 무작위로 고릅니다.
 - 데이터와 엔티티 값도 무작위로 고릅니다: `nbt(chest,'{Lock:"$k"}',k=pick(red,blue))`, `/bp entity place block stone scale=pick(0.5,1,2)`. 같은 자리와 `seed=`면 같은 결과입니다.
 - `seed=` 없이 무작위로 편집하면 쓴 시드를 결과 메시지에 알려, 같은 무늬를 다시 만들 수 있습니다.

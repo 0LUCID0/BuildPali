@@ -2,6 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.object;
 
 import dev.buildpali.api.clipboard.ClipboardBlockEntry;
 import dev.buildpali.api.object.VoxelObject;
+import dev.buildpali.api.object.VoxelObjectType;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -13,6 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.MinecraftStateTransformer;
+import dev.buildpali.core.logic.object.PlacementBatch;
 import dev.buildpali.core.logic.object.VoxelObjectBaker;
 import dev.buildpali.core.logic.object.VoxelObjectPlacement;
 import java.util.function.Consumer;
@@ -26,7 +28,15 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Each player's objects, the selected one, and where each now stands in the world (its placement), so edits re-bake losslessly.
+ * Each player's objects, the selected ones, and where each now stands in the world (its placement), so edits re-bake losslessly.
+ *
+ * <p>Parts:
+ * <ul>
+ *   <li>what a player has: {@link #registerObjects}, {@link #registerArchiveObjects}, {@link #getObjects};</li>
+ *   <li>which are selected: {@link #select}, {@link #selectNext}, {@link #findObjectAt};</li>
+ *   <li>edits of the selected, each one undo step: {@link #edit}, {@link #place}, {@link #remove};</li>
+ *   <li>undo: {@link #snapshot}, {@link #restore}.</li>
+ * </ul>
  */
 public final class VoxelObjectSessionManager {
 
@@ -35,8 +45,8 @@ public final class VoxelObjectSessionManager {
     // Map: Player UUID -> Map: Object ID -> VoxelObject
     private final Map<String, Map<String, VoxelObject>> playerObjects = new ConcurrentHashMap<>();
 
-    // Map: Player UUID -> Selected Object ID
-    private final Map<String, String> selectedObjects = new ConcurrentHashMap<>();
+    // Player UUID -> the keys of the selected objects, the main one first; no entry when none is
+    private final Map<String, List<String>> selectedObjects = new ConcurrentHashMap<>();
 
     // Player UUID -> object key -> what the object last wrote and what lay beneath it
     private final Map<String, Map<String, VoxelObjectPlacement>> placements = new ConcurrentHashMap<>();
@@ -47,24 +57,31 @@ public final class VoxelObjectSessionManager {
         return INSTANCE;
     }
 
+    /** An object found in the world where it stands, with its bake; {@link #standing} makes one on any thread. */
+    record Standing(VoxelObject object, VoxelObjectPlacement placement) {}
+
+    /** {@code object} as it stands: its blocks are in the world, what lay beneath them is unknown (air). */
+    static Standing standing(VoxelObject object) {
+        return new Standing(object, VoxelObjectPlacement.scanned(VoxelObjectBaker.bake(object, bakeOptions())));
+    }
+
     /**
-     * Registers a list of segmented objects for a player session.
+     * Makes a scan's objects the player's, in place of those they had, and selects the first.
      */
-    public void registerObjects(String playerUuid, List<VoxelObject> objects) {
+    void registerObjects(String playerUuid, List<Standing> objects) {
         Map<String, VoxelObject> map = new LinkedHashMap<>();
         int index = 1;
         Map<String, VoxelObjectPlacement> placed = new ConcurrentHashMap<>();
-        for (VoxelObject obj : objects) {
+        for (Standing found : objects) {
             String key = "obj-" + index++;
-            map.put(key, obj);
-            // found where it stands: its blocks are in the world, what lay beneath is unknown (air)
-            placed.put(key, VoxelObjectPlacement.scanned(VoxelObjectBaker.bake(obj, bakeOptions())));
+            map.put(key, found.object());
+            placed.put(key, found.placement());
         }
         playerObjects.put(playerUuid, map);
         placements.put(playerUuid, placed);
 
         if (!map.isEmpty()) {
-            selectedObjects.put(playerUuid, map.keySet().iterator().next());
+            selectedObjects.put(playerUuid, List.of(map.keySet().iterator().next()));
         } else {
             selectedObjects.remove(playerUuid);
         }
@@ -90,7 +107,7 @@ public final class VoxelObjectSessionManager {
         placements.remove(playerUuid);   // loaded, not placed: the first edit places it
 
         if (!map.isEmpty()) {
-            selectedObjects.put(playerUuid, map.keySet().iterator().next());
+            selectedObjects.put(playerUuid, List.of(map.keySet().iterator().next()));
         } else {
             selectedObjects.remove(playerUuid);
         }
@@ -123,7 +140,7 @@ public final class VoxelObjectSessionManager {
 
         // Try direct key
         if (map.containsKey(keyOrIndex)) {
-            selectedObjects.put(playerUuid, keyOrIndex);
+            selectedObjects.put(playerUuid, List.of(keyOrIndex));
             return map.get(keyOrIndex);
         }
 
@@ -133,7 +150,7 @@ public final class VoxelObjectSessionManager {
             List<String> keys = new ArrayList<>(map.keySet());
             if (idx >= 0 && idx < keys.size()) {
                 String targetKey = keys.get(idx);
-                selectedObjects.put(playerUuid, targetKey);
+                selectedObjects.put(playerUuid, List.of(targetKey));
                 return map.get(targetKey);
             }
         } catch (NumberFormatException ignored) {}
@@ -145,15 +162,28 @@ public final class VoxelObjectSessionManager {
      * Gets the currently selected object for the player.
      */
     public VoxelObject getSelectedObject(String playerUuid) {
-        String selectedKey = selectedObjects.get(playerUuid);
+        String selectedKey = getSelectedObjectId(playerUuid);
         if (selectedKey == null) return null;
 
         Map<String, VoxelObject> map = playerObjects.get(playerUuid);
         return map != null ? map.get(selectedKey) : null;
     }
 
+    /** The key of the main selected object, or null. */
     public String getSelectedObjectId(String playerUuid) {
-        return selectedObjects.get(playerUuid);
+        List<String> keys = selectedObjects.get(playerUuid);
+        return keys == null ? null : keys.get(0);
+    }
+
+    /** The keys of all selected objects, the main one first. */
+    public List<String> getSelectedIds(String playerUuid) {
+        return selectedObjects.getOrDefault(playerUuid, List.of());
+    }
+
+    /** Selects the objects of these keys; none given deselects. */
+    public void select(String playerUuid, Collection<String> keys) {
+        if (keys.isEmpty()) selectedObjects.remove(playerUuid);
+        else selectedObjects.put(playerUuid, List.copyOf(keys));
     }
 
     public void deselect(String playerUuid) {
@@ -164,11 +194,11 @@ public final class VoxelObjectSessionManager {
         Map<String, VoxelObject> map = playerObjects.get(playerUuid);
         if (map == null || map.isEmpty()) return null;
         List<String> keys = new ArrayList<>(map.keySet());
-        String cur = selectedObjects.get(playerUuid);
+        String cur = getSelectedObjectId(playerUuid);
         int idx = cur != null ? keys.indexOf(cur) : -1;
         int nextIdx = (idx + 1) % keys.size();
         String nextKey = keys.get(nextIdx);
-        selectedObjects.put(playerUuid, nextKey);
+        selectedObjects.put(playerUuid, List.of(nextKey));
         return new AbstractMap.SimpleEntry<>(nextKey, map.get(nextKey));
     }
 
@@ -176,11 +206,11 @@ public final class VoxelObjectSessionManager {
         Map<String, VoxelObject> map = playerObjects.get(playerUuid);
         if (map == null || map.isEmpty()) return null;
         List<String> keys = new ArrayList<>(map.keySet());
-        String cur = selectedObjects.get(playerUuid);
+        String cur = getSelectedObjectId(playerUuid);
         int idx = cur != null ? keys.indexOf(cur) : 0;
         int prevIdx = (idx - 1 + keys.size()) % keys.size();
         String prevKey = keys.get(prevIdx);
-        selectedObjects.put(playerUuid, prevKey);
+        selectedObjects.put(playerUuid, List.of(prevKey));
         return new AbstractMap.SimpleEntry<>(prevKey, map.get(prevKey));
     }
 
@@ -245,7 +275,7 @@ public final class VoxelObjectSessionManager {
 
     /** What an object edit did, or why it wrote nothing. */
     public static final class EditResult {
-        public enum Status { OK, NOTHING_SELECTED, DRIFT_REFUSED, DATA_REFUSED, PAIR_REFUSED }
+        public enum Status { OK, NOTHING_SELECTED, ONE_ONLY, DRIFT_REFUSED, DATA_REFUSED, PAIR_REFUSED }
 
         public final Status status;
         public final int written;
@@ -256,7 +286,10 @@ public final class VoxelObjectSessionManager {
         public final int dataLosses;
         /** Two-block pairs (bed, double chest, door) the bake could not keep together. */
         public final int pairConflicts;
+        /** The object edited, the first when there were several, or the one it was refused for. */
         public final VoxelObject object;
+        /** How many objects were edited. */
+        public int objects = 1;
         /** The box whose block shapes (fence and pane connections, stair corners) are recomputed after the write. */
         BlockPos3i[] reshape;
         final java.util.concurrent.CompletableFuture<?> commit;
@@ -289,9 +322,9 @@ public final class VoxelObjectSessionManager {
     private static final class ObjectState {
         final Map<String, VoxelObject> objects;
         final Map<String, VoxelObjectPlacement> placements;
-        final String selected;
+        final List<String> selected;
 
-        ObjectState(Map<String, VoxelObject> objects, Map<String, VoxelObjectPlacement> placements, String selected) {
+        ObjectState(Map<String, VoxelObject> objects, Map<String, VoxelObjectPlacement> placements, List<String> selected) {
             this.objects = objects;
             this.placements = placements;
             this.selected = selected;
@@ -317,77 +350,114 @@ public final class VoxelObjectSessionManager {
     }
 
     /**
-     * Applies {@code edit} to the selected object and re-bakes it into the world, as one undoable edit that also
-     * puts the object back on undo; {@code report} gets the outcome once the job has run.
+     * Applies {@code edit} to each selected object and re-bakes them into the world, as one undoable edit that also
+     * puts the objects back on undo; {@code report} gets the outcome once the job has run.
      *
      * <p>The job runs in the player's edit order, so it reads the world after their earlier edits. Order: world edits
-     * inside the object's footprint since its last bake are absorbed into its source when that bake was a bijection,
+     * inside an object's footprint since its last bake are absorbed into its source when that bake was a bijection,
      * otherwise nothing is written; then the edit; then the bake, refused if it would double or lose block-entity
-     * data; then only the changed cells are written, ground the object leaves gets its underlay back. With
-     * {@code copy} the result is a new object and the original stays.
+     * data; then only the changed cells are written, ground the objects leave gets its underlay back. One object
+     * refused, and none is written. With {@code copy} the results are new objects and the originals stay.
+     * {@code edit} gives null for an object it does not touch.
+     *
+     * @param several whether the edit makes sense on more than one object; without it, more than one is refused
      */
-    public void edit(ServerPlayerEntity player, UnaryOperator<VoxelObject> edit, boolean copy, Consumer<EditResult> report) {
+    public void edit(ServerPlayerEntity player, UnaryOperator<VoxelObject> edit, boolean copy, boolean several, Consumer<EditResult> report) {
         SessionEditRunner.inOrder(player, true, () -> {
-            EditResult r = editNow(player, edit, copy);
+            EditResult r = editNow(player, edit, copy, several);
             report.accept(r);
             if (r.reshape != null) BlockUpdates.update(player, false, r.reshape, true);   // runs after this write
             return r.commit;
         });
     }
 
-    private EditResult editNow(ServerPlayerEntity player, UnaryOperator<VoxelObject> edit, boolean copy) {
+    private EditResult editNow(ServerPlayerEntity player, UnaryOperator<VoxelObject> edit, boolean copy, boolean several) {
         String playerUuid = player.getUuidAsString();
-        String key = selectedObjects.get(playerUuid);
-        Map<String, VoxelObject> map = playerObjects.get(playerUuid);
-        VoxelObject current = key != null && map != null ? map.get(key) : null;
-        if (current == null) return EditResult.of(EditResult.Status.NOTHING_SELECTED);
+        Map<String, VoxelObject> map = playerObjects.getOrDefault(playerUuid, Map.of());
+        List<String> keys = new ArrayList<>(getSelectedIds(playerUuid));
+        keys.retainAll(map.keySet());
+        if (keys.isEmpty()) return EditResult.of(EditResult.Status.NOTHING_SELECTED);
+        if (keys.size() > 1 && !several) return EditResult.of(EditResult.Status.ONE_ONLY);
 
-        FabricWorldAccess access = new FabricWorldAccess((ServerWorld) player.getWorld());
-        Function<BlockPos3i, Block> reader = access::getBlock;
-        VoxelObjectPlacement placement = copy ? VoxelObjectPlacement.empty() : placementOf(playerUuid, key, current);
-
-        int absorbed = 0;
-        if (!copy) {
-            Map<BlockPos3i, Block> drift = placement.drift(reader);
-            if (!drift.isEmpty()) {
-                VoxelObject taken = placement.absorb(current, drift, MinecraftStateTransformer.INSTANCE);
-                if (taken == null) {
-                    return new EditResult(EditResult.Status.DRIFT_REFUSED, 0, 0, 0, drift.size(), 0, 0, current, null);
+        ServerWorld world = (ServerWorld) player.getWorld();
+        Function<BlockPos3i, Block> reader = new FabricWorldAccess(world)::getBlock;
+        List<String> edited = new ArrayList<>();
+        List<VoxelObject> results = new ArrayList<>();
+        List<VoxelObjectPlacement> from = new ArrayList<>();
+        List<VoxelObjectBaker.Bake> to = new ArrayList<>();
+        Set<BlockPos3i> trees = new HashSet<>();
+        int absorbed = 0, placed = 0;
+        boolean turned = false;
+        for (String key : keys) {
+            VoxelObject current = map.get(key);
+            VoxelObjectPlacement placement = placementOf(playerUuid, key, current);
+            if (!copy) {
+                Map<BlockPos3i, Block> drift = placement.drift(reader);
+                if (!drift.isEmpty()) {
+                    VoxelObject taken = placement.absorb(current, drift, MinecraftStateTransformer.INSTANCE);
+                    if (taken == null) {
+                        return new EditResult(EditResult.Status.DRIFT_REFUSED, 0, 0, 0, drift.size(), 0, 0, current, null);
+                    }
+                    current = taken;
+                    absorbed += drift.size();
                 }
-                current = taken;
-                absorbed = drift.size();
             }
+            VoxelObject next = edit.apply(current);
+            if (next == null) continue;
+            VoxelObjectBaker.Bake bake = VoxelObjectBaker.bake(next, bakeOptions());
+            if (bake.dataDuplicates() == 0 && bake.dataLosses() == 0 && bake.collisions() == 0 && bake.pairConflicts() > 0) {
+                return new EditResult(EditResult.Status.PAIR_REFUSED, 0, 0, absorbed, 0, 0, 0, bake.pairConflicts(), current, null);
+            }
+            if (!bake.ok()) {
+                return new EditResult(EditResult.Status.DATA_REFUSED, 0, 0, absorbed, 0, bake.dataDuplicates(),
+                    bake.dataLosses(), current, null);
+            }
+            edited.add(key);
+            results.add(next);
+            to.add(bake);
+            placed += bake.blocks().size();
+            turned |= !next.transform().quarterTurnsOnly();
+            if (copy) continue;
+            from.add(placement);
+            if (current.objectType() == VoxelObjectType.TREE) trees.addAll(placement.underlay().keySet());
         }
+        if (edited.isEmpty()) return EditResult.of(EditResult.Status.NOTHING_SELECTED);
 
-        VoxelObject next = edit.apply(current);
-        VoxelObjectBaker.Bake bake = VoxelObjectBaker.bake(next, bakeOptions());
-        if (bake.dataDuplicates() == 0 && bake.dataLosses() == 0 && bake.collisions() == 0 && bake.pairConflicts() > 0) {
-            return new EditResult(EditResult.Status.PAIR_REFUSED, 0, 0, absorbed, 0, 0, 0, bake.pairConflicts(), current, null);
+        PlacementBatch batch = PlacementBatch.of(from, to, reader);
+        AsyncEditSession session = write(player, world, batch.writes(), trees);
+        List<String> now = new ArrayList<>();
+        for (int i = 0; i < edited.size(); i++) {
+            String key = copy ? freeKey(map) : edited.get(i);
+            map.put(key, results.get(i));
+            putPlacement(playerUuid, key, batch.after().get(i));
+            now.add(key);
         }
-        if (!bake.ok()) {
-            return new EditResult(EditResult.Status.DATA_REFUSED, 0, 0, absorbed, 0, bake.dataDuplicates(),
-                bake.dataLosses(), current, null);
-        }
-        VoxelObjectPlacement.Plan plan = placement.replan(bake, reader);
-        AsyncEditSession session = SessionEditRunner.newSession(player);
-        plan.writes().forEach(session::setBlock);
-
-        if (copy) {
-            String newKey = "obj-" + (map.size() + 1);
-            while (map.containsKey(newKey)) newKey = newKey + "b";
-            map.put(newKey, next);
-            selectedObjects.put(playerUuid, newKey);
-            putPlacement(playerUuid, newKey, plan.after());
-        } else {
-            map.put(key, next);
-            putPlacement(playerUuid, key, plan.after());
-        }
-        EditResult done = new EditResult(EditResult.Status.OK, plan.writes().size(), bake.blocks().size(), absorbed, 0, 0, 0,
-            next, session.commit());
+        if (copy) select(playerUuid, now);
+        EditResult done = new EditResult(EditResult.Status.OK, batch.writes().size(), placed, absorbed, 0, 0, 0,
+            results.get(0), session.commit());
+        done.objects = edited.size();
         // Sheared cells meet new neighbours: connection states (fences, panes, walls, stair corners) are recomputed
         // from the world. Quarter turns and moves turn them exactly with the block states.
-        if (!next.transform().quarterTurnsOnly() && !plan.writes().isEmpty()) done.reshape = grownBox(plan.writes().keySet());
+        if (turned && !batch.writes().isEmpty()) done.reshape = grownBox(batch.writes().keySet());
         return done;
+    }
+
+    /** A session with {@code writes}, and grass where they take trees (standing in {@code trees}) off dirt; not yet committed. */
+    private static AsyncEditSession write(ServerPlayerEntity player, ServerWorld world, Map<BlockPos3i, Block> writes, Set<BlockPos3i> trees) {
+        AsyncEditSession session = SessionEditRunner.newSession(player);
+        writes.forEach(session::setBlock);
+        Map<BlockPos3i, Block> ofTrees = new HashMap<>();
+        for (BlockPos3i p : trees) if (writes.containsKey(p)) ofTrees.put(p, writes.get(p));
+        TreeFooting.regrown(world, ofTrees).forEach((p, grass) -> {
+            if (!writes.containsKey(p)) session.setBlock(p, grass);
+        });
+        return session;
+    }
+
+    private static String freeKey(Map<String, VoxelObject> map) {
+        String key = "obj-" + (map.size() + 1);
+        while (map.containsKey(key)) key = key + "b";
+        return key;
     }
 
     /**
@@ -404,10 +474,9 @@ public final class VoxelObjectSessionManager {
             AsyncEditSession session = SessionEditRunner.newSession(player);
             plan.writes().forEach(session::setBlock);
             Map<String, VoxelObject> map = playerObjects.computeIfAbsent(playerUuid, k -> new LinkedHashMap<>());
-            String key = "obj-" + (map.size() + 1);
-            while (map.containsKey(key)) key = key + "b";
+            String key = freeKey(map);
             map.put(key, obj);
-            selectedObjects.put(playerUuid, key);
+            selectedObjects.put(playerUuid, List.of(key));
             putPlacement(playerUuid, key, plan.after());
             EditResult r = new EditResult(EditResult.Status.OK, plan.writes().size(), bake.blocks().size(), 0, 0, 0, 0,
                 obj, session.commit());
@@ -426,28 +495,42 @@ public final class VoxelObjectSessionManager {
         return new BlockPos3i[]{BlockPos3i.of(b[0] - 1, b[1] - 1, b[2] - 1), BlockPos3i.of(b[3] + 1, b[4] + 1, b[5] + 1)};
     }
 
+    /** What {@link #remove} took away. */
+    public record Removed(int objects, int blocks) {}
+
     /**
-     * Deletes the selected object: its blocks give way to what lay beneath (air for a scanned object), as one
-     * undoable edit that also brings the object back, and it is unregistered. {@code report} gets the cells written.
+     * Takes the objects {@code which} picks (by key, among all of the player's) out of the world: their blocks give way
+     * to what lay beneath (air for a scanned object), as one undoable edit that also brings the objects back, and they
+     * are unregistered.
      */
-    public void deleteObject(ServerPlayerEntity player, Consumer<Integer> report) {
+    public void remove(ServerPlayerEntity player, Function<Map<String, VoxelObject>, Collection<String>> which, Consumer<Removed> report) {
         SessionEditRunner.inOrder(player, true, () -> {
             String playerUuid = player.getUuidAsString();
-            String selectedKey = selectedObjects.get(playerUuid);
-            Map<String, VoxelObject> map = playerObjects.get(playerUuid);
-            VoxelObject obj = selectedKey != null && map != null ? map.get(selectedKey) : null;
-            if (obj == null) {
-                report.accept(-1);
+            Map<String, VoxelObject> map = playerObjects.getOrDefault(playerUuid, Map.of());
+            List<VoxelObjectPlacement> from = new ArrayList<>();
+            Set<BlockPos3i> trees = new HashSet<>();
+            Set<String> gone = new LinkedHashSet<>();
+            for (Map.Entry<String, VoxelObject> e : map.entrySet()) gone.add(e.getKey());
+            gone.retainAll(new HashSet<>(which.apply(Collections.unmodifiableMap(map))));
+            for (String key : gone) {
+                VoxelObjectPlacement p = placementOf(playerUuid, key, map.get(key));
+                from.add(p);
+                if (map.get(key).objectType() == VoxelObjectType.TREE) trees.addAll(p.underlay().keySet());
+            }
+            if (gone.isEmpty()) {
+                report.accept(new Removed(0, 0));
                 return null;
             }
-            Map<BlockPos3i, Block> writes = placementOf(playerUuid, selectedKey, obj).removal();
-            AsyncEditSession session = SessionEditRunner.newSession(player);
-            writes.forEach(session::setBlock);
-            map.remove(selectedKey);
-            Map<String, VoxelObjectPlacement> pm = placements.get(playerUuid);
-            if (pm != null) pm.remove(selectedKey);
-            selectedObjects.remove(playerUuid);
-            report.accept(writes.size());
+            ServerWorld world = (ServerWorld) player.getWorld();
+            PlacementBatch batch = PlacementBatch.of(from, List.of(), new FabricWorldAccess(world)::getBlock);
+            AsyncEditSession session = write(player, world, batch.writes(), trees);
+            map.keySet().removeAll(gone);
+            Map<String, VoxelObjectPlacement> placed = placements.get(playerUuid);
+            if (placed != null) placed.keySet().removeAll(gone);
+            List<String> left = new ArrayList<>(getSelectedIds(playerUuid));
+            left.removeAll(gone);
+            select(playerUuid, left);
+            report.accept(new Removed(gone.size(), batch.writes().size()));
             return session.commit();
         });
     }

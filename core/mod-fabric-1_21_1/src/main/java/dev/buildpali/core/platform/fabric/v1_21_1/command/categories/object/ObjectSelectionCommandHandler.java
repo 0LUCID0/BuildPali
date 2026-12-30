@@ -3,6 +3,8 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.object.VoxelObject;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.JobFootprint;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.object.VoxelObjectSessionManager;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.RaycastHelper;
 import net.minecraft.server.command.ServerCommandSource;
@@ -11,9 +13,12 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.Map;
+import java.util.function.IntSupplier;
 
 import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object.ObjectScanCommandHandler.formatCount;
 import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object.ObjectScanCommandHandler.say;
+import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object.ObjectScanCommandHandler.typeName;
+import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object.ObjectScanCommandHandler.note;
 
 /**
  * Handles object selection, cycling, targeting, and inspection commands.
@@ -21,6 +26,22 @@ import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.obje
 public final class ObjectSelectionCommandHandler {
 
     private ObjectSelectionCommandHandler() {}
+
+    /**
+     * {@code work} once the player's scan and edits issued before it are done: it reads or picks among the objects they
+     * leave. Its result, or 1 when it has to wait (it reports to the player itself when it runs).
+     */
+    public static int inTurn(CommandContext<ServerCommandSource> ctx, IntSupplier work) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        boolean[] ran = {false};
+        int result = PlayerWorkQueue.getOrCreate(player.getUuidAsString())
+            .runInTurn(player.getServer(), JobFootprint.NO_BLOCKS, "object", () -> {
+                ran[0] = true;
+                return work.getAsInt();
+            });
+        return ran[0] ? result : 1;
+    }
 
     public static int executeList(CommandContext<ServerCommandSource> ctx) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
@@ -32,15 +53,15 @@ public final class ObjectSelectionCommandHandler {
             return 0;
         }
 
-        String selectedId = VoxelObjectSessionManager.getInstance().getSelectedObjectId(player.getUuidAsString());
+        java.util.Set<String> selected = java.util.Set.copyOf(VoxelObjectSessionManager.getInstance().getSelectedIds(player.getUuidAsString()));
         say(ctx.getSource(), "msg.object.list_header", "count", objects.size());
 
         for (Map.Entry<String, VoxelObject> entry : objects.entrySet()) {
             String key = entry.getKey();
             VoxelObject obj = entry.getValue();
-            boolean isSel = key.equals(selectedId);
-            say(ctx.getSource(), "msg.object.list_entry", "mark", isSel ? "§a▶" : "§7 ", "id", key, "name", obj.name(),
-                "blocks", formatCount(obj.blockCount()), "type", obj.objectType().displayName(), "pivot", obj.pivot());
+            boolean isSel = selected.contains(key);
+            say(ctx.getSource(), "msg.object.list_entry", "mark", isSel ? "§a▶" : "§7 ", "id", key, "name", obj.name() + note(obj),
+                "blocks", formatCount(obj.blockCount()), "type", typeName(obj.objectType()), "pivot", obj.pivot());
         }
 
         return objects.size();
@@ -56,7 +77,7 @@ public final class ObjectSelectionCommandHandler {
             return 0;
         }
 
-        say(ctx.getSource(), "msg.object.selected", "name", obj.name(), "type", obj.objectType().displayName(),
+        say(ctx.getSource(), "msg.object.selected", "name", obj.name(), "type", typeName(obj.objectType()),
             "blocks", formatCount(obj.blockCount()), "min", obj.minBound(), "max", obj.maxBound());
         return 1;
     }
@@ -71,7 +92,11 @@ public final class ObjectSelectionCommandHandler {
             return 0;
         }
 
-        BlockPos targetPos = hit.getBlockPos();
+        BlockPos targetPos = hit.getBlockPos();   // where the player looks now, not when its turn comes
+        return inTurn(ctx, () -> selectAt(ctx, player, targetPos));
+    }
+
+    private static int selectAt(CommandContext<ServerCommandSource> ctx, ServerPlayerEntity player, BlockPos targetPos) {
         Map.Entry<String, VoxelObject> found = VoxelObjectSessionManager.getInstance().findObjectAt(player.getUuidAsString(), targetPos);
         if (found == null) {
             say(ctx.getSource(), "msg.object.not_in_object", "pos", targetPos.toShortString());
@@ -81,7 +106,7 @@ public final class ObjectSelectionCommandHandler {
         VoxelObjectSessionManager.getInstance().selectObject(player.getUuidAsString(), found.getKey());
         VoxelObject obj = found.getValue();
         say(ctx.getSource(), "msg.object.targeted", "id", found.getKey(), "name", obj.name(),
-            "type", obj.objectType().displayName(), "blocks", formatCount(obj.blockCount()));
+            "type", typeName(obj.objectType()), "blocks", formatCount(obj.blockCount()));
         return 1;
     }
 
@@ -94,7 +119,7 @@ public final class ObjectSelectionCommandHandler {
             return 0;
         }
         say(ctx.getSource(), "msg.object.next", "id", next.getKey(), "name", next.getValue().name(),
-            "type", next.getValue().objectType().displayName(), "blocks", formatCount(next.getValue().blockCount()));
+            "type", typeName(next.getValue().objectType()), "blocks", formatCount(next.getValue().blockCount()));
         return 1;
     }
 
@@ -107,7 +132,7 @@ public final class ObjectSelectionCommandHandler {
             return 0;
         }
         say(ctx.getSource(), "msg.object.prev", "id", prev.getKey(), "name", prev.getValue().name(),
-            "type", prev.getValue().objectType().displayName(), "blocks", formatCount(prev.getValue().blockCount()));
+            "type", typeName(prev.getValue().objectType()), "blocks", formatCount(prev.getValue().blockCount()));
         return 1;
     }
 
@@ -130,6 +155,8 @@ public final class ObjectSelectionCommandHandler {
             return 0;
         }
 
+        int others = VoxelObjectSessionManager.getInstance().getSelectedIds(player.getUuidAsString()).size() - 1;
+        if (others > 0) say(ctx.getSource(), "msg.object.info_several", "count", formatCount(others));
         String selId = VoxelObjectSessionManager.getInstance().getSelectedObjectId(player.getUuidAsString());
         // where it stands now (the source baked with its transform), not the box it was scanned in
         int[] box = VoxelObjectSessionManager.getInstance().placedBounds(player.getUuidAsString(), selId, obj);
@@ -139,7 +166,7 @@ public final class ObjectSelectionCommandHandler {
         int h = max.getY() - min.getY() + 1;
         int d = max.getZ() - min.getZ() + 1;
 
-        say(ctx.getSource(), "msg.object.info", "id", selId, "name", obj.name(), "type", obj.objectType().displayName(),
+        say(ctx.getSource(), "msg.object.info", "id", selId, "name", obj.name(), "type", typeName(obj.objectType()),
             "blocks", formatCount(obj.blockCount()), "w", w, "h", h, "d", d, "min", min, "max", max, "pivot", obj.pivot());
 
         if (obj.recipe() != null) {

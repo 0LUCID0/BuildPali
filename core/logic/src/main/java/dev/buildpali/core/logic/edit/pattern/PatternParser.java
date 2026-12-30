@@ -6,6 +6,7 @@ import dev.buildpali.core.logic.edit.UserFunctions;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.Block;
+import dev.buildpali.core.logic.edit.paint.PaintPhysics;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
 
@@ -146,11 +147,21 @@ public class PatternParser {
         // Block id/state resolution
         Block block = blockResolver.resolve(item);
         if (block != null) {
-            return new SingleBlockPattern(block);
+            return new SingleBlockPattern(placed(block, item));
         }
 
         throw new InputException("msg.parse.pattern.unknown_block",
             "Unknown block: " + item, "block", item);
+    }
+
+    /**
+     * {@code block} as an edit places it when it was asked for as {@code written}: leaves are persistent, so what was
+     * built does not wither, unless their {@code persistent} was written out. A change of kind that keeps the state
+     * ({@code keep()}, {@code swap()}) and copied blocks keep their own; tree tools do not come through here.
+     */
+    static Block placed(Block block, String written) {
+        if (block == null || !PaintPhysics.keepsPersistent(block.getId()) || written.contains("persistent=")) return block;
+        return block.withProperty("persistent", "true");
     }
 
     private static Pattern parseTagPattern(String rawTag, BlockResolver blockResolver) {
@@ -167,7 +178,7 @@ public class PatternParser {
         }
         List<Block> blocks = new ArrayList<>();
         for (String id : info.tagBlocks(ns)) {
-            blocks.add(blockResolver.resolve(id));
+            blocks.add(placed(blockResolver.resolve(id), id));
         }
         if (blocks.isEmpty()) {
             throw new InputException("msg.parse.pattern.block_tag_holds_no_blocks",

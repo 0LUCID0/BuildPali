@@ -1,6 +1,6 @@
-package dev.buildpali.ai.logic.analysis;
+package dev.buildpali.core.logic.analysis;
 
-import dev.buildpali.ai.logic.analysis.MaterialClassifier.MaterialType;
+import dev.buildpali.core.logic.analysis.MaterialClassifier.MaterialType;
 
 import java.util.HashMap;
 import java.util.Locale;

@@ -3,6 +3,7 @@ package dev.buildpali.core.logic.edit.pattern;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
 import dev.buildpali.api.world.Block;
+import dev.buildpali.core.logic.edit.paint.PaintPhysics;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.Collections;
@@ -70,6 +71,8 @@ public final class HandPattern implements Pattern {
             block = bound == null ? null : bound.get(source);
         }
         if (block == null) return currentBlock;
+        // leaves from an item are placed ones and stay; those of the corner keep the state they have there
+        if (source != Source.POS1 && PaintPhysics.keepsPersistent(block.getId())) block = block.withProperty("persistent", "true");
         for (Map.Entry<String, String> state : states.entrySet()) block = block.withProperty(state.getKey(), state.getValue());
         return block;
     }

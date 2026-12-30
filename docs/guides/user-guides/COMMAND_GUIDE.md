@@ -402,7 +402,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 # 선택 영역 전체(또는 원기둥·다각형 선택 모양)를 채울 때는 /bp edit maze를,
 # 선택 없이 기준점(at=, 생략 시 배치 기준점)에 너비×깊이 미로를 세울 때는 /bp generate maze를 씁니다.
 # 방크기 1~50(기본 5), 벽두께 1~10(기본 1). 옵션을 쓰려면 앞의 크기 인자를 먼저 적어야 함
-# 벽 패턴: 블록 하나(stone) 또는 섞임(stone,andesite / weight(3,stone),andesite), 상태 포함(oak_leaves[persistent=true])
+# 벽 패턴: 블록 하나(stone) 또는 섞임(stone,andesite / weight(3,stone),andesite), 상태 포함(oak_stairs[facing=east])
 # generate maze 추가 옵션: at=x,y,z(중심 바닥), dir=north|south|east|west|me(반원·사분원 방향), mask=<마스크>, height=<층 높이, 기본 4>
 
 # 옵션 (순서 자유)
@@ -432,7 +432,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp edit maze stone 3 1                           # 상자 미로, 입구 무작위 1개
 /bp edit maze stone 5 1 algo=prim                   # Prim 알고리즘
 /bp edit maze stone_bricks 2 1 shape=circle entrances=n,s   # 원형, 북·남 입구
-/bp edit maze oak_leaves[persistent=true] 2 1 shape=quarter entrances=ne,in    # 사분원, 바깥 입구 + 모서리 출구
+/bp edit maze oak_leaves 2 1 shape=quarter entrances=ne,in    # 사분원, 바깥 입구 + 모서리 출구
 /bp edit maze stone 3 1 entrances=120/-45                # 그 블록 자리에 입구
 /bp edit maze stone_bricks 2 1 levels=3 up=0.2 entrances=s    # 3층, 방의 20%에 위층 길
 /bp edit maze stone 3 1 width=3 seed=42                # 문 너비 3, 시드 42
@@ -814,13 +814,15 @@ execute store result score #changed build run bp edit replace dirt stone
 
 ### 월드 객체화 (World Object - /bp object)
 
-월드 내 연결된 구조체나 건축물을 단일 **독립 객체(Object)**로 감지하고, 선택, 이동, 복제, 회전, 변환할 수 있는 기능입니다.
+월드에 있는 나무 한 그루나 건축물을 **객체(Object)** 하나로 찾아 선택하고, 옮기고, 복제하고, 돌릴 수 있습니다. 스캔은 땅을 빼고, 숲에서는 잎이 맞닿아 있어도 나무를 한 그루씩 나눕니다. 나무를 옮기거나 지우면 땅은 그대로 남습니다.
 
 #### 1. 객체 탐지 및 선택
 ```bash
-/bp object scan [radius] [at=x,y,z] # 주변 구조체 스캔 (반경 1~maxSearchRadius, 기본값: 15)
+/bp object scan                # 선택 영역 스캔 (선택이 없으면 주변 15칸)
+/bp object scan <radius> [at=x,y,z] # 주변 또는 좌표 둘레 스캔 (반경 1~maxSearchRadius)
 /bp object list                # 감지된 객체 목록 표시
 /bp object use <id>            # 특정 ID의 객체 선택
+/bp object use tree kind=oak   # 스캔한 자란 참나무를 모두 선택
 /bp object target              # 시선(Raycast)이 향하는 객체 즉시 선택
 /bp object next                # 다음 객체 순차 선택
 /bp object prev                # 이전 객체 순차 선택
@@ -844,6 +846,15 @@ execute store result score #changed build run bp edit replace dirt stone
 
 # 객체 삭제 (공기 블록으로 치환)
 /bp object delete
+
+# 스캔한 것 가운데 자란 나무를 모두 지우기 (사람이 만든 나무는 남음)
+/bp object delete tree
+# 사람이 만든 나무까지 모두 지우기
+/bp object delete tree made=all
+# 나무만 남기고 건물·길·레드스톤·장식 지우기 (땅은 남음)
+/bp object keep tree
+# 고른 나무를 모양 그대로 가문비나무로 바꾸기
+/bp object species spruce
 
 # 객체 내 특정 블록 치환
 /bp object replace <from> <to>

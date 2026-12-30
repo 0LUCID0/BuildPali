@@ -4,6 +4,7 @@ import dev.buildpali.api.io.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import dev.buildpali.api.clipboard.ClipboardBlockEntry;
+import dev.buildpali.api.object.ObjectOrigin;
 import dev.buildpali.api.object.ProceduralRecipe;
 import dev.buildpali.api.object.HalfBlockPos;
 import dev.buildpali.api.object.RotationMode;
@@ -56,7 +57,7 @@ import java.util.TreeMap;
 public final class VoxelObjectArchiveCodec {
 
     private static final byte[] MAGIC = new byte[]{'B', 'P', 'O', '1'};
-    private static final int FORMAT_VERSION = 2;  // 2: half-block pivot, continuous transform, rotation mode, bake rule, shape recipes
+    private static final int FORMAT_VERSION = 3;  // 3: what a scan found an object to be (kind, origin, confidence)
 
     private static final String TAG_HEAD = "HEAD";
     private static final String TAG_PALT = "PALT";
@@ -662,11 +663,19 @@ public final class VoxelObjectArchiveCodec {
             out.writeBoolean(meta.isVisible());
             out.writeBoolean(meta.isLocked());
             out.writeLongBE(meta.createdAt());
+            out.writeString(meta.kind());
+            out.writeString(meta.origin().name());
+            out.writeDouble(meta.confidence());
 
             out.writeString(obj.objectType().id());
             writeRecipe(out, obj.recipe());
         }
         return out.toRawBytes();
+    }
+
+    private static ObjectOrigin parseOrigin(String name) {
+        for (ObjectOrigin o : ObjectOrigin.values()) if (o.name().equals(name)) return o;
+        return ObjectOrigin.UNKNOWN;
     }
 
     private static List<ParsedObjectSpec> decodeObjectSpecs(SectionSlice slice) throws IOException {
@@ -694,7 +703,8 @@ public final class VoxelObjectArchiveCodec {
             boolean visible = in.readBoolean();
             boolean locked = in.readBoolean();
             long createdAt = in.readLongBE();
-            VoxelObjectMetadata metadata = new VoxelObjectMetadata(layerName, visible, locked, createdAt);
+            VoxelObjectMetadata metadata = new VoxelObjectMetadata(layerName, visible, locked, createdAt, in.readString(),
+                parseOrigin(in.readString()), in.readDouble());
 
             VoxelObjectType objectType = resolveObjectType(in.readString());
             ProceduralRecipe recipe = readRecipe(in);

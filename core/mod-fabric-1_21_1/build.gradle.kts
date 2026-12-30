@@ -221,7 +221,9 @@ dependencies {
 
     // Testing (JUnit 5)
     testImplementation("org.junit.jupiter:junit-jupiter-api:${rootProject.property("junit_version")}")
+    testImplementation("org.junit.jupiter:junit-jupiter-params:${rootProject.property("junit_version")}")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:${rootProject.property("junit_version")}")
+    testImplementation(files(rootProject.project(":core:logic").extensions.getByType<SourceSetContainer>()["test"].output))   // the object classifier's scenes
     testImplementation("com.mojang:brigadier:${rootProject.property("brigadier_version")}")
     // runs the tests under Fabric's class loader, so a test can bootstrap Minecraft's registries
     testImplementation("net.fabricmc:fabric-loader-junit:$loaderVersion")

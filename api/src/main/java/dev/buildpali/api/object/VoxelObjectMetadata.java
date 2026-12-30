@@ -3,15 +3,26 @@ package dev.buildpali.api.object;
 import java.util.Objects;
 
 /**
- * Metadata properties for a VoxelObject (Layer name, visibility, lock status, creation time).
+ * What a VoxelObject is known by beside its blocks: layer, visibility, lock, creation time, and what a scan made of it.
  */
 public final class VoxelObjectMetadata {
     private final String layerName;
     private final boolean visible;
     private final boolean locked;
     private final long createdAt;
+    private final String kind;
+    private final ObjectOrigin origin;
+    private final double confidence;
 
     public VoxelObjectMetadata(String layerName, boolean visible, boolean locked, long createdAt) {
+        this(layerName, visible, locked, createdAt, "", ObjectOrigin.UNKNOWN, 1);
+    }
+
+    public VoxelObjectMetadata(String layerName, boolean visible, boolean locked, long createdAt, String kind,
+                               ObjectOrigin origin, double confidence) {
+        this.kind = kind != null ? kind : "";
+        this.origin = origin != null ? origin : ObjectOrigin.UNKNOWN;
+        this.confidence = confidence;
         this.layerName = layerName != null ? layerName : "Default Layer";
         this.visible = visible;
         this.locked = locked;
@@ -38,12 +49,25 @@ public final class VoxelObjectMetadata {
         return createdAt;
     }
 
+    /** The species or main material, as an id part ({@code oak}, {@code stone_brick}); empty when unknown. */
+    public String kind() { return kind; }
+
+    public ObjectOrigin origin() { return origin; }
+
+    /** How sure its type is: 0 (a guess) to 1, which is also what an object nobody scanned has. */
+    public double confidence() { return confidence; }
+
+    /** The same with what a scan made of the object. */
+    public VoxelObjectMetadata withFinding(String kind, ObjectOrigin origin, double confidence) {
+        return new VoxelObjectMetadata(layerName, visible, locked, createdAt, kind, origin, confidence);
+    }
+
     public VoxelObjectMetadata withVisibility(boolean visible) {
-        return new VoxelObjectMetadata(this.layerName, visible, this.locked, this.createdAt);
+        return new VoxelObjectMetadata(this.layerName, visible, this.locked, this.createdAt, kind, origin, confidence);
     }
 
     public VoxelObjectMetadata withLock(boolean locked) {
-        return new VoxelObjectMetadata(this.layerName, this.visible, locked, this.createdAt);
+        return new VoxelObjectMetadata(this.layerName, this.visible, locked, this.createdAt, kind, origin, confidence);
     }
 
     @Override
@@ -54,6 +78,7 @@ public final class VoxelObjectMetadata {
         return visible == that.visible &&
                locked == that.locked &&
                createdAt == that.createdAt &&
+               kind.equals(that.kind) && origin == that.origin && confidence == that.confidence &&
                Objects.equals(layerName, that.layerName);
     }
 
@@ -63,6 +88,6 @@ public final class VoxelObjectMetadata {
         result = 31 * result + (visible ? 1231 : 1237);
         result = 31 * result + (locked ? 1231 : 1237);
         result = 31 * result + (int) (createdAt ^ (createdAt >>> 32));
-        return result;
+        return 31 * (31 * result + kind.hashCode()) + origin.hashCode();
     }
 }

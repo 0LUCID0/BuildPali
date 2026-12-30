@@ -219,6 +219,8 @@ final class HarnessRegistry {
         "edit.distort_wall",
         "tool.path_curve",
         "object.move_keeps_state_and_undoes",
+        "object.scan_splits_a_wood",
+        "object.acts_on_all_trees",
         "object.shape_keeps_field",
         "edit.shatter_block",
         "display.place_remove_undo",
