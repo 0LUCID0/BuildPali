@@ -232,6 +232,7 @@ Which editor zone (menu bar, docks, 3D viewport) has keyboard focus, and the sho
 
 Displays and manipulates selection and entity handles.
 
+- `ArmorStandJoints.java` — Joint pivots, pose getters/setters, ray picking, and SNBT formatting for the armor stand 3D joint gizmo.
 - `EntityGizmoController.java` — Viewport click-to-select & gizmo drag controller for Display, ArmorStand, and Marker entities (§9.12).
 - `EntityGizmoMath.java` — Pure math & spec formatting utilities for viewport entity gizmo snapping (§9.12).
 - `EntityGizmoPreview.java` — Draws the picked entities where the gizmo is taking them, during a drag and until the server's answer arrives.

@@ -29,6 +29,14 @@ import java.util.UUID;
 
 /**
  * Viewport click-to-select & gizmo drag controller for Display, ArmorStand, and Marker entities (§9.12).
+ *
+ * <p>Parts:
+ * <ul>
+ *   <li>selection state for entities and armor stand joints</li>
+ *   <li>rotation frames and local/world gizmo layout calculation</li>
+ *   <li>raycast hover detection for handles, joints, and entities</li>
+ *   <li>click, drag, release, cancel, and wheel interaction handlers</li>
+ * </ul>
  */
 public final class EntityGizmoController {
 

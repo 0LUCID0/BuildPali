@@ -63,6 +63,7 @@ class ImGuiStatusBarTest {
             case LOOK -> 0;  // left
             case PAN -> 2;   // middle
             case ZOOM -> 3;  // wheel
+            default -> 4;
         });
         assertEquals(dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.Action.LOOK, sorted[0]);
         assertEquals(dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.Action.USE, sorted[1]);
