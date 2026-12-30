@@ -76,7 +76,7 @@ public final class HistorySnapshotHandler {
             }
         }
 
-        int count = SnapshotManager.save(playerId, name, blocks);
+        int count = SnapshotManager.save(playerId, name, dimension(world), blocks);
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.saved", "name", name, "count", count), false);
         return 1;
     }
@@ -106,6 +106,13 @@ public final class HistorySnapshotHandler {
             return 0;
         }
 
+        ServerWorld world = player.getServerWorld();
+        // the same coordinates of another dimension hold something else
+        if (!snap.world.equals(dimension(world))) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.other_world", "name", resolvedName, "world", snap.world), false);
+            return 0;
+        }
+
         Map<BlockPos3i, String> saved;
         try {
             saved = snap.blocks();
@@ -114,15 +121,14 @@ public final class HistorySnapshotHandler {
             return 0;
         }
 
-        ServerWorld world = player.getServerWorld();
         BlockPos.Mutable bp = new BlockPos.Mutable();
         Map<String, Block> blockCache = new HashMap<>();
         Map<BlockPos3i, Block> writes = new LinkedHashMap<>();
 
         // WorldEdit's //restore puts back the selection from the snapshot: with a selection that
-        // overlaps the snapshot only those blocks; with none (or one elsewhere) all of it
+        // overlaps the snapshot only those blocks; with none (or one elsewhere, or in another dimension) all of it
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
-        boolean onlySelection = sel != null && sel.isComplete()
+        boolean onlySelection = sel != null && sel.isCompleteIn(snap.world)
             && saved.keySet().stream().anyMatch(sel::containsPos);
 
         for (Entry<BlockPos3i, String> e : saved.entrySet()) {
@@ -142,6 +148,10 @@ public final class HistorySnapshotHandler {
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.restored",
             "name", resolvedName, "count", r, "time", snap.formattedTime()), false);
         return 1;
+    }
+
+    private static String dimension(ServerWorld world) {
+        return world.getRegistryKey().getValue().toString();
     }
 
     /** "id" or "id[k=v,...]" (older snapshots hold bare ids) -> block, or null if unknown. */
@@ -170,6 +180,7 @@ public final class HistorySnapshotHandler {
             SnapshotManager.SnapshotData sd = snaps.get(i);
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.list_numbered", "index", String.valueOf(i + 1),
                 "name", sd.name, "time", sd.formattedTime(zone), "count", String.valueOf(sd.size()),
+                "world", sd.world.equals(dimension(player.getServerWorld())) ? "" : " §e(" + sd.world + ")",
                 "mark", sd.name.equals(chosen) ? " ◀" : ""), false);
         }
         return 1;

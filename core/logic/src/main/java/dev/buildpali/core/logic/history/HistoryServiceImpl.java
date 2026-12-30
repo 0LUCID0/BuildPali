@@ -70,6 +70,8 @@ public class HistoryServiceImpl implements BranchHistoryService {
         Map<BlockPos3i, Block> beforeAt;
         /** {@link #beforeAt} changed since it was written. */
         boolean beforeAtChanged;
+        /** An edit made after this one was skipped, its file broken: the world may not hold what this one left. */
+        boolean underSkipped;
 
         Node(ChangeSet cs, Node parent) {
             this.changeSet = cs;
@@ -82,7 +84,11 @@ public class HistoryServiceImpl implements BranchHistoryService {
             beforeAtChanged = true;
         }
 
-        /** Kept from before a restart: its blocks are compared with the world before they are written. */
+        /** Whether its blocks are compared with the world before they are written: kept from before a restart, or under a skipped edit. */
+        boolean isChecked() {
+            return underSkipped || fromBefore();
+        }
+
         boolean fromBefore() {
             return changeSet instanceof DiskBackedChangeSet && ((DiskBackedChangeSet) changeSet).isFromBefore();
         }
@@ -118,6 +124,10 @@ public class HistoryServiceImpl implements BranchHistoryService {
         int lastAcrossOthers;
         /** Cells the last undo or redo left because they changed since a step from before the restart. */
         int lastChangedSince;
+        /** Cells (and entities, biome cells) the last undo or redo changed. */
+        int lastChanged;
+        /** The edits the last undo or redo went past because their files are broken. */
+        final List<String> lastSkipped = new ArrayList<>();
         /** Writes of the list asked for so far: one that finds a newer one waiting behind it leaves the work to that. */
         long listsAsked;
         long listWrittenAt;
@@ -207,7 +217,6 @@ public class HistoryServiceImpl implements BranchHistoryService {
     public int load() {
         HistoryStore from = store;
         if (from == null || storageMode == HistoryStorageMode.MEMORY) return 0;
-        int steps = 0;
         synchronized (crossLock) {
             for (HistoryStore.Saved saved : from.load()) {
                 SourceHistory h = new SourceHistory(saved.sourceId);
@@ -225,14 +234,15 @@ public class HistoryServiceImpl implements BranchHistoryService {
                     bySeq.put(s.seq, n);
                     ORDER.accumulateAndGet(s.order, Math::max);
                     fileSequence.accumulateAndGet(s.seq, Math::max);
-                    steps++;
                 }
                 h.cursor = bySeq.getOrDefault(saved.cursor, h.root);
                 pruneOldBranches(h);
                 histories.put(saved.sourceId, h);
             }
         }
-        onWriter(this::forgetPastLimits);
+        forgetPastLimits();
+        int steps = 0;
+        for (SourceHistory h : histories.values()) steps += collectAllNodes(h.root).size();
         return steps;
     }
 
@@ -361,31 +371,64 @@ public class HistoryServiceImpl implements BranchHistoryService {
 
     @Override
     public int undo(String sourceId, int times, WorldAccess world) {
+        return undoChangeSets(sourceId, times, world).size();
+    }
+
+    /**
+     * As in the interface; an edit whose file is broken is gone past (see {@link #lastSkipped}), and when there was
+     * nothing but such edits that is an {@link InputException} naming them.
+     */
+    @Override
+    public List<ChangeSet> undoChangeSets(String sourceId, int times, WorldAccess world) {
         Objects.requireNonNull(sourceId);
         Objects.requireNonNull(world);
         SourceHistory h = histories.get(sourceId);
-        if (h == null) return 0;
-        int done = 0;
+        if (h == null) return Collections.emptyList();
+        List<ChangeSet> done = new ArrayList<>();
         synchronized (crossLock) { synchronized (h.lock) {
-            h.lastAcrossOthers = 0;
-            h.lastChangedSince = 0;
-            while (done < times && h.cursor != h.root && h.cursor.changeSet != null) {
+            startCounting(h);
+            for (int i = 0; i < times && h.cursor != h.root && h.cursor.changeSet != null; i++) {
+                Node n = h.cursor;
                 try {
-                    h.lastAcrossOthers += undoKeepingOthers(sourceId, h.cursor, world);
-                } catch (InputException unreadable) {
-                    if (done == 0) throw unreadable;
+                    h.lastAcrossOthers += undoKeepingOthers(sourceId, n, world);
+                    done.add(n.changeSet);
+                } catch (DiskBackedChangeSet.Unreadable broken) {
+                    skip(h, n, broken);
+                    for (Node under = n; under != h.root; under = under.parent) under.underSkipped = true;
+                } catch (InputException refused) {
+                    if (done.isEmpty() && h.lastSkipped.isEmpty()) throw refused;
                     break;   // those before it are undone; the next undo says why this one is not
                 }
-                h.cursor = h.cursor.parent;
+                h.cursor = n.parent;
                 h.redoBranchIndex = -1;
-                done++;
             }
         } }
-        if (done > 0) saveListsSoon(h);
+        finish(h, done.size(), world);
+        return Collections.unmodifiableList(done);
+    }
+
+    private static void startCounting(SourceHistory h) {
+        h.lastAcrossOthers = 0;
+        h.lastChangedSince = 0;
+        h.lastChanged = 0;
+        h.lastSkipped.clear();
+    }
+
+    private static void skip(SourceHistory h, Node n, DiskBackedChangeSet.Unreadable broken) {
+        String what = n.changeSet.getDescription();
+        h.lastSkipped.add((what == null || what.isEmpty() ? "" : what + ", ") + broken.file);
+    }
+
+    /** After an undo or redo that moved the source over {@code done} edits and the skipped ones. */
+    private void finish(SourceHistory h, int done, WorldAccess world) {
+        List<String> skipped = lastSkipped(h.id);
+        if (done == 0 && skipped.isEmpty()) return;
+        saveListsSoon(h);
         // the undo is over when its blocks are in the world, not when they're queued for it; outside the locks: the
         // server thread, which puts them there, may be waiting for one (a history list, an edit being recorded)
         if (done > 0) world.flush();
-        return done;
+        else throw new InputException("msg.history.skipped", "The saved history of these edits is broken, so they were skipped: " + skipped,
+            "count", skipped.size(), "edits", String.join("; ", skipped));
     }
 
     /**
@@ -395,11 +438,13 @@ public class HistoryServiceImpl implements BranchHistoryService {
     private int undoKeepingOthers(String sourceId, Node n, WorldAccess world) {
         // nobody else edited since (the usual case): the plain revert, without reading the edit's cells twice
         List<Node> later = laterByOthers(sourceId, n);
-        if (n.fromBefore()) return undoChecked(sourceId, n, later, world);
+        SourceHistory h = histories.get(sourceId);
+        if (n.isChecked()) return undoChecked(sourceId, n, later, world);
         List<ChangeSetImpl> leaves = later.isEmpty() && n.beforeAt == null ? null : leavesOrNull(n.changeSet);
         Map<BlockPos3i, Node> newer = leaves == null ? Collections.<BlockPos3i, Node>emptyMap() : newerByOthers(later, leaves);
         if (leaves == null || (newer.isEmpty() && n.beforeAt == null)) {
             n.changeSet.revert(world);
+            h.lastChanged += n.changeSet.size();
             return 0;
         }
         for (Map.Entry<BlockPos3i, Node> e : newer.entrySet()) e.getValue().beforeWas(e.getKey(), beforeOf(n, leaves, e.getKey()));
@@ -420,19 +465,27 @@ public class HistoryServiceImpl implements BranchHistoryService {
             List<ChangeSetImpl.EntityChange> ents = leaves.get(i).getEntityChangesInternal();
             for (int k = ents.size() - 1; k >= 0; k--) ents.get(k).revert(leaves.get(i).worldOf(world));
         }
+        h.lastChanged += Math.max(0, n.changeSet.size() - newer.size());
         return newer.size();
     }
 
-    /** {@link #undoKeepingOthers} for a step from before the restart: only on cells that still hold what it left. */
+    /** {@link #undoKeepingOthers} for a step that is checked: only on cells that still hold what it left. */
     private int undoChecked(String sourceId, Node n, List<Node> later, WorldAccess world) {
         List<ChangeSetImpl> leaves = new ArrayList<>();
         List<ChangeSet> others = new ArrayList<>();
-        parts(((DiskBackedChangeSet) n.changeSet).materialize(), leaves, others);
+        parts(n.changeSet, leaves, others);
         Map<BlockPos3i, Node> newer = leaves.isEmpty() ? Collections.<BlockPos3i, Node>emptyMap() : newerByOthers(later, leaves);
         for (Map.Entry<BlockPos3i, Node> e : newer.entrySet()) e.getValue().beforeWas(e.getKey(), beforeOf(n, leaves, e.getKey()));
-        histories.get(sourceId).lastChangedSince += CheckedSteps.write(leaves, world, true, n.beforeAt, newer.keySet());
+        count(sourceId, CheckedSteps.write(leaves, world, true, n.beforeAt, newer.keySet()), others);
         for (int i = others.size() - 1; i >= 0; i--) others.get(i).revert(world);
         return newer.size();
+    }
+
+    private void count(String sourceId, int[] cells, List<ChangeSet> others) {
+        SourceHistory h = histories.get(sourceId);
+        h.lastChanged += cells[0];
+        h.lastChangedSince += cells[1];
+        for (ChangeSet other : others) h.lastChanged += other.size();
     }
 
     /**
@@ -440,12 +493,11 @@ public class HistoryServiceImpl implements BranchHistoryService {
      * held so its next undo puts them back, and becomes the newest edit.
      */
     private int redoAsNewest(String sourceId, Node n, WorldAccess world) {
-        if (n.fromBefore()) {
+        if (n.isChecked()) {
             List<ChangeSetImpl> leaves = new ArrayList<>();
             List<ChangeSet> others = new ArrayList<>();
-            parts(((DiskBackedChangeSet) n.changeSet).materialize(), leaves, others);
-            histories.get(sourceId).lastChangedSince +=
-                CheckedSteps.write(leaves, world, false, n.beforeAt, Collections.<BlockPos3i>emptySet());
+            parts(n.changeSet, leaves, others);
+            count(sourceId, CheckedSteps.write(leaves, world, false, n.beforeAt, Collections.<BlockPos3i>emptySet()), others);
             for (ChangeSet other : others) other.apply(world);
             n.order = ORDER.incrementAndGet();
             return 0;
@@ -462,6 +514,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
             }
         }
         n.changeSet.apply(world);
+        histories.get(sourceId).lastChanged += n.changeSet.size();
         n.order = ORDER.incrementAndGet();
         return over;
     }
@@ -484,6 +537,24 @@ public class HistoryServiceImpl implements BranchHistoryService {
         if (h == null) return 0;
         synchronized (h.lock) {
             return h.lastChangedSince;
+        }
+    }
+
+    /** How many cells the source's last undo or redo changed; an entity counts as one. */
+    public int lastChanged(String sourceId) {
+        SourceHistory h = histories.get(sourceId);
+        if (h == null) return 0;
+        synchronized (h.lock) {
+            return h.lastChanged;
+        }
+    }
+
+    /** The edits the source's last undo or redo went past because their files are broken: what each was, and its file. */
+    public List<String> lastSkipped(String sourceId) {
+        SourceHistory h = histories.get(sourceId);
+        if (h == null) return Collections.emptyList();
+        synchronized (h.lock) {
+            return new ArrayList<>(h.lastSkipped);
         }
     }
 
@@ -549,7 +620,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
                     leaf.getBlockChangesInternal().forEach((p, ch) -> {
                         if (!where.test(p)) return;
                         touched[0] = true;
-                        if (n.fromBefore()) plan.left.put(p, ch.getAfter());
+                        if (n.isChecked()) plan.left.put(p, ch.getAfter());
                         else plan.left.remove(p);
                         long[] sp = span.get(p);
                         if (sp == null) {
@@ -729,24 +800,24 @@ public class HistoryServiceImpl implements BranchHistoryService {
         if (h == null) return 0;
         int done = 0;
         synchronized (crossLock) { synchronized (h.lock) {
-            h.lastAcrossOthers = 0;
-            h.lastChangedSince = 0;
-            while (done < times) {
+            startCounting(h);
+            for (int i = 0; i < times; i++) {
                 Node next = pickRedoChild(h);
                 if (next == null) break;
                 try {
                     h.lastAcrossOthers += redoAsNewest(sourceId, next, world);
-                } catch (InputException unreadable) {
-                    if (done == 0) throw unreadable;
+                    done++;
+                } catch (DiskBackedChangeSet.Unreadable broken) {
+                    skip(h, next, broken);
+                } catch (InputException refused) {
+                    if (done == 0 && h.lastSkipped.isEmpty()) throw refused;
                     break;
                 }
                 h.cursor = next;
                 h.redoBranchIndex = -1;
-                done++;
             }
         } }
-        if (done > 0) saveListsSoon(h);
-        if (done > 0) world.flush();   // outside the locks, as in undo
+        finish(h, done, world);
         return done;
     }
 
@@ -944,7 +1015,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
         if (h.cursor == oldest) h.cursor = h.root;
     }
 
-    /** Forgets steps older than the age limit, then the oldest of all until the rest fit the disk limit. Writer thread. */
+    /** Forgets steps older than the age limit, then the oldest of all until the rest fit the disk limit. */
     private void forgetPastLimits() {
         synchronized (crossLock) {   // an undo looks at other sources' steps under it
             long now = System.currentTimeMillis();

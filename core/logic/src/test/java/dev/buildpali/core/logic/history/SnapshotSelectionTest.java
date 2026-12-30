@@ -22,7 +22,7 @@ class SnapshotSelectionTest {
     }
 
     private static void save(String player, String name) throws InterruptedException {
-        SnapshotManager.save(player, name, Collections.singletonMap(BlockPos3i.of(0, 0, 0), "minecraft:stone"));
+        SnapshotManager.save(player, name, "minecraft:overworld", Collections.singletonMap(BlockPos3i.of(0, 0, 0), "minecraft:stone"));
         Thread.sleep(5);   // distinct timestamps
     }
 
@@ -78,7 +78,7 @@ class SnapshotSelectionTest {
 
     @Test
     void timesAreShownInThePlayersZone() {
-        SnapshotManager.SnapshotData d = new SnapshotManager.SnapshotData("x", Collections.emptyMap(),
+        SnapshotManager.SnapshotData d = new SnapshotManager.SnapshotData("x", "minecraft:overworld", Collections.emptyMap(),
             LocalDateTime.of(2026, 9, 12, 12, 0).atOffset(ZoneOffset.UTC).toInstant().toEpochMilli());
         assertEquals("2026-09-12 21:00:00", d.formattedTime(SEOUL));
         assertEquals("2026-09-12 12:00:00", d.formattedTime(ZoneOffset.UTC));

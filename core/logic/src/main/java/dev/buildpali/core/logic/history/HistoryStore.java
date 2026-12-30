@@ -1,13 +1,11 @@
 package dev.buildpali.core.logic.history;
 
-import dev.buildpali.api.io.SafeFiles;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.impl.SimpleBlock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -99,7 +97,7 @@ final class HistoryStore {
 
     /** Writes {@code saved} over the source's list. */
     void save(Saved saved) throws IOException {
-        SafeFiles.write(folder(saved.sourceId).resolve(LIST), raw -> {
+        SealedFile.write(folder(saved.sourceId).resolve(LIST), raw -> {
             DataOutputStream out = new DataOutputStream(raw);
             out.writeInt(MAGIC);
             out.writeInt(VERSION);
@@ -167,7 +165,7 @@ final class HistoryStore {
         if (!Files.isRegularFile(list)) return null;
         Saved saved = new Saved();
         Map<Long, Long> missing = new HashMap<>();   // a step left out -> the one before it
-        try (DataInputStream in = new DataInputStream(new BufferedInputStream(Files.newInputStream(list)))) {
+        try (DataInputStream in = new DataInputStream(SealedFile.open(list))) {
             if (in.readInt() != MAGIC || in.readInt() != VERSION) {
                 LOGGER.warn("The undo history in {} is of another format and is forgotten", folder);
                 return null;

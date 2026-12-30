@@ -2,6 +2,7 @@ package dev.buildpali.core.logic.history;
 
 import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.api.io.WorldAccess;
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.EntityData;
@@ -122,11 +123,17 @@ class KeptHistoryTest {
         assertEquals(1, h.undo(P, 1, w));
         assertEquals("sdssds", row(w, 6));
         assertEquals(1, h.lastChangedSince(P));
+        assertEquals(3, h.lastChanged(P), "not the four the edit changed");
         assertEquals(1, h.redo(P, 1, w));
         assertEquals("sdggdg", row(w, 6));
         assertEquals(1, h.lastChangedSince(P));
+        assertEquals(3, h.lastChanged(P));
         assertEquals(2, h.undo(P, 2, w));
         assertEquals("adaada", row(w, 6));
+        assertEquals(7, h.lastChanged(P));
+        edit(h, w, P, 0, 6, GOLD);
+        assertEquals(1, h.undo(P, 1, w));
+        assertEquals(6, h.lastChanged(P), "a step of this run");
         h.close();
     }
 
@@ -282,6 +289,71 @@ class KeptHistoryTest {
         h.close();
     }
 
+    /** A step of the right size with other content: undo and redo go past it and say which it was. */
+    @Test
+    void aSpoiledStepIsSkippedAndTheOnesAroundItStayRight(@TempDir Path dir) throws IOException {
+        for (boolean restarted : new boolean[]{true, false}) {
+            for (int spoil = 0; spoil < 40; spoil++) {   // wherever in the file the damage is
+                Path d = dir.resolve(restarted + "" + spoil);
+                World w = new World();
+                HistoryServiceImpl h = open(d, HistoryStorageMode.DISK);
+                edit(h, w, P, 0, 4, STONE);
+                edit(h, w, P, 2, 6, GOLD);
+                edit(h, w, P, 5, 8, DIAMOND);
+                h.shutdown();
+                Path file = ((DiskBackedChangeSet) h.undoList(P, 9).get(1)).diskFile();
+                byte[] bytes = Files.readAllBytes(file);
+                bytes[spoil * bytes.length / 40] ^= 0x15;
+                if (restarted) h.close();
+                Files.write(file, bytes);
+                if (restarted) h = open(d, HistoryStorageMode.DISK);
+                String was = restarted + " " + spoil;
+                assertEquals(3, h.undoList(P, 9).size(), was);
+
+                assertEquals(1, h.undo(P, 1, w), was);
+                assertEquals("ssggggaa", row(w, 8), was);
+                HistoryServiceImpl at = h;
+                InputException said = assertThrows(InputException.class, () -> at.undo(P, 1, w), was);
+                assertEquals("msg.history.skipped", said.getKey());
+                assertTrue(String.valueOf(said.getArgs()[3]).contains("set minecraft:gold_block, " + file.getFileName()), was);
+                assertEquals("ssggggaa", row(w, 8), was);
+                assertEquals(1, h.undo(P, 1, w), was);
+                assertEquals("aaggggaa", row(w, 8), was + ": the skipped edit's blocks stay");
+                assertEquals(2, h.lastChanged(P), was);
+                assertEquals(2, h.lastChangedSince(P), was);
+
+                assertEquals(2, h.redo(P, 9, w), was);
+                assertEquals(1, h.lastSkipped(P).size(), was);
+                assertEquals("ssgggddd", row(w, 8), was);
+                List<ChangeSet> undone = h.undoChangeSets(P, 9, w);
+                assertEquals(2, undone.size(), was);
+                assertEquals("set minecraft:stone", undone.get(1).getDescription(), was);
+                assertEquals("aaggggaa", row(w, 8), was);
+                h.close();
+            }
+        }
+    }
+
+    /** Nobody has to edit first. */
+    @Test
+    void stepsPastTheirAgeAreForgottenWhenTheWorldIsOpened(@TempDir Path dir) throws Exception {
+        World w = new World();
+        HistoryServiceImpl h = open(dir, HistoryStorageMode.HYBRID);
+        edit(h, w, P, 0, 1, STONE);
+        edit(h, w, Q, 1, 2, STONE);
+        assertEquals(1, h.undo(Q, 1, w));
+        h.close();
+        Thread.sleep(20);
+        h = new HistoryServiceImpl(100, HistoryStorageMode.HYBRID, dir, 2, 1L << 20);
+        h.setDiskLimits(Long.MAX_VALUE, 10);
+        h.load();
+        assertEquals(0, h.undoList(P, 9).size() + h.redoList(Q, 9).size());
+        h.close();
+        h = open(dir, HistoryStorageMode.HYBRID);
+        assertEquals(0, h.undoList(P, 9).size() + h.redoList(Q, 9).size(), "nor do they come back");
+        h.close();
+    }
+
     @Test
     void oldStepsAndTooManyBytesAreForgottenOldestFirst(@TempDir Path dir) throws Exception {
         World w = new World();
@@ -351,9 +423,9 @@ class KeptHistoryTest {
         blocks.put(at(-3), "minecraft:oak_stairs[facing=east]");
         try {
             SnapshotManager.open(dir, Long.MAX_VALUE);
-            SnapshotManager.save(P, "집", blocks);
-            SnapshotManager.save(P, "Gone", blocks);
-            SnapshotManager.save(Q, "a/b", blocks);
+            SnapshotManager.save(P, "집", "minecraft:the_nether", blocks);
+            SnapshotManager.save(P, "Gone", "minecraft:overworld", blocks);
+            SnapshotManager.save(Q, "a/b", "minecraft:overworld", blocks);
             SnapshotManager.delete(P, "gone");
             SnapshotManager.close();
             assertTrue(SnapshotManager.list(P).isEmpty());
@@ -363,6 +435,8 @@ class KeptHistoryTest {
             assertEquals(2, SnapshotManager.get(P, "집").size());
             assertEquals(blocks, SnapshotManager.get(P, "집").blocks());
             assertEquals(blocks, SnapshotManager.get(Q, "A/B").blocks());
+            assertEquals("minecraft:the_nether", SnapshotManager.get(P, "집").world);
+            assertEquals("minecraft:overworld", SnapshotManager.get(Q, "a/b").world);
             assertFalse(SnapshotManager.isFull());
             SnapshotManager.setMaxDiskBytes(10);
             assertTrue(SnapshotManager.isFull());

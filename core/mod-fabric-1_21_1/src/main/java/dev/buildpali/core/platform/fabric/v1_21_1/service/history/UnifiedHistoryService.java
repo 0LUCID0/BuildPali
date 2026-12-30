@@ -56,9 +56,9 @@ public final class UnifiedHistoryService {
     /**
      * Records a selection change in the unified history.
      */
-    public static void recordSelectionChange(String playerId, BlockPos3i pos1, BlockPos3i pos2) {
+    public static void recordSelectionChange(String playerId, BlockPos3i pos1, BlockPos3i pos2, String world) {
         UnifiedHistory history = playerHistories.computeIfAbsent(playerId, k -> new UnifiedHistory());
-        SelectionState state = new SelectionState(pos1, pos2);
+        SelectionState state = new SelectionState(pos1, pos2, world);
         history.push(HistoryEntry.createSelectionChange(state));
     }
 
@@ -76,9 +76,10 @@ public final class UnifiedHistoryService {
      * A selection - its corners and its shape (a painted or lassoed block set, a polygon...) - to put back. An edit
      * that moves, turns or extrudes the selection changes it with the blocks: its undo puts the blocks back and, with
      * this, the selection (it stayed moved / grown). An object edit also keeps the player's objects ({@code objects},
-     * null for other edits), so its undo puts back the object's transform with the blocks it baked.
+     * null for other edits), so its undo puts back the object's transform with the blocks it baked. {@code world}: the
+     * dimension the selection was made in.
      */
-    public record SelSnapshot(BlockPos3i pos1, BlockPos3i pos2, Object region, Object objects) {}
+    public record SelSnapshot(BlockPos3i pos1, BlockPos3i pos2, Object region, Object objects, String world) {}
 
     /** The selection the player's running edit was issued on (each player's edits run one at a time). */
     private static final Map<String, SelSnapshot> jobSelection = new ConcurrentHashMap<>();
@@ -94,8 +95,8 @@ public final class UnifiedHistoryService {
         Object objects = withObjects
             ? dev.buildpali.core.platform.fabric.v1_21_1.object.VoxelObjectSessionManager.getInstance().snapshot(playerId)
             : null;
-        if (s == null) return objects == null ? null : new SelSnapshot(null, null, null, objects);
-        return new SelSnapshot(s.getPos1(), s.getPos2(), s.getActiveRegion(), objects);
+        if (s == null) return objects == null ? null : new SelSnapshot(null, null, null, objects, null);
+        return new SelSnapshot(s.getPos1(), s.getPos2(), s.getActiveRegion(), objects, s.getWorld());
     }
 
     /** An edit issued on {@code before} starts: the history it writes is undone back to that selection. */
@@ -116,6 +117,7 @@ public final class UnifiedHistoryService {
         BuildPaliCoreFabricMod.setPlayerPos1(playerId, s.pos1());
         BuildPaliCoreFabricMod.setPlayerPos2(playerId, s.pos2());
         sel.setActiveRegion(s.region() instanceof Region r ? r : null);
+        sel.setWorld(s.world());
     }
 
     /**

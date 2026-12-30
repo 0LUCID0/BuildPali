@@ -1,11 +1,13 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.selection;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionPackets.RegionType;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerNetworkHandler;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
 
@@ -33,6 +35,7 @@ public final class ServerSelectionCoordinator {
     public static SelectionService getPlayerSelection(String playerId) {
         return PLAYER_SELECTIONS.computeIfAbsent(playerId, k -> {
             SelectionService s = new SelectionService();
+            s.addChangeListener(sel -> takeWorld(k, sel));
             // Register listener to notify visualizer-capable clients when selection changes
             s.addChangeListener(sel -> {
                 try {
@@ -53,12 +56,25 @@ public final class ServerSelectionCoordinator {
         });
     }
 
+    /** The selection is one of the dimension its player is in now. */
+    private static void takeWorld(String playerId, SelectionService sel) {
+        MinecraftServer server = BuildPaliCoreFabricMod.getServer();
+        if (server == null) return;
+        try {
+            ServerPlayerEntity player = server.getPlayerManager().getPlayer(UUID.fromString(playerId));
+            if (player != null) sel.setWorld(player.getServerWorld().getRegistryKey().getValue().toString());
+        } catch (IllegalArgumentException notAPlayer) {
+            // the selection of something else than a player keeps no dimension
+        }
+    }
+
     /**
      * 플레이어의 pos1을 설정합니다. 변경 여부를 반환하며 클라이언트에 비주얼라이저 패킷을 전송합니다.
      */
     public static boolean setPlayerPos1(String playerId, BlockPos3i pos) {
         SelectionService s = getPlayerSelection(playerId);
         if (s == null) return false;
+        takeWorld(playerId, s);   // the same corner picked in another dimension changes nothing else
         BlockPos3i cur = s.getPos1();
         if (cur != null && cur.equals(pos)) return false;
         s.setPos1(pos);
@@ -72,6 +88,7 @@ public final class ServerSelectionCoordinator {
     public static boolean setPlayerPos2(String playerId, BlockPos3i pos) {
         SelectionService s = getPlayerSelection(playerId);
         if (s == null) return false;
+        takeWorld(playerId, s);
         BlockPos3i cur = s.getPos2();
         if (cur != null && cur.equals(pos)) return false;
         s.setPos2(pos);

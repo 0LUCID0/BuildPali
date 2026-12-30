@@ -25,7 +25,7 @@ final class CheckedSteps {
     private final Map<BlockPos3i, Block> beforeAt;
     private final Set<BlockPos3i> theirs;
     private ChangeSetImpl batch;
-    private int left;
+    private int changed, left;
 
     private CheckedSteps(WorldAccess world, boolean back, Map<BlockPos3i, Block> beforeAt, Set<BlockPos3i> theirs) {
         this.world = world;
@@ -39,18 +39,20 @@ final class CheckedSteps {
      * Puts the cells of {@code leaves} back ({@code back}) or on again; {@code beforeAt} (null: none) overrides what
      * they held before, the cells in {@code theirs} are not looked at.
      *
-     * @return the cells left as they are because they hold neither what the step left nor what it is to put there
+     * @return how many cells were changed, and how many left as they are because they hold neither what the step left
+     *     nor what it is to put there
      */
-    static int write(List<ChangeSetImpl> leaves, WorldAccess world, boolean back,
+    static int[] write(List<ChangeSetImpl> leaves, WorldAccess world, boolean back,
                      Map<BlockPos3i, Block> beforeAt, Set<BlockPos3i> theirs) {
-        int left = 0;
+        int[] cells = new int[2];
         for (ChangeSetImpl whole : perWorld(leaves)) {
             CheckedSteps step = new CheckedSteps(whole.worldOf(world), back, beforeAt, theirs);
             step.cells(whole.tableInternal());
             step.put();
-            left += step.left;
+            cells[0] += step.changed;
+            cells[1] += step.left;
         }
-        return left;
+        return cells;
     }
 
     /** A cell several parts of a step changed is looked at once: from before the first of them to after the last. */
@@ -96,6 +98,7 @@ final class CheckedSteps {
         Block live = world.getBlock(p);
         if (LiveBlocks.same(expected, live)) {
             batch.recordBlockChange(p, live, target != null ? target : dev.buildpali.api.world.impl.SimpleBlock.of("minecraft:air"));
+            changed++;
             if (batch.size() >= BATCH) put();
         } else if (!LiveBlocks.same(target, live)) {
             left++;

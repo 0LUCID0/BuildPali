@@ -348,8 +348,12 @@ public final class ShapeCommandExecutor {
                             // by now may be the next command's (flora on 40 columns said 550). The job
                             // counts what it put in the world (an undo's writes too: it said the box's size).
                             long wrote = placed.getAsLong();
-                            if (wrote > 0) totalBlocksRef.set((int) Math.min(Integer.MAX_VALUE, wrote));
                             long skipped = worldAccess instanceof FabricWorldAccess fwa ? fwa.getProtectionSkippedCount() : 0L;
+                            if (wrote > 0) totalBlocksRef.set((int) Math.min(Integer.MAX_VALUE, wrote));
+                            else if (histSvc instanceof HistoryServiceImpl kept && isHistoryMove(resolvedCommand)) {
+                                // the entities or biome cells of the step, or nothing: it said the edit's size
+                                totalBlocksRef.set((int) Math.max(0L, kept.lastChanged(playerId) - skipped));
+                            }
                             ShapeProgressCoordinator.handleSuccess(source, player, workQueue, slot::release, sessionId,
                                 isRunning, isCancelled, speedFutureRef, scheduler, jobName,
                                 totalBlocksRef, startTime, skipped, commands.generatedSeedUsed());
@@ -394,6 +398,11 @@ public final class ShapeCommandExecutor {
 
     private static void give(ServerCommandSource source, HeldResult held, boolean ok, long count) {
         if (held != null) source.getServer().execute(() -> held.ended(ok, count));
+    }
+
+    private static boolean isHistoryMove(String command) {
+        String word = WHITESPACE_PATTERN.split(command.trim())[0];
+        return word.equals("undo") || word.equals("redo");
     }
 
     /** The blocks an "undo [n]" or "redo [n]" goes over, from the player's history; -1 for any other command. */

@@ -101,7 +101,7 @@ public class HistoryCommandHandler extends BaseCommandHandler {
 
             String done = "Undone " + undone + " operation(s)";
             return CompletableFuture.completedFuture(settled(done, "msg.history.undo.kept_others"));
-        } catch (InputException e) {   // its saved history or its world is gone: said, and the edit stays on the list
+        } catch (InputException e) {   // its world is gone: said, and the edit stays on the list; its saved history is: skipped
             return CompletableFuture.completedFuture(CommandResult.refused(e.getKey(), e.getArgs()));
         } catch (Exception e) {
             LOGGER.error("Error in undo", e);
@@ -139,15 +139,20 @@ public class HistoryCommandHandler extends BaseCommandHandler {
 
     /**
      * The result of an undo or redo, with a note on the cells settled against other players' edits ({@code othersKey})
-     * and one on the cells left because they changed since a step from before the restart.
+     * and ones on the cells left because they changed since a step from before the restart and on edits skipped because
+     * their files are broken.
      */
     private CommandResult settled(String done, String othersKey) {
         if (!(historyService instanceof HistoryServiceImpl)) return new CommandResult(true, done);
         HistoryServiceImpl history = (HistoryServiceImpl) historyService;
         int others = history.lastAcrossOthers(sourceId), changed = history.lastChangedSince(sourceId);
         CommandResult since = changed > 0 ? CommandResult.noted(done, "msg.history.changed_since", "count", changed) : null;
-        if (others == 0) return since != null ? since : new CommandResult(true, done);
-        return CommandResult.noted(done, othersKey, "count", others).and(since);
+        java.util.List<String> broken = history.lastSkipped(sourceId);
+        CommandResult skipped = broken.isEmpty() ? null
+            : CommandResult.noted(done, "msg.history.skipped", "count", broken.size(), "edits", String.join("; ", broken));
+        CommandResult notes = since != null ? since.and(skipped) : skipped;
+        if (others == 0) return notes != null ? notes : new CommandResult(true, done);
+        return CommandResult.noted(done, othersKey, "count", others).and(notes);
     }
 
     /**

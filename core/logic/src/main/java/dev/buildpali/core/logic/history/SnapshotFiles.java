@@ -1,6 +1,5 @@
 package dev.buildpali.core.logic.history;
 
-import dev.buildpali.api.io.SafeFiles;
 import dev.buildpali.api.world.BlockPos3i;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -9,6 +8,7 @@ import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -33,6 +33,8 @@ final class SnapshotFiles {
         Path file;
         String playerId;
         String name;
+        /** The dimension its blocks were taken in. */
+        String world;
         long time;
         int count;
     }
@@ -43,12 +45,14 @@ final class SnapshotFiles {
         return dir.resolve(HistoryStore.safeName(playerId)).resolve(HistoryStore.safeName(name) + ".bps");
     }
 
-    static void write(Path file, String playerId, String name, long time, Map<BlockPos3i, String> blocks) throws IOException {
-        SafeFiles.write(file, raw -> {
+    static void write(Path file, String playerId, String name, String world, long time,
+                      Map<BlockPos3i, String> blocks) throws IOException {
+        SealedFile.write(file, raw -> {
             DataOutputStream head = new DataOutputStream(raw);
             head.writeInt(MAGIC);
             BinaryChangeSetCodec.writeString(head, playerId);
             BinaryChangeSetCodec.writeString(head, name);
+            BinaryChangeSetCodec.writeString(head, world);
             head.writeLong(time);
             head.writeInt(blocks.size());
             head.flush();
@@ -70,7 +74,7 @@ final class SnapshotFiles {
     }
 
     static Map<BlockPos3i, String> blocks(Path file) throws IOException {
-        try (BufferedInputStream raw = new BufferedInputStream(Files.newInputStream(file))) {
+        try (InputStream raw = SealedFile.open(file)) {
             int count = head(file, new DataInputStream(raw)).count;
             DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(raw, 65_536), 65_536));
             String[] states = new String[in.readInt()];
@@ -113,6 +117,7 @@ final class SnapshotFiles {
         h.file = file;
         h.playerId = BinaryChangeSetCodec.readString(in);
         h.name = BinaryChangeSetCodec.readString(in);
+        h.world = BinaryChangeSetCodec.readString(in);
         h.time = in.readLong();
         h.count = in.readInt();
         return h;

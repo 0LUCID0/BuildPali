@@ -28,6 +28,18 @@ public final class DiskBackedChangeSet implements ChangeSet {
         Block read(String id, Map<String, String> props, DataInputStream in) throws IOException;
     }
 
+    /** This edit's file is gone or broken. */
+    static final class Unreadable extends InputException {
+        private static final long serialVersionUID = 1L;
+        final String file;
+
+        Unreadable(Path at) {
+            super("msg.history.unreadable", "The saved history of this edit cannot be read: " + at.getFileName(),
+                "file", at.getFileName().toString());
+            this.file = at.getFileName().toString();
+        }
+    }
+
     private static volatile RawBlockDataCodec rawBlockDataCodec;
 
     /** Registers the platform binary block-entity codec for disk history serialization. */
@@ -128,7 +140,7 @@ public final class DiskBackedChangeSet implements ChangeSet {
 
     /**
      * Loads the underlying {@link ChangeSet} from disk (or returns the in-flight reference while spilling); an
-     * {@link InputException} when its file is gone or broken.
+     * {@link Unreadable} when its file is gone or broken.
      */
     public ChangeSet materialize() {
         ChangeSet cached = inflightRef;
@@ -151,8 +163,7 @@ public final class DiskBackedChangeSet implements ChangeSet {
         } catch (IOException | RuntimeException e) {
             // an empty edit in its place looked undone: it said so, changed nothing and moved on to the next one
             LOG.error("Could not load binary history {} from {}", id, diskFile, e);
-            throw new InputException("msg.history.unreadable", "The saved history of this edit cannot be read: " + diskFile.getFileName(),
-                "file", diskFile.getFileName().toString());
+            throw new Unreadable(diskFile);
         }
     }
 

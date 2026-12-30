@@ -24,9 +24,9 @@ public final class SelectionHistoryService {
     /**
      * Records the current selection state before a change.
      */
-    public static void recordSelection(String playerId, BlockPos3i pos1, BlockPos3i pos2) {
+    public static void recordSelection(String playerId, BlockPos3i pos1, BlockPos3i pos2, String world) {
         SelectionHistory history = playerHistories.computeIfAbsent(playerId, k -> new SelectionHistory());
-        history.push(new SelectionState(pos1, pos2));
+        history.push(new SelectionState(pos1, pos2, world));
         // Also record in unified history for smart undo/redo
         // (delayed initialization - UnifiedHistoryService will be created if needed)
     }
@@ -96,14 +96,18 @@ public final class SelectionHistoryService {
     public static class SelectionState {
         private final BlockPos3i pos1;
         private final BlockPos3i pos2;
+        private final String world;
 
-        public SelectionState(BlockPos3i pos1, BlockPos3i pos2) {
+        public SelectionState(BlockPos3i pos1, BlockPos3i pos2, String world) {
+            this.world = world;
             this.pos1 = pos1 != null ? new BlockPos3i(pos1.getX(), pos1.getY(), pos1.getZ()) : null;
             this.pos2 = pos2 != null ? new BlockPos3i(pos2.getX(), pos2.getY(), pos2.getZ()) : null;
         }
 
         public BlockPos3i getPos1() { return pos1; }
         public BlockPos3i getPos2() { return pos2; }
+        /** The dimension it was made in; null when not known. */
+        public String getWorld() { return world; }
 
         public boolean isComplete() {
             return pos1 != null && pos2 != null;
@@ -167,7 +171,8 @@ public final class SelectionHistoryService {
         private boolean isSameState(SelectionState a, SelectionState b) {
             if (a == null && b == null) return true;
             if (a == null || b == null) return false;
-            return isSamePos(a.pos1, b.pos1) && isSamePos(a.pos2, b.pos2);
+            return isSamePos(a.pos1, b.pos1) && isSamePos(a.pos2, b.pos2)
+                && java.util.Objects.equals(a.world, b.world);
         }
 
         private boolean isSamePos(BlockPos3i a, BlockPos3i b) {

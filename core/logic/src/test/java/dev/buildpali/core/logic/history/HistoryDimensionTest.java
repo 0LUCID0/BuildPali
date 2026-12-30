@@ -28,6 +28,7 @@ class HistoryDimensionTest {
     private static final BlockPos3i P = BlockPos3i.of(3, 64, 3);
 
     private final Map<String, World> worlds = new HashMap<>();
+    private String missing;
     private final HistoryServiceImpl history = new HistoryServiceImpl(10);
 
     /** One dimension; {@code in} finds the others, as the server's access does. */
@@ -40,7 +41,10 @@ class HistoryDimensionTest {
         }
 
         @Override public String getWorldName() { return name; }
-        @Override public WorldAccess in(String other) { return world(other); }
+        @Override public WorldAccess in(String other) {
+            if (other.equals(missing)) throw new InputException("msg.world.missing", "No such dimension: " + other);
+            return world(other);
+        }
         @Override public Block getBlock(BlockPos3i pos) { return SimpleBlock.of(cells.getOrDefault(pos, AIR)); }
         @Override public void setBlock(BlockPos3i pos, Block block) { cells.put(pos, block.getId()); }
         @Override public void flush() { }
@@ -71,6 +75,19 @@ class HistoryDimensionTest {
         history.redo("A", 1, world("nether"));
         assertEquals(STONE, at("overworld"));
         assertEquals(GOLD, at("nether"));
+    }
+
+    /** An edit of a dimension that is gone (its data pack was removed) stays; those undone before it are undone. */
+    @Test
+    void anEditOfAMissingDimensionStopsTheUndoThere() {
+        history.record("A", change("A", "gone", STONE));
+        history.record("A", change("A", "overworld", GOLD));
+        missing = "gone";
+        assertEquals(1, history.undo("A", 5, world("overworld")));
+        assertEquals(AIR, at("overworld"));
+        assertThrows(InputException.class, () -> history.undo("A", 1, world("overworld")));
+        assertEquals(1, history.undoList("A", 5).size());
+        assertTrue(history.lastSkipped("A").isEmpty());
     }
 
     @Test
@@ -111,9 +128,9 @@ class HistoryDimensionTest {
         assertEquals("nether", ((ChangeSetImpl) BinaryChangeSetCodec.read(file)).getWorldName());
     }
 
-    /** It counted as undone, changed nothing, and the next undo took back the edit before it. */
+    /** It counted as undone and changed nothing; then it was refused each time, and nothing before it could be undone. */
     @Test
-    void anEditWhoseSavedHistoryIsBrokenIsRefusedAndStays(@TempDir Path dir) throws Exception {
+    void anEditWhoseSavedHistoryIsBrokenIsSkippedAndSaid(@TempDir Path dir) throws Exception {
         HistoryServiceImpl spilling = new HistoryServiceImpl(10, HistoryStorageMode.DISK, dir, 4, 1L);
         try {
             spilling.record("A", change("A", "overworld", STONE));
@@ -128,7 +145,8 @@ class HistoryDimensionTest {
             Files.write(files.get(0), Collections.singletonList("not a history file"));
             assertThrows(InputException.class, () -> spilling.undo("A", 1, world("overworld")));
             assertEquals(STONE, at("overworld"));
-            assertEquals(1, spilling.undoList("A", 10).size());
+            assertEquals(1, spilling.lastSkipped("A").size());
+            assertEquals(0, spilling.undo("A", 1, world("overworld")), "nothing before it");
         } finally {
             spilling.shutdown();
         }

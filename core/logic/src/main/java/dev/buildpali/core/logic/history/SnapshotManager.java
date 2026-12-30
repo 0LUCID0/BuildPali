@@ -112,25 +112,27 @@ public final class SnapshotManager {
      *
      * @param playerId player UUID string
      * @param name     snapshot name (case-insensitive)
+     * @param world    the dimension the blocks were taken in
      * @param blocks   block positions → block-ID map (absolute coords)
      * @return number of blocks stored
      */
-    public static int save(String playerId, String name,
+    public static int save(String playerId, String name, String world,
                            Map<BlockPos3i, String> blocks) {
         Objects.requireNonNull(playerId);
         Objects.requireNonNull(name);
+        Objects.requireNonNull(world);
         String key = normalize(name);
         Map<String, SnapshotData> playerSnaps =
             STORE.computeIfAbsent(playerId, k -> new ConcurrentHashMap<>());
 
-        SnapshotData made = new SnapshotData(key, new LinkedHashMap<>(blocks), System.currentTimeMillis());
+        SnapshotData made = new SnapshotData(key, world, new LinkedHashMap<>(blocks), System.currentTimeMillis());
         playerSnaps.put(key, made);
         Path to = dir;
         if (to != null) onWriter(() -> {
             if (playerSnaps.get(key) != made) return;   // deleted or taken again meanwhile
             Path file = SnapshotFiles.file(to, playerId, key);
             try {
-                SnapshotFiles.write(file, playerId, key, made.timestamp, made.blocks());
+                SnapshotFiles.write(file, playerId, key, world, made.timestamp, made.blocks());
                 made.written(file);
             } catch (IOException e) {
                 LOGGER.error("Could not write the snapshot {}: it is lost at a restart", file, e);
@@ -280,13 +282,16 @@ public final class SnapshotManager {
     /** One snapshot: its blocks in memory until its file is written, then in the file. */
     public static final class SnapshotData {
         public final String name;
+        /** The dimension it was taken in: the only one it goes back into. */
+        public final String world;
         public final long timestamp;
         private final int count;
         private volatile Map<BlockPos3i, String> blocks;
         private volatile Path file;
 
-        public SnapshotData(String name, Map<BlockPos3i, String> blocks, long ts) {
+        public SnapshotData(String name, String world, Map<BlockPos3i, String> blocks, long ts) {
             this.name      = name;
+            this.world     = world;
             this.blocks    = Collections.unmodifiableMap(blocks);
             this.count     = blocks.size();
             this.timestamp = ts;
@@ -294,6 +299,7 @@ public final class SnapshotManager {
 
         SnapshotData(SnapshotFiles.Head head) {
             this.name = head.name;
+            this.world = head.world;
             this.count = head.count;
             this.timestamp = head.time;
             this.file = head.file;

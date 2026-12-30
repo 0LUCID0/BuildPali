@@ -642,7 +642,7 @@ execute store result score #changed build run bp edit replace dirt stone
 #### 스냅샷
 ```bash
 /bp history snapshot save [name]           # 선택 영역 스냅샷 저장 (이름 생략 시 default)
-/bp history snapshot restore [name]        # 스냅샷 복원
+/bp history snapshot restore [name]        # 스냅샷 복원 (찍은 차원에서만)
 /bp history snapshot list                  # 목록
 /bp history snapshot delete <name>         # 삭제
 /bp history snapshot use <name|번호>       # 이름이나 목록 번호로 복원할 스냅샷 고르기

@@ -23,7 +23,7 @@ public class SelectionStorageTest {
     public void testSaveAndLoadRoundtrip(@TempDir Path tmpDir) {
         Path file = tmpDir.resolve("selections.json");
         Map<String, SelectionStorage.PersistedSelection> data = new HashMap<>();
-        data.put("player1", new SelectionStorage.PersistedSelection(BlockPos3i.of(1,2,3), BlockPos3i.of(4,5,6), null, null, System.currentTimeMillis()));
+        data.put("player1", new SelectionStorage.PersistedSelection(BlockPos3i.of(1,2,3), BlockPos3i.of(4,5,6), null, null, "minecraft:the_nether", System.currentTimeMillis()));
         boolean ok = SelectionStorage.saveAtomicWithResult(file, data);
         assertTrue(ok, "saveAtomicWithResult should succeed");
 
@@ -35,5 +35,19 @@ public class SelectionStorageTest {
         assertEquals(1, ps.getPos1().getX());
         assertEquals(2, ps.getPos1().getY());
         assertEquals(3, ps.getPos1().getZ());
+        assertEquals("minecraft:the_nether", ps.getWorld());
+    }
+
+    /** The same coordinates of another dimension are not what the player selected. */
+    @Test
+    public void aSelectionIsOfItsDimension() {
+        SelectionService sel = new SelectionService();
+        sel.setWorld("minecraft:the_nether");
+        assertFalse(sel.isCompleteIn("minecraft:the_nether"), "nothing selected");
+        sel.setPos1(BlockPos3i.of(1, 2, 3));
+        sel.setPos2(BlockPos3i.of(4, 5, 6));
+        assertTrue(sel.isCompleteIn("minecraft:the_nether"));
+        assertFalse(sel.isCompleteIn("minecraft:overworld"));
+        assertEquals("minecraft:the_nether", SelectionStorage.fromService(sel).getWorld());
     }
 }

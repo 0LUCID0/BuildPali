@@ -1,7 +1,6 @@
 package dev.buildpali.core.logic.history;
 
 import dev.buildpali.api.history.ChangeSet;
-import dev.buildpali.api.io.SafeFiles;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.EntityData;
 import dev.buildpali.api.world.Vector3f;
@@ -59,7 +58,7 @@ final class BinaryChangeSetCodec {
 
     /** Writes {@code changeSet} to {@code file}: afterwards the file is whole and on disk, or as it was before. */
     static void write(Path file, ChangeSet changeSet) throws IOException {
-        SafeFiles.write(file, raw -> {
+        SealedFile.write(file, raw -> {
             Deflater deflater = new Deflater(Deflater.BEST_SPEED);
             try {
                 DeflaterOutputStream packed = new DeflaterOutputStream(raw, deflater, IO_BUFFER_BYTES);
@@ -78,7 +77,7 @@ final class BinaryChangeSetCodec {
     static ChangeSet read(Path file) throws IOException {
         Inflater inflater = new Inflater();
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(
-                new InflaterInputStream(new BufferedInputStream(Files.newInputStream(file), IO_BUFFER_BYTES),
+                new InflaterInputStream(SealedFile.open(file),
                         inflater, IO_BUFFER_BYTES),
                 IO_BUFFER_BYTES))) {
             int magic = in.readInt();
