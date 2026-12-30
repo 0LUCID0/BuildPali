@@ -80,7 +80,7 @@ final class HarnessRegistry {
         "ui.style_editor_recolors", "keys.ctrl_z_undoes", "keys.r_rotates_clipboard", "keys.ctrl_c_ctrl_v",
         "schem.browser_thumbnail", "schem.rich_thumbnail", "tool.paste_place_click", "clip.history_modal",
         "settings.ai_provider_key", "settings.pages_apply", "creative.hotbar_history", "tools.click_replace",
-        "tools.sculpt_mode", "settings.survives_resize", "ui.modals_follow_resize", "ui.responsive_and_viewport_bar", "ui.palette_fits_small_screen", "ui.statusbar_fits_small_screen",
+        "tools.sculpt_mode", "tools.sculpt_keeps_states", "settings.survives_resize", "ui.modals_follow_resize", "ui.responsive_and_viewport_bar", "ui.palette_fits_small_screen", "ui.statusbar_fits_small_screen",
         "brush.stroke_follows_ground", "gizmo.ring_rotate", "viewport.cursor_ray_on_cursor", "jobs.monitor_live"
     };
 
@@ -367,6 +367,7 @@ final class HarnessRegistry {
         "creative.hotbar_history",
         "tools.click_replace",
         "tools.sculpt_mode",
+        "tools.sculpt_keeps_states",
         "settings.survives_resize",
         "ui.modals_follow_resize",
         "ui.responsive_and_viewport_bar",

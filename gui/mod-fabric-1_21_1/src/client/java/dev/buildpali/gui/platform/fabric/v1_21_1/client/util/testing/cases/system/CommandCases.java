@@ -1,12 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands;
 import dev.buildpali.core.logic.command.EditorOpLine;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessFiles;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessLight;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.CommandOutput;
@@ -105,23 +101,7 @@ public final class CommandCases {
 
     /** Core's rule for option words (clip paste -a, sys fast on): an option of the command before it, so no page. */
     public static boolean isOptionWord(int index, String word) {
-        try {
-            return (Boolean) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands")
-                .getMethod("isOptionWord", int.class, String.class).invoke(null, index, word);
-        } catch (ReflectiveOperationException e) {
-            return index >= 2 && (word.startsWith("-") || Set.of("on", "off", "all", "confirm", "reset", "unlimited").contains(word));
-        }
-    }
-
-    /** One of core's help reports (flowProblems, flowCoverage) for {@code source}; on the server thread. */
-    @SuppressWarnings("unchecked")
-    public static List<String> helpReport(ServerCommandSource source, String method) {
-        try {
-            return (List<String>) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands")
-                .getMethod(method, ServerCommandSource.class).invoke(null, source);
-        } catch (ReflectiveOperationException e) {
-            return List.of("? " + method + ": " + e);
-        }
+        return HelpCommands.isOptionWord(index, word);
     }
 
     /** One help page as the player would get it: its lines and links. */
@@ -572,10 +552,10 @@ public final class CommandCases {
                     }
                     m.put("paths", paths);
                     // the flows: every address a page, written in full; and how many single commands have a step
-                    m.put("flowProblems", helpReport(sp.getCommandSource(), "flowProblems"));
-                    m.put("flowCoverage", helpReport(sp.getCommandSource(), "flowCoverage"));
+                    m.put("flowProblems", HelpCommands.flowProblems(sp.getCommandSource()));
+                    m.put("flowCoverage", HelpCommands.flowCoverage(sp.getCommandSource()));
                     // every command's page says what it does: a written entry, or help.cmd.<path>
-                    m.put("undescribed", helpReport(sp.getCommandSource(), "undescribed"));
+                    m.put("undescribed", HelpCommands.undescribed(sp.getCommandSource()));
                     return m;
                 }, new HashMap<String, List<String>>());
                 // an option word has no page of its own

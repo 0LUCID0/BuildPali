@@ -1,7 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.RootAliasCommands;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.DynamicRootCommandManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
 
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.server.command.ServerCommandSource;
@@ -13,7 +14,6 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Edit
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases.*;
 import java.util.Arrays;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 
 /**
@@ -32,35 +32,16 @@ public final class CommandRootCases {
     /** The alias the case adds (and deletes) so there is at least one name to mount. */
     public static final String OWN_ALIAS = "bpt_rootcheck";
 
-    // core is not on this module's compile path: its classes by reflection
-    public static Class<?> roots() throws ReflectiveOperationException {
-        return Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.DynamicRootCommandManager");
+    public static boolean isMountedIn(CommandDispatcher<?> d, String name) {
+        return DynamicRootCommandManager.isMountedIn(d, name);
     }
 
-    public static boolean isMountedIn(Object d, String name) {
-        try {
-            return (Boolean) roots().getMethod("isMountedIn", CommandDispatcher.class, String.class).invoke(null, d, name);
-        } catch (ReflectiveOperationException e) {
-            return false;
-        }
-    }
-
-    @SuppressWarnings("unchecked")
     public static Set<String> registered() {
-        try {
-            return ((Map<String, ?>) roots().getMethod("getRegisteredRoots").invoke(null)).keySet();
-        } catch (ReflectiveOperationException e) {
-            return Set.of();
-        }
+        return DynamicRootCommandManager.getRegisteredRoots().keySet();
     }
 
     public static int[] lastMount() {
-        try {
-            return ((int[]) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.categories.RootAliasCommands")
-                .getField("lastMount").get(null)).clone();
-        } catch (ReflectiveOperationException e) {
-            return new int[0];
-        }
+        return RootAliasCommands.lastMount.clone();
     }
 
     public static CommandDispatcher<ServerCommandSource> dispatcher() {

@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import com.google.gson.JsonParser;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.BlockHistoryManager;
@@ -176,14 +177,7 @@ public final class UiCases {
 
     /** settings.pages_apply last step: verifies server reload read 37, then restores. */
     public static String settingsApplyVerify() {
-        Integer onServer = onServer(sv -> {
-            try {
-                Object cfg = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod").getMethod("getConfig").invoke(null);
-                return (Integer) cfg.getClass().getMethod("getHistoryMaxSize").invoke(cfg);
-            } catch (Throwable t) {
-                return -1;
-            }
-        }, -1);
+        Integer onServer = onServer(sv -> BuildPaliCoreFabricMod.getConfig().getHistoryMaxSize(), -1);
         EditorState.get().historyMaxSize = historyMaxWas;
         putBack(Paths.get("config", "buildpali-core.json"), coreConfigWas);
         dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.runCommand("system reload");

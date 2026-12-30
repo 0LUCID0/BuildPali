@@ -1,9 +1,10 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen;
 
-import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.core.logic.edit.mask.Mask;
+import dev.buildpali.core.logic.edit.pattern.PatternParser;
 import dev.buildpali.core.logic.shape.MeshDeformEngine;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
@@ -23,10 +24,13 @@ import net.minecraft.world.RaycastContext;
 import net.minecraft.world.RaycastContext.FluidHandling;
 import net.minecraft.world.RaycastContext.ShapeType;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.BiFunction;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
 import net.minecraft.world.Heightmap;
 import java.util.ArrayList;
 
@@ -122,6 +126,13 @@ public final class MeshDeformCommandHandler {
             return Registries.BLOCK.getId(bs.getBlock()).toString();
         };
 
+        try {
+            PatternParser.parse(mat, ShapeBlockResolver::resolveBlock);
+        } catch (IllegalArgumentException e) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.tool.bad_pattern", "pattern", mat));
+            return 0;
+        }
+
         final Mask mask;
         try {
             mask = UtilEditEngine.resolvePlayerMask(player, new FabricWorldAccess(world), centerBp,
@@ -145,15 +156,15 @@ public final class MeshDeformCommandHandler {
                 centre.getY());
             // 비파괴 편집: 직접 world.setBlockState 대신 AsyncEditSession 경유 → 배치 + undo 기록
             BlockPos.Mutable mcPos = new BlockPos.Mutable();
+            Map<String, Pattern> patterns = new HashMap<>(4);
             int n = 0;
             for (MeshDeformEngine.BlockChange c : changes) {
                 BlockPos3i p = c.pos();
                 mcPos.set(p.getX(), p.getY(), p.getZ());
                 if (!world.isInBuildLimit(mcPos)) continue;
                 if (mask != null && !mask.test(p, Registries.BLOCK.getId(world.getBlockState(mcPos).getBlock()).toString())) continue;
-                String id = c.blockId() == null || c.blockId().isBlank() ? "minecraft:air" : c.blockId();
-                if (!id.contains(":")) id = "minecraft:" + id;
-                session.setBlock(BlockPos3i.of(p.getX(), p.getY(), p.getZ()), new FabricBlockImpl(id));
+                // the material, or a block the engine chose itself (rock on a steep slope)
+                session.setBlockWithPattern(p, patterns.computeIfAbsent(c.blockId(), spec -> PatternParser.parse(spec, ShapeBlockResolver::resolveBlock)));
                 n++;
             }
             return n;

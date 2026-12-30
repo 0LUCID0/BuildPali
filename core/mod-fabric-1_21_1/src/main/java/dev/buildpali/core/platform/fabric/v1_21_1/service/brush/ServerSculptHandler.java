@@ -4,22 +4,27 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistory
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService;
 
 import dev.buildpali.api.world.BlockPos3i;
-import dev.buildpali.core.logic.edit.mask.MaskParser;
+import dev.buildpali.api.edit.pattern.Pattern;
+import dev.buildpali.api.edit.pattern.PatternContext;
+import dev.buildpali.core.logic.edit.pattern.PatternParser;
+import dev.buildpali.core.logic.edit.pattern.SessionPatternContext;
 import dev.buildpali.core.logic.protection.LandProtectionGuard;
 import dev.buildpali.core.logic.shape.MeshDeformEngine;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.UtilCommands;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SculptActionPayload;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBindings;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import dev.buildpali.api.history.HistoryService;
-import dev.buildpali.api.world.impl.SimpleBlock;
 import dev.buildpali.core.logic.history.ChangeSetImpl;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 
@@ -33,19 +38,15 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiFunction;
-import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.Heightmap;
 import net.minecraft.world.chunk.WorldChunk;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Random;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
  * 서버 사이드 조각/지형 변형 액션 처리기.
@@ -55,7 +56,6 @@ import java.util.regex.Pattern;
 public final class ServerSculptHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-sculpt");
-    private static final Pattern COMMA_PATTERN = Pattern.compile(",");
 
     /** Single-stroke undo session per player. */
     private static class StrokeSession {
@@ -74,103 +74,6 @@ public final class ServerSculptHandler {
             this.changeSet = new ChangeSetImpl("Sculpt: " + opName, playerId).madeIn(world.getRegistryKey().getValue().toString());
             this.server = world.getServer();
             this.world = world;
-        }
-    }
-
-    /**
-     * Fast zero-alloc / weighted random pattern sampler for sculpt brushes.
-     * Supports single block ("stone"), random comma list ("stone,andesite"),
-     * and weighted percentage tokens ("70%stone,20%andesite,10%gravel").
-     */
-    private static class PatternSampler {
-        private final boolean isSingle;
-        private final String singleBlock;
-        private final List<String> blocks;
-        private final double[] cumulativeWeights;
-        private final double totalWeight;
-        private final Random random = new Random();
-
-        PatternSampler(String patternExpr) {
-            if (patternExpr == null || patternExpr.isBlank()) {
-                isSingle = true;
-                singleBlock = "minecraft:grass_block";
-                blocks = null;
-                cumulativeWeights = null;
-                totalWeight = 0;
-                return;
-            }
-            String trimmed = patternExpr.trim();
-            if (!trimmed.contains(",") && !trimmed.contains("%") && !trimmed.contains("(")) {
-                isSingle = true;
-                singleBlock = trimmed.contains(":") ? trimmed : "minecraft:" + trimmed;
-                blocks = null;
-                cumulativeWeights = null;
-                totalWeight = 0;
-                return;
-            }
-            List<String> tokens = MaskParser.splitTop(trimmed, ',', false);
-            List<String> bList = new ArrayList<>(tokens.size());
-            List<Double> wList = new ArrayList<>(tokens.size());
-            double sum = 0;
-            for (String t : tokens) {
-                String token = t.trim();
-                if (token.isEmpty()) continue;
-                double weight = 1.0;
-                String blockName = token;
-                String lower = token.toLowerCase(Locale.ROOT);
-                if (lower.startsWith("weight(") && token.endsWith(")")) {
-                    List<String> wArgs = MaskParser.splitTop(token.substring("weight(".length(), token.length() - 1), ',', false);
-                    if (wArgs.size() == 2) {
-                        try {
-                            weight = Double.parseDouble(wArgs.get(0).trim());
-                            blockName = wArgs.get(1).trim();
-                        } catch (Exception ignored) {}
-                    }
-                } else {
-                    int percentIdx = token.indexOf('%');
-                    if (percentIdx > 0) {
-                        try {
-                            weight = Double.parseDouble(token.substring(0, percentIdx).trim());
-                            blockName = token.substring(percentIdx + 1).trim();
-                        } catch (Exception ignored) {}
-                    }
-                }
-                if (!blockName.isEmpty()) {
-                    String fullId = blockName.contains(":") ? blockName : "minecraft:" + blockName;
-                    bList.add(fullId);
-                    sum += Math.max(0.01, weight);
-                    wList.add(sum);
-                }
-            }
-            if (bList.isEmpty()) {
-                isSingle = true;
-                singleBlock = "minecraft:grass_block";
-                blocks = null;
-                cumulativeWeights = null;
-                totalWeight = 0;
-            } else if (bList.size() == 1) {
-                isSingle = true;
-                singleBlock = bList.get(0);
-                blocks = null;
-                cumulativeWeights = null;
-                totalWeight = 0;
-            } else {
-                isSingle = false;
-                singleBlock = null;
-                blocks = bList;
-                cumulativeWeights = new double[wList.size()];
-                for (int i = 0; i < wList.size(); i++) cumulativeWeights[i] = wList.get(i);
-                totalWeight = sum;
-            }
-        }
-
-        String sample() {
-            if (isSingle) return singleBlock;
-            double r = random.nextDouble() * totalWeight;
-            for (int i = 0; i < cumulativeWeights.length; i++) {
-                if (r <= cumulativeWeights[i]) return blocks.get(i);
-            }
-            return blocks.get(blocks.size() - 1);
         }
     }
 
@@ -238,6 +141,14 @@ public final class ServerSculptHandler {
                 return worldSurfaceY >= 0 ? worldSurfaceY : -1;
             };
 
+            // an unknown block stops here and says so, not cell by cell
+            try {
+                PatternParser.parse(material, ShapeBlockResolver::resolveBlock);
+            } catch (IllegalArgumentException e) {
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.bad_pattern", "pattern", material), true);
+                return;
+            }
+
             // ── 5. World accessor (Zero-Allocation via MutableBlockPos) ──────
             BlockPos.Mutable mutablePos = new BlockPos.Mutable();
             MeshDeformEngine.BlockAccessor3i accessor = (x, y, z) -> world.isChunkLoaded(mutablePos.set(x, y, z))
@@ -279,44 +190,16 @@ public final class ServerSculptHandler {
                 ? (2 | 16 | 64 | 128)
                 : (2 | 16);
 
-            Map<String, BlockState> stateCache = new HashMap<>(8);
-            Map<Block, String> oldIdCache = new HashMap<>(8);
+            // the engine names what each cell becomes: the material, or a block of its own (slope painting)
+            Map<String, Pattern> patterns = new HashMap<>(4);
+            FabricWorldAccess access = FabricWorldAccess.forPlayer(world, playerId);
+            PatternContext patternContext = SessionPatternContext.of(access, playerId);
+            PatternBindings.bindFor(player);
             Set<ChunkPos> affectedChunks = new HashSet<>();
-            PatternSampler sampler = new PatternSampler(material);
             BlockPos.Mutable mcPos = new BlockPos.Mutable();
             LandProtectionGuard guard = new LandProtectionGuard(FabricLandProtectionService.checkerFor(world, player));
 
-            for (MeshDeformEngine.BlockChange c : changes) {
-                BlockPos3i p = c.pos();
-                mcPos.set(p.getX(), p.getY(), p.getZ());
-                if (!world.isInBuildLimit(mcPos) || !world.isChunkLoaded(mcPos)) continue;
-                if (guard.isActive() && !guard.canModifyAndCount(p.getX(), p.getY(), p.getZ())) continue;
-                try {
-                    String id = c.isRemoval() ? "minecraft:air" : sampler.sample();
-                    BlockState state = stateCache.computeIfAbsent(id, k -> {
-                        Block block = Registries.BLOCK
-                            .getOrEmpty(Identifier.of(k)).orElse(null);
-                        return block != null ? block.getDefaultState() : null;
-                    });
-                    if (state != null) {
-                        BlockState oldState = world.getBlockState(mcPos);
-                        if (!oldState.equals(state)) {
-                            // Record to undo stroke session before modifying
-                            String oldId = oldIdCache.computeIfAbsent(oldState.getBlock(), b -> Registries.BLOCK.getId(b).toString());
-                            session.changeSet.recordBlockChange(
-                                p,
-                                SimpleBlock.of(oldId),
-                                SimpleBlock.of(id)
-                            );
-                            PlacementPhysics.clearBlockEntityForReplace(world, mcPos, state);
-                            world.setBlockState(mcPos, state, flags);
-                            affectedChunks.add(new ChunkPos(mcPos));
-                        }
-                    }
-                } catch (Exception ignored) {}
-            }
-
-            // Schedule debounce commit (800ms after last packet of this stroke)
+            // Schedule debounce commit (800ms after last packet of this stroke); first, so a failure below still leaves an undo
             synchronized (session) {
                 if (session.commitFuture != null && !session.commitFuture.isDone()) {
                     session.commitFuture.cancel(false);
@@ -326,6 +209,25 @@ public final class ServerSculptHandler {
                     800L,
                     TimeUnit.MILLISECONDS
                 );
+            }
+
+            for (MeshDeformEngine.BlockChange c : changes) {
+                BlockPos3i p = c.pos();
+                mcPos.set(p.getX(), p.getY(), p.getZ());
+                if (!world.isInBuildLimit(mcPos) || !world.isChunkLoaded(mcPos)) continue;
+                if (guard.isActive() && !guard.canModifyAndCount(p.getX(), p.getY(), p.getZ())) continue;
+                dev.buildpali.api.world.Block stood = access.getBlock(p);
+                dev.buildpali.api.world.Block wanted = patterns
+                    .computeIfAbsent(c.blockId(), spec -> PatternParser.parse(spec, ShapeBlockResolver::resolveBlock))
+                    .apply(patternContext, p, stood);
+                if (wanted == null) continue;
+                BlockState state = FabricWorldAccess.stateOf(wanted, p);
+                if (world.getBlockState(mcPos).equals(state)) continue;
+                // with its state and data: undo puts back what stood there, not the block's default
+                session.changeSet.recordBlockChange(p, stood, FabricWorldAccess.blockOf(state, null));
+                PlacementPhysics.clearBlockEntityForReplace(world, mcPos, state);
+                world.setBlockState(mcPos, state, flags);
+                affectedChunks.add(new ChunkPos(mcPos));
             }
 
             // Batch mark chunks for saving & client lighting update if lighting was deferred
@@ -339,7 +241,7 @@ public final class ServerSculptHandler {
             }
             if (guard.skippedCount() > 0) {
                 player.sendMessage(
-                    dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(
+                    BuildPaliCoreFabricMod.msg(
                         "msg.protection.skipped_blocks", "count", String.valueOf(guard.skippedCount())),
                     false);
             }

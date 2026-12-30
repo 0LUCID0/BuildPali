@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system;
 
+import dev.buildpali.core.logic.permission.PermissionMapper;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 import com.mojang.brigadier.tree.CommandNode;
 import dev.buildpali.gui.GuiManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientPermissionStore;
@@ -8,13 +10,11 @@ import net.minecraft.item.Items;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.GameMode;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
 
 import me.lucko.fabric.api.permissions.v0.PermissionCheckEvent;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.util.TriState;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.WandActionPayload;
-import net.minecraft.server.command.ServerCommandSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -53,22 +53,13 @@ public final class PermissionCases {
         PermissionCheckEvent.EVENT.register((source, permission) -> ANSWERS.getOrDefault(permission, TriState.DEFAULT));
     }
 
-    public static Class<?> service() throws ReflectiveOperationException {
-        return Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService");
-    }
-
-    /** BuildPaliCoreFabricMod.hasPermission for the player (core by reflection: not on this module's compile path). */
+    /** BuildPaliCoreFabricMod.hasPermission for the player. */
     public static boolean allowed(String node, int level) {
         boolean[] out = {false};
         MC.getServer().submitAndJoin(() -> {
-            try {
-                service().getMethod("clearCache").invoke(null);
-                ServerCommandSource src = MC.getServer().getPlayerManager().getPlayer(MC.player.getUuid()).getCommandSource();
-                out[0] = (Boolean) service().getMethod("hasPermission", ServerCommandSource.class, String.class, int.class)
-                    .invoke(null, src, node, level);
-            } catch (ReflectiveOperationException e) {
-                problems.add("! " + e);
-            }
+            PermissionService.clearCache();
+            out[0] = PermissionService.hasPermission(
+                MC.getServer().getPlayerManager().getPlayer(MC.player.getUuid()).getCommandSource(), node, level);
         });
         return out[0];
     }
@@ -80,14 +71,7 @@ public final class PermissionCases {
     }
 
     public static void mapper(Map<String, String> renames) {
-        MC.getServer().submitAndJoin(() -> {
-            try {
-                Object m = Class.forName("dev.buildpali.core.logic.permission.PermissionMapper").getConstructor(Map.class).newInstance(renames);
-                service().getMethod("setMapper", m.getClass()).invoke(null, m);
-            } catch (ReflectiveOperationException e) {
-                problems.add("! " + e);
-            }
-        });
+        MC.getServer().submitAndJoin(() -> PermissionService.setMapper(new PermissionMapper(renames)));
     }
 
     public static void add(List<Case> CASES) {

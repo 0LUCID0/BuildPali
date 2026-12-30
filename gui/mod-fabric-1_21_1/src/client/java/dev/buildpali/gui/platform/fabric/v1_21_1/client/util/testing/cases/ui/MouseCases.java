@@ -105,6 +105,7 @@ public final class MouseCases {
             }
         } catch (Throwable t) {
             seen.append(" step ").append(stepIndex).append(" threw ").append(t);
+            caseError("step " + stepIndex, t);
             stepIndex = script.size();
         }
         stepAt = worldFrames + s.frames();

@@ -1,5 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.util.VanillaBulkRelighter;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.StarlightChunkRelighter;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting;
 import java.util.List;
 import net.minecraft.server.world.ServerWorld;
 
@@ -81,39 +84,24 @@ public final class HarnessLight {
             var f = ServerLightingProvider.class.getDeclaredField("pendingTasks");
             f.setAccessible(true);
             return !((List<?>) f.get(light)).isEmpty();
-        } catch (ReflectiveOperationException | ClassCastException e) {
-            return false;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("the light queue cannot be read: every wait for light would end at once", e);
         }
     }
 
     /** Cells BuildPali's edits have left for the light engine (DeferredLighting). On the server thread. */
     public static int deferredLightCells(ServerWorld w) {
-        try {
-            return (int) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting")
-                .getMethod("pending", ServerWorld.class).invoke(null, w);
-        } catch (ReflectiveOperationException e) {
-            return 0;
-        }
+        return DeferredLighting.pending(w);
     }
 
     /** Whether Starlight bulk relight chunks are queued or running. On the server thread. */
     public static boolean starlightRelightPending(ServerWorld w) {
-        try {
-            return (boolean) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.util.StarlightChunkRelighter")
-                .getMethod("hasPending", ServerWorld.class).invoke(null, w);
-        } catch (ReflectiveOperationException e) {
-            return false;
-        }
+        return StarlightChunkRelighter.hasPending(w);
     }
 
     /** Whether Vanilla bulk sky relighting has queued or in-flight work. On the server thread. */
     public static boolean vanillaRelightPending(ServerWorld w) {
-        try {
-            return (boolean) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.util.VanillaBulkRelighter")
-                .getMethod("hasPending", ServerWorld.class).invoke(null, w);
-        } catch (ReflectiveOperationException e) {
-            return false;
-        }
+        return VanillaBulkRelighter.hasPending(w);
     }
 }
 

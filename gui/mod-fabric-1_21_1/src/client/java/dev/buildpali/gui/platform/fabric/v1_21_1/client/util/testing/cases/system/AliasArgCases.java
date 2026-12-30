@@ -1,7 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.RootAliasCommands;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld;
 
 import net.minecraft.server.MinecraftServer;
@@ -20,7 +21,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -69,34 +69,17 @@ public final class AliasArgCases {
         return got;
     }
 
-    /** The player's pos1 as "x y z" (core's selection, by reflection: not on this module's compile path). */
+    /** The player's pos1 as "x y z". */
     public static String pos1() {
-        MinecraftServer server = MC.getServer();
-        String[] out = {null};
-        server.submitAndJoin(() -> {
-            try {
-                Object sel = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod")
-                    .getMethod("getPlayerSelection", String.class).invoke(null, MC.player.getUuidAsString());
-                Object p = sel.getClass().getMethod("getPos1").invoke(sel);
-                if (p != null) {
-                    out[0] = p.getClass().getMethod("getX").invoke(p) + " " + p.getClass().getMethod("getY").invoke(p) + " "
-                        + p.getClass().getMethod("getZ").invoke(p);
-                }
-            } catch (ReflectiveOperationException e) {
-                out[0] = "! " + e;
-            }
-        });
-        return out[0];
+        return HarnessWorld.onServer(sv -> {
+            var p = BuildPaliCoreFabricMod.getPlayerSelection(MC.player.getUuidAsString()).getPos1();
+            return p == null ? null : p.getX() + " " + p.getY() + " " + p.getZ();
+        }, "! query failed");
     }
 
-    /** An alias name the last root mount found another mod's (core's RootAliasCommands.notMounted, by reflection). */
-    @SuppressWarnings("unchecked")
+    /** An alias name the last root mount found another mod's (core's RootAliasCommands.notMounted). */
     public static String takenName() {
-        try {
-            var m = (Map<String, ?>) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.categories.RootAliasCommands")
-                .getField("notMounted").get(null);
-            for (var e : m.entrySet()) if (String.valueOf(e.getValue()).equals("TAKEN")) return e.getKey();
-        } catch (ReflectiveOperationException ignored) { }
+        for (var e : RootAliasCommands.notMounted.entrySet()) if (String.valueOf(e.getValue()).equals("TAKEN")) return e.getKey();
         return null;
     }
 

@@ -1,5 +1,9 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.bench;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.util.VanillaBulkRelighter;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.StarlightChunkRelighter;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricChunkUpdatePacer;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.*;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.bench.EditSpeedBenchmarkReport.Box;
@@ -266,41 +270,19 @@ public final class EditSpeedBenchmark {
         return new long[]{n, ms};
     }
 
-    /** Jobs of the harness player still running in BuildPali's work queue (core by reflection; gui does not depend on it). */
+    /** Jobs of the harness player still running in BuildPali's work queue. */
     private static int activeJobs(MinecraftClient client) {
-        try {
-            Object queue = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod")
-                .getMethod("getOrCreatePlayerWorkQueue", String.class).invoke(null, client.player.getUuidAsString());
-            return queue == null ? 0 : ((Number) queue.getClass().getMethod("getActiveCount").invoke(queue)).intValue();
-        } catch (ReflectiveOperationException e) {
-            return 0;
-        }
+        return BuildPaliCoreFabricMod.getOrCreatePlayerWorkQueue(client.player.getUuidAsString()).getActiveCount();
     }
 
-    /** Chunks still queued in FabricChunkUpdatePacer for client delivery (core by reflection). */
+    /** Chunks still queued in FabricChunkUpdatePacer for client delivery. */
     private static int pacerPending(ServerWorld world) {
-        try {
-            return ((Number) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.io.FabricChunkUpdatePacer")
-                .getMethod("pendingChunks", ServerWorld.class).invoke(null, world)).intValue();
-        } catch (ReflectiveOperationException e) {
-            return 0;
-        }
+        return FabricChunkUpdatePacer.pendingChunks(world);
     }
 
-    /** Whether Starlight or Vanilla bulk relighting has pending or running batches (core by reflection). */
+    /** Whether Starlight or Vanilla bulk relighting has pending or running batches. */
     private static boolean relightPending(ServerWorld world) {
-        boolean pending = false;
-        try {
-            pending = (boolean) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.util.StarlightChunkRelighter")
-                .getMethod("hasPending", ServerWorld.class).invoke(null, world);
-        } catch (ReflectiveOperationException ignored) {}
-        if (pending) return true;
-        try {
-            return (boolean) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.util.VanillaBulkRelighter")
-                .getMethod("hasPending", ServerWorld.class).invoke(null, world);
-        } catch (ReflectiveOperationException e) {
-            return false;
-        }
+        return StarlightChunkRelighter.hasPending(world) || VanillaBulkRelighter.hasPending(world);
     }
 
     private static void onClientFrame() {

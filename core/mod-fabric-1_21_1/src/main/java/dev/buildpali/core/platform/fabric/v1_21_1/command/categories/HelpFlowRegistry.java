@@ -303,6 +303,12 @@ final class HelpFlowRegistry {
         flow("custom macro record").next("custom macro stop", "custom macro cancel");
         flow("custom macro stop").next("custom macro play", "custom macro list");
         flow("custom macro list").next("custom macro play", "custom macro info", "custom macro delete");
+        flow("custom macro rename").next("custom macro list").related("custom macro root add");
+        flow("custom macro step add").next("custom macro info", "custom macro play").related("custom macro record");
+        flow("custom macro step insert").next("custom macro info").related("custom macro step add");
+        flow("custom macro step set").next("custom macro info").related("custom macro step insert");
+        flow("custom macro step move").next("custom macro info").related("custom macro step delete");
+        flow("custom macro step delete").next("custom macro info").related("custom macro step add");
         flow("custom macro root").next("custom macro root add", "custom macro root delete").related("custom alias root");
         flow("custom macro root add").next("custom macro root delete").related("custom alias root add");
         flow("custom macro root delete").related("custom macro root add", "custom alias root delete");

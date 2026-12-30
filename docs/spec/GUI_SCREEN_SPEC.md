@@ -158,6 +158,7 @@
 | GS-TOOL-04 | 이미지 브러시의 옵션은 디더와 칠할 블록을 고르고, 바꿀 때마다 한 번 찍으면 남을 블록 색을 위쪽이 북쪽인 그림으로 보여 준다. 파일이나 칠할 블록이 없으면 그렇다고 적는다. `/bp mask texture`(`//gtexture`)로 칠할 블록이 바뀌어도 그림이 따라 바뀐다 | `ImageBrushTest`, `row.image_preview`, `row.image_preview_follows_texture` | `ImageBrush`, `EditorBrushActionDispatcher`, `ImGuiToolOptionsPanel` |
 | GS-TOOL-05 | 스포이트(도구, 가운데 단추, 클릭 교체의 재료 집기)는 블록을 상태까지 가져온다: 거꾸로 놓인 계단을 집어 다시 놓으면 같은 방향의 거꾸로 된 계단이다. 기본값인 상태는 적지 않는다 | `mouse.eyedropper_takes_state`, `mouse.eyedropper_and_click_replace` | `BlockEyedropper`, `CurrentMaterial` |
 | GS-TOOL-06 | 패턴 창은 연 패턴을 뜻 그대로 돌려준다: 노이즈 종류, 그라데이션의 축·`from`·`to`·`curve`·`cut`이 남고, 창이 고칠 수 없는 표기는 통째로 둔다 | `BlockPatternModelShareTest` | `BlockPatternModel` |
+| GS-TOOL-07 | 조각 모드의 한 획은 되돌리기 한 번이고, 있던 블록을 상태와 데이터까지 돌려놓는다. 재료는 `/bp near sculpt`와 같이 패턴이라 상태를 적을 수 있고, 모르는 블록이면 아무것도 바꾸지 않고 알린다. 경사 칠하기는 평평한 곳에 재료를, 가파른 곳에 재료에 맞는 바위를 칠한다 | `tools.sculpt_keeps_states`, `tools.sculpt_mode` | `ServerSculptHandler`, `MeshDeformEngine`, `MeshDeformCommandHandler`, `SculptModeHandler` |
 | GS-ICON-01 | 같은 도구·브러시·도형은 도구 목록, 도구 옵션, 선택기, 팔레트에서 같은 아이콘이고, 한 목록 안에서 아이콘이 겹치지 않는다 | `ToolIconsTest`, `ui.icons_distinct` | `ToolIcons`, `LeftToolCatalog`, `QuickToolRegistry` |
 | GS-ICON-02 | 같은 화면과 패널은 우측 도크, 배치 편집, 팔레트에서 같은 아이콘이다 | `ToolIconsTest`, `ui.icons_distinct` | `PanelIcons`, `PaletteCatalog`, `ImGuiLayoutBoard` |
 | GS-ICON-03 | 코드가 부르는 아이콘은 모두 그림 파일이 있다 | `staticAudit`, `ui.icons_load` | `GuiIconResources`, `ToolIcons`, `PanelIcons` |

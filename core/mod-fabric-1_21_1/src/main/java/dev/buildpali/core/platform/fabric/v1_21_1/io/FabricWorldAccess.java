@@ -9,7 +9,6 @@ import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.EntityData;
-import dev.buildpali.api.world.impl.SimpleBlock;
 import dev.buildpali.core.logic.blockentity.BlockEntityActor;
 import dev.buildpali.core.logic.blockentity.BlockEntityWriteScope;
 import dev.buildpali.core.logic.edit.operation.BulkBlockWriter;
@@ -810,7 +809,8 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
         return bulkHelper.writeBulkNow(positions, ids, palette, from, to, changes, actor, prepared);
     }
 
-    static BlockState stateOf(Block block, BlockPos3i pos) {
+    /** The game's state for {@code block}; {@code pos} is only named in the log when there is none. */
+    public static BlockState stateOf(Block block, BlockPos3i pos) {
         String idStr = block.getId();
         boolean noProps = block.getProperties().isEmpty();
         if (noProps) {

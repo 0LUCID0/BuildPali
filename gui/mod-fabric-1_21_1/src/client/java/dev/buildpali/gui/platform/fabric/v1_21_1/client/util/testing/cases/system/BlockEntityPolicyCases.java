@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
+import dev.buildpali.core.logic.blockentity.BlockEntityWriteScope;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.ToolSweepCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
@@ -50,23 +52,13 @@ public final class BlockEntityPolicyCases {
         PermissionCases.hook();
         if (privileged) PermissionCases.ANSWERS.remove(NODE);
         else PermissionCases.ANSWERS.put(NODE, TriState.FALSE);
-        MC.getServer().submitAndJoin(() -> {
-            try {
-                PermissionCases.service().getMethod("clearCache").invoke(null);
-            } catch (ReflectiveOperationException e) {
-                problems.add("! " + e);
-            }
-        });
+        MC.getServer().submitAndJoin(PermissionService::clearCache);
     }
 
-    /** Starts or ends an AI run for the harness player, as the AI command runner does (core by reflection). */
+    /** Starts or ends an AI run for the harness player, as the AI command runner does. */
     private static void aiRun(boolean start) {
-        try {
-            Class.forName("dev.buildpali.core.logic.blockentity.BlockEntityWriteScope")
-                .getMethod(start ? "enterAi" : "exitAi", String.class).invoke(null, MC.player.getUuidAsString());
-        } catch (ReflectiveOperationException e) {
-            problems.add("! " + e);
-        }
+        if (start) BlockEntityWriteScope.enterAi(MC.player.getUuidAsString());
+        else BlockEntityWriteScope.exitAi(MC.player.getUuidAsString());
     }
 
     /** Places a block with block-entity data straight into the world (the "already there" source, not a BP write). */
