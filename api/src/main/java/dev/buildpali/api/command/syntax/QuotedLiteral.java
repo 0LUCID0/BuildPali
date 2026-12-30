@@ -41,6 +41,31 @@ public final class QuotedLiteral {
         return end < 0 ? text.length() : end;
     }
 
+    /**
+     * Exclusive end of a balanced SNBT compound {@code {...}} starting at {@code opening} (respecting single/double
+     * quotes and backslash escapes inside it), or {@code text.length()} when unclosed. Returns {@code opening} if
+     * {@code text.charAt(opening) != '{'}.
+     */
+    public static int snbtEnd(String text, int opening) {
+        if (opening >= text.length() || text.charAt(opening) != '{') return opening;
+        int braces = 1;
+        char quote = 0;
+        for (int i = opening + 1; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (quote != 0) {
+                if (c == '\\' && i + 1 < text.length()) i++;
+                else if (c == quote) quote = 0;
+            } else if (c == '"' || c == '\'') {
+                quote = c;
+            } else if (c == '{') {
+                braces++;
+            } else if (c == '}' && --braces == 0) {
+                return i + 1;
+            }
+        }
+        return text.length();
+    }
+
     /** Whether the literal that opens at {@code index} is a template with names of its own (else it is kept as written). */
     static boolean isTemplate(String text, int index) {
         return TEMPLATES.contains(function(text, index));

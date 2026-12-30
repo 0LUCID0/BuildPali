@@ -324,27 +324,18 @@ public final class MaskParser {
         List<String> out = new ArrayList<>();
         int depth = 0;
         int start = 0;
-        int braces = 0;
-        char quote = 0;
         for (int i = 0; i < s.length(); i++) {
             char ch = s.charAt(i);
-            int literalEnd = (braces == 0 && quote == 0) ? QuotedLiteral.end(s, i) : i;
+            int literalEnd = QuotedLiteral.end(s, i);
             if (literalEnd > i) {
                 i = literalEnd - 1;
                 continue;
             }
-            if (quote != 0) {
-                if (ch == '\\') i++;
-                else if (ch == quote) quote = 0;
-            } else if (braces > 0 && (ch == '"' || ch == '\'')) {
-                quote = ch;
-            } else if (ch == '{') {
-                braces++;
-            } else if (ch == '}' && braces > 0) {
-                braces--;
-            } else if (braces > 0) {
+            if (ch == '{') {
+                i = QuotedLiteral.snbtEnd(s, i) - 1;
                 continue;   // inside SNBT nothing splits
-            } else if (ch == '[' || ch == '(') {
+            }
+            if (ch == '[' || ch == '(') {
                 depth++;
             } else if ((ch == ']' || ch == ')') && depth > 0) {
                 depth--;

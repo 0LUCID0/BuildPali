@@ -153,11 +153,9 @@ public final class AliasArgs {
         StringBuilder cur = new StringBuilder();
         boolean inWord = false;
         char quote = 0;
-        int braces = 0;
-        char snbtQuote = 0;
         for (int i = 0; i < raw.length(); i++) {
             char c = raw.charAt(i);
-            if (quote == 0 && braces == 0 && c == '\'') {
+            if (quote == 0 && c == '\'') {
                 int end = QuotedLiteral.end(raw, i);
                 if (end > i) {
                     cur.append(raw, i, end);
@@ -165,21 +163,10 @@ public final class AliasArgs {
                     continue;
                 }
             }
-            if (braces > 0) {
-                cur.append(c);
-                if (snbtQuote != 0) {
-                    if (c == '\\' && i + 1 < raw.length()) cur.append(raw.charAt(++i));
-                    else if (c == snbtQuote) snbtQuote = 0;
-                } else if (c == '"' || c == '\'') {
-                    snbtQuote = c;
-                } else if (c == '{') {
-                    braces++;
-                } else if (c == '}') {
-                    braces--;
-                }
-            } else if (quote == 0 && c == '{') {
-                braces = 1;
-                cur.append(c);
+            if (quote == 0 && c == '{') {
+                int end = QuotedLiteral.snbtEnd(raw, i);
+                cur.append(raw, i, end);
+                i = end - 1;
                 inWord = true;
             } else if (quote != 0) {
                 if (c == quote && i + 1 < raw.length() && raw.charAt(i + 1) == quote) {
