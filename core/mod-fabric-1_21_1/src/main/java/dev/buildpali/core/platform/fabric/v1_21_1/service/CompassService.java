@@ -72,6 +72,18 @@ public final class CompassService {
         return compassEnabled.getOrDefault(playerId, Boolean.FALSE);
     }
 
+    /** Clears per-player compass state and cancels any pending feedback timer on disconnect. */
+    public static void forget(UUID playerId) {
+        if (playerId == null) return;
+        compassEnabled.remove(playerId);
+        Feed feed = feeds.remove(playerId);
+        if (feed != null) {
+            synchronized (feed) {
+                if (feed.timer != null) feed.timer.cancel(false);
+            }
+        }
+    }
+
     /** Feedback from a tool or a jump, which a held button repeats (see {@link Feed}). */
     public static void sendCompassMessage(ServerPlayerEntity player, String key, Object... args) {
         if (player == null) return;

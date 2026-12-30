@@ -79,6 +79,11 @@ public final class EditorBrushActionDispatcher {
     /** When each player's applies so far are paid off, at one per {@link #MIN_INTERVAL_MS}. */
     private static final Map<UUID, Long> PAID_AT = new ConcurrentHashMap<>();
 
+    /** Clears per-player rate-limit timestamp on disconnect. */
+    public static void forget(UUID playerId) {
+        if (playerId != null) PAID_AT.remove(playerId);
+    }
+
     private EditorBrushActionDispatcher() {}
 
     static boolean throttled(ServerPlayerEntity player) {

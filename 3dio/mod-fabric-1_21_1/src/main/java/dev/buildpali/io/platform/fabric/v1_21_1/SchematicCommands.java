@@ -151,7 +151,11 @@ public class SchematicCommands {
             var selection = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
             BlockPos3i pos1 = selection == null ? null : selection.getPos1();
             if (pos1 != null) anchor = new BlockPos(pos1.getX(), pos1.getY(), pos1.getZ());
-            if (anchor == null) anchor = player.getBlockPos();
+            if (anchor == null) {
+                anchor = player.getBlockPos();
+                player.sendMessage(Text.translatable("schem.verify.fallback_pos",
+                    anchor.getX(), anchor.getY(), anchor.getZ()), false);
+            }
         }
 
         // Load schematic

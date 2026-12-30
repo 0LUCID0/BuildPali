@@ -117,6 +117,8 @@ final class BuildPaliNetworking {
             BlockColorTable.forget(playerUuid);
             VoxelObjectArchiveService.getInstance().forgetPendingRequests(playerUuid);
             PermissionSyncService.forget(handler.getPlayer().getUuid());
+            CompassService.forget(handler.getPlayer().getUuid());
+            EditorBrushActionDispatcher.forget(handler.getPlayer().getUuid());
             ServerSculptHandler.flushPlayerStroke(handler.getPlayer().getUuid());   // to undo when they are back
         });
     }
