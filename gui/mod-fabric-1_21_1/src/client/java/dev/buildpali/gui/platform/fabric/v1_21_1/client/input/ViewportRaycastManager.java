@@ -91,7 +91,8 @@ public final class ViewportRaycastManager {
 
         // a gizmo handle held keeps following the cursor past the viewport's edge: the player's look in its place made a
         // ring's angle jump back to where the drag began (a big ring runs off a narrow viewport)
-        boolean grabbing = SelectionGrabHandler.isGrabbing();
+        boolean grabbing = SelectionGrabHandler.isGrabbing()
+            || dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.isGrabbing();
         if ((!cursorInViewport && !grabbing) || screenWidth <= 0 || screenHeight <= 0) {
             // 뷰포트 외부이거나 유효하지 않은 경우, 플레이어 기본 크로스헤어 타겟으로 폴백
             if (client.crosshairTarget instanceof BlockHitResult bhr) {
