@@ -151,6 +151,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
 
     private EditorWorkspaceLayout workspaceLayout = EditorWorkspaceLayout.defaults();
     private final WorkspaceLayoutHistory workspaceLayoutHistory = new WorkspaceLayoutHistory();
+    private final java.util.Set<BlockId> minimizedFloating = new java.util.LinkedHashSet<>();
     private ImGuiLayoutState.LayoutFrame lastLayout;
 
     private GuiLifecycleManager lifecycleManager;
@@ -1479,8 +1480,30 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     private void drawFloatingBlocks(EditorState st) {
         boolean editing = overlayPanels.editingWorkspace;
         boolean down = ImGui.isMouseDown(0);
+        boolean bothCollapsed = isLeftCollapsed() && isRightCollapsed();
+        if (!bothCollapsed && !minimizedFloating.isEmpty()) {
+            minimizedFloating.clear();
+        }
+        if (bothCollapsed && !minimizedFloating.isEmpty() && !editing) {
+            float rx = 12f;
+            float ry = Math.max(40f, height - 56f);
+            ImGui.setNextWindowPos(rx, ry, ImGuiCond.Always);
+            int barFlags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove
+                | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings;
+            if (ImGui.begin("##BPMinimizedFloating", barFlags)) {
+                int i = 0;
+                for (BlockId minId : new ArrayList<>(minimizedFloating)) {
+                    if (i++ > 0) ImGui.sameLine();
+                    if (ImGuiWidgets.secondaryButton(tr(minId.langKey) + "##restore_min_" + minId.name())) {
+                        minimizedFloating.remove(minId);
+                    }
+                }
+            }
+            ImGuiFit.end();
+        }
         for (var block : workspaceLayout.blocksIn(Slot.FLOATING)) {
             var id = block.id();
+            if (bothCollapsed && !editing && minimizedFloating.contains(id)) continue;
             var bounds = workspaceLayout.floatingPlacement(id).bounds(width, height);
             int cond = editing || !down ? ImGuiCond.Always : ImGuiCond.Appearing;
             ImGui.setNextWindowPos(bounds.x(), bounds.y(), cond);
@@ -1492,6 +1515,11 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 var actual = new ImGuiLayoutState.Rect(Math.round(pos.x), Math.round(pos.y),
                     Math.round(size.x), Math.round(size.y));
                 floatingBlockRects.add(actual);
+                if (bothCollapsed && !editing) {
+                    if (ImGuiWidgets.secondaryButton("_##min_" + id.name())) {
+                        minimizedFloating.add(id);
+                    }
+                }
                 renderBlock(id, Math.max(30f, ImGui.getContentRegionAvail().x), false, st);
                 if (editing && layoutBoard != null) layoutBoard.recordFloatingBounds(id, actual);
                 if (!editing && down && ImGui.isWindowFocused() && !actual.equals(bounds)) {
