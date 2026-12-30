@@ -126,6 +126,13 @@ public class EditorToolInteractionState extends EditorSelectionState {
     public boolean clipboardPreviewActive = false;
     /** The clipboard panel's "copy entities too": every copy (button, key, panel) follows it. */
     public boolean copyEntities = false;
+    /** 3-state entity carry filter for selection edits: "off", "decor", or "all". */
+    public String entityMode = "off";
+
+    public String effectiveEntityMode() {
+        if ("decor".equals(entityMode) || "all".equals(entityMode)) return entityMode;
+        return copyEntities ? "all" : "off";
+    }
     /** Mirrors the server's per-player physics setting (default off, Axiom-style). */
     public boolean physicsEnabled = false;
     public int clipboardW = 0, clipboardH = 0, clipboardD = 0;

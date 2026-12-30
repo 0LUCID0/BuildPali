@@ -21,8 +21,12 @@ public final class SelectionCommandHelper {
      * "include entities" is on, as with a cut.
      */
     public static void sendCarry(String op, int amount, String dir) {
-        if (EditorState.get().copyEntities) GuiEditorPackets.bpCommand(EditorOpLine.of(op, "", dir, "", amount, 1, null) + " -e");
-        else GuiEditorPackets.op(op, amount, dir);
+        String mode = EditorState.get().effectiveEntityMode();
+        if (!"off".equals(mode)) {
+            GuiEditorPackets.bpCommand(EditorOpLine.of(op, "", dir, "", amount, 1, null) + " entities=" + mode);
+        } else {
+            GuiEditorPackets.op(op, amount, dir);
+        }
     }
 
     public static void sendWandCommand() {

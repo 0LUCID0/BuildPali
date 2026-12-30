@@ -27,6 +27,29 @@ import dev.buildpali.core.platform.fabric.v1_21_1.event.WandEventHandler;
  */
 public final class SelCommands {
 
+    private static final java.util.Map<String, CommandOptions.Kind> NAMED_DIRS = declareDirections();
+
+    private static java.util.Map<String, CommandOptions.Kind> declareDirections() {
+        java.util.Map<String, CommandOptions.Kind> map = new java.util.LinkedHashMap<>();
+        for (net.minecraft.util.math.Direction d : net.minecraft.util.math.Direction.values()) {
+            map.put(d.getName(), CommandOptions.Kind.VALUE);
+        }
+        return map;
+    }
+
+    private static String namedOffsets(CommandOptions o) {
+        StringBuilder sb = new StringBuilder();
+        for (net.minecraft.util.math.Direction d : net.minecraft.util.math.Direction.values()) {
+            String key = d.getName();
+            String val = o.value(key, null);
+            if (val != null) {
+                if (sb.length() > 0) sb.append(' ');
+                sb.append(key).append('=').append(val);
+            }
+        }
+        return sb.toString();
+    }
+
     private static final java.util.Map<String, CommandOptions.Kind> CONNECTED = OptionsArgument.declare(
         "connect", CommandOptions.Kind.VALUE, "match", CommandOptions.Kind.VALUE);
     private static final java.util.Map<String, String[]> CONNECTED_VALUES = java.util.Map.of(
@@ -97,7 +120,8 @@ public final class SelCommands {
                 .then(CommandManager.argument("dir", DirectionArgumentType.direction())
                     .executes(ctx -> SelCommandExecutor.executeExpand(ctx,
                         IntegerArgumentType.getInteger(ctx, "amount"),
-                        DirectionArgumentType.getDirection(ctx, "dir"))))));
+                        DirectionArgumentType.getDirection(ctx, "dir")))))
+            .then(OptionsArgument.slot(NAMED_DIRS, (ctx, o) -> SelTransformHandler.executeExpandNamed(ctx, namedOffsets(o)))));
 
         // ========== CONTRACT ==========
 
@@ -117,7 +141,8 @@ public final class SelCommands {
                 .then(CommandManager.argument("dir", DirectionArgumentType.direction())
                     .executes(ctx -> SelCommandExecutor.executeContract(ctx,
                         IntegerArgumentType.getInteger(ctx, "amount"),
-                        DirectionArgumentType.getDirection(ctx, "dir"))))));
+                        DirectionArgumentType.getDirection(ctx, "dir")))))
+            .then(OptionsArgument.slot(NAMED_DIRS, (ctx, o) -> SelTransformHandler.executeContractNamed(ctx, namedOffsets(o)))));
 
         // ========== SHIFT ==========
         sel.then(CommandManager.literal("shift")
@@ -133,13 +158,25 @@ public final class SelCommands {
         sel.then(CommandManager.literal("inset")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "selection", "inset"))
             .then(CommandManager.argument("amount", IntegerArgumentType.integer(1))
-                .executes(ctx -> SelCommandExecutor.executeInset(ctx, IntegerArgumentType.getInteger(ctx, "amount")))));
+                .executes(ctx -> SelCommandExecutor.executeInset(ctx, IntegerArgumentType.getInteger(ctx, "amount")))
+                .then(CommandManager.argument("sides", StringArgumentType.word())
+                    .executes(ctx -> {
+                        String s = StringArgumentType.getString(ctx, "sides");
+                        if (s.startsWith("sides=")) s = s.substring("sides=".length());
+                        return SelTransformHandler.executeInset(ctx, IntegerArgumentType.getInteger(ctx, "amount"), s);
+                    }))));
 
         // ========== OUTSET ==========
         sel.then(CommandManager.literal("outset")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "selection", "outset"))
             .then(CommandManager.argument("amount", IntegerArgumentType.integer(1))
-                .executes(ctx -> SelCommandExecutor.executeOutset(ctx, IntegerArgumentType.getInteger(ctx, "amount")))));
+                .executes(ctx -> SelCommandExecutor.executeOutset(ctx, IntegerArgumentType.getInteger(ctx, "amount")))
+                .then(CommandManager.argument("sides", StringArgumentType.word())
+                    .executes(ctx -> {
+                        String s = StringArgumentType.getString(ctx, "sides");
+                        if (s.startsWith("sides=")) s = s.substring("sides=".length());
+                        return SelTransformHandler.executeOutset(ctx, IntegerArgumentType.getInteger(ctx, "amount"), s);
+                    }))));
 
         // ========== SMART FACE DETECTION ==========
         sel.then(CommandManager.literal("face")

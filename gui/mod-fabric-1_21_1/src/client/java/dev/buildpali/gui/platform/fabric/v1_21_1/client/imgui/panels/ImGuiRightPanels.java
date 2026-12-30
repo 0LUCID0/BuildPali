@@ -575,9 +575,13 @@ public final class ImGuiRightPanels {
             openScreen.accept(EditorScreenId.CLIPBOARD_HISTORY.id);
         }
 
-        ImBoolean incEnt = new ImBoolean(EditorState.get().copyEntities);
-        if (ImGuiWidgets.checkbox(tr("gui.panel.clip.include_entities"), incEnt)) {
-            EditorState.get().copyEntities = incEnt.get();
+        ImGuiWidgets.note(tr("gui.panel.clip.include_entities"));
+        String curMode = EditorState.get().effectiveEntityMode();
+        String pickedMode = ImGuiWidgets.choice("cp_ent_mode", new String[]{"off", "decor", "all"}, curMode,
+            m -> tr("gui.panel.clip.entities_mode." + m));
+        if (pickedMode != null) {
+            EditorState.get().entityMode = pickedMode;
+            EditorState.get().copyEntities = !"off".equals(pickedMode);
         }
         ImBoolean rndRot = new ImBoolean(EditorState.get().stampRandomRotate);
         if (ImGuiWidgets.checkbox(tr("gui.panel.clip.random_rotate"), rndRot)) {

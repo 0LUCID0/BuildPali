@@ -19,6 +19,7 @@ import dev.buildpali.api.region.BlockSetRegion;
 import dev.buildpali.core.logic.edit.mask.Mask;
 import dev.buildpali.core.logic.edit.mask.MaskBinding;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
+import dev.buildpali.core.logic.selection.DirectionalOffset;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import net.minecraft.block.Block;
@@ -190,6 +191,64 @@ public final class SelTransformHandler {
         String resolvedDir = SelectionOperations.resolveDirection(direction, selection.player());
         reportDone(selection.player(), BuildPaliCoreFabricMod.msg("msg.selection.shifted",
             "amount", String.valueOf(amount), "direction", resolvedDir));
+        return 1;
+    }
+
+    public static int executeInset(CommandContext<ServerCommandSource> ctx, int amount, String sides) {
+        return applyDirectional(ctx, DirectionalOffset.forSides(amount, sides).negate(), "msg.selection.inset", amount);
+    }
+
+    public static int executeOutset(CommandContext<ServerCommandSource> ctx, int amount, String sides) {
+        return applyDirectional(ctx, DirectionalOffset.forSides(amount, sides), "msg.selection.outset", amount);
+    }
+
+    public static int executeExpandNamed(CommandContext<ServerCommandSource> ctx, String raw) {
+        DirectionalOffset.Spec spec;
+        try {
+            spec = DirectionalOffset.parseNamed(raw.trim().split("\\s+"));
+        } catch (IllegalArgumentException e) {
+            ctx.getSource().sendError(Text.literal(e.getMessage()));
+            return 0;
+        }
+        return applyDirectional(ctx, spec, "msg.selection.expanded", 0);
+    }
+
+    public static int executeContractNamed(CommandContext<ServerCommandSource> ctx, String raw) {
+        DirectionalOffset.Spec spec;
+        try {
+            spec = DirectionalOffset.parseNamed(raw.trim().split("\\s+")).negate();
+        } catch (IllegalArgumentException e) {
+            ctx.getSource().sendError(Text.literal(e.getMessage()));
+            return 0;
+        }
+        return applyDirectional(ctx, spec, "msg.selection.contracted", 0);
+    }
+
+    private static int applyDirectional(CommandContext<ServerCommandSource> ctx, DirectionalOffset.Spec spec,
+                                        String msgKey, int amount) {
+        SelCommandExecutor.SelectionContext selection = SelCommandExecutor.requireSelection(ctx, true);
+        if (selection == null) return 0;
+
+        BlockPos3i p1 = selection.sel().getPos1();
+        BlockPos3i p2 = selection.sel().getPos2();
+        int minX = Math.min(p1.getX(), p2.getX()) - spec.west;
+        int maxX = Math.max(p1.getX(), p2.getX()) + spec.east;
+        int minY = Math.min(p1.getY(), p2.getY()) - spec.down;
+        int maxY = Math.max(p1.getY(), p2.getY()) + spec.up;
+        int minZ = Math.min(p1.getZ(), p2.getZ()) - spec.north;
+        int maxZ = Math.max(p1.getZ(), p2.getZ()) + spec.south;
+        if (minX > maxX) { int m = (minX + maxX) / 2; minX = maxX = m; }
+        if (minY > maxY) { int m = (minY + maxY) / 2; minY = maxY = m; }
+        if (minZ > maxZ) { int m = (minZ + maxZ) / 2; minZ = maxZ = m; }
+        BlockPos3i[] newBounds = {BlockPos3i.of(minX, minY, minZ), BlockPos3i.of(maxX, maxY, maxZ)};
+
+        dev.buildpali.api.region.Region shapeBefore = selection.sel().getActiveRegion();
+        BuildPaliCoreFabricMod.setPlayerPos1(selection.playerId(), newBounds[0]);
+        BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), newBounds[1]);
+        keepShape(selection, shapeBefore, p1, p2, newBounds);
+
+        reportDone(selection.player(), BuildPaliCoreFabricMod.msg(msgKey,
+            "amount", String.valueOf(amount), "direction", "custom"));
         return 1;
     }
 
