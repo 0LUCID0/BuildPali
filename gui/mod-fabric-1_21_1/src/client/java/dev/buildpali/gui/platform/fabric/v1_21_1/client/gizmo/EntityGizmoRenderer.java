@@ -106,25 +106,13 @@ public final class EntityGizmoRenderer {
             GizmoLayout lay = EntityGizmoController.currentLayout(selected, cam);
             float sc = (float) lay.scale;
             float[][] axisColor = {{1.0f, 0.27f, 0.27f}, {0.3f, 0.9f, 0.35f}, {0.3f, 0.45f, 1.0f}};
-            GizmoLayout.Hit activeHit = EntityGizmoController.isGrabbing()
+            boolean grabbing = EntityGizmoController.isGrabbing();
+            GizmoLayout.Hit activeHit = grabbing
                 ? EntityGizmoController.getGrabbedHit() : EntityGizmoController.getHoveredHit();
+            String grabKind = grabbing && activeHit != null ? activeHit.kind() : null;
+            int grabAxis = grabbing && activeHit != null ? activeHit.axis() : -1;
 
-            // Box corners around entity (real rotated OBB corners for a single BlockDisplayEntity)
-            Vec3d[] obb = selected.size() == 1 ? EntityGizmoController.blockDisplayCorners(selected.get(0)) : null;
-            if (obb != null) {
-                for (Vec3d c : obb) {
-                    SelectionGizmoRenderer.drawCornerCube(bb, m, (float) c.x, (float) c.y, (float) c.z,
-                        0.055f * sc, 0.35f, 0.85f, 1.0f, 0.9f * alphaScale);
-                }
-            } else {
-                for (double x : new double[]{lay.lo[0], lay.hi[0]})
-                    for (double y : new double[]{lay.lo[1], lay.hi[1]})
-                        for (double z : new double[]{lay.lo[2], lay.hi[2]})
-                            SelectionGizmoRenderer.drawCornerCube(bb, m, (float) x, (float) y, (float) z,
-                                0.055f * sc, 0.35f, 0.85f, 1.0f, 0.9f * alphaScale);
-            }
-
-            // Rotate the entire gizmo frame (face plates, arrows, rings) with a single BlockDisplayEntity's local rotation.
+            // Rotate the entire gizmo frame (box edges, face plates, arrows, rings) with a single BlockDisplayEntity's local rotation.
             org.joml.Quaternionf localRot = selected.size() == 1 ? EntityGizmoController.blockDisplayRotation(selected.get(0)) : null;
             Matrix4f gm = localRot == null ? m : new Matrix4f(m)
                 .translate((float) lay.center[0], (float) lay.center[1], (float) lay.center[2])
@@ -137,7 +125,41 @@ public final class EntityGizmoRenderer {
                 localCam = new Vec3d(lay.center[0] + rel.x, lay.center[1] + rel.y, lay.center[2] + rel.z);
             }
 
-            // DisplayEntity face scale plates
+            // Thin 12-edge bounding wireframe (replaces decorative floating corner cubes)
+            float edgeAlpha = (grabbing ? 0.18f : 0.45f) * alphaScale;
+            float eth = 0.014f * sc;
+            float lx0 = (float) lay.lo[0], ly0 = (float) lay.lo[1], lz0 = (float) lay.lo[2];
+            float lx1 = (float) lay.hi[0], ly1 = (float) lay.hi[1], lz1 = (float) lay.hi[2];
+            // X edges
+            SelectionGizmoRenderer.drawStemLine(bb, gm, lx0, ly0, lz0, lx1, ly0, lz0, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
+            SelectionGizmoRenderer.drawStemLine(bb, gm, lx0, ly1, lz0, lx1, ly1, lz0, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
+            SelectionGizmoRenderer.drawStemLine(bb, gm, lx0, ly0, lz1, lx1, ly0, lz1, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
+            SelectionGizmoRenderer.drawStemLine(bb, gm, lx0, ly1, lz1, lx1, ly1, lz1, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
+            // Y edges
+            SelectionGizmoRenderer.drawStemLine(bb, gm, lx0, ly0, lz0, lx0, ly1, lz0, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
+            SelectionGizmoRenderer.drawStemLine(bb, gm, lx1, ly0, lz0, lx1, ly1, lz0, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
+            SelectionGizmoRenderer.drawStemLine(bb, gm, lx0, ly0, lz1, lx0, ly1, lz1, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
+            SelectionGizmoRenderer.drawStemLine(bb, gm, lx1, ly0, lz1, lx1, ly1, lz1, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
+            // Z edges
+            SelectionGizmoRenderer.drawStemLine(bb, gm, lx0, ly0, lz0, lx0, ly0, lz1, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
+            SelectionGizmoRenderer.drawStemLine(bb, gm, lx1, ly0, lz0, lx1, ly0, lz1, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
+            SelectionGizmoRenderer.drawStemLine(bb, gm, lx0, ly1, lz0, lx0, ly1, lz1, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
+            SelectionGizmoRenderer.drawStemLine(bb, gm, lx1, ly1, lz0, lx1, ly1, lz1, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
+
+            // Active axis guide line during drag (Blender/Unity-style)
+            if (grabbing && grabAxis >= 0) {
+                float[] gc = axisColor[grabAxis];
+                float reach = (float) Math.max(lay.ringRadius(grabAxis) + 1.5, 4.0);
+                double[] g0 = lay.center.clone(), g1 = lay.center.clone();
+                g0[grabAxis] -= reach;
+                g1[grabAxis] += reach;
+                SelectionGizmoRenderer.drawStemLine(bb, gm,
+                    (float) g0[0], (float) g0[1], (float) g0[2],
+                    (float) g1[0], (float) g1[1], (float) g1[2],
+                    0.022f * sc, gc[0], gc[1], gc[2], 0.85f * alphaScale);
+            }
+
+            // DisplayEntity face scale plates (dimmed when rotating or moving, only active axis emphasized when scaling)
             if (EntityGizmoController.canResize(selected)) {
                 for (int k = 0; k < 3; k++) {
                     int[] uv = GizmoLayout.plane(k);
@@ -148,7 +170,8 @@ public final class EntityGizmoRenderer {
                         boolean act = activeHit != null && "face".equals(activeHit.kind())
                             && activeHit.axis() == k && activeHit.sign() == sign;
                         float[] c = act ? new float[]{1f, 1f, 1f} : axisColor[k];
-                        SelectionGizmoRenderer.drawPlate(bb, gm, fc, uv, hs, c[0], c[1], c[2], (act ? 0.8f : 0.3f) * alphaScale);
+                        float a = act ? 0.85f : (grabbing ? ("face".equals(grabKind) && k == grabAxis ? 0.4f : 0.1f) : 0.3f);
+                        SelectionGizmoRenderer.drawPlate(bb, gm, fc, uv, hs, c[0], c[1], c[2], a * alphaScale);
                     }
                 }
             }
@@ -158,24 +181,26 @@ public final class EntityGizmoRenderer {
                 int side = lay.arrowSide(k, localCam);
                 boolean act = activeHit != null && "axis".equals(activeHit.kind()) && activeHit.axis() == k;
                 float[] c = act ? new float[]{1f, 1f, 1f} : axisColor[k];
+                float a = act ? 1.0f : (grabbing ? ("face".equals(grabKind) && k == grabAxis ? 0.65f : 0.12f) : 0.95f);
                 double[] a0 = lay.arrowPoint(k, side, lay.arrowStart());
                 double[] a1 = lay.arrowPoint(k, side, lay.arrowShaftEnd());
                 double[] tip = lay.arrowPoint(k, side, lay.arrowTip());
                 SelectionGizmoRenderer.drawStemLine(bb, gm,
                     (float) a0[0], (float) a0[1], (float) a0[2],
                     (float) a1[0], (float) a1[1], (float) a1[2],
-                    0.045f * sc, c[0], c[1], c[2], 0.95f * alphaScale);
-                SelectionGizmoRenderer.drawCone(bb, gm, a1, tip, k, (float) lay.coneRadius(), c[0], c[1], c[2], alphaScale);
+                    0.045f * sc, c[0], c[1], c[2], a * alphaScale);
+                SelectionGizmoRenderer.drawCone(bb, gm, a1, tip, k, (float) lay.coneRadius(), c[0], c[1], c[2], a * alphaScale);
             }
 
-            // Rotation rings
+            // Rotation rings (during ring drag, only the active ring stays bright)
             for (int k = 0; k < 3; k++) {
                 boolean act = activeHit != null && "ring".equals(activeHit.kind()) && activeHit.axis() == k;
                 float[] c = act ? new float[]{1f, 1f, 1f} : axisColor[k];
+                float a = act ? 1.0f : (grabbing ? 0.12f : 0.78f);
                 float radius = (float) lay.ringRadius(k);
                 SelectionGizmoRenderer.drawRotationRing(bb, gm,
                     (float) lay.center[0], (float) lay.center[1], (float) lay.center[2],
-                    radius, 0.075f * sc, k, c[0], c[1], c[2], (act ? 1f : 0.78f) * alphaScale);
+                    radius, (act ? 0.095f : 0.075f) * sc, k, c[0], c[1], c[2], a * alphaScale);
             }
         }
 
