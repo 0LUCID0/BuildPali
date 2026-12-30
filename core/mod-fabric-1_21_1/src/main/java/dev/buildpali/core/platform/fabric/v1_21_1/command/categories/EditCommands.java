@@ -273,13 +273,13 @@ public final class EditCommands {
 
         Map<String, CommandOptions.Kind> moveOpts = OptionsArgument.declare(
             "moveselection", CommandOptions.Kind.BOOLEAN,
-            "entities", CommandOptions.Kind.BOOLEAN,
+            "entities", CommandOptions.Kind.VALUE,
             "skipair", CommandOptions.Kind.BOOLEAN,
             "mask", CommandOptions.Kind.VALUE,
             "box", CommandOptions.Kind.WHOLE);
         Map<String, CommandOptions.Kind> stackOrCloneOpts = OptionsArgument.declare(
             "moveselection", CommandOptions.Kind.BOOLEAN,
-            "entities", CommandOptions.Kind.BOOLEAN,
+            "entities", CommandOptions.Kind.VALUE,
             "mask", CommandOptions.Kind.VALUE,
             "box", CommandOptions.Kind.WHOLE);
 
