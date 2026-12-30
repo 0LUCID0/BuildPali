@@ -57,6 +57,7 @@ public final class ImGuiEntityPanels {
     private static final String[] JOINTS = {"head", "body", "left_arm", "right_arm", "left_leg", "right_leg"};
     private static final List<String> BILLBOARDS = List.of("fixed", "vertical", "horizontal", "center");
     private static final List<String> ALIGNMENTS = List.of("left", "center", "right");
+    private static final List<String> GIZMO_SPACES = List.of("local", "world");
     private static final int CONTENT_MAX = 256;
     private static final double NEAR = 48;
     private static final int MOST_ROWS = 40;
@@ -269,6 +270,10 @@ public final class ImGuiEntityPanels {
         if (count > 1) {
             paragraph(tr("gui.entity.gizmo.several_hint"));
             return;
+        }
+        if (e instanceof DisplayEntity) {
+            int picked = choice("gsp", tr("gui.entity.gizmo.space"), "gui.entity.gizmo.space.", GIZMO_SPACES, st.gizmoWorldSpace ? 1 : 0);
+            st.gizmoWorldSpace = picked == 1;
         }
         note(tr("gui.entity.gizmo.position"));
         if (editableFloat3("ent_pos", pos, -30_000_000f, 30_000_000f, "%.2f")) {

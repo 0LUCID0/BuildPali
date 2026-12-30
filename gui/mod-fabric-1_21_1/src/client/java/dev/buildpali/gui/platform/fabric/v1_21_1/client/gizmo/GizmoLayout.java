@@ -184,11 +184,16 @@ public final class GizmoLayout {
 
     /** The nearest of the faces and the handles shown (rings, arrows, or both) within {@code reach}, or null. */
     public Hit hit(Vec3d o, Vec3d d, boolean rings, boolean arrows, double reach) {
-        Hit found = hitAny(o, d, rings, arrows);
+        return hit(o, d, rings, arrows, true, reach);
+    }
+
+    /** The nearest of the selected handle kinds (rings, arrows, face plates) within {@code reach}, or null. */
+    public Hit hit(Vec3d o, Vec3d d, boolean rings, boolean arrows, boolean faces, double reach) {
+        Hit found = hitAny(o, d, rings, arrows, faces);
         return found != null && found.t() <= reach ? found : null;
     }
 
-    private Hit hitAny(Vec3d o, Vec3d d, boolean rings, boolean arrows) {
+    private Hit hitAny(Vec3d o, Vec3d d, boolean rings, boolean arrows, boolean faces) {
         Hit best = null;
         // a plate hit on its square: it wins over an arrow seen across it (each arrow starts at its face's middle, so
         // from an angle it lies over the plate, and being nearer the eye it took every press meant for the plate)
@@ -197,16 +202,18 @@ public final class GizmoLayout {
         for (int k = 0; k < 3; k++) {
             int[] uv = plane(k);
             double s = plateHalf(k);
-            for (int sign : new int[]{-1, 1}) {
-                double[] fc = faceCenter(k, sign);
-                double[] p = planeHit(k, fc[k], o, d);
-                if (p != null && Math.abs(p[uv[0]] - fc[uv[0]]) <= s && Math.abs(p[uv[1]] - fc[uv[1]]) <= s) {
-                    best = nearer(best, new Hit("face", k, sign, dist(o, p)));
-                    plate = nearer(plate, new Hit("face", k, sign, dist(o, p)));
-                } else {
-                    // a plate seen (nearly) edge-on can't be hit on its square: a ray close by its middle takes it
-                    double[] near = segmentRay(fc, fc, o, d);
-                    if (near != null && near[0] <= Math.max(0.3 * scale, s * 0.6)) best = nearer(best, new Hit("face", k, sign, near[1]));
+            if (faces) {
+                for (int sign : new int[]{-1, 1}) {
+                    double[] fc = faceCenter(k, sign);
+                    double[] p = planeHit(k, fc[k], o, d);
+                    if (p != null && Math.abs(p[uv[0]] - fc[uv[0]]) <= s && Math.abs(p[uv[1]] - fc[uv[1]]) <= s) {
+                        best = nearer(best, new Hit("face", k, sign, dist(o, p)));
+                        plate = nearer(plate, new Hit("face", k, sign, dist(o, p)));
+                    } else {
+                        // a plate seen (nearly) edge-on can't be hit on its square: a ray close by its middle takes it
+                        double[] near = segmentRay(fc, fc, o, d);
+                        if (near != null && near[0] <= Math.max(0.3 * scale, s * 0.6)) best = nearer(best, new Hit("face", k, sign, near[1]));
+                    }
                 }
             }
             if (rings) {

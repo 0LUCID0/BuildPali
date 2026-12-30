@@ -32,8 +32,8 @@ public final class EntityGizmoPreview {
 
     /** Shows {@code all} moved, turned about {@code axis} and scaled ({@code scaleAxis}: 0/1/2 for one axis, -1 uniform). */
     static void show(List<Entity> all, Vec3d move, int axis, double degrees, double scale, int scaleAxis, Vec3d pivot, boolean sent) {
-        Quaternionf localRot = all.size() == 1 ? EntityGizmoController.blockDisplayRotation(all.get(0)) : null;
-        Quaternionf turn = EntityGizmoMath.localDeltaTurn(axis, degrees, localRot);
+        Quaternionf frameRot = EntityGizmoController.activeGizmoRotation(all);
+        Quaternionf turn = EntityGizmoMath.localDeltaTurn(axis, degrees, frameRot);
         long until = sent ? System.currentTimeMillis() + WAIT_MS : Long.MAX_VALUE;
         for (Entity e : all) {
             boolean model = e instanceof DisplayEntity;

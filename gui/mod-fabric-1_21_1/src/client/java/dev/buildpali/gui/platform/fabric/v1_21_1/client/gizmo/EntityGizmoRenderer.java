@@ -103,8 +103,10 @@ public final class EntityGizmoRenderer {
 
         if (!selected.isEmpty()) {
             drewAnything = true;
+            GizmoLayout localLay = EntityGizmoController.localLayout(selected, cam);
             GizmoLayout lay = EntityGizmoController.currentLayout(selected, cam);
             float sc = (float) lay.scale;
+            float lsc = (float) localLay.scale;
             float[][] axisColor = {{1.0f, 0.27f, 0.27f}, {0.3f, 0.9f, 0.35f}, {0.3f, 0.45f, 1.0f}};
             boolean grabbing = EntityGizmoController.isGrabbing();
             GizmoLayout.Hit activeHit = grabbing
@@ -112,73 +114,83 @@ public final class EntityGizmoRenderer {
             String grabKind = grabbing && activeHit != null ? activeHit.kind() : null;
             int grabAxis = grabbing && activeHit != null ? activeHit.axis() : -1;
 
-            // Rotate the entire gizmo frame (box edges, face plates, arrows, rings) with a single BlockDisplayEntity's local rotation.
+            // Wireframe & face scale plates always hug the single BlockDisplayEntity's local frame (scale has no shear).
             org.joml.Quaternionf localRot = selected.size() == 1 ? EntityGizmoController.blockDisplayRotation(selected.get(0)) : null;
-            Matrix4f gm = localRot == null ? m : new Matrix4f(m)
-                .translate((float) lay.center[0], (float) lay.center[1], (float) lay.center[2])
+            Matrix4f lm = localRot == null ? m : new Matrix4f(m)
+                .translate((float) localLay.center[0], (float) localLay.center[1], (float) localLay.center[2])
                 .rotate(localRot)
+                .translate((float) -localLay.center[0], (float) -localLay.center[1], (float) -localLay.center[2]);
+
+            // Move arrows, rotation rings, and drag guide line follow the active space (Local or World).
+            org.joml.Quaternionf frameRot = EntityGizmoController.activeGizmoRotation(selected);
+            Matrix4f gm = frameRot == null ? m : new Matrix4f(m)
+                .translate((float) lay.center[0], (float) lay.center[1], (float) lay.center[2])
+                .rotate(frameRot)
                 .translate((float) -lay.center[0], (float) -lay.center[1], (float) -lay.center[2]);
-            Vec3d localCam = cam;
-            if (localRot != null) {
-                org.joml.Vector3f rel = new org.joml.Quaternionf(localRot).conjugate().transform(new org.joml.Vector3f(
+            Vec3d frameCam = cam;
+            if (frameRot != null) {
+                org.joml.Vector3f rel = new org.joml.Quaternionf(frameRot).conjugate().transform(new org.joml.Vector3f(
                     (float) (cam.x - lay.center[0]), (float) (cam.y - lay.center[1]), (float) (cam.z - lay.center[2])));
-                localCam = new Vec3d(lay.center[0] + rel.x, lay.center[1] + rel.y, lay.center[2] + rel.z);
+                frameCam = new Vec3d(lay.center[0] + rel.x, lay.center[1] + rel.y, lay.center[2] + rel.z);
             }
 
             // Thin 12-edge bounding wireframe (replaces decorative floating corner cubes)
             float edgeAlpha = (grabbing ? 0.18f : 0.45f) * alphaScale;
-            float eth = 0.014f * sc;
-            float lx0 = (float) lay.lo[0], ly0 = (float) lay.lo[1], lz0 = (float) lay.lo[2];
-            float lx1 = (float) lay.hi[0], ly1 = (float) lay.hi[1], lz1 = (float) lay.hi[2];
+            float eth = 0.014f * lsc;
+            float lx0 = (float) localLay.lo[0], ly0 = (float) localLay.lo[1], lz0 = (float) localLay.lo[2];
+            float lx1 = (float) localLay.hi[0], ly1 = (float) localLay.hi[1], lz1 = (float) localLay.hi[2];
             // X edges
-            SelectionGizmoRenderer.drawStemLine(bb, gm, lx0, ly0, lz0, lx1, ly0, lz0, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
-            SelectionGizmoRenderer.drawStemLine(bb, gm, lx0, ly1, lz0, lx1, ly1, lz0, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
-            SelectionGizmoRenderer.drawStemLine(bb, gm, lx0, ly0, lz1, lx1, ly0, lz1, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
-            SelectionGizmoRenderer.drawStemLine(bb, gm, lx0, ly1, lz1, lx1, ly1, lz1, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
+            SelectionGizmoRenderer.drawStemLine(bb, lm, lx0, ly0, lz0, lx1, ly0, lz0, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
+            SelectionGizmoRenderer.drawStemLine(bb, lm, lx0, ly1, lz0, lx1, ly1, lz0, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
+            SelectionGizmoRenderer.drawStemLine(bb, lm, lx0, ly0, lz1, lx1, ly0, lz1, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
+            SelectionGizmoRenderer.drawStemLine(bb, lm, lx0, ly1, lz1, lx1, ly1, lz1, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
             // Y edges
-            SelectionGizmoRenderer.drawStemLine(bb, gm, lx0, ly0, lz0, lx0, ly1, lz0, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
-            SelectionGizmoRenderer.drawStemLine(bb, gm, lx1, ly0, lz0, lx1, ly1, lz0, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
-            SelectionGizmoRenderer.drawStemLine(bb, gm, lx0, ly0, lz1, lx0, ly1, lz1, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
-            SelectionGizmoRenderer.drawStemLine(bb, gm, lx1, ly0, lz1, lx1, ly1, lz1, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
+            SelectionGizmoRenderer.drawStemLine(bb, lm, lx0, ly0, lz0, lx0, ly1, lz0, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
+            SelectionGizmoRenderer.drawStemLine(bb, lm, lx1, ly0, lz0, lx1, ly1, lz0, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
+            SelectionGizmoRenderer.drawStemLine(bb, lm, lx0, ly0, lz1, lx0, ly1, lz1, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
+            SelectionGizmoRenderer.drawStemLine(bb, lm, lx1, ly0, lz1, lx1, ly1, lz1, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
             // Z edges
-            SelectionGizmoRenderer.drawStemLine(bb, gm, lx0, ly0, lz0, lx0, ly0, lz1, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
-            SelectionGizmoRenderer.drawStemLine(bb, gm, lx1, ly0, lz0, lx1, ly0, lz1, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
-            SelectionGizmoRenderer.drawStemLine(bb, gm, lx0, ly1, lz0, lx0, ly1, lz1, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
-            SelectionGizmoRenderer.drawStemLine(bb, gm, lx1, ly1, lz0, lx1, ly1, lz1, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
+            SelectionGizmoRenderer.drawStemLine(bb, lm, lx0, ly0, lz0, lx0, ly0, lz1, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
+            SelectionGizmoRenderer.drawStemLine(bb, lm, lx1, ly0, lz0, lx1, ly0, lz1, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
+            SelectionGizmoRenderer.drawStemLine(bb, lm, lx0, ly1, lz0, lx0, ly1, lz1, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
+            SelectionGizmoRenderer.drawStemLine(bb, lm, lx1, ly1, lz0, lx1, ly1, lz1, eth, 0.35f, 0.85f, 1.0f, edgeAlpha);
 
             // Active axis guide line during drag (Blender/Unity-style)
             if (grabbing && grabAxis >= 0) {
+                boolean faceGuide = "face".equals(grabKind);
+                GizmoLayout guideLay = faceGuide ? localLay : lay;
+                Matrix4f guideMat = faceGuide ? lm : gm;
                 float[] gc = axisColor[grabAxis];
-                float reach = (float) Math.max(lay.ringRadius(grabAxis) + 1.5, 4.0);
-                double[] g0 = lay.center.clone(), g1 = lay.center.clone();
+                float reach = (float) Math.max(guideLay.ringRadius(grabAxis) + 1.5, 4.0);
+                double[] g0 = guideLay.center.clone(), g1 = guideLay.center.clone();
                 g0[grabAxis] -= reach;
                 g1[grabAxis] += reach;
-                SelectionGizmoRenderer.drawStemLine(bb, gm,
+                SelectionGizmoRenderer.drawStemLine(bb, guideMat,
                     (float) g0[0], (float) g0[1], (float) g0[2],
                     (float) g1[0], (float) g1[1], (float) g1[2],
-                    0.022f * sc, gc[0], gc[1], gc[2], 0.85f * alphaScale);
+                    0.022f * (faceGuide ? lsc : sc), gc[0], gc[1], gc[2], 0.85f * alphaScale);
             }
 
             // DisplayEntity face scale plates (dimmed when rotating or moving, only active axis emphasized when scaling)
             if (EntityGizmoController.canResize(selected)) {
                 for (int k = 0; k < 3; k++) {
                     int[] uv = GizmoLayout.plane(k);
-                    float hs = (float) lay.plateHalf(k);
+                    float hs = (float) localLay.plateHalf(k);
                     for (int sign : new int[]{-1, 1}) {
-                        double[] fc = lay.faceCenter(k, sign);
+                        double[] fc = localLay.faceCenter(k, sign);
                         fc[k] += sign * 0.005;
                         boolean act = activeHit != null && "face".equals(activeHit.kind())
                             && activeHit.axis() == k && activeHit.sign() == sign;
                         float[] c = act ? new float[]{1f, 1f, 1f} : axisColor[k];
                         float a = act ? 0.85f : (grabbing ? ("face".equals(grabKind) && k == grabAxis ? 0.4f : 0.1f) : 0.3f);
-                        SelectionGizmoRenderer.drawPlate(bb, gm, fc, uv, hs, c[0], c[1], c[2], a * alphaScale);
+                        SelectionGizmoRenderer.drawPlate(bb, lm, fc, uv, hs, c[0], c[1], c[2], a * alphaScale);
                     }
                 }
             }
 
-            // Axis move arrows (side chosen from localCam so arrows always face the viewer in the rotated frame)
+            // Axis move arrows (side chosen from frameCam so arrows always face the viewer in the active frame)
             for (int k = 0; k < 3; k++) {
-                int side = lay.arrowSide(k, localCam);
+                int side = lay.arrowSide(k, frameCam);
                 boolean act = activeHit != null && "axis".equals(activeHit.kind()) && activeHit.axis() == k;
                 float[] c = act ? new float[]{1f, 1f, 1f} : axisColor[k];
                 float a = act ? 1.0f : (grabbing ? ("face".equals(grabKind) && k == grabAxis ? 0.65f : 0.12f) : 0.95f);

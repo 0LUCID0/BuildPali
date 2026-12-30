@@ -268,6 +268,8 @@ public class EditorToolState extends EditorToolInteractionState {
 
     /** Whether dragging the entity gizmo rests a little on each of its steps. */
     public boolean gizmoRests = true;
+    /** Whether the single-entity gizmo's move and rotate handles follow world axes (false = entity local axes). */
+    public boolean gizmoWorldSpace = false;
     /** Steps of the entity gizmo: blocks, degrees and times the size. */
     public double gizmoMoveStep = 0.0625, gizmoTurnStep = 15.0, gizmoSizeStep = 0.05;
 
