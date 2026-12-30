@@ -109,12 +109,20 @@ public final class EntityGizmoRenderer {
             GizmoLayout.Hit activeHit = EntityGizmoController.isGrabbing()
                 ? EntityGizmoController.getGrabbedHit() : EntityGizmoController.getHoveredHit();
 
-            // Box corners around entity
-            for (double x : new double[]{lay.lo[0], lay.hi[0]})
-                for (double y : new double[]{lay.lo[1], lay.hi[1]})
-                    for (double z : new double[]{lay.lo[2], lay.hi[2]})
-                        SelectionGizmoRenderer.drawCornerCube(bb, m, (float) x, (float) y, (float) z,
-                            0.055f * sc, 0.35f, 0.85f, 1.0f, 0.9f * alphaScale);
+            // Box corners around entity (real rotated OBB corners for a single BlockDisplayEntity)
+            Vec3d[] obb = selected.size() == 1 ? EntityGizmoController.blockDisplayCorners(selected.get(0)) : null;
+            if (obb != null) {
+                for (Vec3d c : obb) {
+                    SelectionGizmoRenderer.drawCornerCube(bb, m, (float) c.x, (float) c.y, (float) c.z,
+                        0.055f * sc, 0.35f, 0.85f, 1.0f, 0.9f * alphaScale);
+                }
+            } else {
+                for (double x : new double[]{lay.lo[0], lay.hi[0]})
+                    for (double y : new double[]{lay.lo[1], lay.hi[1]})
+                        for (double z : new double[]{lay.lo[2], lay.hi[2]})
+                            SelectionGizmoRenderer.drawCornerCube(bb, m, (float) x, (float) y, (float) z,
+                                0.055f * sc, 0.35f, 0.85f, 1.0f, 0.9f * alphaScale);
+            }
 
             // DisplayEntity face scale plates
             if (EntityGizmoController.canResize(selected)) {

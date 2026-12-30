@@ -105,42 +105,51 @@ public final class EntityGizmoController {
         return e != null && picked.contains(e.getUuid());
     }
 
+    /** Real world-space transformed corners of a {@code BlockDisplayEntity} (follows rotation & per-axis scale). */
+    static Vec3d[] blockDisplayCorners(Entity e) {
+        if (!(e instanceof DisplayEntity.BlockDisplayEntity bd)) return null;
+        var tr = DisplayEntity.getTransformation(bd.getDataTracker());
+        var t = tr.getTranslation();
+        var l = tr.getLeftRotation();
+        var s = tr.getScale();
+        var r = tr.getRightRotation();
+        Vec3d[] out = new Vec3d[8];
+        org.joml.Vector3f v = new org.joml.Vector3f();
+        float yawRad = (float) Math.toRadians(-bd.getYaw());
+        float pitchRad = (float) Math.toRadians(bd.getPitch());
+        int i = 0;
+        for (int cx = 0; cx <= 1; cx++) {
+            for (int cy = 0; cy <= 1; cy++) {
+                for (int cz = 0; cz <= 1; cz++) {
+                    v.set(cx, cy, cz);
+                    r.transform(v);
+                    v.mul(s);
+                    l.transform(v);
+                    v.add(t);
+                    v.rotateX(pitchRad).rotateY(yawRad);
+                    out[i++] = new Vec3d(bd.getX() + v.x, bd.getY() + v.y, bd.getZ() + v.z);
+                }
+            }
+        }
+        return out;
+    }
+
     public static Box entityBox(Entity e) {
         if (e instanceof MarkerEntity) {
             return new Box(e.getX() - 0.35, e.getY() - 0.35, e.getZ() - 0.35,
                 e.getX() + 0.35, e.getY() + 0.35, e.getZ() + 0.35);
         }
-        if (e instanceof DisplayEntity.BlockDisplayEntity bd) {
-            var tr = DisplayEntity.getTransformation(bd.getDataTracker());
-            var t = tr.getTranslation();
-            var l = tr.getLeftRotation();
-            var s = tr.getScale();
-            var r = tr.getRightRotation();
+        Vec3d[] corners = blockDisplayCorners(e);
+        if (corners != null) {
             double minX = Double.POSITIVE_INFINITY, minY = Double.POSITIVE_INFINITY, minZ = Double.POSITIVE_INFINITY;
             double maxX = Double.NEGATIVE_INFINITY, maxY = Double.NEGATIVE_INFINITY, maxZ = Double.NEGATIVE_INFINITY;
-            org.joml.Vector3f v = new org.joml.Vector3f();
-            float yawRad = (float) Math.toRadians(-bd.getYaw());
-            float pitchRad = (float) Math.toRadians(bd.getPitch());
-            for (int cx = 0; cx <= 1; cx++) {
-                for (int cy = 0; cy <= 1; cy++) {
-                    for (int cz = 0; cz <= 1; cz++) {
-                        v.set(cx, cy, cz);
-                        r.transform(v);
-                        v.mul(s);
-                        l.transform(v);
-                        v.add(t);
-                        v.rotateX(pitchRad).rotateY(yawRad);
-                        double wx = bd.getX() + v.x;
-                        double wy = bd.getY() + v.y;
-                        double wz = bd.getZ() + v.z;
-                        if (wx < minX) minX = wx;
-                        if (wy < minY) minY = wy;
-                        if (wz < minZ) minZ = wz;
-                        if (wx > maxX) maxX = wx;
-                        if (wy > maxY) maxY = wy;
-                        if (wz > maxZ) maxZ = wz;
-                    }
-                }
+            for (Vec3d c : corners) {
+                if (c.x < minX) minX = c.x;
+                if (c.y < minY) minY = c.y;
+                if (c.z < minZ) minZ = c.z;
+                if (c.x > maxX) maxX = c.x;
+                if (c.y > maxY) maxY = c.y;
+                if (c.z > maxZ) maxZ = c.z;
             }
             return new Box(minX, minY, minZ, maxX, maxY, maxZ).expand(0.04);
         }
@@ -423,7 +432,10 @@ public final class EntityGizmoController {
             } else if ("ring".equals(hit.kind()) && Math.abs(previewRotDeg) > 1e-4) {
                 sendAbout(EntityGizmoMath.formatRotateDeltaSpec(hit.axis(), previewRotDeg));
             } else if ("face".equals(hit.kind()) && Math.abs(previewScaleMul - 1.0) > 1e-4) {
-                sendAbout(EntityGizmoMath.formatUniformScaleSpec(previewScaleMul));
+                boolean uniform = Screen.hasShiftDown() || getSelected().size() > 1;
+                sendAbout(uniform
+                    ? EntityGizmoMath.formatUniformScaleSpec(previewScaleMul)
+                    : EntityGizmoMath.formatAxisScaleSpec(hit.axis(), previewScaleMul));
             }
         }
         List<Entity> all = getSelected();
