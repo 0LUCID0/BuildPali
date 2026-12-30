@@ -1139,7 +1139,10 @@ def format_report(suite: str, repeats: int, infos: dict, rows: list) -> str:
             cells = []
             for engine in engines:
                 group = [row for row in step_rows if row["engine"] == engine]
-                values = [row[key] for row in group if row.get(key) is not None and row[key] >= 0]
+                values = [
+                    row[key] for row in group
+                    if isinstance(row.get(key), (int, float)) and row[key] >= 0
+                ]
                 if not values:
                     cells.append("n/a")
                 elif isinstance(values[0], bool):
