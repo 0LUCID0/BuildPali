@@ -25,6 +25,7 @@ Renderer-free maths for editor panels: RGB/HSV colour conversion, and checking a
 - `DeformFormulaValidator.java` — 기하 수식 검증 및 구문 무결성 검사 유틸리티 (DeformFormulaValidator).
 - `DeformMathConverter.java` — 수식 문자열을 LaTeX 수식 및 유니코드 프리티 매스 표기로 변환하는 순수 공통 수학 유틸리티.
 - `FlightSpeedSteps.java` — The values one mouse-wheel notch moves the editor camera's flight speed between.
+- `MeshLineClipper.java` — Pure Liang-Barsky 2D segment clipper for mesh previews.
 
 ## gui/common/src/main/java/dev/buildpali/gui/common/search
 
@@ -216,7 +217,6 @@ Filters and organizes block choices for creative editing.
 Client helpers for the deform tool: the player's saved deform formula presets and 2D clipping for mesh previews.
 
 - `DeformPresetStore.java` — 사용자 맞춤형 기하 변형 수식 프리셋 저장소 (config/buildpali/presets/user_deform.json).
-- `MeshLineClipper.java` — Pure Liang-Barsky 2D segment clipper for mesh previews.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/dock
 

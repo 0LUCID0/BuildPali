@@ -1,4 +1,4 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client.deform;
+package dev.buildpali.gui.common.math;
 
 /**
  * Pure Liang-Barsky 2D segment clipper for mesh previews.

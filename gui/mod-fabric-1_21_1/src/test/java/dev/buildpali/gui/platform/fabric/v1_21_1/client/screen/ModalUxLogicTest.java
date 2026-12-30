@@ -1,7 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.core.logic.expression.DeformExpression;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.MeshLineClipper;
+import dev.buildpali.gui.common.math.MeshLineClipper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.MultiGradientLogic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.MultiGradientLogic.GradientStop;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.KeyComboParser;
