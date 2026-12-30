@@ -184,15 +184,20 @@ public final class SelectionGizmoRenderer {
         // Top
         bb.vertex(m,x1,y2,z1).color(r,g,b,a); bb.vertex(m,x2,y2,z1).color(r,g,b,a);
         bb.vertex(m,x2,y2,z2).color(r,g,b,a); bb.vertex(m,x1,y2,z2).color(r,g,b,a);
-        // Sides
-        for (int i = 0; i < 4; i++) {
-            float ax = i==0?x1:i==1?x2:i==2?x1:x2;
-            float bx = i==0?x1:i==1?x2:i==2?x2:x1;
-            float az = i==0?z2:i==1?z1:i==2?z1:z2;
-            float bz2 = i==0?z2:i==1?z1:i==2?z2:z1; // bz2 to avoid conflict
-            bb.vertex(m,ax,y1,az).color(r,g,b,a*0.85f); bb.vertex(m,ax,y2,az).color(r,g,b,a*0.85f);
-            bb.vertex(m,bx,y2,bz2).color(r,g,b,a*0.85f); bb.vertex(m,bx,y1,bz2).color(r,g,b,a*0.85f);
-        }
+        // Sides (all 4 proper outward-facing quads: North, South, West, East)
+        float sa = a * 0.85f;
+        // North (z1)
+        bb.vertex(m,x2,y1,z1).color(r,g,b,sa); bb.vertex(m,x1,y1,z1).color(r,g,b,sa);
+        bb.vertex(m,x1,y2,z1).color(r,g,b,sa); bb.vertex(m,x2,y2,z1).color(r,g,b,sa);
+        // South (z2)
+        bb.vertex(m,x1,y1,z2).color(r,g,b,sa); bb.vertex(m,x2,y1,z2).color(r,g,b,sa);
+        bb.vertex(m,x2,y2,z2).color(r,g,b,sa); bb.vertex(m,x1,y2,z2).color(r,g,b,sa);
+        // West (x1)
+        bb.vertex(m,x1,y1,z1).color(r,g,b,sa); bb.vertex(m,x1,y1,z2).color(r,g,b,sa);
+        bb.vertex(m,x1,y2,z2).color(r,g,b,sa); bb.vertex(m,x1,y2,z1).color(r,g,b,sa);
+        // East (x2)
+        bb.vertex(m,x2,y1,z2).color(r,g,b,sa); bb.vertex(m,x2,y1,z1).color(r,g,b,sa);
+        bb.vertex(m,x2,y2,z1).color(r,g,b,sa); bb.vertex(m,x2,y2,z2).color(r,g,b,sa);
     }
 
     /**

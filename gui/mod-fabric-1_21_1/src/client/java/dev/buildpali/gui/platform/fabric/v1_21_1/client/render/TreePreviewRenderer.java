@@ -36,6 +36,9 @@ public final class TreePreviewRenderer {
         if (matrices == null) return;
         Vec3d camPos = context.camera().getPos();
 
+        RenderSystem.enableDepthTest();
+        RenderSystem.enablePolygonOffset();
+        RenderSystem.polygonOffset(-1.0f, -1.0f);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.depthMask(false);
@@ -69,6 +72,8 @@ public final class TreePreviewRenderer {
         } catch (Exception ignored) {}
 
         matrices.pop();
+        RenderSystem.polygonOffset(0.0f, 0.0f);
+        RenderSystem.disablePolygonOffset();
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
     }
