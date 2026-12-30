@@ -227,6 +227,17 @@ public final class EntityGizmoController {
         previewScaleMul = 1.0;
     }
 
+    /** Transforms a world ray into the gizmo's rotated local frame around {@code lay.center}. */
+    private static Vec3d[] localRay(Vec3d[] ray, GizmoLayout lay, org.joml.Quaternionf localRot) {
+        if (localRot == null) return ray;
+        org.joml.Quaternionf inv = new org.joml.Quaternionf(localRot).conjugate();
+        Vec3d center = new Vec3d(lay.center[0], lay.center[1], lay.center[2]);
+        org.joml.Vector3f rel = inv.transform(new org.joml.Vector3f(
+            (float) (ray[0].x - center.x), (float) (ray[0].y - center.y), (float) (ray[0].z - center.z)));
+        org.joml.Vector3f d = inv.transform(new org.joml.Vector3f((float) ray[1].x, (float) ray[1].y, (float) ray[1].z));
+        return new Vec3d[]{center.add(rel.x, rel.y, rel.z), new Vec3d(d.x, d.y, d.z)};
+    }
+
     public static void tick() {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc != null && mc.world != null) EntityGizmoPreview.tick(mc.world);
@@ -244,17 +255,8 @@ public final class EntityGizmoController {
         if (!selected.isEmpty()) {
             GizmoLayout lay = currentLayout(selected, ray[0]);
             org.joml.Quaternionf localRot = selected.size() == 1 ? blockDisplayRotation(selected.get(0)) : null;
-            Vec3d hitOrigin = ray[0], hitDir = ray[1];
-            if (localRot != null) {
-                org.joml.Quaternionf inv = new org.joml.Quaternionf(localRot).conjugate();
-                Vec3d center = new Vec3d(lay.center[0], lay.center[1], lay.center[2]);
-                org.joml.Vector3f rel = inv.transform(new org.joml.Vector3f(
-                    (float) (ray[0].x - center.x), (float) (ray[0].y - center.y), (float) (ray[0].z - center.z)));
-                org.joml.Vector3f d = inv.transform(new org.joml.Vector3f((float) ray[1].x, (float) ray[1].y, (float) ray[1].z));
-                hitOrigin = center.add(rel.x, rel.y, rel.z);
-                hitDir = new Vec3d(d.x, d.y, d.z);
-            }
-            GizmoLayout.Hit hit = lay.hit(hitOrigin, hitDir, true, true, reach);
+            Vec3d[] hr = localRay(ray, lay, localRot);
+            GizmoLayout.Hit hit = lay.hit(hr[0], hr[1], true, true, reach);
             if (hit != null && (!"face".equals(hit.kind()) || canResize(selected))) {
                 hoveredHit = hit;
             }
@@ -301,7 +303,9 @@ public final class EntityGizmoController {
             grabbedHit = hoveredHit;
             GizmoLayout lay = currentLayout(getSelected(), ray[0]);
             if ("ring".equals(grabbedHit.kind())) {
-                ringStartAngle = lay.ringAngle(grabbedHit.axis(), ray[0], ray[1]);
+                org.joml.Quaternionf localRot = getSelected().size() == 1 ? blockDisplayRotation(selected) : null;
+                Vec3d[] rr = localRay(ray, lay, localRot);
+                ringStartAngle = lay.ringAngle(grabbedHit.axis(), rr[0], rr[1]);
                 previewRotDeg = 0.0;
             } else {
                 SelectionGrabHandler.Axis ax = GizmoLayout.axisOf(grabbedHit.axis());
@@ -420,7 +424,9 @@ public final class EntityGizmoController {
 
         if ("ring".equals(grabbedHit.kind())) {
             GizmoLayout lay = currentLayout(selected, ray[0]);
-            double cur = lay.ringAngle(grabbedHit.axis(), ray[0], ray[1]);
+            org.joml.Quaternionf localRot = selected.size() == 1 ? blockDisplayRotation(selected.get(0)) : null;
+            Vec3d[] rr = localRay(ray, lay, localRot);
+            double cur = lay.ringAngle(grabbedHit.axis(), rr[0], rr[1]);
             if (!Double.isNaN(cur) && !Double.isNaN(ringStartAngle)) {
                 previewRotDeg = EntityGizmoMath.takeAngle(cur - ringStartAngle, st.gizmoTurnStep, marks);
                 preview(selected, false);
@@ -457,7 +463,14 @@ public final class EntityGizmoController {
                     && (Math.abs(previewDx) > 1e-5 || Math.abs(previewDy) > 1e-5 || Math.abs(previewDz) > 1e-5)) {
                 send(EntityGizmoMath.formatMoveDeltaSpec(previewDx, previewDy, previewDz));
             } else if ("ring".equals(hit.kind()) && Math.abs(previewRotDeg) > 1e-4) {
-                sendAbout(EntityGizmoMath.formatRotateDeltaSpec(hit.axis(), previewRotDeg));
+                org.joml.Quaternionf localRot = getSelected().size() == 1 ? blockDisplayRotation(selected) : null;
+                if (localRot != null) {
+                    org.joml.Quaternionf target = new org.joml.Quaternionf(localRot)
+                        .mul(EntityGizmoMath.worldTurn(hit.axis(), previewRotDeg));
+                    sendAbout(EntityGizmoMath.formatAbsTurnSpec(target));
+                } else {
+                    sendAbout(EntityGizmoMath.formatRotateDeltaSpec(hit.axis(), previewRotDeg));
+                }
             } else if ("face".equals(hit.kind()) && Math.abs(previewScaleMul - 1.0) > 1e-4) {
                 boolean uniform = Screen.hasShiftDown() || getSelected().size() > 1;
                 sendAbout(uniform

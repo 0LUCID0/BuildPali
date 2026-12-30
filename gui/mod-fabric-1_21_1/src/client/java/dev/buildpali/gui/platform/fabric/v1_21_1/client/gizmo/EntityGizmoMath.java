@@ -72,6 +72,22 @@ public final class EntityGizmoMath {
         };
     }
 
+    /** World-space delta quaternion equivalent to turning about a rotated entity's local {@code axis}. */
+    public static Quaternionf localDeltaTurn(int axis, double degrees, Quaternionf localRot) {
+        Quaternionf localDelta = worldTurn(axis, degrees);
+        if (localRot == null) return localDelta;
+        return new Quaternionf(localRot).mul(localDelta).mul(new Quaternionf(localRot).conjugate());
+    }
+
+    /** Formats a target world rotation quaternion as {@code rot_abs=1;rot=rx,ry,rz} matching {@link #turnDegrees}. */
+    public static String formatAbsTurnSpec(Quaternionf q) {
+        Vector3f r = new Quaternionf(q).getEulerAnglesYXZ(new Vector3f());
+        float rx = (float) Math.toDegrees(r.x);
+        float ry = 0f - (float) Math.toDegrees(r.y);
+        float rz = (float) Math.toDegrees(r.z);
+        return String.format(Locale.ROOT, "rot_abs=1;rot=%.3f,%.3f,%.3f", rx, ry, rz);
+    }
+
     /** Where {@code at} comes when everything about {@code pivot} is turned and grown. */
     public static Vec3d about(Vec3d at, Vec3d pivot, Quaternionf turn, double scale) {
         Vec3d arm = at.subtract(pivot);
