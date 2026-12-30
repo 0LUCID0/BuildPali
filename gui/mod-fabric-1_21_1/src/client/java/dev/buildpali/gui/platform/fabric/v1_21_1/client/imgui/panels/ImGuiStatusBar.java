@@ -228,7 +228,12 @@ public final class ImGuiStatusBar {
                 out.add(new Shown(Widget.JOBS, text, ICON + 2f + width, false));
             }
         }
-        if (on(st, Widget.MATERIAL)) out.add(new Shown(Widget.MATERIAL, CurrentMaterial.get(), 14f, false));
+        if (on(st, Widget.MATERIAL)) {
+            String raw = CurrentMaterial.get();
+            String label = txt(materialLabel(raw));
+            float width = 5f + 16f + 4f + ImGui.calcTextSize(label).x + 6f;
+            out.add(new Shown(Widget.MATERIAL, raw, width, false));
+        }
         MinecraftClient mc = MinecraftClient.getInstance();
         if (on(st, Widget.PLACE) && mc.player != null) {
             BlockPos p = mc.player.getBlockPos();
@@ -280,9 +285,39 @@ public final class ImGuiStatusBar {
         };
     }
 
+    /** Short readable label for the bottom bar material chip. */
+    static String materialLabel(String raw) {
+        if (raw == null || raw.isBlank()) return "air";
+        String s = raw.trim();
+        int paren = s.indexOf('(');
+        if (paren > 0 && s.indexOf(',') > paren) {
+            return shorten(s.substring(0, paren).trim() + "(\u2026)", 16);
+        }
+        String[] parts = s.split(",");
+        String first = parts[0].trim();
+        int pct = first.indexOf('%');
+        if (pct >= 0 && pct + 1 < first.length()) first = first.substring(pct + 1).trim();
+        if (first.startsWith("minecraft:")) first = first.substring("minecraft:".length());
+        int br = first.indexOf('[');
+        if (br > 0) first = first.substring(0, br);
+        String base = shorten(first, 14);
+        return parts.length > 1 ? base + " +" + (parts.length - 1) : base;
+    }
+
+    private static String shorten(String text, int maxChars) {
+        return text.length() <= maxChars ? text : text.substring(0, Math.max(1, maxChars - 1)) + "\u2026";
+    }
+
     private static void drawWidget(ImDrawList dl, Shown w, EditorState st, float x, float iy, float cy) {
         if (w.widget == Widget.MATERIAL) {
-            ImGuiMinecraftOverlay.submitBlock(w.text, x, iy + 2f, 14f);
+            String label = txt(materialLabel(w.text));
+            float y0 = iy - 1f, y1 = iy + ICON + 1f;
+            dl.addRectFilled(x, y0, x + w.width, y1,
+                ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.PILL_BG)), 3f);
+            dl.addRect(x, y0, x + w.width, y1,
+                ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.BORDER)), 3f);
+            ImGuiMinecraftOverlay.submitBlock(w.text, x + 5f, iy + 1f, 16f);
+            dl.addText(x + 5f + 16f + 4f, cy, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT)), label);
             return;
         }
         int color = EditorStyle.get(EditorStyle.Token.TEXT);

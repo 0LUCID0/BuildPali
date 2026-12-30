@@ -40,4 +40,13 @@ class ImGuiStatusBarTest {
         widths.remove(Widget.JOBS);
         assertTrue(ImGuiStatusBar.fitting(widths, 0f, 26f).isEmpty());
     }
+
+    @Test
+    void materialLabelShowsShortNameMixCountAndPatternFunction() {
+        assertEquals("air", ImGuiStatusBar.materialLabel(""));
+        assertEquals("oak_planks", ImGuiStatusBar.materialLabel("minecraft:oak_planks[facing=north]"));
+        assertEquals("stone +1", ImGuiStatusBar.materialLabel("50%stone,50%andesite"));
+        assertEquals("gradient(\u2026)", ImGuiStatusBar.materialLabel("gradient(stone,cobblestone)"));
+        assertEquals("very_long_blo\u2026", ImGuiStatusBar.materialLabel("minecraft:very_long_block_name_here"));
+    }
 }
