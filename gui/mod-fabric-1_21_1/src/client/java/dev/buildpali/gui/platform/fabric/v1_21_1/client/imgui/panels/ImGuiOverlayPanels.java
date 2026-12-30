@@ -9,7 +9,7 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.block.entity.SignBlockEntity;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.RegistryIdStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.autocomplete.BiomeAutocomplete;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings;
+import dev.buildpali.gui.common.camera.ViewportBindings;
 import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;

@@ -3,7 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.KeymapPresetManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.KeymapPresetManager.Preset;
 import dev.buildpali.core.logic.edit.operation.EditTickBudget;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings;
+import dev.buildpali.gui.common.camera.ViewportBindings;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout.ShortcutItem;

@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings;
+import dev.buildpali.gui.common.camera.ViewportBindings;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorSettingsState;
 import net.minecraft.text.Text;

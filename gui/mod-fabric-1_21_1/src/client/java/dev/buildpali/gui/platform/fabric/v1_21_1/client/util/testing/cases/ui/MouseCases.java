@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings;
+import dev.buildpali.gui.common.camera.ViewportBindings;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiOverlayPanels;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.KeymapPresetManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.SelectionCases;

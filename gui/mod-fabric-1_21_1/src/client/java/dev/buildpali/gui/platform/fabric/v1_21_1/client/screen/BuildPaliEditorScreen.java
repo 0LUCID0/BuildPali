@@ -11,8 +11,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiSceneFramebuf
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiSettingsPanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ControlDensity;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.Action;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings;
+import dev.buildpali.gui.common.camera.ViewportBindings.Action;
+import dev.buildpali.gui.common.camera.ViewportBindings;
 import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;

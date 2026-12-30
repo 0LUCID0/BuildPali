@@ -1,9 +1,9 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client.camera;
+package dev.buildpali.gui.common.camera;
 
 import org.junit.jupiter.api.Test;
 
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.BLENDER;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.STANDARD;
+import static dev.buildpali.gui.common.camera.ViewportBindings.BLENDER;
+import static dev.buildpali.gui.common.camera.ViewportBindings.STANDARD;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**

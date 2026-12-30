@@ -5,6 +5,8 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import dev.buildpali.gui.common.ai.AiChatMessage;
 import dev.buildpali.gui.common.ai.AiChatTurnReducer;
+import dev.buildpali.gui.common.ai.AiProjectContext;
+import dev.buildpali.gui.common.ai.ProjectObjectRef;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

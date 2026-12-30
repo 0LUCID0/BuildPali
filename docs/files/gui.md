@@ -12,10 +12,18 @@
 
 ## gui/common/src/main/java/dev/buildpali/gui/common/ai
 
-Version-independent AI chat message model and turn-state reducer for the editor copilot panel.
+Version-independent AI chat message model, project metadata records, and turn-state reducer for the editor copilot panel.
 
 - `AiChatMessage.java` — AI 코파일럿 대화 메시지 모델 (AiChatMessage) 역할(User, Assistant, System), 텍스트 내용, 명령어 코드블록(Commands), 진행/오류/승인 상태를 포함합니다.
 - `AiChatTurnReducer.java` — Pure turn-state reducer for AI chat cards.
+- `AiProjectContext.java` — AI 프로젝트 작업 범위, 선호 스타일, 기본 자재 및 지침 컨텍스트.
+- `ProjectObjectRef.java` — 프로젝트 내에 등록된 3D 월드 오브젝트 참조 모델.
+
+## gui/common/src/main/java/dev/buildpali/gui/common/camera
+
+Version-independent viewport mouse/wheel binding rules and control schemes.
+
+- `ViewportBindings.java` — Which button, wheel and modifier keys do what in the viewport, for each control scheme and as the user changed it.
 
 ## gui/common/src/main/java/dev/buildpali/gui/common/layout
 
@@ -67,6 +75,10 @@ Pure-logic plan for the in-game editor harness: which cases belong to which suit
 ## gui/common/src/test/java/dev/buildpali/gui/common/ai
 
 - `AiChatTurnReducerTest.java` — Checks that AI chat events fold into one turn card per request (thinking, approval, progress, done, error).
+
+## gui/common/src/test/java/dev/buildpali/gui/common/camera
+
+- `ViewportBindingsTest.java` — Checks what each button, wheel and modifier does in the two control schemes, changed one by one, and swapped.
 
 ## gui/common/src/test/java/dev/buildpali/gui/common/layout
 
@@ -152,10 +164,8 @@ Maintains AI chat sessions and discovers available models.
 AI build projects: chat sessions grouped with their build context, saved under config/buildpali/ai/projects/.
 
 - `AiProject.java` — 프로젝트 단위 작업 공간 (AiProject).
-- `AiProjectContext.java` — AI 프로젝트 작업 범위, 선호 스타일, 기본 자재 및 지침 컨텍스트.
 - `AiProjectManager.java` — 프로젝트 및 세션 총괄 싱글톤 매니저 (AiProjectManager).
 - `AiSession.java` — 개별 AI 대화 스레드/세션 (AiSession).
-- `ProjectObjectRef.java` — 프로젝트 내에 등록된 3D 월드 오브젝트 참조 모델.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/autocomplete
 
@@ -173,7 +183,6 @@ Controls the editor camera and synchronizes its position.
 - `EditorCameraManager.java` — BuildPali 에디터 카메라 관리자 (Axiom 스타일 독립 Freecam / 6DOF 비행 엔진) 플레이어 엔티티 본체와 분리된 가상 카메라 뷰포트를 제공합니다.
 - `OptimalShotDirector.java` — OptimalShotDirector: 생성된 건축물의 크기(Bounding Box)를 동적으로 스캔하고, 주변 지형 및 장애물과의 충돌/시야 차단을 레이캐스팅으로 분석하여 다각도(정면, 3/4 쿼터뷰, 로우앵글 웅장샷, 하이앵글 조감샷) 최적 카메라를 자동 산출합니다.
 - `PrecisionZoom.java` — Precision zoom: while its key is held in the editor (C), the view narrows to #ZOOM times, toward the cursor - the editor camera turns so the spot under the cursor stays under it - and letting go goes back.
-- `ViewportBindings.java` — Which button, wheel and modifier keys do what in the viewport, for each control scheme and as the user changed it.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/chat
 
@@ -1206,10 +1215,6 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/autocomplete
 
 - `BiomeAutocompleteTest.java` — Checks biome name suggestions: empty, partial and unknown queries, short and grouped lists, known-biome checks and cache reset.
-
-## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/camera
-
-- `ViewportBindingsTest.java` — Checks what each button, wheel and modifier does in the two control schemes, changed one by one, and swapped.
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/creative
 

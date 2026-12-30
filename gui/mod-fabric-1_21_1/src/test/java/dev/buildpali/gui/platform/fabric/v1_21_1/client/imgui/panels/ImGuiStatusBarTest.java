@@ -52,11 +52,11 @@ class ImGuiStatusBarTest {
 
     @Test
     void mouseGuideIsSortedByButtonOrderLeftRightMiddleWheel() {
-        var actions = new dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.Action[]{
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.Action.USE,
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.Action.LOOK,
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.Action.PAN,
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.Action.ZOOM
+        var actions = new dev.buildpali.gui.common.camera.ViewportBindings.Action[]{
+            dev.buildpali.gui.common.camera.ViewportBindings.Action.USE,
+            dev.buildpali.gui.common.camera.ViewportBindings.Action.LOOK,
+            dev.buildpali.gui.common.camera.ViewportBindings.Action.PAN,
+            dev.buildpali.gui.common.camera.ViewportBindings.Action.ZOOM
         };
         var sorted = ImGuiStatusBar.sortedGuide(actions, a -> switch (a) {
             case USE -> 1;   // right
@@ -65,9 +65,9 @@ class ImGuiStatusBarTest {
             case ZOOM -> 3;  // wheel
             default -> 4;
         });
-        assertEquals(dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.Action.LOOK, sorted[0]);
-        assertEquals(dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.Action.USE, sorted[1]);
-        assertEquals(dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.Action.PAN, sorted[2]);
-        assertEquals(dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.Action.ZOOM, sorted[3]);
+        assertEquals(dev.buildpali.gui.common.camera.ViewportBindings.Action.LOOK, sorted[0]);
+        assertEquals(dev.buildpali.gui.common.camera.ViewportBindings.Action.USE, sorted[1]);
+        assertEquals(dev.buildpali.gui.common.camera.ViewportBindings.Action.PAN, sorted[2]);
+        assertEquals(dev.buildpali.gui.common.camera.ViewportBindings.Action.ZOOM, sorted[3]);
     }
 }

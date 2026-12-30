@@ -1,5 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project;
 
+import dev.buildpali.gui.common.ai.AiProjectContext;
+import dev.buildpali.gui.common.ai.ProjectObjectRef;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
