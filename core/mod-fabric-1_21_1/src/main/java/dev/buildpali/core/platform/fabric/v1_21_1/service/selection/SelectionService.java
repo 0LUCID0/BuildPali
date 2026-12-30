@@ -20,6 +20,8 @@ public class SelectionService implements SelectionAccess {
     private BlockPos3i pos2;
     private BlockPos3i hPos1;
     private BlockPos3i hPos2;
+    /** The dimension its corners were last set in; null when not known. */
+    private String world;
     /** Global mask expression applied across operations for this player. */
     private String globalMaskExpression = null;
     /** Named/extra stored regions for multi-region editing. */
@@ -109,6 +111,19 @@ public class SelectionService implements SelectionAccess {
      */
     public boolean isComplete() {
         return pos1 != null && pos2 != null;
+    }
+
+    /** Whether this is a finished selection of {@code dimension}, or one whose dimension is not known. */
+    public boolean isCompleteIn(String dimension) {
+        return isComplete() && (world == null || world.equals(dimension));
+    }
+
+    public String getWorld() {
+        return world;
+    }
+
+    public void setWorld(String dimension) {
+        this.world = dimension;
     }
 
     public boolean isEmpty() {

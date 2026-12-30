@@ -17,12 +17,10 @@ import dev.buildpali.api.spi.ConfigAccess;
 import dev.buildpali.api.spi.CoreServices;
 import dev.buildpali.api.spi.SelectionAccess;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -32,23 +30,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class McpStdioBridgeTest {
 
-    @TempDir
-    Path tempDir;
-
     @Test
     void forwardsInitializeToolsListAndHandlesMalformedJson() throws Exception {
-        Path tokenFile = tempDir.resolve("mcp-token.txt");
-        McpTokenManager tokenManager = McpTokenManager.loadOrCreate(tokenFile);
         McpServerConfig config = McpServerConfig.builder()
                 .bindAddress("127.0.0.1")
                 .port(0)
-                .tokenFile(tokenFile)
                 .build();
         McpToolServer toolServer = new McpToolServer(
                 new MinimalCoreServices(), new InMemoryMcpWorldAccess("test", -64, 319), config);
-        McpCallerContext caller = McpCallerContext.operator("bridge-player", "bridge-sess");
+        McpCallerContext caller = TestCallers.at("bridge", AccessLevel.LOOK);
 
-        try (McpHttpServer http = new McpHttpServer(config, toolServer, tokenManager, ex -> caller)) {
+        try (McpHttpServer http = new McpHttpServer(config, toolServer, key -> "the-key".equals(key) ? caller : null)) {
             http.start();
 
             String ndjson = ""
@@ -56,7 +48,7 @@ class McpStdioBridgeTest {
                     + "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{}}\n"
                     + "{not-valid-json\n";
 
-            McpStdioBridge bridge = new McpStdioBridge(http.getEndpointUrl(), tokenManager.getToken());
+            McpStdioBridge bridge = new McpStdioBridge(http.getEndpointUrl(), "the-key");
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             int count = bridge.run(new ByteArrayInputStream(ndjson.getBytes(StandardCharsets.UTF_8)), out);
             assertEquals(3, count);

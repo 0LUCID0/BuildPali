@@ -2,7 +2,6 @@ package dev.buildpali.ai.logic.mcp;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.Objects;
 
 /**
  * Configuration for the BuildPali MCP v1 tool server.
@@ -19,10 +18,8 @@ public final class McpServerConfig {
 
     private final String bindAddress;
     private final int port;
-    private final Path tokenFile;
     private final int maxRegionReadBlocks;
     private final int maxProposalBlocks;
-    private final boolean autoApprove;
     private final boolean traceOptIn;
     private final Path traceFile;
 
@@ -43,10 +40,8 @@ public final class McpServerConfig {
         }
         this.bindAddress = addr;
         this.port = builder.port;
-        this.tokenFile = Objects.requireNonNull(builder.tokenFile, "tokenFile");
         this.maxRegionReadBlocks = builder.maxRegionReadBlocks;
         this.maxProposalBlocks = builder.maxProposalBlocks;
-        this.autoApprove = builder.autoApprove;
         this.traceOptIn = builder.traceOptIn;
         this.traceFile = builder.traceFile;
     }
@@ -71,20 +66,12 @@ public final class McpServerConfig {
         return port;
     }
 
-    public Path getTokenFile() {
-        return tokenFile;
-    }
-
     public int getMaxRegionReadBlocks() {
         return maxRegionReadBlocks;
     }
 
     public int getMaxProposalBlocks() {
         return maxProposalBlocks;
-    }
-
-    public boolean isAutoApprove() {
-        return autoApprove;
     }
 
     public boolean isTraceOptIn() {
@@ -98,10 +85,8 @@ public final class McpServerConfig {
     public static final class Builder {
         private String bindAddress = DEFAULT_BIND_ADDRESS;
         private int port = DEFAULT_PORT;
-        private Path tokenFile = Paths.get("config", "buildpali", "mcp-token");
         private int maxRegionReadBlocks = DEFAULT_MAX_REGION_READ_BLOCKS;
         private int maxProposalBlocks = DEFAULT_MAX_PROPOSAL_BLOCKS;
-        private boolean autoApprove = false;
         private boolean traceOptIn = false;
         private Path traceFile = Paths.get("config", "buildpali", "mcp-traces.jsonl");
 
@@ -117,11 +102,6 @@ public final class McpServerConfig {
             return this;
         }
 
-        public Builder tokenFile(Path tokenFile) {
-            this.tokenFile = tokenFile;
-            return this;
-        }
-
         public Builder maxRegionReadBlocks(int maxRegionReadBlocks) {
             this.maxRegionReadBlocks = maxRegionReadBlocks;
             return this;
@@ -129,11 +109,6 @@ public final class McpServerConfig {
 
         public Builder maxProposalBlocks(int maxProposalBlocks) {
             this.maxProposalBlocks = maxProposalBlocks;
-            return this;
-        }
-
-        public Builder autoApprove(boolean autoApprove) {
-            this.autoApprove = autoApprove;
             return this;
         }
 

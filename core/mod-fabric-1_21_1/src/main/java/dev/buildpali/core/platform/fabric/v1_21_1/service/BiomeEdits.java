@@ -1,5 +1,10 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import java.io.IOException;
+import java.io.DataOutputStream;
+import java.io.DataInputStream;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.history.KeptSteps;
+import dev.buildpali.core.logic.history.PlatformChangeSet;
 import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.api.history.EditIds;
 import dev.buildpali.api.io.WorldAccess;
@@ -34,7 +39,28 @@ public final class BiomeEdits {
 
     private static final Logger LOG = LoggerFactory.getLogger("buildpali-editor-actions");
 
+    /** Its steps' name in the history files. */
+    public static final String KIND = "biome";
+
     private BiomeEdits() {}
+
+    /** A step read back from its file. */
+    public static PlatformChangeSet read(String id, String description, String sourceId, long time, DataInputStream in) throws IOException {
+        ServerWorld world = KeptSteps.world(in.readUTF());
+        var registry = world.getRegistryManager().get(RegistryKeys.BIOME);
+        List<RegistryEntry<Biome>> biomes = new ArrayList<>();
+        for (int i = in.readInt(); i > 0; i--) {
+            String name = in.readUTF();
+            Identifier biome = Identifier.tryParse(name);
+            biomes.add(biome == null ? null : registry.getEntry(biome).orElse(null));
+            if (biomes.getLast() == null) throw new IOException("There is no biome " + name);
+        }
+        List<Cell> cells = new ArrayList<>();
+        for (int i = in.readInt(); i > 0; i--) {
+            cells.add(new Cell(in.readInt(), in.readInt(), in.readInt(), biomes.get(in.readInt()), biomes.get(in.readInt())));
+        }
+        return new BiomeChangeSet(id, time, true, world, sourceId, cells);
+    }
 
     /** One cell: quart coordinates (block >> 2) and its biome before and after. */
     private record Cell(int qx, int qy, int qz, RegistryEntry<Biome> before, RegistryEntry<Biome> after) {}
@@ -123,17 +149,26 @@ public final class BiomeEdits {
     }
 
     /** The recorded paint: revert writes each cell's old biome, apply its new one. */
-    private static final class BiomeChangeSet implements ChangeSet {
-        private final String id = EditIds.next();
+    private static final class BiomeChangeSet implements PlatformChangeSet {
+        private final String id;
 
         @Override public String getId() { return id; }
 
         private final ServerWorld world;
         private final String sourceId;
         private final List<Cell> cells;
-        private final long time = System.currentTimeMillis();
+        private final long time;
+        /** Read back after a restart: a cell painted over since is left. */
+        private final boolean fromBefore;
 
         BiomeChangeSet(ServerWorld world, String sourceId, List<Cell> cells) {
+            this(EditIds.next(), System.currentTimeMillis(), false, world, sourceId, cells);
+        }
+
+        BiomeChangeSet(String id, long time, boolean fromBefore, ServerWorld world, String sourceId, List<Cell> cells) {
+            this.id = id;
+            this.time = time;
+            this.fromBefore = fromBefore;
             this.world = world;
             this.sourceId = sourceId;
             this.cells = cells;
@@ -146,11 +181,34 @@ public final class BiomeEdits {
         @Override public String getDescription() { return "Paint biome"; }
         @Override public String getSourceId() { return sourceId; }
 
+        @Override public String kind() { return KIND; }
+
+        @Override
+        public void write(DataOutputStream out) throws IOException {
+            out.writeUTF(world.getRegistryKey().getValue().toString());
+            Map<RegistryEntry<Biome>, Integer> biomes = new LinkedHashMap<>();
+            for (Cell c : cells) {
+                biomes.putIfAbsent(c.before(), biomes.size());
+                biomes.putIfAbsent(c.after(), biomes.size());
+            }
+            out.writeInt(biomes.size());
+            for (RegistryEntry<Biome> biome : biomes.keySet()) out.writeUTF(biome.getIdAsString());
+            out.writeInt(cells.size());
+            for (Cell c : cells) {
+                out.writeInt(c.qx());
+                out.writeInt(c.qy());
+                out.writeInt(c.qz());
+                out.writeInt(biomes.get(c.before()));
+                out.writeInt(biomes.get(c.after()));
+            }
+        }
+
         private void write(boolean undo) {
             Runnable run = () -> {
                 Map<Long, Chunk> touched = new LinkedHashMap<>();
                 for (Cell c : cells) {
                     WorldChunk chunk = world.getChunk(c.qx() >> 2, c.qz() >> 2);
+                    if (fromBefore && !chunk.getBiomeForNoiseGen(c.qx(), c.qy(), c.qz()).equals(undo ? c.after() : c.before())) continue;
                     set(chunk, c.qx(), c.qy(), c.qz(), undo ? c.before() : c.after());
                     touched.putIfAbsent(chunk.getPos().toLong(), chunk);
                 }

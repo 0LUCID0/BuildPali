@@ -306,7 +306,7 @@
     },
     {
       "name": "edit.apply",
-      "description": "Apply an approved edit proposal to the world and record an undoable mcp:\u003csession\u003e history entry.",
+      "description": "Apply an edit proposal to the world as an undoable edit of yours. Your owner must have approved it unless your level lets you edit there by yourself.",
       "permission": "buildpali.edit",
       "approvalRequired": true,
       "inputSchema": {
@@ -471,7 +471,7 @@
     },
     {
       "name": "history.list",
-      "description": "List recent undoable history entries recorded by the active MCP session.",
+      "description": "List recent undoable history entries recorded for you.",
       "permission": "buildpali.history",
       "approvalRequired": false,
       "inputSchema": {
@@ -479,7 +479,7 @@
         "properties": {
           "max": {
             "type": "integer",
-            "description": "Maximum number of mcp:\u003csession\u003e history entries to list (default 20)."
+            "description": "Maximum number of your own edits to list (default 20)."
           }
         },
         "additionalProperties": false
@@ -487,7 +487,7 @@
     },
     {
       "name": "history.undo",
-      "description": "Undo recent edits created by the caller\u0027s MCP session.",
+      "description": "Undo recent edits of your own.",
       "permission": "buildpali.history",
       "approvalRequired": true,
       "inputSchema": {
@@ -495,11 +495,11 @@
         "properties": {
           "times": {
             "type": "integer",
-            "description": "Number of mcp:\u003csession\u003e edits to undo (default 1)."
+            "description": "Number of your own edits to undo (default 1)."
           },
           "sourceId": {
             "type": "string",
-            "description": "Must match mcp:\u003csession\u003e; non-MCP sources are rejected."
+            "description": "Your own id; any other is rejected."
           }
         },
         "additionalProperties": false

@@ -7,7 +7,6 @@ import dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiHistoryHandle
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiMcpHandler;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiPlanHandler;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiStatusHandler;
-import dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiStrategyHandler;
 
 
 import com.mojang.brigadier.Command;
@@ -247,38 +246,6 @@ public final class AiCommands {
                                 })
                                 .executes(ctx -> AiPlanHandler.setAuto(ctx, StringArgumentType.getString(ctx, "enabled"))))));
 
-        // Phase 10: Strategy performance monitoring
-        ai.then(CommandManager.literal("strategy")
-                .executes(ctx -> {
-                    ctx.getSource().sendFeedback(() -> Text.translatable("ai.cmd.strategy_usage"), false);
-                    return Command.SINGLE_SUCCESS;
-                })
-                .then(CommandManager.literal("status")
-                        .executes(AiStrategyHandler::executeStrategyStatus))
-                .then(CommandManager.literal("weights")
-                        .executes(AiStrategyHandler::executeStrategyWeights))
-                .then(CommandManager.literal("preset")
-                        .requires(source -> PermissionUtil.hasPermission(source, "buildpali.config", 4))
-                        .then(CommandManager.argument("name", StringArgumentType.word())
-                                .suggests((ctx, builder) -> {
-                                    builder.suggest("conservative");
-                                    builder.suggest("balanced");
-                                    builder.suggest("aggressive");
-                                    return builder.buildFuture();
-                                })
-                                .executes(ctx -> AiStrategyHandler.executeStrategyPreset(
-                                        ctx,
-                                        StringArgumentType.getString(ctx, "name")))))
-                .then(CommandManager.literal("compare")
-                        .executes(AiStrategyHandler::executeStrategyCompare))
-                .then(CommandManager.literal("circuit")
-                        .executes(AiStrategyHandler::executeStrategyCircuit)
-                        .then(CommandManager.literal("reset")
-                                .requires(source -> PermissionUtil.hasPermission(source, "buildpali.config", 4))
-                                .executes(AiStrategyHandler::executeStrategyCircuitReset)))
-                .then(CommandManager.literal("reset")
-                        .executes(AiStrategyHandler::executeStrategyReset)));
-
         // module, pipeline and prompts: their handlers existed but were never attached ("unknown command")
         ModuleCommands.attach(ai);
         AiMcpHandler.attach(ai);
@@ -299,5 +266,4 @@ public final class AiCommands {
 
 
     // Tree analysis moved to AiAnalysisHandler
-    // Strategy performance monitoring moved to AiStrategyHandler (Phase 10)
 }

@@ -277,9 +277,10 @@ public final class SessionEditRunner {
     public static int apply(ServerPlayerEntity player, Consumer<AsyncEditSession> filler, Runnable committed) {
         if (player == null || filler == null) return -1;
         BlockPos3i pos1 = PatternBindings.firstCorner(player);   // the selection may move before the job starts
+        ServerWorld world = player.getServerWorld();   // and the player to another dimension
         inOrder(player, () -> {
             String playerId = player.getUuidAsString();
-            FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), playerId);
+            FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer(world, playerId);
             BatchQueue batchQueue = newBatchQueue(player, worldAccess);
             PatternBindings.bindFor(player, pos1);
             AsyncEditSession session = withPreEditReads(new AsyncEditSession(playerId, batchQueue), worldAccess, playerId,

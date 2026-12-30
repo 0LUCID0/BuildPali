@@ -78,16 +78,13 @@ public final class HistoryCommands {
         if (caller == null) return 0;
         String name = StringArgumentType.getString(ctx, "player");
         var server = ctx.getSource().getServer();
-        var online = server.getPlayerManager().getPlayer(name);
-        UUID id = online != null ? online.getUuid()
-            : server.getUserCache() == null ? null
-            : server.getUserCache().findByName(name).map(GameProfile::getId).orElse(null);
+        UUID id = HistoryBrowse.idOf(server, name);
         if (id == null) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.history.rollback.unknown", "player", name));
             return 0;
         }
         // your own edits are yours to roll back; someone else's takes more than using history
-        if (!id.equals(caller.getUuid())
+        if (!HistoryBrowse.isOwn(caller, id)
                 && !BuildPaliCoreFabricMod.hasPermission(ctx.getSource(), "buildpali.history.rollback.others", 3)) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("error.no_permission"));
             return 0;
@@ -152,20 +149,17 @@ public final class HistoryCommands {
                 caller.getGameProfile().getName(), true, page) > 0 ? 1 : 0;
         }
         var server = ctx.getSource().getServer();
-        var online = server.getPlayerManager().getPlayer(name);
-        UUID id = online != null ? online.getUuid()
-            : server.getUserCache() == null ? null
-            : server.getUserCache().findByName(name).map(GameProfile::getId).orElse(null);
+        UUID id = HistoryBrowse.idOf(server, name);
         if (id == null) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.history.rollback.unknown", "player", name));
             return 0;
         }
-        boolean own = id.equals(caller.getUuid());
+        boolean own = HistoryBrowse.isOwn(caller, id);
         if (!own && !BuildPaliCoreFabricMod.hasPermission(ctx.getSource(), "buildpali.history.list.others", 3)) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("error.no_permission"));
             return 0;
         }
-        return HistoryBrowse.list(caller, id.toString(), name, own, page) > 0 ? 1 : 0;
+        return HistoryBrowse.list(caller, id.toString(), name, id.equals(caller.getUuid()), page) > 0 ? 1 : 0;
     }
 
     /** /bp history find: everyone's edits with the permission, your own without. */

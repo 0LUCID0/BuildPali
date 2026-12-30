@@ -42,11 +42,6 @@ import java.util.stream.Stream;
 /**
  * Real clipboard copy / cut / paste.
  *
- * <p>The surrounding scaffolding ({@link ClipboardImpl}, {@code ServerClipboardHandler},
- * the {@code /bp clipboard} command tree) existed, but nothing ever read the world into a
- * clipboard: {@code copyToClipboard} only reported the block count of whatever was
- * already stored. This is the missing engine.</p>
- *
  * <p><b>Coordinate convention:</b> blocks are stored relative to the selection's
  * minimum corner, and {@link #paste} places that minimum corner at the target. This
  * matches the convention the ghost-block preview already uses, so what the preview

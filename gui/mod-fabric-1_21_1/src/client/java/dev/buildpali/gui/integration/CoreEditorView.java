@@ -17,6 +17,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.NbtViewStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.RegistryIdStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerVersionStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.VerificationStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.WorldRuleStore;
 import net.minecraft.util.math.BlockPos;
@@ -26,6 +27,11 @@ import java.util.Map;
 
 /** Puts what the server sent, as the core client hands it over, into the editor's stores. */
 public final class CoreEditorView implements EditorView {
+
+    @Override
+    public void serverVersion(int wire, String mod) {
+        ServerVersionStore.set(wire, mod);
+    }
 
     @Override
     public void ghostBlocks(Map<BlockPos, Integer> blocks, boolean clipboard) {
@@ -132,6 +138,7 @@ public final class CoreEditorView implements EditorView {
 
     @Override
     public void disconnected() {
+        ServerVersionStore.clear();
         ClientPermissionStore.reset();
         ClientProtectionStore.clear();
         MacroListStore.clear();

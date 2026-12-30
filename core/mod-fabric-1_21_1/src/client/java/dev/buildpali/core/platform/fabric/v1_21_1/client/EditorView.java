@@ -16,6 +16,9 @@ import java.util.Map;
 @Environment(EnvType.CLIENT)
 public interface EditorView {
 
+    /** Which BuildPali the server runs: the number its packets are written in, and its version. Comes first on joining. */
+    void serverVersion(int wire, String mod);
+
     /** {@code clipboard}: the paste preview; otherwise a move or clone drag's snapshot, which must not replace it. */
     void ghostBlocks(Map<BlockPos, Integer> blocks, boolean clipboard);
 
@@ -61,6 +64,6 @@ public interface EditorView {
     /** The blocks drawn with the loaded resource pack, {@code size} x {@code size} ABGR pixels. */
     int[] renderBlocks(Map<BlockPos, Integer> blocks, int size);
 
-    /** Left the server: what it said about permissions and protected land no longer holds. */
+    /** Left the server: what it said about its version, permissions and protected land no longer holds. */
     void disconnected();
 }

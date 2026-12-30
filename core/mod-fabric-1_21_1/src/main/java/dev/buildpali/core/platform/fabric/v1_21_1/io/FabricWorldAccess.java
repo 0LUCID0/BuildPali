@@ -1,6 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.io;
 
 import dev.buildpali.api.msg.InputException;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.OwnedBuilder;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import dev.buildpali.api.io.WorldAccess;
@@ -119,10 +120,10 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
             try {
                 var srv = world.getServer();
                 if (srv != null) {
-                    var player = srv.getPlayerManager().getPlayer(java.util.UUID.fromString(playerId));
+                    var player = OwnedBuilder.playerOrBuilder(srv, java.util.UUID.fromString(playerId));
                     if (player != null) {
                         guard = new LandProtectionGuard(FabricLandProtectionService.checkerFor(world, player));
-                        actor = BlockEntityWriteGate.baseActorOf(player);
+                        actor = player instanceof OwnedBuilder ? BlockEntityActor.AI : BlockEntityWriteGate.baseActorOf(player);
                     }
                 }
             } catch (IllegalArgumentException ignored) {

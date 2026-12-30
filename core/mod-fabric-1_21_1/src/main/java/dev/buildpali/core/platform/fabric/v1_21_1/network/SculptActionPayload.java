@@ -3,7 +3,6 @@ package dev.buildpali.core.platform.fabric.v1_21_1.network;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 /**
@@ -38,7 +37,7 @@ public record SculptActionPayload(
     }
 
     public static final Id<SculptActionPayload> ID =
-        new Id<>(Identifier.of("buildpali", "sculpt_action"));
+        new Id<>(WireFormat.id("sculpt_action"));
 
     public static final PacketCodec<PacketByteBuf, SculptActionPayload> CODEC =
         PacketCodec.of(

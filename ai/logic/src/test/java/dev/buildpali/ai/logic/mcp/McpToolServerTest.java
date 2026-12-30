@@ -63,14 +63,15 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class McpToolServerTest {
 
-    private static final String PLAYER_ID = UUID.nameUUIDFromBytes("builder-one".getBytes(StandardCharsets.UTF_8)).toString();
-    private static final String SESSION_ID = "sess-alpha";
+    private static final String ID = UUID.nameUUIDFromBytes("builder-one".getBytes(StandardCharsets.UTF_8)).toString();
 
     private InMemoryMcpWorldAccess world;
     private InMemoryCoreServices services;
     private McpServerConfig config;
     private McpToolServer server;
     private McpCallerContext fullCaller;
+    /** The same program, let to edit by itself. */
+    private McpCallerContext alone;
 
     @BeforeEach
     public void setUp(@TempDir Path tempDir) {
@@ -79,22 +80,19 @@ public class McpToolServerTest {
         config = McpServerConfig.builder()
                 .bindAddress("127.0.0.1")
                 .port(0)
-                .tokenFile(tempDir.resolve("mcp-token"))
                 .maxRegionReadBlocks(256)
                 .maxProposalBlocks(128)
-                .autoApprove(false)
                 .traceOptIn(true)
                 .traceFile(tempDir.resolve("mcp-traces.jsonl"))
                 .build();
         server = new McpToolServer(services, world, config);
-        fullCaller = McpCallerContext.withPermissions(PLAYER_ID, SESSION_ID, Arrays.asList(
-                "buildpali.selection",
-                "buildpali.region.read",
-                "buildpali.edit",
-                "buildpali.clipboard",
-                "buildpali.history",
-                "buildpali.command"
-        ));
+        fullCaller = caller(AccessLevel.PROPOSE);
+        alone = caller(AccessLevel.OWNER);
+    }
+
+    private static McpCallerContext caller(AccessLevel level) {
+        return TestCallers.withRights(ID, level, "buildpali.selection", "buildpali.region.read", "buildpali.edit",
+                "buildpali.clipboard", "buildpali.history", "buildpali.command");
     }
 
     @Test
@@ -152,7 +150,7 @@ public class McpToolServerTest {
         JsonObject proposed = server.callTool("edit.propose", proposeArgs, fullCaller);
         String proposalId = proposed.get("proposalId").getAsString();
         assertEquals("PENDING", proposed.get("status").getAsString());
-        assertEquals("mcp:" + SESSION_ID, proposed.get("historySourceId").getAsString());
+        assertEquals(ID, proposed.get("historySourceId").getAsString());
 
         // World must remain untouched until approved + applied
         assertEquals("minecraft:grass_block", world.getBlockId(BlockPos3i.of(2, 64, 2)));
@@ -181,11 +179,12 @@ public class McpToolServerTest {
         crossSourceUndo.addProperty("sourceId", "manual-player");
         McpToolServer.McpToolException crossEx = assertThrows(
                 McpToolServer.McpToolException.class,
-                () -> server.callTool("history.undo", crossSourceUndo, fullCaller));
+                () -> server.callTool("history.undo", crossSourceUndo, alone));
         assertEquals("PERMISSION_DENIED", crossEx.getErrorCode());
 
-        // Valid MCP session undo reverts blocks
-        JsonObject undo = server.callTool("history.undo", new JsonObject(), fullCaller);
+        // taking an edit back changes the world too: not for one that only proposes
+        assertEquals("PERMISSION_DENIED", refusal(() -> server.callTool("history.undo", new JsonObject(), fullCaller)));
+        JsonObject undo = server.callTool("history.undo", new JsonObject(), alone);
         assertEquals(1, undo.get("undoneCount").getAsInt());
         assertEquals("minecraft:grass_block", world.getBlockId(BlockPos3i.of(2, 64, 2)));
         assertEquals("minecraft:air", world.getBlockId(BlockPos3i.of(3, 64, 2)));
@@ -208,7 +207,7 @@ public class McpToolServerTest {
         assertEquals(1, applied.get("changedBlocks").getAsInt());
         String editId = applied.get("editId").getAsString();
 
-        JsonObject undone = server.callTool("history.undo", new JsonObject(), fullCaller).getAsJsonObject("result");
+        JsonObject undone = server.callTool("history.undo", new JsonObject(), alone).getAsJsonObject("result");
         assertEquals(1, undone.getAsJsonArray("undoneEditIds").size());
         assertEquals(editId, undone.getAsJsonArray("undoneEditIds").get(0).getAsString());
 
@@ -228,7 +227,7 @@ public class McpToolServerTest {
         JsonObject args = new JsonObject();
         args.addProperty("name", "nothing");
 
-        JsonObject result = server.callTool("command.run", args, fullCaller).getAsJsonObject("result");
+        JsonObject result = server.callTool("command.run", args, alone).getAsJsonObject("result");
 
         assertFalse(result.get("ok").getAsBoolean());
         List<JsonObject> trace = server.getTraceRecorder().readEntries();
@@ -262,8 +261,7 @@ public class McpToolServerTest {
 
     @Test
     public void permissionsEnforcedOnToolsAndCommands() {
-        McpCallerContext readOnly = McpCallerContext.withPermissions(
-                PLAYER_ID, "readonly-sess", Collections.singletonList("buildpali.region.read"));
+        McpCallerContext readOnly = TestCallers.withRights(ID, AccessLevel.OWNER, "buildpali.region.read");
 
         JsonObject proposeArgs = new JsonObject();
         proposeArgs.add("min", pos(0, 64, 0));
@@ -296,14 +294,14 @@ public class McpToolServerTest {
         cmdArgs.addProperty("count", 5);
         cmdRunArgs.add("arguments", cmdArgs);
 
-        // fullCaller lacks buildpali.admin.setstone
+        // the owner lacks buildpali.admin.setstone
         McpToolServer.McpToolException cmdDenied = assertThrows(
                 McpToolServer.McpToolException.class,
-                () -> server.callTool("command.run", cmdRunArgs, fullCaller));
+                () -> server.callTool("command.run", cmdRunArgs, alone));
         assertEquals("PERMISSION_DENIED", cmdDenied.getErrorCode());
 
         // Operator caller succeeds
-        McpCallerContext opCaller = McpCallerContext.operator(PLAYER_ID, "op-sess");
+        McpCallerContext opCaller = TestCallers.at(ID, AccessLevel.OWNER);
         JsonObject cmdResult = server.callTool("command.run", cmdRunArgs, opCaller);
         assertEquals(1, cmdResult.get("exitCode").getAsInt());
         assertEquals("Placed 5", cmdResult.getAsJsonArray("messages").get(0).getAsString());
@@ -318,11 +316,11 @@ public class McpToolServerTest {
                 Collections.<dev.buildpali.api.command.model.SuggestionProvider>emptyList());
         server.exposeCommands(Collections.singletonList(set));
         final List<String> ran = new ArrayList<>();
-        server.setCommandLineRunner((caller, line) -> {
-            ran.add(caller.getPlayerId() + " " + line);
+        server.setCommandLineRunner((caller, line, approved) -> {
+            ran.add(caller.getId() + " " + line);
             return new McpCommandLineRunner.Result(line.contains("bogus") ? 0 : 12, Collections.singletonList("done"));
         });
-        McpCallerContext op = McpCallerContext.operator(PLAYER_ID, "op-sess");
+        McpCallerContext op = TestCallers.at(ID, AccessLevel.OWNER);
 
         JsonObject call = new JsonObject();
         call.addProperty("name", "bp edit set");
@@ -331,7 +329,7 @@ public class McpToolServerTest {
         a.addProperty("pattern", "height(0..3,stone)");
         call.add("arguments", a);
         JsonObject out = server.callTool("command.run", call, op);
-        assertEquals(PLAYER_ID + " bp edit set height(0..3,stone) mask=air", ran.get(0));
+        assertEquals(ID + " bp edit set height(0..3,stone) mask=air", ran.get(0));
         assertEquals(12, out.get("exitCode").getAsInt());
         assertEquals("done", out.getAsJsonArray("messages").get(0).getAsString());
         assertTrue(McpToolServer.structuredResult("command.run", out).get("ok").getAsBoolean());
@@ -355,7 +353,7 @@ public class McpToolServerTest {
         final List<String> ran = new ArrayList<>();
         server.setCommandLineRunner(new McpCommandLineRunner() {
             @Override
-            public Result run(McpCallerContext caller, String line) {
+            public Result run(McpCallerContext caller, String line, boolean approved) {
                 ran.add(line);
                 return new Result(1, Collections.singletonList("ran"));
             }
@@ -370,7 +368,7 @@ public class McpToolServerTest {
                 return dev.buildpali.api.command.syntax.CommandValidation.Result.ok(clean);
             }
         });
-        McpCallerContext op = McpCallerContext.operator(PLAYER_ID, "op-val");
+        McpCallerContext op = TestCallers.at(ID, AccessLevel.OWNER);
 
         JsonObject okCall = new JsonObject();
         okCall.addProperty("command", "/bp edit set stone");
@@ -423,15 +421,114 @@ public class McpToolServerTest {
         assertEquals(0, ran.size(), "validation never runs commands");
     }
 
+    private static String refusal(org.junit.jupiter.api.function.Executable call) {
+        return assertThrows(McpToolServer.McpToolException.class, call).getErrorCode();
+    }
+
+    private static JsonObject block(int x) {
+        JsonObject args = new JsonObject();
+        args.add("min", pos(x, 64, 0));
+        args.add("max", pos(x, 64, 0));
+        args.addProperty("block", "stone");
+        return args;
+    }
+
+    @Test
+    public void whatEachLevelMayWriteAlone() {
+        // the owner has selected x 0..9
+        McpWorldAccess selected = new InMemoryMcpWorldAccess() {
+            @Override
+            public boolean reaches(McpCallerContext caller, BlockPos3i pos) {
+                return pos.getX() >= 0 && pos.getX() < 10;
+            }
+        };
+        McpToolServer srv = new McpToolServer(services, selected, config);
+        assertEquals("PERMISSION_DENIED", refusal(() -> srv.callTool("edit.propose", block(1), caller(AccessLevel.LOOK))));
+        assertEquals("PENDING", srv.callTool("edit.propose", block(1), caller(AccessLevel.PROPOSE)).get("status").getAsString());
+        assertEquals("APPROVED", srv.callTool("edit.propose", block(1), caller(AccessLevel.SELECTION)).get("status").getAsString());
+        assertEquals("PENDING", srv.callTool("edit.propose", block(10), caller(AccessLevel.SELECTION)).get("status").getAsString());
+        assertEquals("APPROVED", srv.callTool("edit.propose", block(10), caller(AccessLevel.OWNER)).get("status").getAsString());
+        assertEquals("PERMISSION_DENIED", refusal(() -> srv.callTool("history.undo", new JsonObject(), caller(AccessLevel.LOOK))));
+        srv.callTool("selection.get", new JsonObject(), caller(AccessLevel.LOOK));
+    }
+
+    @Test
+    public void aCommandWaitsForTheOwnerUnlessTheLevelLetsItRun() {
+        CommandSpec set = new CommandSpec(
+                new CommandMeta("bp edit set", Collections.<String>emptyList(), "", "", "/bp edit set <pattern>"),
+                Collections.singletonList(new ArgumentSpec("pattern", ArgType.STRING, true, null)),
+                Collections.<dev.buildpali.api.command.model.SuggestionProvider>emptyList());
+        server.exposeCommands(Collections.singletonList(set));
+        List<String> ran = new ArrayList<>();
+        server.setCommandLineRunner((caller, line, approved) -> {
+            ran.add(line + " approved=" + approved);
+            return new McpCommandLineRunner.Result(1, Collections.<String>emptyList());
+        });
+        JsonObject call = new JsonObject();
+        call.addProperty("name", "bp edit set");
+        JsonObject a = new JsonObject();
+        a.addProperty("pattern", "stone");
+        call.add("arguments", a);
+
+        assertEquals("PERMISSION_DENIED", refusal(() -> server.callTool("command.run", call, caller(AccessLevel.LOOK))));
+        JsonObject held = server.callTool("command.run", call, fullCaller);
+        assertEquals("PENDING", held.get("status").getAsString());
+        assertEquals("bp edit set stone", held.get("command").getAsString());
+        assertTrue(ran.isEmpty(), "nothing ran before the owner said yes");
+
+        JsonObject apply = new JsonObject();
+        apply.addProperty("proposalId", held.get("proposalId").getAsString());
+        assertEquals("APPROVAL_REQUIRED", refusal(() -> server.callTool("edit.apply", apply, fullCaller)));
+        assertTrue(server.getProposalStore().approve(held.get("proposalId").getAsString()));
+        assertEquals(1, server.callTool("edit.apply", apply, fullCaller).get("exitCode").getAsInt());
+        assertEquals("INVALID_STATE", refusal(() -> server.callTool("edit.apply", apply, fullCaller)), "it runs once");
+        assertEquals(Collections.singletonList("bp edit set stone approved=true"), ran);
+
+        server.callTool("command.run", call, caller(AccessLevel.SELECTION));
+        assertEquals("bp edit set stone approved=false", ran.get(1), "alone it keeps to the selection");
+    }
+
+    @Test
+    public void onlyKnownLookingCommandsCountAsLooking() {
+        for (String line : new String[]{"/bp selection expand 3", "bp system info", "bp history list", "bp help edit"}) {
+            assertTrue(AccessLevel.LOOK.runsAlone(line), line);
+        }
+        for (String line : new String[]{"bp edit set stone", "bp near fill stone 5", "setblock 1 2 3 stone", "bp history undo",
+                "bp history rollback Steve", "bp system job confirm", "bp", "", "execute run bp selection clear"}) {
+            assertFalse(AccessLevel.PROPOSE.runsAlone(line), line);
+        }
+        assertTrue(AccessLevel.SELECTION.runsAlone("bp edit set stone"));
+        assertFalse(AccessLevel.SELECTION.runsAlone("bp history undo 2"));
+        for (String line : new String[]{"bp near fill stone 5", "bp history rollback Steve", "setblock 1 2 3 stone", "bp entity remove"}) {
+            assertFalse(AccessLevel.SELECTION.runsAlone(line), line);
+        }
+    }
+
+    @Test
+    public void nothingWorksWhileTheOwnerIsAway() {
+        McpCallerContext orphan = new McpCallerContext(ID, "Steve.x", "owner", AccessLevel.OWNER, node -> true, () -> "Steve is not in the game");
+        assertEquals("PERMISSION_DENIED", refusal(() -> server.callTool("region.read", block(0), orphan)));
+        assertEquals("PERMISSION_DENIED", refusal(() -> server.callTool("edit.propose", block(0), orphan)));
+    }
+
+    @Test
+    public void aProgramSettlesOnlyItsOwnProposalsAndLeavesAFewWaiting() {
+        String id = server.callTool("edit.propose", block(0), fullCaller).get("proposalId").getAsString();
+        JsonObject args = new JsonObject();
+        args.addProperty("proposalId", id);
+        assertEquals("PERMISSION_DENIED",
+                refusal(() -> server.callTool("edit.discard", args, TestCallers.at("another", AccessLevel.OWNER))));
+        for (int i = 1; i < McpProposalStore.MAX_WAITING; i++) server.callTool("edit.propose", block(i), fullCaller);
+        assertEquals("LIMIT_EXCEEDED", refusal(() -> server.callTool("edit.propose", block(0), fullCaller)));
+        server.callTool("edit.discard", args, fullCaller);
+        server.callTool("edit.propose", block(0), fullCaller);
+    }
+
     @Test
     public void configRejectsNonLoopbackAndHttpTransportRequiresBearerToken() throws IOException {
         assertThrows(IllegalArgumentException.class, () -> McpServerConfig.builder().bindAddress("0.0.0.0").build());
 
-        McpTokenManager tokenManager = McpTokenManager.loadOrCreate(config.getTokenFile());
-        assertTrue(Files.exists(config.getTokenFile()));
-        assertEquals(64, tokenManager.getToken().length());
-
-        try (McpHttpServer httpServer = new McpHttpServer(config, server, tokenManager, ex -> fullCaller)) {
+        try (McpHttpServer httpServer = new McpHttpServer(config, server, key -> "the-key".equals(key) ? fullCaller : null)) {
             httpServer.start();
             URL url = new URL(httpServer.getEndpointUrl());
 
@@ -444,10 +541,20 @@ public class McpToolServerTest {
             }
             assertEquals(401, unauth.getResponseCode());
 
+            // a wrong key -> 401
+            HttpURLConnection wrong = (HttpURLConnection) url.openConnection();
+            wrong.setRequestMethod("POST");
+            wrong.setRequestProperty("Authorization", "Bearer another");
+            wrong.setDoOutput(true);
+            try (OutputStream os = wrong.getOutputStream()) {
+                os.write("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}".getBytes(StandardCharsets.UTF_8));
+            }
+            assertEquals(401, wrong.getResponseCode());
+
             // Valid Bearer token -> 200 JSON-RPC result + trace recorded
             HttpURLConnection auth = (HttpURLConnection) url.openConnection();
             auth.setRequestMethod("POST");
-            auth.setRequestProperty("Authorization", "Bearer " + tokenManager.getToken());
+            auth.setRequestProperty("Authorization", "Bearer the-key");
             auth.setRequestProperty("Content-Type", "application/json");
             auth.setDoOutput(true);
             String rpcBody = "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"selection.get\",\"arguments\":{}}}";

@@ -26,7 +26,9 @@ import java.util.function.Supplier;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.AliasSync;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.MacroSync;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.RootAliasCommands;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.VersionPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionSyncService;
 import net.minecraft.util.Identifier;
 import org.slf4j.LoggerFactory;
@@ -62,11 +64,14 @@ final class CoreLifecycleBootstrap {
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> BuildPaliServerLifecycle.onServerStarted(server, logger));
         // the aliases and permission summary a joining player has, for their editor's command palette & locks
+        VersionPayload.register();
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
             server.execute(() -> {
+                VersionPayload.sendTo(handler.getPlayer());
                 AliasSync.sendTo(handler.getPlayer());
                 MacroSync.sendAll(handler.getPlayer());
                 PermissionSyncService.sendTo(handler.getPlayer(), true);
+                FabricLandProtectionService.warnManager(handler.getPlayer());
             }));
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> BuildPaliServerLifecycle.onServerStopping(server, logger));
         DeferredLighting.register();
@@ -81,12 +86,6 @@ final class CoreLifecycleBootstrap {
         try {
             ServerTickEvents.END_SERVER_TICK.register(server -> {
                 PermissionSyncService.tickServer(server);
-                var br = BuildPaliServerLifecycle.getBridge();
-                if (br != null) {
-                    try {
-                        br.sync();
-                    } catch (Throwable ignored) {}
-                }
             });
         } catch (Throwable ignored) {}
     }

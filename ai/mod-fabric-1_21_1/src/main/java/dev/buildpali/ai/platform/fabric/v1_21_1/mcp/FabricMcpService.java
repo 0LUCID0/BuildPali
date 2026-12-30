@@ -2,17 +2,27 @@ package dev.buildpali.ai.platform.fabric.v1_21_1.mcp;
 
 import dev.buildpali.api.spi.CoreServices;
 import com.google.gson.JsonObject;
-import com.sun.net.httpserver.HttpExchange;
+import dev.buildpali.ai.logic.mcp.AccessKeys;
+import dev.buildpali.ai.logic.mcp.AccessLevel;
 import dev.buildpali.ai.logic.mcp.EditProposal;
 import dev.buildpali.ai.logic.mcp.McpCallerContext;
 import dev.buildpali.ai.logic.mcp.McpHttpServer;
 import dev.buildpali.ai.logic.mcp.McpProposalStore;
 import dev.buildpali.ai.logic.mcp.McpServerConfig;
-import dev.buildpali.ai.logic.mcp.McpTokenManager;
 import dev.buildpali.ai.logic.mcp.McpToolServer;
 import dev.buildpali.ai.logic.mcp.McpWorldAccess;
 import dev.buildpali.api.command.model.CommandSpec;
-import net.minecraft.server.world.ServerWorld;
+import dev.buildpali.api.history.HistoryService;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.KnownBuilders;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.OwnedBuilder;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.ClickEvent;
+import net.minecraft.text.HoverEvent;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -23,6 +33,8 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * Runtime lifecycle manager for the BuildPali Fabric MCP v1 HTTP JSON-RPC server.
@@ -31,21 +43,17 @@ public class FabricMcpService {
 
     private static final Logger LOG = LoggerFactory.getLogger("buildpali-ai-mcp");
 
-    public static final String HEADER_PLAYER = "X-BuildPali-Player";
-    public static final String HEADER_SESSION = "X-BuildPali-Session";
-    public static final String DEFAULT_PLAYER_ID = "mcp-operator";
-    public static final String DEFAULT_SESSION_ID = "mcp-http-session";
-
-    private final Path tokenFile;
+    private final Path keyFile;
     private final Path traceFile;
     private final CoreServices coreServices;
     private final FabricMcpWorldAccess worldAccess;
     private final FabricMcpGhostBridge ghostBridge;
     private final McpToolServer toolServer;
 
-    private volatile ServerWorld activeWorld;
+    private volatile MinecraftServer server;
     private McpServerConfig config;
-    private McpTokenManager tokenManager;
+    /** Null when the file could not be read: then nobody gets in, and no change overwrites it. */
+    private final AccessKeys keys;
     private McpHttpServer httpServer;
 
     public FabricMcpService(Path configRoot) {
@@ -54,19 +62,103 @@ public class FabricMcpService {
 
     FabricMcpService(Path configRoot, FabricMcpGhostBridge ghostBridge, CoreServices coreServices) {
         Objects.requireNonNull(configRoot, "configRoot");
-        Path mcpDir = configRoot.resolve("mcp");
-        this.tokenFile = mcpDir.resolve("mcp-token.txt");
+        Path mcpDir = configRoot.resolve("buildpali").resolve("mcp");
+        this.keyFile = mcpDir.resolve("keys.json");
         this.traceFile = mcpDir.resolve("mcp-trace.jsonl");
         this.config = buildConfig(McpServerConfig.DEFAULT_PORT);
         this.coreServices = Objects.requireNonNull(coreServices, "coreServices");
-        this.worldAccess = new FabricMcpWorldAccess(() -> activeWorld);
+        this.worldAccess = new FabricMcpWorldAccess(() -> server);
         this.ghostBridge = Objects.requireNonNull(ghostBridge, "ghostBridge");
         this.toolServer = new McpToolServer(coreServices, worldAccess, config);
         this.toolServer.getProposalStore().setChangeListener(this::onProposalChanged);
+        AccessKeys read = null;
+        try {
+            read = AccessKeys.load(keyFile);
+            for (AccessKeys.Entry e : read.all()) introduce(e);
+        } catch (IOException e) {
+            LOG.error("The keys of outside programs could not be read; none of them gets in until the file is repaired or deleted", e);
+        }
+        this.keys = read;
     }
 
-    public void setActiveWorld(ServerWorld world) {
-        this.activeWorld = world;
+    /** Makes the program known to the game: its name in the history, its owner and where it may write alone. */
+    private static void introduce(AccessKeys.Entry e) {
+        KnownBuilders.Reach reach = switch (e.level()) {
+            case LOOK, PROPOSE -> KnownBuilders.Reach.NOWHERE;   // what the owner approves reaches everywhere
+            case SELECTION -> KnownBuilders.Reach.OWNERS_SELECTION;
+            case OWNER -> KnownBuilders.Reach.EVERYWHERE;
+        };
+        KnownBuilders.register(new KnownBuilders.Known(e.id(), e.name(), e.owner(), reach));
+    }
+
+    /** The keys, or an {@link IOException} saying why there are none. */
+    private AccessKeys keys() throws IOException {
+        if (keys == null) throw new IOException("unreadable: " + keyFile);
+        return keys;
+    }
+
+    /** Lets a program in for {@code owner}; null when the name is taken or the owner has too many. */
+    public AccessKeys.Created addKey(UUID owner, String ownerName, String program, AccessLevel level) throws IOException {
+        AccessKeys.Created made = keys().add(owner, ownerName, program, level);
+        if (made != null) introduce(made.entry);
+        return made;
+    }
+
+    public List<AccessKeys.Entry> keysOf(UUID owner) throws IOException {
+        return keys().ofOwner(owner);
+    }
+
+    /** {@code owner}'s program by its short name ({@code claude}) or its full one. */
+    public AccessKeys.Entry keyOf(UUID owner, String program) throws IOException {
+        for (AccessKeys.Entry e : keysOf(owner)) {
+            if (e.name().equalsIgnoreCase(program) || e.program().equalsIgnoreCase(program)) return e;
+        }
+        return null;
+    }
+
+    public void setLevel(AccessKeys.Entry entry, AccessLevel level) throws IOException {
+        AccessKeys.Entry changed = keys().setLevel(entry.id(), level);
+        if (changed == null) return;
+        introduce(changed);
+        if (level == AccessLevel.LOOK) getProposalStore().forgetCaller(entry.id().toString());
+    }
+
+    /** Shuts the program out at once; what it built stays, and stays undoable by radius. */
+    public void removeKey(AccessKeys.Entry entry) throws IOException {
+        if (!keys().remove(entry.id())) return;
+        getProposalStore().forgetCaller(entry.id().toString());
+        KnownBuilders.forget(entry.id());
+    }
+
+    /** Takes back the program's last edits for its owner, wherever they are. */
+    public int undo(AccessKeys.Entry entry, int times) {
+        MinecraftServer s = server;
+        HistoryService history = coreServices.getHistoryService();
+        OwnedBuilder builder = s == null ? null : OwnedBuilder.of(s, entry.id());
+        if (builder == null || history == null || !KnownBuilders.settle(entry.id())) return -1;
+        KnownBuilders.approve(entry.id());
+        try {
+            return history.undoChangeSets(entry.id().toString(), times,
+                FabricWorldAccess.forPlayer(builder.getServerWorld(), entry.id().toString())).size();
+        } finally {
+            KnownBuilders.settle(entry.id());
+        }
+    }
+
+    /** Who calls with {@code key}, or null: the level and the owner's rights are the ones of this moment. */
+    McpCallerContext caller(String key) {
+        AccessKeys.Entry e = keys == null ? null : keys.byKey(key);
+        return e == null ? null : caller(e);
+    }
+
+    private McpCallerContext caller(AccessKeys.Entry e) {
+        return new McpCallerContext(e.id().toString(), e.name(), e.owner().toString(), e.level(),
+            node -> askOwner(e, owner -> PermissionService.hasPermission(owner.getCommandSource(), node, 2)),
+            () -> askOwner(e, owner -> true) ? null : "Your owner is not in the game");
+    }
+
+    public void setServer(MinecraftServer server) {
+        this.server = server;
     }
 
     public CoreServices getCoreServices() {
@@ -85,8 +177,8 @@ public class FabricMcpService {
         return toolServer.getProposalStore();
     }
 
-    public Path getTokenFile() {
-        return tokenFile;
+    public Path getKeyFile() {
+        return keyFile;
     }
 
     public Path getTraceFile() {
@@ -156,11 +248,9 @@ public class FabricMcpService {
             }
             stop();
         }
-        if (tokenManager == null) {
-            tokenManager = McpTokenManager.loadOrCreate(tokenFile);
-        }
+        keys();   // no port is opened when nobody could get in
         this.config = buildConfig(requestedPort);
-        McpHttpServer server = new McpHttpServer(config, toolServer, tokenManager, FabricMcpService::resolveCaller);
+        McpHttpServer server = new McpHttpServer(config, toolServer, this::caller);
         server.start();
         this.httpServer = server;
         LOG.info("BuildPali MCP server listening on {}", server.getEndpointUrl());
@@ -173,7 +263,9 @@ public class FabricMcpService {
         }
         try {
             httpServer.close();
-            ghostBridge.clearProposalPreview(activeWorld, null);
+            for (EditProposal p : getProposalStore().listAll()) {
+                if (p.getStatus() == EditProposal.Status.PENDING) ghostBridge.clearProposalPreview(server, p.getCaller().getOwnerId());
+            }
             LOG.info("BuildPali MCP server stopped");
         } finally {
             httpServer = null;
@@ -187,24 +279,50 @@ public class FabricMcpService {
         }
         EditProposal.Status status = proposal.getStatus();
         if (status == EditProposal.Status.PENDING || status == EditProposal.Status.APPROVED) {
-            ghostBridge.sendProposalPreview(activeWorld, proposal);
+            ghostBridge.sendProposalPreview(server, proposal);
+            if (status == EditProposal.Status.PENDING) tellOwner(proposal);
         } else if (status == EditProposal.Status.APPLIED || status == EditProposal.Status.DISCARDED) {
-            ghostBridge.clearProposalPreview(activeWorld, proposal.getPlayerId());
+            ghostBridge.clearProposalPreview(server, proposal.getCaller().getOwnerId());
         }
     }
 
-    public List<EditProposal> listProposals() {
+    /** Asks the owner in chat, with the answers one click away. */
+    private void tellOwner(EditProposal p) {
+        MinecraftServer s = server;
+        if (s == null) return;
+        s.execute(() -> {
+            ServerPlayerEntity owner = s.getPlayerManager().getPlayer(UUID.fromString(p.getCaller().getOwnerId()));
+            if (owner == null) return;
+            Text what = p.getCommandLine() != null ? Text.literal("/" + p.getCommandLine())
+                : Text.translatable("ai.mcp.proposed.blocks", p.getDescription(), String.valueOf(p.getChangeCount()));
+            owner.sendMessage(Text.translatable("ai.mcp.proposed", p.getCaller().getName(), what)
+                .append(" ").append(button("ai.mcp.proposed.apply", "/bp ai mcp apply " + p.getProposalId(), Formatting.GREEN))
+                .append(" ").append(button("ai.mcp.proposed.reject", "/bp ai mcp reject " + p.getProposalId(), Formatting.RED)), false);
+        });
+    }
+
+    private static Text button(String key, String command, Formatting color) {
+        return Text.translatable(key).styled(st -> st.withColor(color)
+            .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command))
+            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Text.literal(command))));
+    }
+
+    /** What the programs of {@code owner} proposed, newest first. */
+    public List<EditProposal> listProposals(UUID owner) {
         List<EditProposal> all = toolServer.getProposalStore().listAll();
+        all.removeIf(p -> !p.getCaller().getOwnerId().equals(String.valueOf(owner)));
         all.sort(Comparator.comparingLong(EditProposal::getCreatedAtMillis).reversed());
         return Collections.unmodifiableList(all);
     }
 
-    public EditProposal getProposal(String proposalId) {
-        return proposalId == null ? null : toolServer.getProposalStore().get(proposalId);
+    /** The proposal, when it is for {@code owner} to decide; else null, as if there were none. */
+    public EditProposal getProposal(UUID owner, String proposalId) {
+        EditProposal p = proposalId == null ? null : toolServer.getProposalStore().get(proposalId);
+        return p != null && p.getCaller().getOwnerId().equals(String.valueOf(owner)) ? p : null;
     }
 
-    public synchronized ProposalActionResult approveProposal(String proposalId) {
-        EditProposal proposal = getProposal(proposalId);
+    public synchronized ProposalActionResult approveProposal(UUID owner, String proposalId) {
+        EditProposal proposal = getProposal(owner, proposalId);
         if (proposal == null) {
             return ProposalActionResult.notFound(proposalId);
         }
@@ -214,8 +332,8 @@ public class FabricMcpService {
         return ProposalActionResult.ok(proposalId, proposal.getChangeCount(), proposal.getStatus());
     }
 
-    public synchronized ProposalActionResult applyProposal(String proposalId) {
-        EditProposal proposal = getProposal(proposalId);
+    public synchronized ProposalActionResult applyProposal(UUID owner, String proposalId) {
+        EditProposal proposal = getProposal(owner, proposalId);
         if (proposal == null) {
             return ProposalActionResult.notFound(proposalId);
         }
@@ -229,19 +347,23 @@ public class FabricMcpService {
         try {
             JsonObject args = new JsonObject();
             args.addProperty("proposalId", proposalId);
-            McpCallerContext caller = McpCallerContext.operator(proposal.getPlayerId(), proposal.getSessionId());
-            JsonObject result = toolServer.callTool("edit.apply", args, caller);
+            AccessKeys.Entry entry = keys == null ? null : keys.byId(UUID.fromString(proposal.getCaller().getId()));
+            if (entry == null) return ProposalActionResult.notFound(proposalId);
+            JsonObject result = toolServer.callTool("edit.apply", args, caller(entry));
             int applied = result.has("appliedBlocks")
                     ? result.get("appliedBlocks").getAsInt()
                     : proposal.getChangeCount();
+            if (!result.getAsJsonObject("result").get("ok").getAsBoolean()) {
+                return ProposalActionResult.error(proposalId, String.valueOf(result.get("messages")));
+            }
             return ProposalActionResult.ok(proposalId, applied, proposal.getStatus());
         } catch (McpToolServer.McpToolException e) {
             return ProposalActionResult.error(proposalId, e.getMessage());
         }
     }
 
-    public synchronized ProposalActionResult discardProposal(String proposalId) {
-        EditProposal proposal = getProposal(proposalId);
+    public synchronized ProposalActionResult discardProposal(UUID owner, String proposalId) {
+        EditProposal proposal = getProposal(owner, proposalId);
         if (proposal == null) {
             return ProposalActionResult.notFound(proposalId);
         }
@@ -255,24 +377,19 @@ public class FabricMcpService {
         return McpServerConfig.builder()
                 .bindAddress(McpServerConfig.DEFAULT_BIND_ADDRESS)
                 .port(port)
-                .tokenFile(tokenFile)
                 .traceOptIn(false)
                 .traceFile(traceFile)
                 .build();
     }
 
-    private static McpCallerContext resolveCaller(HttpExchange exchange) {
-        String playerId = firstHeader(exchange, HEADER_PLAYER, DEFAULT_PLAYER_ID);
-        String sessionId = firstHeader(exchange, HEADER_SESSION, DEFAULT_SESSION_ID);
-        return McpCallerContext.operator(playerId, sessionId);
-    }
-
-    private static String firstHeader(HttpExchange exchange, String name, String defaultValue) {
-        if (exchange == null || exchange.getRequestHeaders() == null) {
-            return defaultValue;
-        }
-        String value = exchange.getRequestHeaders().getFirst(name);
-        return (value == null || value.trim().isEmpty()) ? defaultValue : value.trim();
+    /** Asks something of the entry's owner on the server thread; false when they are not in the game. */
+    boolean askOwner(AccessKeys.Entry e, Predicate<ServerPlayerEntity> question) {
+        MinecraftServer s = server;
+        if (s == null) return false;
+        return ServerThread.call(s, () -> {
+            ServerPlayerEntity owner = s.getPlayerManager().getPlayer(e.owner());
+            return owner != null && question.test(owner);
+        });
     }
 
     public static final class ProposalActionResult {

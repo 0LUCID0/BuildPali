@@ -22,12 +22,12 @@ Paper Bukkit plugin probe for the dedicated-server A/B benchmark harness, compil
 
 ## tools/checks
 
-- `server_safety.py` — Real dedicated-server checks no JUnit test can make: two players at once, a player without permission, a flood, and a server killed during an edit.
+- `server_safety.py` — Real dedicated-server checks no JUnit test can make: two players at once, a player without permission or of another version, a flood, a server killed during an edit, and undo after a restart.
 
 ## tools/mcp-bridge
 
 - `README.md` — BuildPali MCP stdio-to-HTTP Bridge
-- `buildpali-mcp-stdio.ps1` — Bridges an MCP client speaking stdio to the BuildPali MCP HTTP server, adding the bearer token.
+- `buildpali-mcp-stdio.ps1` — Bridges an MCP client speaking stdio to the BuildPali MCP HTTP server, adding the program's key.
 
 ## tools/scripts
 

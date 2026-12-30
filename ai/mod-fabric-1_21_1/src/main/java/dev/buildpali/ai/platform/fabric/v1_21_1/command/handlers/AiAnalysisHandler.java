@@ -4,7 +4,6 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.ai.logic.analysis.SymmetryAnalysis;
 import dev.buildpali.ai.logic.analysis.TreeAnalyzer;
-import dev.buildpali.ai.logic.analysis.evaluation.EvaluationDimension;
 import dev.buildpali.ai.platform.fabric.v1_21_1.BuildPaliAiFabricMod;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiRuntime;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiSession;
@@ -19,7 +18,6 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 
-import java.util.Map;
 
 /** 구조/나무 분석 명령 핸들러 (i18n). */
 public final class AiAnalysisHandler {
@@ -126,10 +124,6 @@ public final class AiAnalysisHandler {
         };
 
         return SymmetryAnalysis.analyzeSymmetry(accessor, minX, minY, minZ, maxX, maxY, maxZ);
-    }
-
-    public static Map<EvaluationDimension, Integer> calculateDynamicScores(ServerPlayerEntity player) {
-        return BuildEvaluationHandler.calculateDynamicScores(player);
     }
 
     public static int executeEvaluate(CommandContext<ServerCommandSource> ctx) {

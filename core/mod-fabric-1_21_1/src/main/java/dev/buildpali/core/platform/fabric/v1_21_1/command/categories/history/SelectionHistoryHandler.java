@@ -48,6 +48,7 @@ public final class SelectionHistoryHandler {
         if (prevState.getPos2() != null) {
             BuildPaliCoreFabricMod.setPlayerPos2(playerId, prevState.getPos2());
         }
+        BuildPaliCoreFabricMod.getPlayerSelection(playerId).setWorld(prevState.getWorld());
 
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.undo.success"), false);
         return 1;
@@ -66,6 +67,7 @@ public final class SelectionHistoryHandler {
         if (nextState.getPos2() != null) {
             BuildPaliCoreFabricMod.setPlayerPos2(playerId, nextState.getPos2());
         }
+        BuildPaliCoreFabricMod.getPlayerSelection(playerId).setWorld(nextState.getWorld());
 
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.redo.success"), false);
         return 1;

@@ -268,6 +268,7 @@ public final class ImGuiSettingsPanel {
         rows.toggle("view_tabs", tr("gui.settings.view_tabs"), tr("gui.settings.help.view_tabs"), st.savedViewTabs, STANDARD.savedViewTabs, v -> st.savedViewTabs = v);
         rows.toggle("show_cmd", tr("gui.settings.build.show_cmd"), null, st.showCommandInStatusBar, STANDARD.showCommandInStatusBar, v -> st.showCommandInStatusBar = v);
         rows.toggle("fps", tr("gui.settings.show_fps"), null, st.showFps, STANDARD.showFps, v -> st.showFps = v);
+        rows.toggle("updates", tr("gui.settings.updates"), tr("gui.settings.help.updates"), st.checkUpdates, STANDARD.checkUpdates, v -> st.checkUpdates = v);
         rows.group(tr("gui.settings.group.workspace"));
         rows.actions("arrange", tr("gui.layout.edit_workspace"), tr("gui.settings.help.arrange"),
             new Act(tr("gui.settings.open"), () -> overlays.editingWorkspace = true));

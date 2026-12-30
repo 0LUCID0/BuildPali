@@ -283,7 +283,7 @@ public final class CommandCases {
                     String deformOp = "slope_paint".equals(st.meshDeformOp) ? "slopepaint" : st.meshDeformOp;
                     CommandContextHelper.sendCommand(String.format(Locale.ROOT, "near sculpt %s %d %.1f %s %s",
                         deformOp, st.meshDeformRadius, st.meshDeformStrength, st.meshDeformFalloff, st.meshDeformMaterial));
-                    // the monitoring, navigation, alias and bridge rows
+                    // the monitoring, navigation and alias rows
                     SystemCommandHelper.sendJumpToCommand();
                     SystemCommandHelper.sendThruCommand();
                     SystemCommandHelper.sendUnstuckCommand();
@@ -300,8 +300,6 @@ public final class CommandCases {
                     SystemCommandHelper.sendAliasSetCommand("audit_alias", "edit set stone");
                     SystemCommandHelper.sendAliasListCommand();
                     SystemCommandHelper.sendAliasDeleteCommand("audit_alias");
-                    SystemCommandHelper.sendBridgeConnectCommand("ws://localhost:3000");
-                    SystemCommandHelper.sendBridgeDisconnectCommand();
                     // the edit helpers the operations, world and selection panels call
                     EditCommandHelper.sendReplaceNearCommand(5, "stone", "dirt", new BlockPos(0, 64, 0));
                     EditCommandHelper.sendReplaceNearCommand(5, "weight(50,stone),weight(50,andesite)", "keep(oak_stairs)", null);

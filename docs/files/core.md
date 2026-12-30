@@ -482,19 +482,25 @@ Generates trunks and foliage for procedural trees.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/history
 
-Tracks changes for undo, redo and branching.
+Tracks changes for undo, redo and branching, and keeps them with the world over a restart.
 
 - `BinaryChangeSetCodec.java` — Atomic, zlib-compressed binary serializer for ChangeSetImpl and CompoundChangeSet.
 - `BlockChangeTable.java` — An edit's block changes, packed: a log of positions (PackedPos longs) with per-cell palette indices alongside compressed whole-section snapshots when an entire 16³ section changes without block entities.
 - `ChangeSetImpl.java` — One undoable edit: its block changes in a packed table plus its entity changes, which it can apply or revert on a world.
+- `CheckedSteps.java` — Undoes or redoes a step kept from before a restart, cell by cell and only where the world still holds what the step left there: the world may be older than the step (a stop before it was saved), newer, or partly either.
 - `CompoundChangeSet.java` — Groups multiple ChangeSets into a single compound unit.
 - `CompressedSection.java` — Adaptive compressed snapshot of one 16x16x16 world section in Y-Z-X order for section-level edit history.
 - `DiskBackedChangeSet.java` — Metadata-only handle for an edit ChangeSet spilled to compressed binary disk storage until needed.
 - `EditSessionImpl.java` — Records the block and entity changes of one edit into a change set so it can be committed or rolled back.
 - `HistoryServiceImpl.java` — Tree-based undo/redo history supporting branching and configurable MEMORY, HYBRID, or DISK persistence.
 - `HistoryStorageMode.java` — Selects where committed edit history steps live between in-memory speed and disk persistence.
+- `HistoryStore.java` — The folder a world's undo steps are kept in: one folder per source with a file per step and the list that ties them together, so that a restart or a sudden stop finds either a whole step or none.
 - `HistorySummary.java` — One line saying what a change set did, for the history view: "placed gold_block ×28", "removed 12 blocks", "changed 40 blocks (3 kinds)".
-- `SnapshotManager.java` — Per-player named snapshot storage for world-edit undo/restore.
+- `LiveBlocks.java` — Whether a cell still holds the block an edit left there: what a person changed counts, what the game changes by itself (a fence's arms, a lamp going on) does not.
+- `PlatformChangeSet.java` — A step made of something only the platform knows (entities, biomes, light levels), with how to write it to a history file, so that it is kept over a restart like a step of blocks.
+- `SealedFile.java` — A history file with a checksum at its end, so that one whose content was spoiled is refused instead of read as something else.
+- `SnapshotFiles.java` — The files named snapshots are kept in, one per snapshot in a folder per player: a short head to list them by, then the packed blocks, read only when a snapshot is put back.
+- `SnapshotManager.java` — Per-player named snapshots: kept with the world until their player deletes them.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/materials
 
@@ -508,7 +514,6 @@ Maps historical material identifiers to current block states.
 
 Exchanges editor messages across the platform boundary.
 
-- `CommonBridgeClient.java` — 플랫폼 독립적인 외부 웹소켓 서버 연동용 브리지 클라이언트 구현체 (Java 8 기준).
 - `RateLimiter.java` — How many requests a sender may make: a burst at once, then so many a second.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/object
@@ -929,6 +934,7 @@ Regression tests for core logic history behavior.
 - `HistoryDimensionTest.java` — An undo goes to the world the edit was made in, and an edit whose saved history is broken is refused, not skipped.
 - `HistoryServiceImplTest.java` — Pins per-player undo/redo stacks, compound groups undone as one step, and the data a selective job rollback reads.
 - `HistoryStorageModeTest.java` — Verifies MEMORY, HYBRID, and DISK history modes, async spillover, sphere culling, and file cleanup.
+- `KeptHistoryTest.java` — Undo over a restart: the steps come back, go only over blocks that are still theirs, and survive a stop at any moment with a world that was saved whole, not at all or in part.
 - `SectionHistoryTest.java` — Pins compressed section snapshots, hybrid per-cell/section history tracking, and optimistic whole-section undo/redo with automatic per-cell fallback when a section changes externally.
 - `SnapshotSelectionTest.java` — WorldEdit's /snap use, sel, before, after and /tz over BuildPali's named snapshots.
 
@@ -1088,7 +1094,7 @@ Initializes the module and connects it to the game.
 
 - `BuildPaliCoreFabricMod.java` — BuildPali Core Fabric Mod Initializer Lightweight mod entry point and system orchestrator.
 - `BuildPaliNetworking.java` — Handles C2S and S2C networking packet registration for BuildPali Core.
-- `BuildPaliServerLifecycle.java` — Handles MinecraftServer lifecycle events and external WebSocket bridge.
+- `BuildPaliServerLifecycle.java` — What the mod does when the server starts and stops, and the server it runs in.
 - `CoreLifecycleBootstrap.java` — Encapsulates mod lifecycle registration (event handlers, commands, server callbacks).
 - `LogLevels.java` — BuildPali's log levels by area, set at launch: -Dbuildpali.log=history:trace,edit:debug (*:debug for every BuildPali logger).
 
@@ -1132,6 +1138,7 @@ Registers and dispatches editor commands.
 - `HeldResult.java` — A command's result for /execute store, given when its edit has ended: an edit takes a tick or more, and the game asks for the result at once, before any block has changed.
 - `JobEta.java` — How long a player's jobs have left and when the waiting ones should start and end, for /bp system job list and the job monitor.
 - `JobFootprint.java` — Where a job may write: a box in one world, or #UNKNOWN (a brush, a paste, a generator - anything whose writes aren't known before it runs).
+- `KnownBuilders.java` — Which OwnedBuilders the server knows, who owns each and where it may write now; kept apart from the stand-in player so that it can be asked without a game.
 - `LineRuns.java` — Runs the lines one for=(...) line stands for as one edit: all are checked first, and one undo takes all back.
 - `LineVariables.java` — Joins CommandVariables to the game: a /bp line is filled with its player's variables before Brigadier reads it, and a line being typed is read and completed with the places still in it.
 - `MacroRecorder.java` — Decides which lines a player gives go into the macro they record: every one that does something, once and as it was written.
@@ -1139,6 +1146,7 @@ Registers and dispatches editor commands.
 - `ModeRefusal.java` — Says why a /bp line is refused in survival mode; the command tree hides it there, so the game would only call it unknown.
 - `NavConfig.java` — Navigation limits (raycast reach, thru distance, safe-spot and nearby radii), each overridable by a bp.nav.* system property.
 - `NestedCommands.java` — Runs a command from inside another one at once.
+- `OwnedBuilder.java` — Builds for a player who let it in, without being one (an outside program): it has a name, a selection, a clipboard and an undo of its own, but no rights of its own.
 - `PlayerWorkQueue.java` — Manages work queue for a player's concurrent jobs.
 - `RateEstimator.java` — A job's write rate: blocks placed per second over the last few seconds of its writes, for its ETA.
 - `SchematicManagerState.java` — Manages schematic storage state.
@@ -1420,7 +1428,6 @@ Exchanges editor messages across the platform boundary.
 - `AiChatPackets.java` — Server-side S2C sender for AiChatEventPayload.
 - `BlockColorsPayload.java` — C2S: one piece of the block colours the player's pack draws (BlockColorTable's text form), so the colour patterns and pictures they run pick from what they see.
 - `BlueprintInstallPayload.java` — C2S: install a blueprint from a share code (Axiom's Clipboard Installation) — the editor found a bpstruct1: code on the OS clipboard and the player chose to install it.
-- `BuildPaliBridge.java` — Fabric 플랫폼 환경의 마인크래프트 서버와 공통 웹소켓 클라이언트(CommonBridgeClient) 간 가교 역할을 수행하는 클래스.
 - `ClientPackets.java` — The one way in for what clients send: each packet is registered with who may send it and how many, so a handler never runs for a player without permission or for a flood.
 - `EditorActionPayload.java` — C2S payload for the editor GUI's interactive tools (AXIOM-style: no chat commands).
 - `NbtEditPayload.java` — C2S: the NBT editor.
@@ -1430,9 +1437,11 @@ Exchanges editor messages across the platform boundary.
 - `SculptActionPayload.java` — Client-to-server packet for one sculpt stroke: operation, falloff, center, radius, strength, material, shape and mask.
 - `SelectionCustomPayloads.java` — Server-to-client packets that feed the editor: selection and its shape, ghost blocks, lists, jobs, thumbnails, permissions.
 - `SelectionPackets.java` — Simple packet serializers for the Visualizer protocol.
+- `VersionPayload.java` — Tells a joining client which BuildPali the server runs, readable by every version there will ever be.
 - `VisualizerHandshakePayload.java` — Visualizer 핸드셰이크 커스텀 페이로드 (14 Bytes 정밀 구조체) [패킷 필드 구성 - 총 14 Bytes] - version : int (4 Bytes) — 모드 프로토콜 버전 - timestamp : long (8 Bytes) — 세션 생성 타임스탬프 - flags : short (2 Bytes) — 클라이언트 GUI 렌더링 옵션 플래그
 - `VisualizerNetworkHandler.java` — Server-side network helper for Visualizer protocol using CustomPayload API.
 - `WandActionPayload.java` — Shared network payload for wand actions.
+- `WireFormat.java` — The number of the format BuildPali's packets are written in; every packet's name carries it.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/object
 
@@ -1462,7 +1471,6 @@ Applies editing services to the live game world.
 - `DisplayEdits.java` — The edits of displays, armor stands and markers, for the editor's packets and /bp entity alike; each is one undo.
 - `DisplayPose.java` — A display entity's transformation: turns, sizes and mirrors its model about the entity's own point.
 - `EditLimits.java` — The server's limits as the editor uses them: the radius limits (BuildPaliConfig, by cost), the volume, clipboard and history sizes.
-- `EditOperations.java` — EditOperations contains the block manipulation and world-mutating algorithms (drain, fill, removeabove, removebelow, extinguish, fall, butcher, expandvert, fixlighting).
 - `EditorBrushActionDispatcher.java` — Carries out the GUI editor's brush actions: builds and binds brushes, applies strokes and shapes, and places text.
 - `EditorCameraChunks.java` — Where a player's editor camera is, for the chunks the server sends them.
 - `EditorEntityActionHandler.java` — Handles editor entity operations (summon, count, remove).
@@ -1512,7 +1520,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard .
 - `EntitiesAlong.java` — Takes the entities of a selection along with an edit that moves or repeats its blocks (/bp edit move|stack|clone entities=true), blocks and entities being one undo.
 - `EntityCopies.java` — The entities of a clipboard: read with the selection, turned with its blocks and spawned with a paste.
 - `FileEntities.java` — Entities between schematic files and clipboards: every format reads and writes them through here, whatever its layout.
-- `ServerClipboardHandler.java` — 서버 사이드 클립보드 조작 및 BatchQueue 기반 비동기 붙여넣기 전담 핸들러.
+- `ServerClipboardHandler.java` — Holds each player's current clipboard on the server, by player id.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service/history
 
@@ -1521,6 +1529,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.history .
 - `HistoryBrowse.java` — FastAsyncWorldEdit's //history list and //history find: a player's history entries, newest first, and whose edits touched blocks near you.
 - `HistoryCompoundSession.java` — Manages atomic compound history recording for multi-step edits, macros, or AI jobs.
 - `HistoryRollback.java` — FastAsyncWorldEdit's //history rollback: another player's recent edits, taken back.
+- `KeptSteps.java` — What the undo steps kept over a restart need of Minecraft: the steps that are not blocks, and whether a block's data is still what the edit put there.
 - `ToolHistoryService.java` — Per-player undo/redo stack for tool and brush changes: bound brushes and their attributes, tool bindings, target/range/tracemask settings, symmetry planes, and pinned seeds.
 - `UnifiedHistoryService.java` — Unified history service that tracks both block edits and selection changes.
 
@@ -1678,6 +1687,7 @@ Checks the availability of localized core messages.
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/network
 
 - `AiChatEventPayloadTest.java` — Pins that the AI chat event packet round-trips every field and clamps oversized ids, text and command lists.
+- `VersionPayloadTest.java` — The packet every version must be able to read: its name and first fields are fixed, and what follows them is skipped.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/object
 
@@ -1717,6 +1727,7 @@ Checks live-world edit services and wand settings.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/system
 
+- `FabricLandProtectionServiceTest.java` — Land protection is on without being asked for, and whoever manages the server hears when claims are open to edits.
 - `LocalizationServiceTest.java` — How many of something: grouped, 1,000,000.
 - `PermissionServiceTest.java` — Which nodes survival mode takes away: those that build, a new one included, not those that manage the server.
 

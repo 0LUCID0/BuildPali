@@ -74,8 +74,9 @@ class McpPelicanBenchmarkTest {
 
         EditProposal proposal = new EditProposal(
                 "prop-pelican-arch",
-                "builder",
-                "sess-1",
+                TestCallers.at("sess-1", AccessLevel.PROPOSE),
+                "overworld",
+                null,
                 "archway benchmark",
                 pavilion,
                 Collections.<BlockPos3i, String>emptyMap(),

@@ -3,7 +3,6 @@ package dev.buildpali.core.platform.fabric.v1_21_1.network;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.util.Identifier;
 
 /**
  * C2S: delivers a client-rendered textured {@code BPT1} thumbnail to overwrite the {@code THMB}
@@ -14,7 +13,7 @@ public record ObjectThumbUploadPayload(String archiveName, byte[] bpt1Bytes) imp
     public static final int MAX_BPT1_BYTES = 262_144;
 
     public static final Id<ObjectThumbUploadPayload> ID =
-        new Id<>(Identifier.of("buildpali", "obj_thumb_upload"));
+        new Id<>(WireFormat.id("obj_thumb_upload"));
 
     public static final PacketCodec<PacketByteBuf, ObjectThumbUploadPayload> CODEC = PacketCodec.of(
         (p, buf) -> {

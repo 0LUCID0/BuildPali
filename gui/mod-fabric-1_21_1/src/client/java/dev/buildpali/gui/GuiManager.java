@@ -6,6 +6,10 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientPermissionSt
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ToastNotificationManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import net.minecraft.client.MinecraftClient;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.VersionPayload;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerVersionStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.UpdateNotice;
+import net.minecraft.client.gui.screen.ConfirmScreen;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
@@ -38,6 +42,10 @@ public class GuiManager {
         if (mc == null || mc.getNetworkHandler() == null) {
             return true;
         }
+        if (ServerVersionStore.speaksAnother()) {
+            tellVersionsDiffer(mc);
+            return false;
+        }
         if (!mc.isIntegratedServerRunning() && !GuiEditorPackets.isServerSupported()) {
             String msg = GuiText.tr("gui.server.not_installed").getString();
             ToastNotificationManager.getInstance().showToast(msg, ToastNotificationManager.ToastType.WARNING);
@@ -55,6 +63,17 @@ public class GuiManager {
             return false;
         }
         return true;
+    }
+
+    /** Names both versions and offers the page of the one that matches the server. */
+    private static void tellVersionsDiffer(MinecraftClient mc) {
+        String theirs = ServerVersionStore.get().mod();
+        mc.setScreen(new ConfirmScreen(open -> {
+            mc.setScreen(null);
+            if (open) UpdateNotice.openPage(theirs);
+        }, GuiText.tr("gui.version.differs"),
+            GuiText.tr("gui.version.differs.text", theirs.isEmpty() ? "?" : theirs, VersionPayload.installed()),
+            GuiText.tr("gui.version.get_matching"), GuiText.tr("gui.version.close")));
     }
 
     /** Opens the Dear ImGui main editor screen ({@link BuildPaliEditorScreen}). */

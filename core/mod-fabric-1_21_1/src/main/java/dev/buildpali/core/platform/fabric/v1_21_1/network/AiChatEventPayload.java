@@ -3,7 +3,6 @@ package dev.buildpali.core.platform.fabric.v1_21_1.network;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.util.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +30,7 @@ public record AiChatEventPayload(
     public static final int MAX_JOB_ID = 96;
 
     public static final Id<AiChatEventPayload> ID =
-        new Id<>(Identifier.of("buildpali", "ai_chat_event"));
+        new Id<>(WireFormat.id("ai_chat_event"));
 
     public AiChatEventPayload {
         turnId = clamp(turnId, MAX_TURN_ID);

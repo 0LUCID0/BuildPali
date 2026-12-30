@@ -636,7 +636,9 @@ Maintains editor selections, tools and synchronized client state.
 - `SchematicListStore.java` — Thread-safe store for the schematic (blueprint) list the server pushes.
 - `SelectionShapeStore.java` — The blocks of the current selection when it is not a plain box (magic select, a union of boxes, a sphere...), from the server's selection_shape payload, so the viewport can show exactly what is selected rather than it...
 - `ServerLimits.java` — The connected server's limits (core EditLimits, answered to a "limits" request): the radius limits by cost, the volume, clipboard and history sizes.
+- `ServerVersionStore.java` — Which BuildPali the connected server runs, and whether the editor can talk to it.
 - `TabStateManager.java` — 탭 상태 관리자.
+- `UpdateNotice.java` — The version of the mod worth getting: asked of the release site once at the start, or the server's own when joined.
 - `VerificationStore.java` — Thread-safe store for the schematic verification data received from the server.
 - `WorldRuleStore.java` — The world panel's game rules as the server last sent them (core's world-rules receiver calls #set), so its levers show where each rule stands.
 
@@ -772,8 +774,9 @@ Command tree, alias, permission, chunk, utility/world panel, mod compatibility, 
 - `CommandRootCases.java` — The aliases mounted as root commands: each name tried once (each preset is listed under two owners, and was tried twice), and all of them again in the dispatcher a /reload makes (one record of what was ours, shared by...
 - `DocTreeCases.java` — Every /bp command path the server really has, written to command-tree.txt in the run dir ("bp edit set " a line): what the docs' commands and the tree's structure rules are checked against (a literal registered from a...
 - `GoldenRunCases.java` — Scores the golden set by running each saved model reply in the world its case describes and reading the AI runner's result: a reply counts when every command it ran succeeded, not when its text matches a form.
+- `LandProtectionCases.java` — Edits on a server with a land protection mod (this case plays the mod, through the Common Protection API): with no setting changed, somebody else's land is left alone and the rest is edited, counted and undone.
 - `MacroCases.java` — Editor harness cases: a macro keeps what is typed, plays it in order as one edit, and its steps change places by command and by dragging.
-- `McpCases.java` — End-to-end in-game MCP v1 server harness case: starts /bp ai mcp start, stages an edit.propose via authenticated HTTP JSON-RPC, verifies the S2C ghost preview arrives in ClipboardGhostStore#getDragBlocks(), applies it...
+- `McpCases.java` — Harness cases for outside programs over MCP in the real game: a proposal's ghost, apply and reject, and what each level of a key lets the program do.
 - `ModBlockCases.java` — Editor harness cases: block picking with another mod's blocks loaded, plus UI font and icon checks and text benchmarks.
 - `PermissionCases.java` — BuildPali's permission checks as a permission mod answers them (this case plays the mod, through the Fabric Permissions API's check event): a node denied is denied to an operator too and its command refused; a node gr...
 - `ResourcePackCases.java` — The face table and the player's colour table under a resource pack: a small pack written for the run (stone a flat red 16px, dirt a flat blue 32px, oak planks 64px stripes, red wool painted blue) is turned on, and the...
@@ -808,6 +811,7 @@ ImGui UI panel, modal, style editor, mouse, keyboard, and client-state regressio
 - `UiPanelCases.java` — Editor harness cases: every panel and modal opens, window stacking and Escape, permission locks, docks and bars on small screens.
 - `UiSettingsStyleCases.java` — Mask, saved view, annotation, palette, rebuild, theme style, hotkeys, and settings cases.
 - `UiToolsPaletteCases.java` — Tool row, feature/structure/text tools, command palette, pattern bar, splitter, and responsive layout cases.
+- `VersionCases.java` — Editor harness cases: the server's version reaches the client, a server that speaks another format locks only the editor, and the label for a version worth getting shows, opens and is skipped.
 - `WindowValueCases.java` — Editor harness cases: a block picked, changed and mixed in the material window, and each window opens on the value its dock, brush or block has now, and writes it back to the same place.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/vlm
@@ -1255,6 +1259,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 - `MaskRecipeTest.java` — The mask builder's recipe: conditions to mask text and back.
 - `RecentBlocksTest.java` — The blocks used last: newest first, each once, blocks only, and no shuffling while a mix is being adjusted.
 - `SavedViewStoreTest.java` — Checks saved camera views: reordering tabs and keeping symmetry and slice height, with defaults for old saves.
+- `UpdateNoticeTest.java` — Which version the editor's label recommends, and what is read from the release site's answer.
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/tool
 

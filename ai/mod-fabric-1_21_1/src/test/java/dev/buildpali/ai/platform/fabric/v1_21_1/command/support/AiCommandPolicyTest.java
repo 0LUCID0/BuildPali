@@ -32,7 +32,7 @@ class AiCommandPolicyTest {
         var bp = CommandManager.literal("bp");
         for (String c : new String[]{"edit", "custom", "ai", "run"}) bp.then(CommandManager.literal(c)
             .then(CommandManager.argument("rest", StringArgumentType.greedyString()).executes(x -> 1)));
-        for (String s : new String[]{"info", "reload", "configuration", "bridge", "report"}) bp.then(CommandManager.literal("system")
+        for (String s : new String[]{"info", "reload", "configuration", "report"}) bp.then(CommandManager.literal("system")
             .then(CommandManager.literal(s).executes(x -> 1)));
         bp.then(CommandManager.argument("alias_name", StringArgumentType.word()).executes(x -> 1));
         tree.register(bp);
@@ -54,7 +54,7 @@ class AiCommandPolicyTest {
         assertEquals("stop", refused("stop"));
         assertEquals("op", refused("execute as a run execute as b run op somebody"));
         assertEquals("function", refused("execute run function x"));
-        for (String s : new String[]{"reload", "configuration", "bridge", "report"}) assertEquals("bp system " + s, refused("bp system " + s));
+        for (String s : new String[]{"reload", "configuration", "report"}) assertEquals("bp system " + s, refused("bp system " + s));
         assertEquals("bp custom", refused("execute run bp custom alias add x op me"));
         assertEquals("bp ai", refused("bp ai mcp start"));
         assertEquals("bp run", refused("bp run somebody op me"));

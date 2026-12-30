@@ -164,7 +164,7 @@
 |----|------|------|-----------|
 | CMD-EDIT-22 | `edit fall`은 선택 영역에서 떠 있는 블록을 기둥마다 아래로 떨어뜨린다 | 수동 | `FallSelectionCommand`, `EditCommands` |
 | CMD-EDIT-23 | `edit update`(=`shapes`, `we_compat`의 `fixblocks`)는 블록 연결 모양을, `update physics`는 물리까지 갱신한다 | `edit.update_shapes` | `EditCommandExecutors`, `EditCommands` |
-| CMD-EDIT-24 | `edit light relight/block/sky/clear [box=]`은 선택 영역이나 상자의 빛을 재계산하거나 블록·하늘 빛(0~15, clear는 0)을 설정하고 되돌릴 수 있다 | `clipboard.slots_rotate_axis_flip_paste_opts`, `util.setlight_undo`, `OptionsSiblingOrderingTest` | `EditCommands`, `UtilSubcommandExecutors`, `EditOperations`, `LightEdits` |
+| CMD-EDIT-24 | `edit light relight/block/sky/clear [box=]`은 선택 영역이나 상자의 빛을 재계산하거나 블록·하늘 빛(0~15, clear는 0)을 설정하고 되돌릴 수 있다 | `clipboard.slots_rotate_axis_flip_paste_opts`, `util.setlight_undo`, `OptionsSiblingOrderingTest` | `EditCommands`, `UtilSubcommandExecutors`, `UtilCommandExecutor`, `LightEdits` |
 | CMD-EDIT-LIGHT-PLACE-01 | `edit light place <광원> [side=] [target=] [mount=] [cells=] [box=]`은 선택 영역(또는 상자)에서 목표 블록 빛보다 어두운 칸을 실제 빛 퍼짐으로 덮는 가장 적은 광원을 골라 놓는다. 빛이 다 계산된 뒤 게임의 빛 값으로 목표 미만 칸 수를 보고한다 | `LightCoverTest`, `light.place_meets_target` | `LightCover`, `LightGrid`, `LightFlood`, `LightPlacement`, `EditCommandExecutors` |
 | CMD-EDIT-LIGHT-PLACE-02 | 어떤 후보 자리로도 빛이 닿지 않는 칸은 빼놓지 않고 세어 알리고 표시한다 | `LightCoverTest` | `LightCover`, `LightPlacement` |
 | CMD-EDIT-LIGHT-PLACE-03 | `preview=true`는 월드를 바꾸지 않고 광원 수·하한·밝힐 수 없는 칸만 보여 준다. 빛을 내지 않는 블록, `mount=on`에 빛을 막는 블록, `mount=flush`에 꽉 찬 불투명 블록이 아닌 블록은 거절한다 | 수동 | `LightPlacement`, `EditCommandExecutors` |
@@ -448,13 +448,16 @@
 | CMD-HISTORY-04 | `history rollback <플레이어>`는 그 플레이어의 편집만 없던 일로 한다: 그 뒤에 다른 사람이 바꾼 칸은 남기고 그 수를 알리며, 그 편집들 사이에 다른 사람이 바꾼 칸은 그 사람의 블록으로 돌린다 | `CrossSourceUndoTest`, `history.rollback_radius` | `HistoryServiceImpl`, `HistoryRollback` |
 | CMD-HISTORY-16 | 편집은 한 차원에 속한다: 다른 차원에서 `undo`·`redo`해도 편집한 차원의 블록이 돌아오고 지금 차원은 그대로다. 같은 좌표라도 다른 차원에서 한 남의 편집은 겹친 것으로 보지 않는다. `history rollback`·`find`·`rerun`은 지금 차원의 편집만 다룬다 | `HistoryDimensionTest`, `history.other_dimension` | `ChangeSetImpl`, `HistoryServiceImpl`, `FabricWorldAccess`, `HistoryRollback` |
 | CMD-HISTORY-17 | 편집 중에 차원을 옮기면 편집은 시작한 차원에서 끝까지 간다. 편집 중에 나가면 편집은 끝까지 가고, 서버가 켜져 있는 동안 다시 들어오면 되돌릴 수 있다. 조형 붓질은 나가거나 차원을 옮기는 순간 거기까지가 한 번의 편집이 된다 | `history.other_dimension` | `ShapeCommandExecutor`, `HistoryAwareBatchQueue`, `ServerSculptHandler` |
-| CMD-HISTORY-18 | 디스크로 옮긴 되돌리기 기록을 읽을 수 없으면 그 편집은 되돌리지 않았다고 알리고 목록에 남긴다. 다른 사람의 깨진 기록은 내 되돌리기를 막지 않는다 | `HistoryDimensionTest` | `DiskBackedChangeSet`, `HistoryServiceImpl`, `HistoryCommandHandler` |
+| CMD-HISTORY-18 | 디스크의 되돌리기 기록이 깨졌으면(파일마다 검사합이 있음) 그 편집은 바꾸지 않은 채 건너뛰고 설명과 파일 이름을 알린다. 다음 `undo`·`redo`는 그 앞뒤 편집으로 이어지고, 그 앞 편집은 칸마다 지금 블록을 비교해 건너뛴 편집의 블록을 덮지 않는다. 다른 사람의 깨진 기록은 내 되돌리기를 막지 않는다 | `KeptHistoryTest`, `HistoryDimensionTest`, `수동` | `HistoryServiceImpl`, `SealedFile`, `DiskBackedChangeSet`, `HistoryCommandHandler` |
+| CMD-HISTORY-19 | 서버를 다시 켜기 전에 만든 단계를 되돌리거나 다시 하거나 롤백하면 칸마다 지금 블록을 먼저 비교해, 그 편집이 남긴 블록이 그대로인 칸만 바꾸고 그 뒤에 바뀐 칸은 둔다. 알리는 블록 수는 실제로 바꾼 칸이고, 남겨 둔 칸 수도 따로 알린다. 게임이 스스로 바꾸는 상태(울타리 연결, 전원, 불빛)는 바뀐 것으로 치지 않고, 상자는 내용이 달라졌으면 바뀐 것으로 친다. 엔티티·생물 군계·빛 편집도 함께 남는다 | `KeptHistoryTest`, `수동` | `CheckedSteps`, `ShapeCommandExecutor`, `LiveBlocks`, `KeptSteps`, `HistoryServiceImpl`, `HistoryRollback`, `EntityHistory`, `BiomeEdits`, `LightEdits` |
+| CMD-HISTORY-20 | 서버가 갑자기 꺼져 월드가 기록보다 오래됐거나 일부 구역만 저장됐어도, 끝까지 되돌리면 편집 전 상태가 되고 편집이 닿지 않은 칸은 바뀌지 않는다 | `KeptHistoryTest`, `수동` | `CheckedSteps`, `HistoryStore` |
 
 #### 스냅샷
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-HISTORY-SNAPSHOT-01 | `history snapshot save [이름]`은 선택 영역을 블록 상태째 저장하고, `restore [이름]`은 되돌리며, `list`는 목록, `delete`는 삭제한다(`use`/`select`/`before`/`after` 지원) | `history.snapshot_keeps_state`, `history.snap_select_restore`, `SnapshotSelectionTest` | `HistorySnapshotHandler`, `SnapshotManager`, `HistoryCommands` |
+| CMD-HISTORY-SNAPSHOT-02 | 스냅샷은 찍은 차원에만 복원된다: 다른 차원에서 `restore`하면 그 차원 이름을 알리고 아무것도 바꾸지 않으며, `list`는 다른 차원의 스냅샷에 차원 이름을 붙인다. 선택 영역이 스냅샷과 겹치면 그 안만 복원하는데, 다른 차원에서 고른 선택 영역은 겹친 것으로 보지 않는다 | `KeptHistoryTest`, `SelectionStorageTest`, `수동` | `HistorySnapshotHandler`, `SnapshotManager`, `SelectionService`, `ServerSelectionCoordinator` |
 
 ### 도구와 이동
 
@@ -643,15 +646,19 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-AI-07 | `ai evaluate/colorvariance/analyzetree/strategy status`는 선택 영역 건축물과 전략 성과를 분석해 알려 준다 | 수동 | `AiCommands` |
+| CMD-AI-07 | `ai evaluate/colorvariance/analyzetree`는 선택 영역 건축물을 분석해 알려 준다 | 수동 | `AiCommands` |
 
-#### 7. MCP 도구 서버 (`/bp ai mcp`)
+#### 7. 외부 프로그램 연결 (`/bp ai mcp`)
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-AI-MCP-01 | `ai mcp start [포트]`는 127.0.0.1에 MCP 서버를 연다(기본 포트 25580). `status`·`stop`으로 보고 멈춘다 | `FabricMcpServiceTest`, `mcp.propose_ghost_apply_and_reject` | `AiMcpHandler`, `FabricMcpService`, `McpServerConfig` |
-| CMD-AI-MCP-02 | 외부 에이전트의 편집 제안은 `proposals`로 보고 `approve`·`apply`·`reject`로 처리한다 | `FabricMcpServiceTest`, `mcp.propose_ghost_apply_and_reject` | `FabricMcpService`, `AiMcpHandler` |
+| CMD-AI-MCP-01 | `ai mcp start [포트]`는 이 컴퓨터(127.0.0.1)에서만 닿는 MCP 서버를 연다(기본 포트 25580, 꺼진 채로 시작). `status`·`stop`으로 보고 멈춘다. 열쇠 파일을 읽을 수 없으면 열지 않는다 | `FabricMcpServiceTest`, `mcp.propose_ghost_apply_and_reject` | `FabricMcpService`, `AiMcpHandler`, `McpServerConfig` |
+| CMD-AI-MCP-02 | 외부 프로그램의 제안(블록 또는 명령)은 주인의 채팅에 적용·거절 단추와 함께 뜨고, 블록이면 주인에게만 고스트로 보인다. `proposals`·`approve`·`apply`·`reject`는 자기 프로그램의 제안만 다룬다. 한 프로그램은 32개까지 기다리게 둘 수 있고, 제안한 월드에 주인이 있을 때만 적용된다 | `FabricMcpServiceTest`, `McpToolServerTest`, `mcp.propose_ghost_apply_and_reject` | `McpProposalStore`, `FabricMcpService`, `FabricMcpGhostBridge`, `AiMcpHandler` |
 | CMD-AI-MCP-03 | `ai mcp trace [on/off]`는 로컬 트레이스 기록을 보여 주거나 켜고 끈다 | `FabricMcpServiceTest` | `FabricMcpService`, `AiMcpHandler` |
+| CMD-AI-MCP-04 | `ai mcp key add <이름> [단계]`는 외부 프로그램 하나를 그 플레이어의 것으로 허락하고 열쇠를 그 플레이어에게만 한 번 보여 준다(파일에는 해시만). 한 플레이어가 8개까지. `key list`·`level`·`remove`로 관리하고, 지우면 그 열쇠는 바로 쓸 수 없다 | `AccessKeysTest`, `FabricMcpServiceTest` | `AccessKeys`, `AiMcpHandler`, `FabricMcpService` |
+| CMD-AI-MCP-05 | 단계는 넷이다. `look`은 읽기만, `propose`(기본)는 모든 편집이 주인의 승인을 기다림, `selection`은 주인이 지금 선택한 영역 안에서만 스스로 편집하고 밖은 제안, `owner`는 주인이 할 수 있는 곳 어디나 스스로 편집. 되돌리기도 편집이라 `selection`부터 스스로 하고, 선택 영역 밖의 편집은 주인만 되돌린다. 바꾼 단계는 다음 요청부터 적용된다 | `McpToolServerTest`, `mcp.levels` | `AccessLevel`, `McpToolServer`, `OwnedBuilder` |
+| CMD-AI-MCP-06 | 외부 프로그램은 주인의 권한 노드·땅 보호·작업량 한도를 요청할 때마다 물어 그보다 많이 하지 못하고, 주인이 게임에 없으면 아무것도 하지 못한다. 주인이 OP여도 서버 명령은 [CMD-PERM-08](#명령어-동작-명세)대로 거절한다 | `McpToolServerTest`, `mcp.levels` | `OwnedBuilder`, `KnownBuilders`, `PermissionService`, `FabricLandProtectionService`, `AiCommandPolicy` |
+| CMD-AI-MCP-07 | 외부 프로그램은 자기 이름(`주인.이름`)의 선택·클립보드·기록을 따로 가진다. 주인은 `ai mcp undo <이름> [횟수]`로 그 편집만 되돌리고, `history list`·`rollback`에도 그 이름을 쓸 수 있다 | `mcp.levels` | `OwnedBuilder`, `FabricMcpService`, `HistoryBrowse` |
 
 ## 선택 영역 동작 명세
 
@@ -868,7 +875,7 @@
 | ADM-PERM-09 | 서바이벌·모험 모드에서는 `buildpali.survival` 권한이 있어야 도구 노드(편집·선택·브러시·에디터 등)가 허용된다. OP 레벨이나 월드 주인 여부로는 열리지 않고, 막힌 명령은 필요한 권한을 알려 준다. 별칭·변수·프리셋 같은 관리 노드와 크리에이티브·관전 모드·콘솔은 제한이 없다 | `permissions.survival_tools`, `PermissionServiceTest` | `PermissionService`, `ModeRefusal`, `ClientPermissionStore` |
 | ADM-PERM-10 | 도구가 막힌 게임 모드에서는 선택 완드(나무 도끼)·나침반과 도구나 브러시를 묶은 아이템이 평범한 아이템으로 동작한다(나무 도끼로 블록을 캐고 선택 지점은 바뀌지 않음) | `permissions.survival_tools` | `PermissionService`, `WandEventHandler`, `ToolEventHandler`, `BrushEventHandler`, `BuildPaliCoreFabricModClient` |
 | ADM-PERM-11 | 게임 모드가 바뀌면 탭 자동완성, 에디터 잠금, 플레이어 능력(먼 거리 닿기 등)이 바로 따라 바뀐다 | `permissions.survival_tools` | `PermissionSyncService`, `Capabilities` |
-| ADM-PERM-12 | 서버 설정 값을 바꾸는 명령, `system reload`, `system report`, 브리지 연결·끊기, AI 설정(`ai configuration`·`reload`·`strategy preset`·`circuit reset`)과 MCP 서버 켜기·끄기·기록은 `buildpali.config`(권한 모드가 답하지 않으면 OP 레벨 4)가 있어야 한다. 설정 보기와 자기 편집 설정은 누구나 쓴다 | `permissions.server_settings`, `PermissionServiceTest`, `CommandPermissionTest` | `PermissionService`, `SysConfig`, `SysCommands`, `AiCommands`, `AiMcpHandler` |
+| ADM-PERM-12 | 서버 설정 값을 바꾸는 명령, `system reload`, `system report`, AI 설정(`ai configuration`·`reload`)과 MCP 서버 켜기·끄기·기록은 `buildpali.config`(권한 모드가 답하지 않으면 OP 레벨 4)가 있어야 한다. 설정 보기와 자기 편집 설정은 누구나 쓴다 | `permissions.server_settings`, `PermissionServiceTest`, `CommandPermissionTest` | `PermissionService`, `SysConfig`, `SysCommands`, `AiCommands`, `AiMcpHandler` |
 
 ### 저장 파일
 
@@ -881,9 +888,12 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
-| ADM-LAND-01 | `landProtection`은 기본 꺼져 있고, `buildpali-core.json`이나 `/bp system configuration landProtection true`로 켠다 | 수동 | `BuildPaliConfig`, `SysConfig`, `FabricLandProtectionService` |
-| ADM-LAND-02 | 켜져 있으면 편집이 플레이어가 수정할 수 없는 블록을 건너뛰고 그 개수를 세며, 건너뛴 블록은 되돌리기 기록에 넣지 않는다 | `LandProtectionGuardTest` | `LandProtectionGuard`, `FabricLandProtectionService`, `FabricWorldAccess` |
-| ADM-LAND-03 | `buildpali.bypass.protection`이 있는 플레이어의 편집은 땅 보호로 건너뛰지 않는다 | 수동 | `FabricLandProtectionService`, `PermissionService` |
+| ADM-LAND-01 | `landProtection`은 기본 켜져 있어, 땅 보호 모드가 있으면 설정하지 않아도 남의 땅을 지키고 없으면 아무 일도 하지 않는다. `/bp system configuration landProtection false`로 끈다 | `FabricLandProtectionServiceTest`, `protection.on_by_itself` | `BuildPaliConfig`, `SysConfig`, `FabricLandProtectionService` |
+| ADM-LAND-02 | 편집이 플레이어가 수정할 수 없는 블록을 건너뛰고 그 개수를 세며, 건너뛴 블록은 되돌리기 기록에 넣지 않는다 | `LandProtectionGuardTest`, `protection.on_by_itself` | `LandProtectionGuard`, `FabricLandProtectionService`, `FabricWorldAccess` |
+| ADM-LAND-03 | `buildpali.bypass.protection`이 있는 플레이어의 편집은 땅 보호로 건너뛰지 않는다 | `protection.on_by_itself` | `FabricLandProtectionService`, `PermissionService` |
+| ADM-LAND-04 | 땅 보호 모드가 있는데 남의 땅이 지켜지지 않으면(보호를 껐거나 Open Parties and Claims가 연결되지 않음) 서버 시작 로그와, 서버를 관리하는 플레이어가 들어올 때의 채팅으로 알린다 | `FabricLandProtectionServiceTest` | `FabricLandProtectionService`, `CoreLifecycleBootstrap` |
+| ADM-LAND-05 | `navigate up`·`ceil`은 발밑 유리를 남의 땅에 놓지 않고, 놓을 수 없으면 옮기지 않고 이유를 알린다 | `protection.on_by_itself` | `FabricLandProtectionService`, `NavVerticalHandler` |
+| ADM-LAND-06 | 엔티티는 서 있는 칸으로 판단해, 남의 땅에 있는 엔티티는 옮기거나 고치거나 지우지 않고 남의 땅으로 옮기거나 복사하거나 붙여 넣지도 않으며, 건너뛴 개수를 알린다 | `protection.on_by_itself` | `FabricLandProtectionService`, `DisplayEdits`, `EntityHistory`, `EntityCopies` |
 
 ### 함께 쓰는 모드
 
@@ -908,4 +918,7 @@
 | ADM-CFG-03 | `config/worldedit/schematics`의 설계도도 BuildPali 설계도 목록에 나오고 불러올 수 있으며, BuildPali에서 그 폴더의 파일을 지우지는 않는다 | `schem.worldedit_interop` | `SchematicManagerState` |
 | ADM-CFG-04 | 편집 틱 예산은 `50ms` 틱 주기에서 이번 틱에 이미 쓴 시간, 안전 여유(전용 4ms·통합 6ms), 최근 부작용 평균(상한 15ms)을 뺀 남은 시간을 `tickTimeBudgetMs`(기본 40ms, 5~45ms로 잘림) 상한과 최소 2ms 보장 사이에서 쓰며, 바닐라 서버 작업 큐가 밀리면 자동으로 양보하고 비-벌크 칸 반복도 마감 시간에 맞춰 틱을 나눈다. 설정을 읽기 전 편집과 에디터 설정의 기본값·슬라이더 범위도 같은 상한 값을 쓴다 | `EditTickBudgetConsumersTest`, `EditorSettingsTickBudgetTest`, `TickBudgetTrackerTest`, `BoxFillFastPathTest`, `edit.busy_tick_budget` | `EditTickBudget`, `TickBudgetTracker`, `FabricScheduler`, `BatchQueuePumpController`, `BatchBlockWriter`, `BatchQueueImpl`, `FabricWorldAccess`, `BuildPaliConfig`, `ShapeCommandExecutor`, `EditorSettingsState`, `ImGuiOverlayPanels` |
 | ADM-CFG-05 | 클라이언트 블록·섹션 갱신 패킷 전송은 틱마다 월드의 플레이어 중 가장 느린 클라이언트가 바닐라 청크 묶음 응답으로 알린 속도(올림)만큼 청크를 보내되, 16청크 아래로는 내리지 않고 `maxClientChunksPerTick`(기본 64, 1~256) 위로는 올리지 않는다. 청크 묶음 응답을 한 번도 보내지 않은 플레이어(바닐라 청크 묶음을 쓰지 않는 청크 로더)는 속도 계산에서 빼고, 응답한 플레이어가 없으면 `maxClientChunksPerTick`을 그대로 쓴다. 바이트 상한 `maxClientBytesPerTick`(기본 1,048,576, 16,384~16,777,216)은 같은 비율로 줄인다. 그 안에서 청크마다 자기 조명 계산이 끝나는 대로(최대 6틱 대기, 다른 청크의 조명은 기다리지 않는다) 감시 중인 플레이어와 가장 가까운 청크부터 틱마다 나눠 보낸다. 감시자가 없는 청크는 대기열에서 버리고, 상한보다 큰 단일 청크는 최소 1청크씩 진행한다 | `ClientUpdateBudgetTest`, `ChunkUpdatePacerTest`, `edit.client_update_pacing` | `ClientUpdateBudget`, `ChunkUpdatePacer`, `FabricChunkUpdatePacer`, `StarlightChunkRelighter`, `ChunkDataSenderAccessor`, `FabricBulkPlacementHelper`, `BuildPaliConfig`, `SysConfig` |
-| ADM-CFG-06 | 편집 되돌리기 기록은 `historyPersistenceMode`(`MEMORY`·`HYBRID`·`DISK`, 기본 `HYBRID`)에 따라 메모리에 두거나 `historyDiskPath`(기본 `buildpali/history`) 아래에 섹션 압축 이진 파일(`.bph`)로 저장한다. `HYBRID`는 `historyMaxInMemory`(기본 4, 1~1000)개와 `historyMaxMemoryMb`(기본 32, 4~2048 MiB) 상한을 넘는 오래된 항목을 백그라운드로 비동기 스필하고, `DISK`는 기록하자마자 백그라운드에서 저장하고 쓰기가 끝나면 힙을 비우며(편집은 쓰기를 기다리지 않는다), 기록 지우기·가지 정리·서버 종료 시 임시 디스크 파일을 삭제한다 | `BinaryChangeSetCodecTest`, `HistoryStorageModeTest`, `SectionHistoryTest` | `HistoryServiceImpl`, `BinaryChangeSetCodec`, `DiskBackedChangeSet`, `HistoryStorageMode`, `BuildPaliConfig`, `BuildPaliCoreFabricMod`, `SysConfig`, `HistoryRollback`, `HistoryBrowse` |
+| ADM-CFG-06 | 편집 되돌리기 기록은 `historyPersistenceMode`(`MEMORY`·`HYBRID`·`DISK`, 기본 `HYBRID`)에 따라 `MEMORY`는 메모리에만 두고, 나머지는 만들자마자 백그라운드에서 단계마다 파일 하나(`.bph`, 섹션 압축 이진)로 쓴다(편집은 쓰기를 기다리지 않는다). `HYBRID`는 `historyMaxInMemory`(기본 4, 1~1000)개와 `historyMaxMemoryMb`(기본 32, 4~2048 MiB)까지 메모리에도 두고, `DISK`는 쓰기가 끝나면 메모리에서 내린다. 기록 지우기와 가지 정리는 파일도 지운다 | `BinaryChangeSetCodecTest`, `HistoryStorageModeTest`, `SectionHistoryTest` | `HistoryServiceImpl`, `BinaryChangeSetCodec`, `DiskBackedChangeSet`, `HistoryStorageMode`, `BuildPaliConfig`, `BuildPaliCoreFabricMod`, `SysConfig`, `HistoryRollback`, `HistoryBrowse` |
+| ADM-CFG-07 | 되돌리기 기록은 월드 폴더의 `historyDiskPath`(기본 `buildpali/history`, 절대 경로면 그 아래 월드 이름 폴더) 안 `steps`에 남고, 서버가 시작할 때 플레이어마다 되돌릴 단계와 다시 할 단계를 불러온다. 파일이 없거나 잘린 단계는 그 단계만 빠지고 앞뒤가 이어지며, 크기는 맞지만 내용이 깨진 단계는 되돌릴 차례에 건너뛴다(CMD-HISTORY-18). 목록을 읽을 수 없으면 그 플레이어의 기록만 잊는다 | `KeptHistoryTest`, `수동` | `HistoryStore`, `HistoryServiceImpl`, `BuildPaliCoreFabricMod` |
+| ADM-CFG-08 | 디스크의 되돌리기 기록은 `historyKeepDays`(기본 30, 1~3650)일이 지나거나 모두 합쳐 `historyMaxDiskMb`(기본 1024, 16~1048576 MiB)를 넘으면 가장 오래된 단계부터 잊는다. 편집할 때마다, 그리고 월드를 열 때 적용한다. 가장 새 단계 하나는 크기와 상관없이 남는다 | `KeptHistoryTest` | `HistoryServiceImpl`, `BuildPaliConfig`, `SysConfig` |
+| ADM-CFG-09 | 이름 붙인 스냅샷은 기록 폴더의 `snapshots`에 남아 서버를 다시 켜도 쓸 수 있고, 저절로 지워지지 않는다. 모두 합쳐 `historyMaxDiskMb`에 닿으면 새 스냅샷을 이유와 함께 거절한다 | `KeptHistoryTest` | `SnapshotManager`, `SnapshotFiles`, `HistorySnapshotHandler` |

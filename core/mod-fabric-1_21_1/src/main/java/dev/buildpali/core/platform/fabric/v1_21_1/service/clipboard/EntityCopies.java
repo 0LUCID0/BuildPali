@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService;
 import dev.buildpali.core.logic.blockentity.BlockEntityActor;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.BlockEntityWriteGate;
 import dev.buildpali.api.region.Region;
@@ -194,11 +195,19 @@ final class EntityCopies {
         ServerWorld world = player.getServerWorld();
         List<EntityHistory.Change> placed = new ArrayList<>();
         BlockEntityActor actor = BlockEntityWriteGate.actorOf(player);
+        var land = FabricLandProtectionService.checkerFor(world, player);
+        int skipped = 0;
         for (BlockPos3i target : targets) for (ClipboardEntity c : entities) {
+            BlockPos to = BlockPos.ofFloored(target.getX() + c.x, target.getY() + c.y, target.getZ() + c.z);
+            if (!land.canModify(to.getX(), to.getY(), to.getZ())) {
+                skipped++;
+                continue;
+            }
             Entity e = load(world, (NbtCompound) c.data, new Vec3d(target.getX() + c.x, target.getY() + c.y, target.getZ() + c.z));
             if (e == null || !BlockEntityWriteGate.mayWrite(e, actor) || !world.spawnNewEntityAndPassengers(e)) continue;
             placed.add(new EntityHistory.Change(e.getUuid(), null, EntityHistory.snapshot(e)));
         }
+        FabricLandProtectionService.tellSkipped(player, skipped);
         EntityHistory.record(player, description, placed);
         return placed.size();
     }

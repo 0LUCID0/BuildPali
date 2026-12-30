@@ -3,7 +3,6 @@ package dev.buildpali.core.platform.fabric.v1_21_1.network;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.util.Identifier;
 
 /**
  * Shared network payload for wand actions.
@@ -15,7 +14,7 @@ public record WandActionPayload(String action) implements CustomPayload {
     public static final int MAX_ACTION = 64;
     
     public static final CustomPayload.Id<WandActionPayload> ID = 
-        new CustomPayload.Id<>(Identifier.of("buildpali", "wand_action"));
+        new CustomPayload.Id<>(WireFormat.id("wand_action"));
     
     public static final PacketCodec<PacketByteBuf, WandActionPayload> CODEC = 
         PacketCodec.of(

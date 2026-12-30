@@ -12,7 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Pure-Java in-memory {@link McpWorldAccess} implementation for testing and dry-run staging.
  */
-public final class InMemoryMcpWorldAccess implements McpWorldAccess {
+public class InMemoryMcpWorldAccess implements McpWorldAccess {
 
     private final String worldName;
     private final int minY;

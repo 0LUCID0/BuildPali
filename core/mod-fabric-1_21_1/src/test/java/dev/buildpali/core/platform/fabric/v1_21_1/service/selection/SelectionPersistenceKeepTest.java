@@ -17,7 +17,7 @@ class SelectionPersistenceKeepTest {
     static final long DAY = 24L * 60 * 60 * 1000;
 
     static SelectionStorage.PersistedSelection at(long ts) {
-        return new SelectionStorage.PersistedSelection(BlockPos3i.of(1, 2, 3), BlockPos3i.of(4, 5, 6), null, null, ts);
+        return new SelectionStorage.PersistedSelection(BlockPos3i.of(1, 2, 3), BlockPos3i.of(4, 5, 6), null, null, null, ts);
     }
 
     @Test

@@ -150,6 +150,11 @@ public class ChangeSetImpl implements ChangeSet {
         return blockChanges.estimatedSectionBytes();
     }
 
+    /** Its entity changes alone, in the world it was made in. */
+    ChangeSetImpl entitiesOnly() {
+        return new ChangeSetImpl(id, description, sourceId, timestampMillis, new BlockChangeTable(), entityChanges).madeIn(worldName);
+    }
+
     public void recordEntityChange(EntityChange change) {
         entityChanges.add(change);
     }

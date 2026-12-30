@@ -2,12 +2,9 @@ package dev.buildpali.ai.platform.fabric.v1_21_1;
 import dev.buildpali.ai.logic.pipeline.PromptLoader;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpRegistry;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpRegistry.CategoryHelp;
-import dev.buildpali.ai.logic.bridge.AiAuditBridgeHandler;
-import dev.buildpali.ai.logic.analysis.evaluation.PlatformScorerRegistry;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.AiCommands;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiObjectInference;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.LocalModelCache;
-import dev.buildpali.ai.platform.fabric.v1_21_1.network.FabricBuildScorer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -75,7 +72,7 @@ public class BuildPaliAiFabricMod implements ModInitializer {
             // (system prompt and MCP command.list) is told the commands that exist.
             ServerLifecycleEvents.SERVER_STARTED.register(server -> {
                 learnCommands(server.getCommandManager().getDispatcher());
-                aiRuntime.setActiveWorld(server.getOverworld());
+                aiRuntime.setServer(server);
                 aiRuntime.getMcpService().setCommandLineRunner(
                         new dev.buildpali.ai.platform.fabric.v1_21_1.mcp.FabricMcpCommandRunner(server));
             });
@@ -141,12 +138,6 @@ public class BuildPaliAiFabricMod implements ModInitializer {
             });
         }
 
-        // 5. Register Platform Scorer and register AI WebSocket packet handler using BridgeClientRegistry
-        PlatformScorerRegistry.setScorer(
-            new FabricBuildScorer()
-        );
-        AiAuditBridgeHandler.register();
-
         LOG.info("BuildPali AI ready (runtime {})", aiRuntime != null ? "on" : "off");
     }
 
@@ -206,6 +197,11 @@ public class BuildPaliAiFabricMod implements ModInitializer {
                 {"mcp status", "help.cmd.ai.mcp.status"},
                 {"mcp start [port]", "help.cmd.ai.mcp.start"},
                 {"mcp stop", "help.cmd.ai.mcp.stop"},
+                {"mcp key add <name> [look|propose|selection|owner]", "help.cmd.ai.mcp.key.add"},
+                {"mcp key list", "help.cmd.ai.mcp.key.list"},
+                {"mcp key level <name> <level>", "help.cmd.ai.mcp.key.level"},
+                {"mcp key remove <name>", "help.cmd.ai.mcp.key.remove"},
+                {"mcp undo <name> [times]", "help.cmd.ai.mcp.undo"},
                 {"mcp proposals", "help.cmd.ai.mcp.proposals"},
                 {"mcp approve <id>", "help.cmd.ai.mcp.approve"},
                 {"mcp apply <id>", "help.cmd.ai.mcp.apply"},

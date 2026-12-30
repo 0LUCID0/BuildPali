@@ -1,25 +1,29 @@
-"""Real dedicated-server checks no JUnit test can make: two players at once, a player without permission, a flood, and a server killed during an edit.
+"""Real dedicated-server checks no JUnit test can make: two players at once, a player without permission or of another version, a flood, a server killed during an edit, and undo after a restart.
 
 Parts:
 - Server: one of our own folder and world, started from the built core jar
 - Player: the benchmark's bot plus raw BuildPali packets
-- permissions, packets, two_players, kill: the checks, each printing PASS or FAIL with what was seen
+- permissions, packets, other_version, two_players, restart, broken_step, half_saved, kill: the checks, each printing PASS or FAIL with what was seen
 """
 import argparse
 import glob
+import hashlib
 import json
 import os
+import re
 import shutil
 import struct
 import subprocess
 import sys
 import time
+import uuid
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bench"))
 import dedicated_ab_bench as bench  # noqa: E402
 from mc1211_bot import Mc1211Bot, pack_string  # noqa: E402
 
 RESULTS = []
+WIRE = "buildpali:w1/"   # WireFormat.id: the packets' names carry the number of their format
 RCON_PASSWORD = "local-check"   # a server on this PC that lives for one run
 
 
@@ -41,7 +45,7 @@ class Player(Mc1211Bot):
         self._send_packet(0x12, pack_string(channel) + body)
 
     def wand(self, action):
-        self.payload("buildpali:wand_action", pack_string(action))
+        self.payload(WIRE + "wand_action", pack_string(action))
 
 
 class Server:
@@ -111,7 +115,7 @@ def permissions(s):
         time.sleep(0.1)
     for tool in ("op", "brush", "shape", "stroke"):   # the editor's own packet, as if the client had the panel open
         for act in ("set", "apply", "paste", "undo"):
-            guest.payload("buildpali:editor_action", editor(tool, act, "gold_block"))
+            guest.payload(WIRE + "editor_action", editor(tool, act, "gold_block"))
     time.sleep(2)
     count = s.rc.cmd("execute in overworld if blocks 0 100 0 8 100 8 0 100 0 all")
     changed = [(x, z) for x in range(0, 9, 2) for z in range(0, 9, 2) if not s.has((x, 100, z), "stone")]
@@ -119,6 +123,20 @@ def permissions(s):
     check("permissions.guest_is_told", len(guest.messages()) >= len(lines), f"messages={len(guest.messages())}")
     check("permissions.server_runs", "players" in s.rc.cmd("list"))
     guest.close()
+    time.sleep(1)
+
+
+def other_version(s):
+    """A client of another wire format joins, sends its own packets and types commands."""
+    old = s.player("Olduser", op=True)
+    for i in range(20):
+        old.payload("buildpali:w999/editor_action", os.urandom(40 + i))
+    old.bp("selection pos1 0 100 0")
+    old.bp("selection pos2 2 100 2")
+    old.bp("edit set diamond_block")
+    s.wait(10, lambda: s.has((2, 100, 2), "diamond_block"))
+    check("other_version.stays_and_commands_work", not old.closed and s.has((2, 100, 2), "diamond_block"))
+    old.close()
     time.sleep(1)
 
 
@@ -141,14 +159,14 @@ def packets(s):
         a.wand(action)
         time.sleep(0.1)
     nested = "{a:" + "[" * 5000 + "]" * 5000 + "}"
-    a.payload("buildpali:nbt_edit", pack_string("block:4,100,4") + pack_string(nested))
+    a.payload(WIRE + "nbt_edit", pack_string("block:4,100,4") + pack_string(nested))
     for line in ("edit set " + "(" * 90 + "stone" + ")" * 90, "edit replace " + "!" * 100 + "stone dirt",
                  "generate sphere stone " + "-" * 90 + "1"):
         a.bp(line[:250])
         time.sleep(0.2)
     time.sleep(1)
     check("packets.deep_input_survived", s.proc.poll() is None and not a.closed and "StackOverflow" not in s.text())
-    a.payload("buildpali:wand_action", pack_string("y" * 30000))
+    a.payload(WIRE + "wand_action", pack_string("y" * 30000))
     s.wait(5, lambda: a.closed or "Alice" not in s.rc.cmd("list"))
     check("packets.too_long_disconnects_the_sender", "Alice" not in s.rc.cmd("list") and s.proc.poll() is None)
     a.close()
@@ -206,6 +224,174 @@ def two_players(s):
     a.close()
     b.close()
     time.sleep(1)
+
+
+def edit(s, p, lo, hi, block):
+    select(p, lo, hi)
+    p.bp("edit set " + block)
+    return s.wait(20, lambda: s.has(lo, block) and s.has(hi, block))
+
+
+def loaded(s):
+    s.rc.cmd("forceload add -16 0 15 15")
+    return s.wait(60, lambda: all("passed" in s.rc.cmd(f"execute if loaded {x} 100 8").lower() for x in (-16, 15)))
+
+
+def texts(p):
+    """What the player was told, without colours."""
+    return [re.sub("§.", "", str(text)) for _, text in p.messages()]
+
+
+def restart(s):
+    """Undo, redo, a removed entity and a snapshot after the server was stopped and started again."""
+    s.rc.cmd("fill 0 100 0 20 100 0 stone")
+    s.rc.cmd('summon armor_stand 3 101 0 {NoGravity:1b,Tags:["kept"]}')
+    a = s.player("Alice", op=True)
+    done = edit(s, a, (0, 100, 0), (20, 100, 0), "gold_block")
+    a.bp("history snapshot save before")
+    done &= edit(s, a, (5, 100, 0), (20, 100, 0), "diamond_block")
+    a.bp("entity delete @e[tag=kept]")
+    # another one in a chunk nothing loads after the restart
+    s.rc.cmd("forceload add 4000 0")
+    s.wait(60, lambda: "passed" in s.rc.cmd("execute if loaded 4000 100 0").lower())
+    s.rc.cmd('summon armor_stand 4000 101 0 {NoGravity:1b,Tags:["far"]}')
+    far = lambda: "passed" in s.rc.cmd("execute if entity @e[tag=far]").lower()
+    done &= s.wait(10, far)
+    a.bp("entity delete @e[tag=far]")
+    done &= s.wait(10, lambda: not far())
+    s.rc.cmd("forceload remove 4000 0")
+    stands = lambda: "passed" in s.rc.cmd("execute if entity @e[tag=kept]").lower()
+    done &= s.wait(10, lambda: not stands())
+    a.close()
+    time.sleep(1)
+    s.stop()
+    s.start()
+    s.rc.cmd("forceload add 0 0 127 127")
+    s.wait(60, lambda: "passed" in s.rc.cmd("execute if loaded 20 100 0").lower())
+    check("restart.steps_are_loaded", done and "undo steps from before the restart" in s.text())
+    s.rc.cmd("setblock 10 100 0 emerald_block")
+    a = s.player("Alice", op=True)
+    asleep = "passed" not in s.rc.cmd("execute if loaded 4000 100 0").lower()
+    a.bp("history undo")
+    time.sleep(5)
+    s.rc.cmd("forceload add 4000 0")
+    check("restart.an_entity_in_an_unloaded_chunk_comes_back", asleep and s.wait(20, far), f"chunk unloaded before the undo: {asleep}")
+    s.rc.cmd("kill @e[tag=far]")
+    s.rc.cmd("forceload remove 4000 0")
+    a.bp("history undo")
+    check("restart.a_removed_entity_comes_back", s.wait(10, stands))
+    a.bp("history undo")
+    s.wait(10, lambda: s.has((20, 100, 0), "gold_block"))
+    time.sleep(0.5)
+    check("restart.undo_leaves_what_changed_since", s.has((5, 100, 0), "gold_block") and s.has((20, 100, 0), "gold_block")
+          and s.has((10, 100, 0), "emerald_block"), a.messages()[-3:])
+    a.bp("history undo")
+    check("restart.the_first_step_too", s.wait(10, lambda: s.has((20, 100, 0), "stone") and s.has((0, 100, 0), "stone"))
+          and s.has((10, 100, 0), "emerald_block"))
+    a.bp("history redo")
+    check("restart.redo", s.wait(10, lambda: s.has((20, 100, 0), "gold_block") and s.has((0, 100, 0), "gold_block")))
+    a.bp("selection clear")
+    a.bp("history snapshot restore before")
+    check("restart.the_snapshot_is_kept", s.wait(10, lambda: s.has((10, 100, 0), "gold_block")), a.messages()[-2:])
+    # the same coordinates of another dimension: neither written there nor taken for the selection to restore
+    nether = "the_nether"
+    s.rc.cmd("execute in the_nether run forceload add 0 0 31 31")
+    s.wait(60, lambda: "passed" in s.rc.cmd("execute in the_nether if loaded 20 100 0").lower())
+    s.rc.cmd("execute in the_nether run fill 0 100 0 20 100 0 obsidian")
+    s.rc.cmd("execute in the_nether run tp Alice 8 120 8")
+    time.sleep(1)
+    a.bp("history snapshot restore before")
+    a.bp("history snapshot list")
+    time.sleep(2)
+    said = texts(a)
+    check("restart.a_snapshot_stays_in_its_dimension", s.has((0, 100, 0), "obsidian", nether) and s.has((10, 100, 0), "obsidian", nether)
+          and any("was taken in minecraft:overworld" in m for m in said) and any("(minecraft:overworld)" in m for m in said), said[-4:])
+    select(a, (0, 100, 0), (2, 100, 0))
+    s.rc.cmd("execute in overworld run tp Alice 8 120 8")
+    time.sleep(1)
+    s.rc.cmd("fill 0 100 0 20 100 0 emerald_block")
+    a.bp("history snapshot restore before")
+    check("restart.a_selection_elsewhere_does_not_narrow_it", s.wait(10, lambda: s.has((0, 100, 0), "gold_block"))
+          and s.wait(3, lambda: s.has((10, 100, 0), "gold_block")), a.messages()[-2:])
+    s.rc.cmd("execute in the_nether run forceload remove all")
+    s.rc.cmd("kill @e[tag=kept]")
+    a.close()
+    time.sleep(1)
+
+
+def broken_step(s):
+    """The file of the middle one of three edits was damaged: undo says so and goes on to the one before it."""
+    cells = [(x, 100, 12) for x in (0, 4, 8)]
+    loaded(s)
+    s.rc.cmd("fill 0 100 12 11 100 12 stone")
+    a = s.player("Alice", op=True)
+    a.bp("history clear")
+    time.sleep(0.5)
+    done = all(edit(s, a, at, (at[0] + 3, 100, 12), block) for at, block in zip(cells, ("gold_block", "diamond_block", "iron_block")))
+    a.close()
+    time.sleep(1)
+    s.stop()
+    folder = str(uuid.UUID(bytes=hashlib.md5(b"OfflinePlayer:Alice").digest(), version=3))
+    files = glob.glob(os.path.join(s.folder, "bench", "buildpali", "history", "steps", folder, "*.bph"))
+    files.sort(key=lambda f: int(os.path.basename(f).split("_")[0]))
+    with open(files[-2], "r+b") as f:
+        f.seek(-1, os.SEEK_END)
+        last = f.read(1)
+        f.seek(-1, os.SEEK_END)
+        f.write(bytes([last[0] ^ 1]))
+    s.start()
+    loaded(s)
+    a = s.player("Alice", op=True)
+    a.bp("history undo")
+    s.wait(10, lambda: s.has(cells[2], "stone"))
+    a.bp("history undo")
+    s.wait(5, lambda: any("broken" in m for m in texts(a)))
+    told = any("broken" in m and os.path.basename(files[-2]) in m for m in texts(a))
+    a.bp("history undo")
+    back = s.wait(10, lambda: s.has(cells[0], "stone"))
+    check("broken_step.is_named_and_skipped", done and told and back and s.has(cells[2], "stone") and s.has(cells[1], "diamond_block"),
+          a.messages()[-4:])
+    a.close()
+    time.sleep(1)
+
+
+def half_saved(s):
+    """A stop that left the newest edit in one region file, an older state in the other, and the whole history."""
+    lo, hi = (-16, 100, 8), (15, 100, 8)
+    west, east = (-10, 100, 8), (10, 100, 8)
+    region = os.path.join(s.folder, "bench", "region", "r.0.0.mca")   # x from 0 on; the west is in r.-1.0.mca
+    for case in ("east_is_older", "nothing_was_saved"):
+        loaded(s)
+        s.rc.cmd("fill -16 100 8 15 100 8 stone")
+        a = s.player("Alice", op=True)
+        done = edit(s, a, lo, hi, "gold_block")
+        s.rc.cmd("save-all flush")
+        shutil.copy2(region, s.folder + ".region")
+        done &= edit(s, a, lo, hi, "diamond_block")
+        time.sleep(1)   # the step is on disk well before the world is
+        if case == "east_is_older":
+            s.rc.cmd("save-all flush")
+        s.kill()
+        a.close()
+        if case == "east_is_older":
+            shutil.copy2(s.folder + ".region", region)
+        os.remove(s.folder + ".region")
+        s.start()
+        loaded(s)
+        made = s.has(west, "diamond_block" if case == "east_is_older" else "gold_block") and s.has(east, "gold_block")
+        check(f"half_saved.{case}.made", done and made, "else the case is not what it says")
+        a = s.player("Alice", op=True)
+        a.bp("history undo")
+        time.sleep(2)
+        check(f"half_saved.{case}.one_undo", s.has(west, "gold_block") and s.has(east, "gold_block"), a.messages()[-3:])
+        if case == "nothing_was_saved":
+            told = [m for m in texts(a) if "undo" in m.lower()]
+            check("half_saved.the_count_is_of_changed_blocks", told and " 0 " in told[-1], told[-2:])
+        a.bp("history undo")
+        back = s.wait(10, lambda: s.has(west, "stone") and s.has(east, "stone"))
+        check(f"half_saved.{case}.the_start_is_back", back, a.messages()[-3:])
+        a.close()
+        time.sleep(1)
 
 
 def unreadable_json(folder):
@@ -282,7 +468,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--work-dir", default=r"C:\Users\kjm28\dev-out\bp-server-safety")
     p.add_argument("--ready-server", default=r"C:\Users\kjm28\dev-out\bp-bench-ab\fabric")
-    p.add_argument("--only", default="permissions,packets,two_players,kill")
+    p.add_argument("--only", default="permissions,packets,other_version,two_players,restart,broken_step,half_saved,kill")
     p.add_argument("--accept-eula", action="store_true")
     args = p.parse_args()
     if not args.accept_eula:

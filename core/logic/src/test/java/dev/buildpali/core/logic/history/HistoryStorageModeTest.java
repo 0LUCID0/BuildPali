@@ -128,7 +128,8 @@ class HistoryStorageModeTest {
                 history.record("p1", cs);
             }
 
-            history.clearAll();
+            history.clearHistory("p1");
+            history.shutdown();   // the files go in the background
             if (Files.exists(diskDir)) {
                 try (Stream<Path> walk = Files.walk(diskDir)) {
                     long bphCount = walk.filter(p -> p.toString().endsWith(".bph")).count();

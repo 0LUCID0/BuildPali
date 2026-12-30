@@ -181,6 +181,8 @@ public final class SysConfig {
             fresh.setMaxClientBytesPerTick(fresh.getMaxClientBytesPerTick());
             fresh.setHistoryMaxInMemory(fresh.getHistoryMaxInMemory());
             fresh.setHistoryMaxMemoryMb(fresh.getHistoryMaxMemoryMb());
+            fresh.setHistoryMaxDiskMb(fresh.getHistoryMaxDiskMb());
+            fresh.setHistoryKeepDays(fresh.getHistoryKeepDays());
             JsonElement back = GSON.toJsonTree(fresh).getAsJsonObject().get(key);
             if (back == null || back.isJsonNull()) throw new IllegalArgumentException("not a value " + key + " takes");   // an enum's unknown name
         } catch (RuntimeException e) {

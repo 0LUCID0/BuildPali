@@ -41,8 +41,8 @@ import java.util.UUID;
  * <p>Parts: JSON-RPC entry (handleJsonRpc, callTool, dispatch) · region read/inspect · edit propose/apply/discard ·
  * clipboard, history and command tools · argument parsing and JSON helpers
  *
- * <p>Enforces /bp permission nodes, bounded region reads, staged preview proposals before
- * world modification, and {@code mcp:<session>} history isolation.</p>
+ * <p>Enforces the owner's /bp permission nodes, the caller's {@link AccessLevel}, bounded region reads, and proposals
+ * for what the level does not allow alone.</p>
  */
 public final class McpToolServer {
 
@@ -188,7 +188,12 @@ public final class McpToolServer {
         String resolution = "none";
 
         try {
-            JsonObject result = dispatchTool(toolName, safeArgs, caller);
+            String refusal = caller.refusal();
+            if (refusal != null) throw new McpToolException("PERMISSION_DENIED", refusal, -32003);
+            // these two wait for edits to end, so they must not hold the world's thread
+            boolean waits = "command.run".equals(toolName) || "edit.apply".equals(toolName);
+            JsonObject result = waits ? dispatchTool(toolName, safeArgs, caller)
+                    : worldAccess.onWorldThread(() -> dispatchTool(toolName, safeArgs, caller));
             JsonObject structured = structuredResult(toolName, result);
             result.add("result", structured);
             outcome = structured.get("ok").getAsBoolean() ? "ok" : "fail";
@@ -198,13 +203,13 @@ public final class McpToolServer {
                 resolution = "rejected";
             } else if ("history.undo".equals(toolName)) {
                 resolution = "undo";
-            } else if ("edit.propose".equals(toolName) || "clipboard.paste".equals(toolName)) {
+            } else if (result.has("proposalId")) {
                 resolution = "proposed";
             }
             traceRecorder.record(
-                    caller.getSessionId(),
+                    caller.getId(),
                     toolName + ":" + summarizeArgs(safeArgs),
-                    worldAccess.getWorldName(),
+                    world(caller).getWorldName(),
                     toolName,
                     outcome,
                     resolution,
@@ -213,9 +218,9 @@ public final class McpToolServer {
         } catch (McpToolException ex) {
             outcome = "error:" + ex.getErrorCode();
             traceRecorder.record(
-                    caller.getSessionId(),
+                    caller.getId(),
                     toolName + ":" + summarizeArgs(safeArgs),
-                    worldAccess.getWorldName(),
+                    worldName(caller),
                     toolName,
                     outcome,
                     resolution,
@@ -231,7 +236,7 @@ public final class McpToolServer {
      */
     static JsonObject structuredResult(String toolName, JsonObject result) {
         JsonObject out = new JsonObject();
-        boolean ok = !("command.run".equals(toolName) && result.has("exitCode") && result.get("exitCode").getAsInt() <= 0)
+        boolean ok = !(result.has("exitCode") && result.get("exitCode").getAsInt() <= 0)
             && !("command.validate".equals(toolName) && result.has("valid") && !result.get("valid").getAsBoolean());
         out.addProperty("ok", ok);
         if (result.has("editId")) {
@@ -262,24 +267,29 @@ public final class McpToolServer {
                 return handleRegionInspect(args, caller);
             case "edit.propose":
                 requirePermission(caller, "buildpali.edit");
+                requireLevel(caller, AccessLevel.PROPOSE);
                 return handleEditPropose(args, caller);
             case "edit.apply":
                 requirePermission(caller, "buildpali.edit");
+                requireLevel(caller, AccessLevel.PROPOSE);
                 return handleEditApply(args, caller);
             case "edit.discard":
                 requirePermission(caller, "buildpali.edit");
+                requireLevel(caller, AccessLevel.PROPOSE);
                 return handleEditDiscard(args, caller);
             case "clipboard.copy":
                 requirePermission(caller, "buildpali.clipboard");
                 return handleClipboardCopy(args, caller);
             case "clipboard.paste":
                 requirePermission(caller, "buildpali.clipboard");
+                requireLevel(caller, AccessLevel.PROPOSE);
                 return handleClipboardPaste(args, caller);
             case "history.list":
                 requirePermission(caller, "buildpali.history");
                 return handleHistoryList(args, caller);
             case "history.undo":
                 requirePermission(caller, "buildpali.history");
+                requireLevel(caller, AccessLevel.SELECTION);
                 return handleHistoryUndo(args, caller);
             case "command.list":
                 requirePermission(caller, "buildpali.command");
@@ -293,6 +303,47 @@ public final class McpToolServer {
             default:
                 throw new McpToolException("UNKNOWN_TOOL", "Unknown MCP tool: " + toolName, -32601);
         }
+    }
+
+    private McpWorldAccess world(McpCallerContext caller) {
+        return worldAccess.of(caller);
+    }
+
+    /** For the record of a failed call: the failure may be that there is no world for the caller. */
+    private String worldName(McpCallerContext caller) {
+        try {
+            return caller.refusal() != null ? "" : world(caller).getWorldName();
+        } catch (McpToolException e) {
+            return "";
+        }
+    }
+
+    private static void requireLevel(McpCallerContext caller, AccessLevel least) {
+        if (caller.getLevel().compareTo(least) < 0) {
+            throw new McpToolException("PERMISSION_DENIED", "Your owner lets you " + caller.getLevel().word()
+                    + " only; this needs the level " + least.word(), -32003);
+        }
+    }
+
+    /** Whether the caller's level lets it write all of these without asking. */
+    private static boolean writesAlone(McpWorldAccess world, McpCallerContext caller, Collection<BlockPos3i> cells) {
+        if (caller.getLevel() == AccessLevel.OWNER) return true;
+        if (caller.getLevel() != AccessLevel.SELECTION) return false;
+        for (BlockPos3i p : cells) if (!world.reaches(caller, p)) return false;
+        return true;
+    }
+
+    private EditProposal hold(McpCallerContext caller, McpWorldAccess world, String commandLine, String description,
+                              Map<BlockPos3i, String> proposed, Map<BlockPos3i, String> previous) {
+        BlockPos3i[] box = proposed.isEmpty() ? new BlockPos3i[2] : computeMinMax(proposed.keySet());
+        boolean alone = commandLine == null && writesAlone(world, caller, proposed.keySet());
+        EditProposal held = proposalStore.create(
+                caller, world.getWorldName(), commandLine, description, proposed, previous, box[0], box[1], alone);
+        if (held == null) {
+            throw new McpToolException("LIMIT_EXCEEDED", McpProposalStore.MAX_WAITING
+                    + " proposals already wait for your owner; discard some or wait", -32004);
+        }
+        return held;
     }
 
     private JsonObject handleSelectionGet(McpCallerContext caller) {
@@ -322,6 +373,7 @@ public final class McpToolServer {
     }
 
     private JsonObject handleRegionRead(JsonObject args, McpCallerContext caller) {
+        McpWorldAccess world = world(caller);
         BlockPos3i[] bounds = resolveBounds(args, caller);
         BlockPos3i min = bounds[0];
         BlockPos3i max = bounds[1];
@@ -343,7 +395,7 @@ public final class McpToolServer {
         for (int y = min.getY(); y <= max.getY(); y++) {
             for (int z = min.getZ(); z <= max.getZ(); z++) {
                 for (int x = min.getX(); x <= max.getX(); x++) {
-                    String id = InMemoryMcpWorldAccess.normalizeBlockId(worldAccess.getBlockId(BlockPos3i.of(x, y, z)));
+                    String id = InMemoryMcpWorldAccess.normalizeBlockId(world.getBlockId(BlockPos3i.of(x, y, z)));
                     if (!Block.isAirId(id)) {
                         nonAir++;
                     }
@@ -378,6 +430,7 @@ public final class McpToolServer {
     }
 
     private JsonObject handleRegionInspect(JsonObject args, McpCallerContext caller) {
+        McpWorldAccess world = world(caller);
         BlockPos3i[] bounds = resolveBounds(args, caller);
         BlockPos3i min = bounds[0];
         BlockPos3i max = bounds[1];
@@ -399,13 +452,13 @@ public final class McpToolServer {
             for (int z = min.getZ(); z <= max.getZ(); z++) {
                 for (int x = min.getX(); x <= max.getX(); x++) {
                     BlockPos3i pos = BlockPos3i.of(x, y, z);
-                    String id = InMemoryMcpWorldAccess.normalizeBlockId(worldAccess.getBlockId(pos));
+                    String id = InMemoryMcpWorldAccess.normalizeBlockId(world.getBlockId(pos));
                     distribution.put(id, distribution.containsKey(id) ? distribution.get(id) + 1 : 1);
                     if (!Block.isAirId(id)) {
                         nonAir++;
                         if (minSolidY == null || y < minSolidY) minSolidY = y;
                         if (maxSolidY == null || y > maxSolidY) maxSolidY = y;
-                        if (y > worldAccess.getMinY() && !hasAdjacentSupport(x, y, z)) {
+                        if (y > world.getMinY() && !hasAdjacentSupport(world, x, y, z)) {
                             unsupported++;
                         }
                     }
@@ -430,7 +483,7 @@ public final class McpToolServer {
         return out;
     }
 
-    private boolean hasAdjacentSupport(int x, int y, int z) {
+    private static boolean hasAdjacentSupport(McpWorldAccess world, int x, int y, int z) {
         BlockPos3i[] neighbors = new BlockPos3i[]{
                 BlockPos3i.of(x, y - 1, z),
                 BlockPos3i.of(x + 1, y, z),
@@ -440,7 +493,7 @@ public final class McpToolServer {
                 BlockPos3i.of(x, y + 1, z)
         };
         for (BlockPos3i n : neighbors) {
-            if (!Block.isAirId(worldAccess.getBlockId(n))) {
+            if (!Block.isAirId(world.getBlockId(n))) {
                 return true;
             }
         }
@@ -448,6 +501,7 @@ public final class McpToolServer {
     }
 
     private JsonObject handleEditPropose(JsonObject args, McpCallerContext caller) {
+        McpWorldAccess world = world(caller);
         Map<BlockPos3i, String> proposed = new LinkedHashMap<>();
         Map<BlockPos3i, String> previous = new LinkedHashMap<>();
         String description = args.has("description") ? args.get("description").getAsString() : "mcp edit";
@@ -471,7 +525,7 @@ public final class McpToolServer {
                 }
                 String targetBlock = InMemoryMcpWorldAccess.normalizeBlockId(item.get("block").getAsString());
                 if (!previous.containsKey(pos)) {
-                    previous.put(pos, InMemoryMcpWorldAccess.normalizeBlockId(worldAccess.getBlockId(pos)));
+                    previous.put(pos, InMemoryMcpWorldAccess.normalizeBlockId(world.getBlockId(pos)));
                 }
                 proposed.put(pos, targetBlock);
             }
@@ -492,7 +546,7 @@ public final class McpToolServer {
                 for (int z = bounds[0].getZ(); z <= bounds[1].getZ(); z++) {
                     for (int x = bounds[0].getX(); x <= bounds[1].getX(); x++) {
                         BlockPos3i pos = BlockPos3i.of(x, y, z);
-                        String current = InMemoryMcpWorldAccess.normalizeBlockId(worldAccess.getBlockId(pos));
+                        String current = InMemoryMcpWorldAccess.normalizeBlockId(world.getBlockId(pos));
                         if (filterBlock == null || filterBlock.equals(current)) {
                             previous.put(pos, current);
                             proposed.put(pos, targetBlock);
@@ -508,17 +562,14 @@ public final class McpToolServer {
             throw new McpToolException("INVALID_PARAMS", "Proposal contains no block changes", -32602);
         }
 
-        BlockPos3i[] minMax = computeMinMax(proposed.keySet());
-        EditProposal proposal = proposalStore.create(
-                caller, description, proposed, previous, minMax[0], minMax[1], config.isAutoApprove());
-        return serializeProposal(proposal);
+        return serializeProposal(hold(caller, world, null, description, proposed, previous));
     }
 
     private JsonObject handleEditApply(JsonObject args, McpCallerContext caller) {
         String proposalId = requireString(args, "proposalId");
         EditProposal proposal = requireOwnedProposal(proposalId, caller);
 
-        if (proposal.getStatus() == EditProposal.Status.PENDING && !config.isAutoApprove()) {
+        if (proposal.getStatus() == EditProposal.Status.PENDING) {
             throw new McpToolException(
                     "APPROVAL_REQUIRED",
                     "Proposal " + proposalId + " must be approved before applying",
@@ -531,21 +582,26 @@ public final class McpToolServer {
                     -32005);
         }
 
-        if (proposal.getStatus() == EditProposal.Status.PENDING && config.isAutoApprove()) {
-            proposal.setStatus(EditProposal.Status.APPROVED);
+        McpWorldAccess world = world(caller);
+        if (!world.getWorldName().equals(proposal.getWorldName())) {
+            throw new McpToolException("INVALID_STATE", "The proposal is for " + proposal.getWorldName()
+                    + ", and your owner is in " + world.getWorldName(), -32005);
+        }
+        if (proposal.getCommandLine() != null) {
+            McpCommandLineRunner runner = this.commandLineRunner;
+            if (runner == null) throw new McpToolException("SERVICE_UNAVAILABLE", "No game runs commands now", -32000);
+            proposalStore.markApplied(proposalId);   // first: a command must not run twice
+            JsonObject ran = commandResult(proposal.getCommandLine(), runner.run(caller, proposal.getCommandLine(), true));
+            ran.addProperty("proposalId", proposalId);
+            return ran;
         }
 
-        ChangeSet changeSet = proposal.toChangeSet();
-        changeSet.apply(worldAccess);
-        HistoryService historyService = coreServices.getHistoryService();
-        if (historyService != null) {
-            historyService.record(caller.historySourceId(), changeSet);
-        }
         proposalStore.markApplied(proposalId);
+        String editId = world.write(caller, proposal, proposal.isOwnerApproved(), coreServices.getHistoryService());
 
         JsonObject out = serializeProposal(proposal);
-        out.addProperty("appliedBlocks", changeSet.size());
-        out.addProperty("editId", changeSet.getId());
+        out.addProperty("appliedBlocks", proposal.getChangeCount());
+        if (editId != null) out.addProperty("editId", editId);
         return out;
     }
 
@@ -562,7 +618,8 @@ public final class McpToolServer {
     }
 
     private JsonObject handleClipboardCopy(JsonObject args, McpCallerContext caller) {
-        ClipboardAccess clipboard = coreServices.getClipboard(caller.getPlayerId());
+        McpWorldAccess world = world(caller);
+        ClipboardAccess clipboard = coreServices.getClipboard(caller.getId());
         if (clipboard == null) {
             throw new McpToolException("SERVICE_UNAVAILABLE", "Clipboard service unavailable for player", -32000);
         }
@@ -586,7 +643,7 @@ public final class McpToolServer {
                 for (int x = min.getX(); x <= max.getX(); x++) {
                     BlockPos3i worldPos = BlockPos3i.of(x, y, z);
                     BlockPos3i relPos = BlockPos3i.of(x - origin.getX(), y - origin.getY(), z - origin.getZ());
-                    relative.put(relPos, InMemoryMcpWorldAccess.normalizeBlockId(worldAccess.getBlockId(worldPos)));
+                    relative.put(relPos, InMemoryMcpWorldAccess.normalizeBlockId(world.getBlockId(worldPos)));
                 }
             }
         }
@@ -602,7 +659,8 @@ public final class McpToolServer {
     }
 
     private JsonObject handleClipboardPaste(JsonObject args, McpCallerContext caller) {
-        ClipboardAccess clipboard = coreServices.getClipboard(caller.getPlayerId());
+        McpWorldAccess world = world(caller);
+        ClipboardAccess clipboard = coreServices.getClipboard(caller.getId());
         if (clipboard == null || clipboard.isEmpty()) {
             throw new McpToolException("INVALID_STATE", "Clipboard is empty", -32005);
         }
@@ -622,15 +680,12 @@ public final class McpToolServer {
         Map<BlockPos3i, String> previous = new LinkedHashMap<>();
         for (Map.Entry<BlockPos3i, String> entry : data.entrySet()) {
             BlockPos3i worldPos = anchor.add(entry.getKey());
-            previous.put(worldPos, InMemoryMcpWorldAccess.normalizeBlockId(worldAccess.getBlockId(worldPos)));
+            previous.put(worldPos, InMemoryMcpWorldAccess.normalizeBlockId(world.getBlockId(worldPos)));
             proposed.put(worldPos, InMemoryMcpWorldAccess.normalizeBlockId(entry.getValue()));
         }
 
         String desc = args.has("description") ? args.get("description").getAsString() : "mcp clipboard paste";
-        BlockPos3i[] minMax = computeMinMax(proposed.keySet());
-        EditProposal proposal = proposalStore.create(
-                caller, desc, proposed, previous, minMax[0], minMax[1], config.isAutoApprove());
-        return serializeProposal(proposal);
+        return serializeProposal(hold(caller, world, null, desc, proposed, previous));
     }
 
     private JsonObject handleHistoryList(JsonObject args, McpCallerContext caller) {
@@ -639,14 +694,11 @@ public final class McpToolServer {
             throw new McpToolException("SERVICE_UNAVAILABLE", "HistoryService unavailable", -32000);
         }
         int max = args.has("max") ? Math.max(1, args.get("max").getAsInt()) : 20;
-        String sourceId = caller.historySourceId();
+        String sourceId = caller.getId();
         List<ChangeSet> entries = history.undoList(sourceId, max);
 
         JsonArray arr = new JsonArray();
         for (ChangeSet cs : entries) {
-            if (cs.getSourceId() == null || !cs.getSourceId().startsWith(McpCallerContext.MCP_SOURCE_PREFIX)) {
-                continue;
-            }
             JsonObject item = new JsonObject();
             item.addProperty("sourceId", cs.getSourceId());
             item.addProperty("description", cs.getDescription());
@@ -666,13 +718,13 @@ public final class McpToolServer {
         if (history == null) {
             throw new McpToolException("SERVICE_UNAVAILABLE", "HistoryService unavailable", -32000);
         }
-        String expectedSource = caller.historySourceId();
+        String expectedSource = caller.getId();
         if (args.has("sourceId") && !args.get("sourceId").isJsonNull()) {
             String requestedSource = args.get("sourceId").getAsString();
             if (!expectedSource.equals(requestedSource)) {
                 throw new McpToolException(
                         "PERMISSION_DENIED",
-                        "MCP history.undo only allows caller session source " + expectedSource + ", got: " + requestedSource,
+                        "MCP history.undo only takes back your own edits, " + expectedSource + ", got: " + requestedSource,
                         -32003);
             }
         }
@@ -680,7 +732,7 @@ public final class McpToolServer {
         if (times < 1) {
             throw new McpToolException("INVALID_PARAMS", "times must be >= 1", -32602);
         }
-        List<ChangeSet> undone = history.undoChangeSets(expectedSource, times, worldAccess);
+        List<ChangeSet> undone = world(caller).undo(caller, times, history);
         JsonArray undoneIds = new JsonArray();
         for (ChangeSet cs : undone) {
             undoneIds.add(cs.getId());
@@ -713,15 +765,14 @@ public final class McpToolServer {
             JsonObject given = args.has("arguments") && args.get("arguments").isJsonObject()
                     ? args.getAsJsonObject("arguments") : new JsonObject();
             String line = commandLine(exposed, given);
-            McpCommandLineRunner.Result r = runner.run(caller, line);
-            JsonArray msgArr = new JsonArray();
-            for (String m : r.messages) msgArr.add(m);
-            JsonObject out = new JsonObject();
-            out.addProperty("command", line);
-            out.addProperty("exitCode", r.exitCode);
-            out.add("messages", msgArr);
-            return out;
+            if (!runsAlone(runner, caller, line)) {
+                requireLevel(caller, AccessLevel.PROPOSE);
+                return serializeProposal(hold(caller, world(caller), line, "/" + line,
+                        Collections.<BlockPos3i, String>emptyMap(), Collections.<BlockPos3i, String>emptyMap()));
+            }
+            return commandResult(line, runner.run(caller, line, false));
         }
+        requireLevel(caller, AccessLevel.OWNER);   // nothing tells what these change
         CommandRegistry registry = coreServices.getCommandRegistry();
         if (registry == null) {
             throw new McpToolException("SERVICE_UNAVAILABLE", "CommandRegistry unavailable", -32000);
@@ -798,6 +849,22 @@ public final class McpToolServer {
         JsonObject out = new JsonObject();
         out.addProperty("command", name);
         out.addProperty("exitCode", exitCode);
+        out.add("messages", msgArr);
+        return out;
+    }
+
+    private static boolean runsAlone(McpCommandLineRunner runner, McpCallerContext caller, String line) {
+        if (caller.getLevel() == AccessLevel.OWNER) return true;
+        for (String each : runner.lines(caller, line)) if (!caller.getLevel().runsAlone(each)) return false;
+        return true;
+    }
+
+    private static JsonObject commandResult(String line, McpCommandLineRunner.Result r) {
+        JsonArray msgArr = new JsonArray();
+        for (String m : r.messages) msgArr.add(m);
+        JsonObject out = new JsonObject();
+        out.addProperty("command", line);
+        out.addProperty("exitCode", r.exitCode);
         out.add("messages", msgArr);
         return out;
     }
@@ -958,15 +1025,14 @@ public final class McpToolServer {
         if (proposal == null) {
             throw new McpToolException("NOT_FOUND", "Unknown proposalId: " + proposalId, -32602);
         }
-        if (!proposal.getSessionId().equals(caller.getSessionId())
-                || !proposal.getPlayerId().equals(caller.getPlayerId())) {
-            throw new McpToolException("PERMISSION_DENIED", "Proposal belongs to another session/player", -32003);
+        if (!proposal.getCaller().getId().equals(caller.getId())) {
+            throw new McpToolException("PERMISSION_DENIED", "Proposal belongs to another program", -32003);
         }
         return proposal;
     }
 
     private SelectionAccess requireSelection(McpCallerContext caller) {
-        SelectionAccess selection = coreServices.getSelection(caller.getPlayerId());
+        SelectionAccess selection = coreServices.getSelection(caller.getId());
         if (selection == null) {
             throw new McpToolException("SERVICE_UNAVAILABLE", "Selection service unavailable for player", -32000);
         }
@@ -1076,7 +1142,11 @@ public final class McpToolServer {
         out.addProperty("status", p.getStatus().name());
         out.addProperty("description", p.getDescription());
         out.addProperty("changeCount", p.getChangeCount());
-        out.addProperty("historySourceId", p.getHistorySourceId());
+        out.addProperty("historySourceId", p.getCaller().getId());
+        if (p.getCommandLine() != null) {
+            out.addProperty("command", p.getCommandLine());
+            return out;
+        }
         if (p.getMin() != null) out.add("min", posToJson(p.getMin()));
         if (p.getMax() != null) out.add("max", posToJson(p.getMax()));
         out.add("structureIntegrity", McpStructureIntegrityValidator.validate(p).toJson());
@@ -1156,15 +1226,15 @@ public final class McpToolServer {
             this.messages = messages;
             UUID parsed;
             try {
-                parsed = UUID.fromString(caller.getPlayerId());
+                parsed = UUID.fromString(caller.getId());
             } catch (IllegalArgumentException e) {
-                parsed = UUID.nameUUIDFromBytes(caller.getPlayerId().getBytes());
+                parsed = UUID.nameUUIDFromBytes(caller.getId().getBytes());
             }
             this.uuid = parsed;
         }
 
         @Override public UUID getUniqueId() { return uuid; }
-        @Override public String getName() { return "mcp-session"; }
+        @Override public String getName() { return caller.getName(); }
         @Override public Vector3f getPosition() { return Vector3f.of(0f, 64f, 0f); }
         @Override public BlockPos3i getBlockPosition() { return BlockPos3i.of(0, 64, 0); }
         @Override public void sendMessage(String message) { messages.add(message); }

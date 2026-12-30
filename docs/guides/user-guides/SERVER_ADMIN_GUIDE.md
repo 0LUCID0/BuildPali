@@ -28,7 +28,7 @@ BuildPali 도구는 크리에이티브용입니다. 서바이벌·모험 모드 
 | 노드 | 기본 OP 레벨 | 대상 |
 |---|---|---|
 | `buildpali.survival` | 없음 (권한 모드로만 허용) | 서바이벌·모험 모드에서도 도구 쓰기 |
-| `buildpali.config` | 4 | 서버 설정 바꾸기(`/bp system configuration`의 서버 항목, `/bp system reload`), 진단 보고서(`/bp system report`), 외부 편집기 브리지 연결·끊기, AI 설정과 MCP 서버 켜기·끄기. 자기 편집 설정(`fast`, `output` 등)과 보기에는 필요 없음 |
+| `buildpali.config` | 4 | 서버 설정 바꾸기(`/bp system configuration`의 서버 항목, `/bp system reload`), 진단 보고서(`/bp system report`), AI 설정과 MCP 서버 켜기·끄기. 자기 편집 설정(`fast`, `output` 등)과 보기에는 필요 없음 |
 | `buildpali.selection` | 2 | 선택 영역 (`/bp selection`) |
 | `buildpali.edit` | 2 | 편집 (`/bp edit`)과 오브젝트 (`/bp object`) |
 | `buildpali.navigate` | 2 | 이동 (`/bp navigate`), 나침반, 걷기·비행 속도 (`/bp system speed`) |
@@ -47,7 +47,7 @@ BuildPali 도구는 크리에이티브용입니다. 서바이벌·모험 모드 
 | `buildpali.args.global` | 2 | 전역 `$변수` 설정 |
 | `buildpali.preset.manage` | 2 | 서버 공용 프리셋 팩 가져오기·내보내기·활성화·비활성화·삭제. 목록과 상세 정보는 권한 없이 조회할 수 있음 |
 | `buildpali.editor` | 2 | 에디터 화면 열기 |
-| `buildpali.ai` | 2 | AI 명령. AI는 건축 명령만 실행할 수 있고, OP가 쓰더라도 `/op` 같은 서버 명령과 서버 설정은 실행하지 못함 |
+| `buildpali.ai` | 2 | AI 명령과 외부 프로그램 연결(`/bp ai mcp key`). 외부 프로그램은 허락한 플레이어의 권한을 넘지 못함. AI는 건축 명령만 실행할 수 있고, OP가 쓰더라도 `/op` 같은 서버 명령과 서버 설정은 실행하지 못함 |
 | `buildpali.bypass.protection` | 4 | 땅 보호 건너뛰기 우회 |
 | `buildpali.tutorial.apply` | 4 | 멀티플레이 튜토리얼 실제 월드 적용 |
 
@@ -78,13 +78,20 @@ buildpali.history,server.region.undo
 
 ### 땅 보호 연동 (`landProtection`)
 
-개인 땅·클레임 모드(Common Protection API 지원 모드: Flan, FTB Chunks, ItsOurs 등)가 설치된 멀티플레이 서버에서 남의 땅을 수정하지 않도록 편집 범위를 자동으로 잘라 낼 수 있습니다.
+개인 땅·클레임 모드가 설치된 멀티플레이 서버에서는 편집이 남의 땅을 저절로 건너뜁니다. Common Protection API로 자기 땅을 알려 주는 모드여야 합니다. 서버 시작 로그의 `Land protection check` 줄에 연결된 모드가 나옵니다.
 
-- `config/buildpali-core.json` 또는 `/bp system configuration landProtection true`로 켭니다(기본값 `false`).
-- 켜면 편집 대상 블록마다 권한을 검사해 남의 땅은 건너뛰고, 완료 시 건너뛴 개수를 알립니다. 건너뛴 블록은 실행 취소(`/bp history undo`) 기록에 남지 않습니다.
+- **Open Parties and Claims**는 이 API로 땅을 알려 주지 않아 아직 지켜지지 않습니다. 이 모드가 있으면 서버 로그와 관리자의 채팅에 알립니다.
+- **FTB Chunks, ItsOurs**는 확인하지 않았습니다.
+- 엔티티 편집도 남의 땅을 건너뜁니다. `/bp run`으로 실행한 바닐라 명령은 채팅에 직접 친 것과 같아 땅 보호를 보지 않습니다.
+- `config/buildpali-core.json` 또는 `/bp system configuration landProtection false`로 끕니다(기본값 `true`).
+- 편집 대상 블록마다 권한을 검사해 남의 땅은 건너뛰고, 완료 시 건너뛴 개수를 알립니다. 건너뛴 블록은 실행 취소(`/bp history undo`) 기록에 남지 않습니다.
 - `buildpali.bypass.protection`(기본 OP 레벨 4)이 있으면 건너뛰지 않고 모두 수정합니다.
 
 ---
+
+## 서버와 플레이어의 버전
+
+서버와 플레이어의 BuildPali 버전이 달라도 접속은 됩니다. 두 버전이 서로 통하지 않으면 그 플레이어는 에디터만 열 수 없고, 서버의 버전을 받을 곳을 안내받습니다. `/bp` 명령은 그대로 됩니다.
 
 ## 함께 쓰는 모드
 
@@ -112,6 +119,18 @@ buildpali.history,server.region.undo
 부딪히는 지점과 처리 방법의 자세한 내용은 [모드 호환성](../MOD_COMPATIBILITY.md)에 있습니다.
 
 ---
+
+## 되돌리기 기록의 보관
+
+- 되돌리기 기록과 이름 붙인 스냅샷은 월드 폴더의 `buildpali/history`에 남습니다. 서버를 다시 켜도 플레이어는 이어서 되돌릴 수 있고, 월드를 복사하거나 백업하면 기록도 따라갑니다.
+- 다시 켜기 전의 편집을 되돌릴 때는 지금 블록과 비교해, 그 뒤에 바뀐 칸은 두고 개수를 알려 줍니다. 서버가 갑자기 꺼져 월드가 일부만 저장됐어도 안전합니다.
+- 기록 파일이 깨졌으면 그 편집만 이름을 알리고 건너뜁니다. 한 번 더 되돌리면 그 앞 편집으로 이어집니다.
+- 스냅샷은 찍은 차원에서만 복원됩니다.
+- `/bp system configuration`으로 정합니다.
+  - `historyMaxDiskMb`(기본 1024): 모든 플레이어의 기록이 쓰는 디스크 한도입니다. 넘으면 오래된 것부터 잊습니다. 스냅샷은 따로 같은 한도까지 쓰고, 저절로 지워지지 않는 대신 새로 만들 수 없게 됩니다.
+  - `historyKeepDays`(기본 30): 이보다 오래된 기록은 편집할 때와 월드를 열 때 잊습니다.
+  - `historyMaxUndoCount`(기본 20): 플레이어마다 되돌릴 수 있는 편집 수입니다.
+  - `historyPersistenceMode`를 `MEMORY`로 하면 디스크에 남기지 않습니다.
 
 ## 로그
 
@@ -145,6 +164,7 @@ buildpali.history,server.region.undo
 | `buildpali/selections.json` | 플레이어 선택 영역. 30일, 최대 1000명분 보관. 접속하면 복원 |
 | `buildpali/permissions.csv` | 권한 노드 이름 바꾸기 |
 | `buildpali-core.json`의 반경 한도 | `maxBrushRadius`(브러시 반경: 기본 64, 1~128), `maxShapeRadius`(한 번 클릭하는 도형: 기본 64, 최대 64), `maxBiomeRadius`(바이옴 브러시: 기본 64, 최대 256), `maxSearchRadius`(주변 탐색 반경: 기본 128, 1~512), `maxWorkloadRadius`(도구 채우기·쌓기 거리·개수: 기본 256, 1~512). `/bp tool brush`, `/bp tool bind flood`/`stacker`, `/bp near` 명령과 에디터의 슬라이더·Ctrl+휠은 접속한 서버의 이 값과 `maxSelectionVolume`·`clipboardMaxBlocks`·기록 개수에서 멈춥니다 |
+| `buildpali/mcp/keys.json` | 허락한 외부 프로그램의 이름·주인·단계와 열쇠의 해시. 지우면 모든 연결이 끊김 |
 | `buildpali/schematics/` | 설계도. 저장은 바닐라 구조물 `.nbt`. 3D I/O 모듈이 있으면 `.schem`, `.schematic`, `.litematic`도 읽음. `config/worldedit/schematics`의 파일도 목록에 함께 나옴(BuildPali에서 지우지 않음. `/bp schematic export`만 그 폴더에 씀) |
 
 [상세 동작 명세](../../spec/USER_OPERATIONS.md#서버-관리-동작-명세)

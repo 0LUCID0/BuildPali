@@ -9,14 +9,11 @@ import net.minecraft.block.Blocks;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -25,19 +22,19 @@ public class FabricMcpGhostBridge {
 
     public static final int MAX_PREVIEW_BLOCKS = 16_384;
 
-    public boolean sendProposalPreview(ServerWorld world, EditProposal proposal) {
-        if (world == null || proposal == null) {
+    public boolean sendProposalPreview(MinecraftServer server, EditProposal proposal) {
+        if (server == null || proposal == null || proposal.getProposedBlocks().isEmpty()) {
             return false;
         }
         Map<BlockPos, Integer> ghostMap = toGhostBlockMap(proposal, MAX_PREVIEW_BLOCKS);
-        return dispatchToTargets(world, proposal.getPlayerId(), ghostMap);
+        return show(server, proposal.getCaller().getOwnerId(), ghostMap);
     }
 
-    public boolean clearProposalPreview(ServerWorld world, String playerId) {
-        if (world == null) {
+    public boolean clearProposalPreview(MinecraftServer server, String ownerId) {
+        if (server == null) {
             return false;
         }
-        return dispatchToTargets(world, playerId, Collections.emptyMap());
+        return show(server, ownerId, Collections.emptyMap());
     }
 
     /**
@@ -78,43 +75,13 @@ public class FabricMcpGhostBridge {
         }
     }
 
-    private boolean dispatchToTargets(
-            ServerWorld world, String playerId, Map<BlockPos, Integer> ghostMap) {
-        MinecraftServer server = world.getServer();
-        Runnable task = () -> {
-            List<ServerPlayerEntity> targets = findTargets(world, playerId);
-            for (ServerPlayerEntity player : targets) {
-                // clipboard=false renders at world coordinates in ClipboardGhostStore.getDragBlocks()
-                VisualizerNetworkHandler.sendGhostBlockMap(player, ghostMap, false);
-            }
-        };
-        if (server != null && !server.isOnThread()) {
-            if (server.isStopped()) {
-                return false;
-            }
-            server.execute(task);
-            return true;
-        }
-        task.run();
+    /** Only the owner sees it: what a program proposes to one player is nobody else's business. */
+    private static boolean show(MinecraftServer server, String ownerId, Map<BlockPos, Integer> ghostMap) {
+        server.execute(() -> {
+            ServerPlayerEntity owner = server.getPlayerManager().getPlayer(UUID.fromString(ownerId));
+            // clipboard=false renders at world coordinates in ClipboardGhostStore.getDragBlocks()
+            if (owner != null) VisualizerNetworkHandler.sendGhostBlockMap(owner, ghostMap, false);
+        });
         return true;
-    }
-
-    private static List<ServerPlayerEntity> findTargets(ServerWorld world, String playerId) {
-        MinecraftServer server = world.getServer();
-        if (server != null && playerId != null && !playerId.isBlank()) {
-            try {
-                UUID uuid = UUID.fromString(playerId.trim());
-                ServerPlayerEntity direct = server.getPlayerManager().getPlayer(uuid);
-                if (direct != null) {
-                    return Collections.singletonList(direct);
-                }
-            } catch (IllegalArgumentException ignored) {
-                ServerPlayerEntity byName = server.getPlayerManager().getPlayer(playerId.trim());
-                if (byName != null) {
-                    return Collections.singletonList(byName);
-                }
-            }
-        }
-        return new ArrayList<>(world.getPlayers());
     }
 }

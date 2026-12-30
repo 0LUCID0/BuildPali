@@ -29,7 +29,7 @@ class ClientPacketsTest {
         BuildPaliNetworking.register(LoggerFactory.getLogger("buildpali-test"));
         Set<String> open = new HashSet<>();
         for (ClientPackets.Registered r : ClientPackets.all()) {
-            String name = r.id().id().getPath();
+            String name = r.id().id().getPath().replaceFirst("^w[0-9]+/", "");   // without the number of the wire format
             assertTrue(r.burst() <= 400 && r.perSecond() <= 100, name + " may come too often");
             if (r.access().node() == null) {
                 assertTrue(!r.access().reason().isBlank(), name + " says neither its node nor why it needs none");

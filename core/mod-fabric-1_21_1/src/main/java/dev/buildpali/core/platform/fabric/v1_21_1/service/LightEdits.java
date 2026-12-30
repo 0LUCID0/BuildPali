@@ -1,5 +1,10 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import java.io.IOException;
+import java.io.DataOutputStream;
+import java.io.DataInputStream;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.history.KeptSteps;
+import dev.buildpali.core.logic.history.PlatformChangeSet;
 import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.api.history.EditIds;
 import dev.buildpali.api.io.WorldAccess;
@@ -33,7 +38,19 @@ import java.util.concurrent.TimeUnit;
  */
 public final class LightEdits {
 
+    /** Its steps' name in the history files. */
+    public static final String KIND = "light";
+
     private LightEdits() {}
+
+    /** A step read back from its file. */
+    public static PlatformChangeSet read(String id, String description, String sourceId, long time, DataInputStream in) throws IOException {
+        ServerWorld world = KeptSteps.world(in.readUTF());
+        LightType type = in.readBoolean() ? LightType.SKY : LightType.BLOCK;
+        List<Cell> cells = new ArrayList<>();
+        for (int i = in.readInt(); i > 0; i--) cells.add(new Cell(in.readLong(), in.readByte(), in.readByte()));
+        return new LightChangeSet(id, time, world, sourceId, type, cells);
+    }
 
     /** One block's level before and after. */
     private record Cell(long pos, byte before, byte after) {}
@@ -131,8 +148,8 @@ public final class LightEdits {
     }
 
     /** The recorded levels: revert writes each block's old level, apply its new one. */
-    private static final class LightChangeSet implements ChangeSet {
-        private final String id = EditIds.next();
+    private static final class LightChangeSet implements PlatformChangeSet {
+        private final String id;
 
         @Override public String getId() { return id; }
 
@@ -140,9 +157,15 @@ public final class LightEdits {
         private final String sourceId;
         private final LightType type;
         private final List<Cell> cells;
-        private final long time = System.currentTimeMillis();
+        private final long time;
 
         LightChangeSet(ServerWorld world, String sourceId, LightType type, List<Cell> cells) {
+            this(EditIds.next(), System.currentTimeMillis(), world, sourceId, type, cells);
+        }
+
+        LightChangeSet(String id, long time, ServerWorld world, String sourceId, LightType type, List<Cell> cells) {
+            this.id = id;
+            this.time = time;
             this.world = world;
             this.sourceId = sourceId;
             this.type = type;
@@ -155,6 +178,20 @@ public final class LightEdits {
         @Override public long getTimestampMillis() { return time; }
         @Override public String getDescription() { return "Set " + (type == LightType.SKY ? "sky" : "block") + " light"; }
         @Override public String getSourceId() { return sourceId; }
+
+        @Override public String kind() { return KIND; }
+
+        @Override
+        public void write(DataOutputStream out) throws IOException {
+            out.writeUTF(world.getRegistryKey().getValue().toString());
+            out.writeBoolean(type == LightType.SKY);
+            out.writeInt(cells.size());
+            for (Cell c : cells) {
+                out.writeLong(c.pos());
+                out.writeByte(c.before());
+                out.writeByte(c.after());
+            }
+        }
 
         private void write(boolean undo) {
             Runnable run = () -> {

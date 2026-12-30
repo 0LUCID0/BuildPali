@@ -3,7 +3,6 @@ package dev.buildpali.core.platform.fabric.v1_21_1.network;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.Map;
@@ -20,7 +19,7 @@ public final class SelectionCustomPayloads {
     private SelectionCustomPayloads() {}
 
     public static final CustomPayload.Id<SelectionPacketPayload> SELECTION_ID =
-        new CustomPayload.Id<>(Identifier.of("buildpali", "visualizer_selection"));
+        new CustomPayload.Id<>(WireFormat.id("visualizer_selection"));
 
     public static final PacketCodec<PacketByteBuf, SelectionPacketPayload> SELECTION_CODEC =
         PacketCodec.of(
@@ -50,7 +49,7 @@ public final class SelectionCustomPayloads {
         );
 
     public static final CustomPayload.Id<GhostPacketPayload> GHOST_ID =
-        new CustomPayload.Id<>(Identifier.of("buildpali", "visualizer_ghost"));
+        new CustomPayload.Id<>(WireFormat.id("visualizer_ghost"));
 
     public static final PacketCodec<PacketByteBuf, GhostPacketPayload> GHOST_CODEC =
         PacketCodec.of(
@@ -108,7 +107,7 @@ public final class SelectionCustomPayloads {
     // ── Schematic Verification ──────────────────────────────────────────────
 
     public static final CustomPayload.Id<VerifyPayload> VERIFY_ID =
-        new CustomPayload.Id<>(Identifier.of("buildpali", "schem_verify"));
+        new CustomPayload.Id<>(WireFormat.id("schem_verify"));
 
     public static final PacketCodec<PacketByteBuf, VerifyPayload> VERIFY_CODEC =
         PacketCodec.of(
@@ -158,7 +157,7 @@ public final class SelectionCustomPayloads {
     // without a second round trip.
 
     public static final CustomPayload.Id<SchemListPayload> SCHEM_LIST_ID =
-        new CustomPayload.Id<>(Identifier.of("buildpali", "schem_list"));
+        new CustomPayload.Id<>(WireFormat.id("schem_list"));
 
     private static final int MAX_SCHEM_ENTRIES = 4096;
 
@@ -198,7 +197,7 @@ public final class SelectionCustomPayloads {
     // The aliases a player can run, for the editor's command palette: "name<TAB>usage<TAB>owner".
 
     public static final CustomPayload.Id<AliasListPayload> ALIAS_LIST_ID =
-        new CustomPayload.Id<>(Identifier.of("buildpali", "alias_list"));
+        new CustomPayload.Id<>(WireFormat.id("alias_list"));
 
     private static final int MAX_ALIAS_ROWS = 2048;
 
@@ -226,7 +225,7 @@ public final class SelectionCustomPayloads {
     // The macros a player can play: their names, then the steps of each as written ("" is the one being recorded).
 
     public static final CustomPayload.Id<MacroListPayload> MACRO_LIST_ID =
-        new CustomPayload.Id<>(Identifier.of("buildpali", "macro_list"));
+        new CustomPayload.Id<>(WireFormat.id("macro_list"));
 
     public static final PacketCodec<PacketByteBuf, MacroListPayload> MACRO_LIST_CODEC = PacketCodec.of(
         (payload, buf) -> buf.writeCollection(payload.rows(), (b, row) -> b.writeString(row)),
@@ -237,7 +236,7 @@ public final class SelectionCustomPayloads {
     }
 
     public static final CustomPayload.Id<MacroStepsPayload> MACRO_STEPS_ID =
-        new CustomPayload.Id<>(Identifier.of("buildpali", "macro_steps"));
+        new CustomPayload.Id<>(WireFormat.id("macro_steps"));
 
     public static final PacketCodec<PacketByteBuf, MacroStepsPayload> MACRO_STEPS_CODEC = PacketCodec.of(
         (payload, buf) -> {
@@ -255,7 +254,7 @@ public final class SelectionCustomPayloads {
     // then the redo side (next first); undoCount says where one ends.
 
     public static final CustomPayload.Id<HistoryListPayload> HISTORY_LIST_ID =
-        new CustomPayload.Id<>(Identifier.of("buildpali", "history_list"));
+        new CustomPayload.Id<>(WireFormat.id("history_list"));
 
     private static final int MAX_HISTORY_ENTRIES = 200;
 
@@ -290,7 +289,7 @@ public final class SelectionCustomPayloads {
     // "HH:mm:ss<TAB>width<TAB>height<TAB>depth<TAB>blocks", and which one is the clipboard now.
 
     public static final CustomPayload.Id<ClipHistoryPayload> CLIP_HISTORY_ID =
-        new CustomPayload.Id<>(Identifier.of("buildpali", "clip_history"));
+        new CustomPayload.Id<>(WireFormat.id("clip_history"));
 
     public static final PacketCodec<PacketByteBuf, ClipHistoryPayload> CLIP_HISTORY_CODEC =
         PacketCodec.of(
@@ -323,7 +322,7 @@ public final class SelectionCustomPayloads {
     // waiting jobs as "name<TAB>ms until it starts<TAB>ms until it's done" (-1: not known).
 
     public static final CustomPayload.Id<JobsPayload> JOBS_ID =
-        new CustomPayload.Id<>(Identifier.of("buildpali", "jobs"));
+        new CustomPayload.Id<>(WireFormat.id("jobs"));
 
     private static final int MAX_JOBS = 64;
 
@@ -367,7 +366,7 @@ public final class SelectionCustomPayloads {
     // The world panel's rules as "name=value", so its levers show where each one stands.
 
     public static final CustomPayload.Id<WorldRulesPayload> WORLD_RULES_ID =
-        new CustomPayload.Id<>(Identifier.of("buildpali", "world_rules"));
+        new CustomPayload.Id<>(WireFormat.id("world_rules"));
 
     /** Every game rule the world has (vanilla's 51, BuildPali's own, other mods'): it was 32, which cut off the rules after "s". */
     private static final int MAX_WORLD_RULES = 256;
@@ -401,7 +400,7 @@ public final class SelectionCustomPayloads {
     // the client can show exactly what is selected. Empty: a plain box (or too big to send).
 
     public static final CustomPayload.Id<SelectionShapePayload> SELECTION_SHAPE_ID =
-        new CustomPayload.Id<>(Identifier.of("buildpali", "selection_shape"));
+        new CustomPayload.Id<>(WireFormat.id("selection_shape"));
 
     /** Blocks in one part; a set of blocks goes in parts, up to {@link #MAX_SHAPE_PARTS} (it stopped at one part:
      *  a lasso or magic select over 16384 blocks showed as its box). */
@@ -440,7 +439,7 @@ public final class SelectionCustomPayloads {
     // A size x size ABGR top-down picture of a blueprint for the browser.
 
     public static final CustomPayload.Id<SchemThumbPayload> SCHEM_THUMB_ID =
-        new CustomPayload.Id<>(Identifier.of("buildpali", "schem_thumb"));
+        new CustomPayload.Id<>(WireFormat.id("schem_thumb"));
 
     public static final int MAX_THUMB_SIZE = 128;
 
@@ -475,7 +474,7 @@ public final class SelectionCustomPayloads {
     // vanilla and modded), for the pickers. Asked for with the editor action "registry list <kind>".
 
     public static final CustomPayload.Id<RegistryIdsPayload> REGISTRY_IDS_ID =
-        new CustomPayload.Id<>(Identifier.of("buildpali", "registry_ids"));
+        new CustomPayload.Id<>(WireFormat.id("registry_ids"));
 
     private static final int MAX_REGISTRY_IDS = 4096;
 
@@ -511,7 +510,7 @@ public final class SelectionCustomPayloads {
     // ── Permission summary (§9.5) ─────────────────────────────────────────────
 
     public static final CustomPayload.Id<PermissionSummaryPayload> PERMISSIONS_SUMMARY_ID =
-        new CustomPayload.Id<>(Identifier.of("buildpali", "permissions_summary"));
+        new CustomPayload.Id<>(WireFormat.id("permissions_summary"));
 
     private static final int MAX_PERMISSION_ENTRIES = 128;
 
@@ -563,7 +562,7 @@ public final class SelectionCustomPayloads {
     // ── Land protection preview bitset (§7 / §9.5) ────────────────────────────
 
     public static final CustomPayload.Id<ProtectionPreviewPayload> PROTECTION_PREVIEW_ID =
-        new CustomPayload.Id<>(Identifier.of("buildpali", "protection_preview"));
+        new CustomPayload.Id<>(WireFormat.id("protection_preview"));
 
     private static final int MAX_PROTECTION_BYTES = 65536;
 

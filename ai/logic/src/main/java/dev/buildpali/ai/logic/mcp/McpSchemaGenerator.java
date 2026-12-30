@@ -90,7 +90,7 @@ public final class McpSchemaGenerator {
         proposalIdProps.add("proposalId", prop("string", "Identifier returned by edit.propose or clipboard.paste."));
         tools.add(tool(
                 "edit.apply",
-                "Apply an approved edit proposal to the world and record an undoable mcp:<session> history entry.",
+                "Apply an edit proposal to the world as an undoable edit of yours. Your owner must have approved it unless your level lets you edit there by yourself.",
                 "buildpali.edit",
                 true,
                 objectSchema(proposalIdProps, "proposalId")));
@@ -128,20 +128,20 @@ public final class McpSchemaGenerator {
 
         // MCP-07: history.list / history.undo
         JsonObject histListProps = new JsonObject();
-        histListProps.add("max", prop("integer", "Maximum number of mcp:<session> history entries to list (default 20)."));
+        histListProps.add("max", prop("integer", "Maximum number of your own edits to list (default 20)."));
         tools.add(tool(
                 "history.list",
-                "List recent undoable history entries recorded by the active MCP session.",
+                "List recent undoable history entries recorded for you.",
                 "buildpali.history",
                 false,
                 objectSchema(histListProps)));
 
         JsonObject histUndoProps = new JsonObject();
-        histUndoProps.add("times", prop("integer", "Number of mcp:<session> edits to undo (default 1)."));
-        histUndoProps.add("sourceId", prop("string", "Must match mcp:<session>; non-MCP sources are rejected."));
+        histUndoProps.add("times", prop("integer", "Number of your own edits to undo (default 1)."));
+        histUndoProps.add("sourceId", prop("string", "Your own id; any other is rejected."));
         tools.add(tool(
                 "history.undo",
-                "Undo recent edits created by the caller's MCP session.",
+                "Undo recent edits of your own.",
                 "buildpali.history",
                 true,
                 objectSchema(histUndoProps)));

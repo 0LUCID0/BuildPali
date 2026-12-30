@@ -1,6 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.OwnedBuilder;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.ServerSelectionCoordinator;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
@@ -70,13 +71,13 @@ public final class ServerPreflightManager {
             String word = command.trim().split("\\s+", 2)[0];
             if (READ_ONLY.contains(word)) return false;
             String id = player.getUuidAsString();
-            int limit = UtilCommands.getPlayerLimit(id);
+            int limit = UtilCommands.getPlayerLimit(OwnedBuilder.answersFor(player));
             if (limit < 0) return false;   // unlimited
             int blocks = (boxOverride != null && boxOverride.length == 2)
                 ? BlockCountEstimator.estimate(command, boxOverride[0], boxOverride[1])
                 : BlockCountEstimator.estimate(command, ServerSelectionCoordinator.getPlayerSelection(id));
             if (blocks <= limit) return false;
-            if (ServerBuilder.is(player)) {   // nobody there to confirm
+            if (ServerBuilder.is(player) || player instanceof OwnedBuilder) {   // nobody there to confirm
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.preflight.refused",
                     "desc", command, "blocks", String.valueOf(blocks), "max", String.valueOf(limit)));
                 return true;
@@ -102,6 +103,11 @@ public final class ServerPreflightManager {
             int max = cfg != null ? cfg.getMaxSelectionVolume() : 200_000;
             if (blocks <= max) {
                 return false; // No preflight required
+            }
+            if (player instanceof OwnedBuilder) {   // it must not confirm for its owner
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.preflight.refused",
+                    "desc", description, "blocks", String.valueOf(blocks), "max", String.valueOf(max)), false);
+                return true;
             }
             String pid = player.getUuidAsString();
             // TTL 60s for confirmation

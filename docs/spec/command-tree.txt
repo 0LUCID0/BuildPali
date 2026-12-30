@@ -958,11 +958,6 @@ bp selection wand mode <type>
 bp selection wand off
 bp selection wand on
 bp system
-bp system bridge
-bp system bridge connect
-bp system bridge connect <url>
-bp system bridge disconnect
-bp system bridge status
 bp system calculate
 bp system calculate <expression>
 bp system configuration

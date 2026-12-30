@@ -5,8 +5,11 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.platform.PermissionUtil;
+import dev.buildpali.ai.logic.mcp.AccessKeys;
+import dev.buildpali.ai.logic.mcp.AccessLevel;
 import dev.buildpali.ai.logic.mcp.EditProposal;
 import dev.buildpali.ai.logic.mcp.McpServerConfig;
 import dev.buildpali.ai.platform.fabric.v1_21_1.BuildPaliAiFabricMod;
@@ -15,13 +18,21 @@ import dev.buildpali.ai.platform.fabric.v1_21_1.mcp.FabricMcpService;
 import dev.buildpali.ai.platform.fabric.v1_21_1.mcp.FabricMcpService.ProposalActionResult;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.ClickEvent;
+import net.minecraft.text.HoverEvent;
 import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 
+import java.io.IOException;
 import java.util.List;
+import java.util.UUID;
 
 /**
- * {@code /bp ai mcp ...} command handler for controlling the local MCP v1 HTTP server
- * and approving, applying, or rejecting staged edit proposals in-game.
+ * {@code /bp ai mcp ...}: turning the local connection on, letting outside programs in with a key and a level, and
+ * deciding on what they propose. Each player sees and decides only for their own programs.
+ *
+ * <p>Parts: command tree (attach) · keys and undo (withKeys ...) · server state · proposals · trace
  */
 public final class AiMcpHandler {
 
@@ -40,12 +51,30 @@ public final class AiMcpHandler {
                 .then(CommandManager.literal("stop")
                         .requires(source -> PermissionUtil.hasPermission(source, "buildpali.config", 4))
                         .executes(AiMcpHandler::executeStop))
+                .then(CommandManager.literal("key")
+                        .executes(AiMcpHandler::executeKeyList)
+                        .then(CommandManager.literal("list").executes(AiMcpHandler::executeKeyList))
+                        .then(CommandManager.literal("add")
+                                .then(CommandManager.argument("name", StringArgumentType.word())
+                                        .executes(ctx -> executeKeyAdd(ctx, AccessLevel.PROPOSE.word()))
+                                        .then(level().executes(ctx -> executeKeyAdd(
+                                                ctx, StringArgumentType.getString(ctx, "level"))))))
+                        .then(CommandManager.literal("level")
+                                .then(program().then(level().executes(AiMcpHandler::executeKeyLevel))))
+                        .then(CommandManager.literal("remove")
+                                .then(program().executes(AiMcpHandler::executeKeyRemove))))
+                .then(CommandManager.literal("undo")
+                        .requires(source -> PermissionUtil.hasPermission(source, "buildpali.history", 2))
+                        .then(program()
+                                .executes(ctx -> executeUndo(ctx, 1))
+                                .then(CommandManager.argument("times", IntegerArgumentType.integer(1, 100))
+                                        .executes(ctx -> executeUndo(ctx, IntegerArgumentType.getInteger(ctx, "times"))))))
                 .then(CommandManager.literal("proposals").executes(AiMcpHandler::executeProposals))
                 .then(CommandManager.literal("approve")
                         .requires(source -> PermissionUtil.hasPermission(source, "buildpali.edit", 2))   // it writes the blocks
                         .then(CommandManager.argument("id", StringArgumentType.word())
                                 .suggests((c, b) -> {
-                                    suggestProposalIds(b);
+                                    suggestProposalIds(c.getSource(), b);
                                     return b.buildFuture();
                                 })
                                 .executes(ctx -> executeApprove(
@@ -54,7 +83,7 @@ public final class AiMcpHandler {
                         .requires(source -> PermissionUtil.hasPermission(source, "buildpali.edit", 2))   // it writes the blocks
                         .then(CommandManager.argument("id", StringArgumentType.word())
                                 .suggests((c, b) -> {
-                                    suggestProposalIds(b);
+                                    suggestProposalIds(c.getSource(), b);
                                     return b.buildFuture();
                                 })
                                 .executes(ctx -> executeApply(
@@ -62,7 +91,7 @@ public final class AiMcpHandler {
                 .then(CommandManager.literal("reject")
                         .then(CommandManager.argument("id", StringArgumentType.word())
                                 .suggests((c, b) -> {
-                                    suggestProposalIds(b);
+                                    suggestProposalIds(c.getSource(), b);
                                     return b.buildFuture();
                                 })
                                 .executes(ctx -> executeReject(
@@ -79,12 +108,144 @@ public final class AiMcpHandler {
         return rt != null ? rt.getMcpService() : null;
     }
 
-    private static void suggestProposalIds(com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
+    private static RequiredArgumentBuilder<ServerCommandSource, String> level() {
+        return CommandManager.argument("level", StringArgumentType.word()).suggests((c, b) -> {
+            for (AccessLevel l : AccessLevel.values()) b.suggest(l.word(), Text.translatable("ai.mcp.level." + l.word()));
+            return b.buildFuture();
+        });
+    }
+
+    private static RequiredArgumentBuilder<ServerCommandSource, String> program() {
+        return CommandManager.argument("name", StringArgumentType.word()).suggests((c, b) -> {
+            FabricMcpService svc = getService();
+            UUID owner = asker(c.getSource());
+            if (svc == null || owner == null) return b.buildFuture();
+            try {
+                for (AccessKeys.Entry e : svc.keysOf(owner)) b.suggest(e.program());
+            } catch (IOException e) {
+                // the command itself says why
+            }
+            return b.buildFuture();
+        });
+    }
+
+    private static UUID asker(ServerCommandSource source) {
+        return source.getPlayer() == null ? null : source.getPlayer().getUuid();
+    }
+
+    /** What a key command does with the service and the player who gives it. */
+    private interface KeyAction {
+        int run(FabricMcpService service, ServerPlayerEntity owner) throws IOException;
+    }
+
+    private static int withKeys(CommandContext<ServerCommandSource> ctx, KeyAction action) {
+        ServerCommandSource src = ctx.getSource();
+        FabricMcpService svc = getService();
+        ServerPlayerEntity owner = src.getPlayer();
+        if (svc == null || owner == null) {
+            src.sendError(Text.translatable(svc == null ? "ai.mcp.unavailable" : "ai.mcp.key.player_only"));
+            return 0;
+        }
+        try {
+            return action.run(svc, owner);
+        } catch (IOException e) {
+            src.sendError(Text.translatable("ai.mcp.key.file_error", String.valueOf(e.getMessage())));
+            return 0;
+        }
+    }
+
+    /** The named program of the player, or null after saying there is none. */
+    private static AccessKeys.Entry named(CommandContext<ServerCommandSource> ctx, FabricMcpService svc, ServerPlayerEntity owner)
+            throws IOException {
+        String name = StringArgumentType.getString(ctx, "name");
+        AccessKeys.Entry e = svc.keyOf(owner.getUuid(), name);
+        if (e == null) ctx.getSource().sendError(Text.translatable("ai.mcp.key.unknown", name));
+        return e;
+    }
+
+    private static AccessLevel levelNamed(CommandContext<ServerCommandSource> ctx, String word) {
+        AccessLevel level = AccessLevel.of(word);
+        if (level == null) ctx.getSource().sendError(Text.translatable("ai.mcp.key.bad_level", word));
+        return level;
+    }
+
+    private static int executeKeyAdd(CommandContext<ServerCommandSource> ctx, String word) {
+        return withKeys(ctx, (svc, owner) -> {
+            String name = StringArgumentType.getString(ctx, "name");
+            AccessLevel level = levelNamed(ctx, word);
+            if (level == null) return 0;
+            if (!AccessKeys.isName(name)) {
+                ctx.getSource().sendError(Text.translatable("ai.mcp.key.bad_name", name));
+                return 0;
+            }
+            AccessKeys.Created made = svc.addKey(owner.getUuid(), owner.getGameProfile().getName(), name, level);
+            if (made == null) {
+                ctx.getSource().sendError(Text.translatable("ai.mcp.key.not_added", name, String.valueOf(AccessKeys.MAX_PER_OWNER)));
+                return 0;
+            }
+            // to the player alone, never to the other operators or the server's log
+            owner.sendMessage(Text.translatable("ai.mcp.key.added", made.entry.name(), Text.translatable("ai.mcp.level." + level.word()),
+                Text.literal(made.key).styled(st -> st.withColor(Formatting.YELLOW)
+                    .withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, made.key))
+                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Text.translatable("ai.mcp.key.copy"))))), false);
+            return Command.SINGLE_SUCCESS;
+        });
+    }
+
+    private static int executeKeyList(CommandContext<ServerCommandSource> ctx) {
+        return withKeys(ctx, (svc, owner) -> {
+            List<AccessKeys.Entry> mine = svc.keysOf(owner.getUuid());
+            if (mine.isEmpty()) ctx.getSource().sendFeedback(() -> Text.translatable("ai.mcp.key.none"), false);
+            for (AccessKeys.Entry e : mine) {
+                ctx.getSource().sendFeedback(() -> Text.translatable("ai.mcp.key.entry", e.program(),
+                    Text.translatable("ai.mcp.level." + e.level().word())), false);
+            }
+            return Command.SINGLE_SUCCESS;
+        });
+    }
+
+    private static int executeKeyLevel(CommandContext<ServerCommandSource> ctx) {
+        return withKeys(ctx, (svc, owner) -> {
+            AccessKeys.Entry e = named(ctx, svc, owner);
+            AccessLevel level = e == null ? null : levelNamed(ctx, StringArgumentType.getString(ctx, "level"));
+            if (level == null) return 0;
+            svc.setLevel(e, level);
+            ctx.getSource().sendFeedback(() -> Text.translatable("ai.mcp.key.entry", e.program(),
+                Text.translatable("ai.mcp.level." + level.word())), false);
+            return Command.SINGLE_SUCCESS;
+        });
+    }
+
+    private static int executeKeyRemove(CommandContext<ServerCommandSource> ctx) {
+        return withKeys(ctx, (svc, owner) -> {
+            AccessKeys.Entry e = named(ctx, svc, owner);
+            if (e == null) return 0;
+            svc.removeKey(e);
+            ctx.getSource().sendFeedback(() -> Text.translatable("ai.mcp.key.removed", e.program()), false);
+            return Command.SINGLE_SUCCESS;
+        });
+    }
+
+    private static int executeUndo(CommandContext<ServerCommandSource> ctx, int times) {
+        return withKeys(ctx, (svc, owner) -> {
+            AccessKeys.Entry e = named(ctx, svc, owner);
+            if (e == null) return 0;
+            int undone = svc.undo(e, times);
+            if (undone < 0) {
+                ctx.getSource().sendError(Text.translatable("ai.mcp.undo.busy", e.program()));
+                return 0;
+            }
+            ctx.getSource().sendFeedback(() -> Text.translatable("ai.mcp.undone", e.program(), String.valueOf(undone)), false);
+            return undone > 0 ? Command.SINGLE_SUCCESS : 0;
+        });
+    }
+
+    private static void suggestProposalIds(ServerCommandSource source, com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
         FabricMcpService svc = getService();
         if (svc == null) {
             return;
         }
-        for (EditProposal proposal : svc.listProposals()) {
+        for (EditProposal proposal : svc.listProposals(asker(source))) {
             builder.suggest(proposal.getProposalId());
         }
     }
@@ -100,8 +261,8 @@ public final class AiMcpHandler {
         src.sendFeedback(() -> Text.translatable("ai.mcp.status",
                 Text.translatable(stateKey),
                 svc.getEndpointUrl(),
-                String.valueOf(svc.listProposals().size()),
-                svc.getTokenFile().toString()), false);
+                String.valueOf(svc.listProposals(asker(src)).size()),
+                svc.getKeyFile().toString()), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -112,7 +273,6 @@ public final class AiMcpHandler {
             src.sendError(Text.translatable("ai.mcp.unavailable"));
             return 0;
         }
-        svc.setActiveWorld(src.getWorld());
         if (svc.isRunning() && svc.getPort() == port) {
             src.sendFeedback(() -> Text.translatable("ai.mcp.already_running", svc.getEndpointUrl()), false);
             return Command.SINGLE_SUCCESS;
@@ -121,7 +281,7 @@ public final class AiMcpHandler {
             svc.start(port);
             src.sendFeedback(() -> Text.translatable("ai.mcp.started",
                     svc.getEndpointUrl(),
-                    svc.getTokenFile().toString()), true);
+                    svc.getKeyFile().toString()), true);
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
             src.sendError(Text.translatable("ai.mcp.start_failed", AiErrorText.of(e)));
@@ -151,7 +311,7 @@ public final class AiMcpHandler {
             src.sendError(Text.translatable("ai.mcp.unavailable"));
             return 0;
         }
-        List<EditProposal> proposals = svc.listProposals();
+        List<EditProposal> proposals = svc.listProposals(asker(src));
         if (proposals.isEmpty()) {
             src.sendFeedback(() -> Text.translatable("ai.mcp.proposals.empty"), false);
             return Command.SINGLE_SUCCESS;
@@ -175,7 +335,7 @@ public final class AiMcpHandler {
             src.sendError(Text.translatable("ai.mcp.unavailable"));
             return 0;
         }
-        ProposalActionResult res = svc.approveProposal(id);
+        ProposalActionResult res = svc.approveProposal(asker(src), id);
         return reportProposalOutcome(src, res, "ai.mcp.approved");
     }
 
@@ -186,8 +346,7 @@ public final class AiMcpHandler {
             src.sendError(Text.translatable("ai.mcp.unavailable"));
             return 0;
         }
-        svc.setActiveWorld(src.getWorld());
-        ProposalActionResult res = svc.applyProposal(id);
+        ProposalActionResult res = svc.applyProposal(asker(src), id);
         return reportProposalOutcome(src, res, "ai.mcp.applied");
     }
 
@@ -198,7 +357,7 @@ public final class AiMcpHandler {
             src.sendError(Text.translatable("ai.mcp.unavailable"));
             return 0;
         }
-        ProposalActionResult res = svc.discardProposal(id);
+        ProposalActionResult res = svc.discardProposal(asker(src), id);
         return reportProposalOutcome(src, res, "ai.mcp.rejected");
     }
 
@@ -236,7 +395,7 @@ public final class AiMcpHandler {
             case SUCCESS:
                 src.sendFeedback(() -> Text.translatable(successKey,
                         res.getProposalId(),
-                        String.valueOf(res.getChangeCount())), true);
+                        String.valueOf(res.getChangeCount())), false);
                 return Command.SINGLE_SUCCESS;
             case NOT_FOUND:
                 src.sendError(Text.translatable("ai.mcp.proposal_not_found", res.getProposalId()));

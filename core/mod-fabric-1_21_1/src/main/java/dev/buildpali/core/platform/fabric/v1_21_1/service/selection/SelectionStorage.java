@@ -62,7 +62,8 @@ public final class SelectionStorage {
     }
 
     public static PersistedSelection fromService(SelectionService service) {
-        return new PersistedSelection(service.getPos1(), service.getPos2(), service.getHPos1(), service.getHPos2(), System.currentTimeMillis());
+        return new PersistedSelection(service.getPos1(), service.getPos2(), service.getHPos1(), service.getHPos2(), service.getWorld(),
+            System.currentTimeMillis());
     }
 
     /**
@@ -74,25 +75,29 @@ public final class SelectionStorage {
         if (persisted.pos2 != null) BuildPaliCoreFabricMod.setPlayerPos2(playerId, persisted.pos2);
         if (persisted.hPos1 != null) service.setHPos1(persisted.hPos1);
         if (persisted.hPos2 != null) service.setHPos2(persisted.hPos2);
+        service.setWorld(persisted.world);   // setting the corners took the dimension the player joined in
     }
 
     public static final class PersistedSelection {
         private final BlockPos3i pos1, pos2, hPos1, hPos2;
+        private final String world;
         private final long timestampMs;
 
         // Gson requires a constructor; we provide both with and without timestamp
         public PersistedSelection(BlockPos3i pos1, BlockPos3i pos2, BlockPos3i hPos1, BlockPos3i hPos2) {
-            this(pos1, pos2, hPos1, hPos2, System.currentTimeMillis());
+            this(pos1, pos2, hPos1, hPos2, null, System.currentTimeMillis());
         }
 
-        public PersistedSelection(BlockPos3i pos1, BlockPos3i pos2, BlockPos3i hPos1, BlockPos3i hPos2, long timestampMs) {
-            this.pos1 = pos1; this.pos2 = pos2; this.hPos1 = hPos1; this.hPos2 = hPos2; this.timestampMs = timestampMs;
+        public PersistedSelection(BlockPos3i pos1, BlockPos3i pos2, BlockPos3i hPos1, BlockPos3i hPos2, String world,
+                                  long timestampMs) {
+            this.pos1 = pos1; this.pos2 = pos2; this.hPos1 = hPos1; this.hPos2 = hPos2; this.world = world; this.timestampMs = timestampMs;
         }
 
         public BlockPos3i getPos1() { return pos1; }
         public BlockPos3i getPos2() { return pos2; }
         public BlockPos3i getHPos1() { return hPos1; }
         public BlockPos3i getHPos2() { return hPos2; }
+        public String getWorld() { return world; }
         public long getTimestampMs() { return timestampMs; }
     }
 }

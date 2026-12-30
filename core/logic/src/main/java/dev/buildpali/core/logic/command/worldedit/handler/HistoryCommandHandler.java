@@ -100,11 +100,8 @@ public class HistoryCommandHandler extends BaseCommandHandler {
             }
 
             String done = "Undone " + undone + " operation(s)";
-            int kept = acrossOthers();
-            return CompletableFuture.completedFuture(kept > 0
-                ? CommandResult.noted(done, "msg.history.undo.kept_others", "count", kept)
-                : new CommandResult(true, done));
-        } catch (InputException e) {   // its saved history or its world is gone: said, and the edit stays on the list
+            return CompletableFuture.completedFuture(settled(done, "msg.history.undo.kept_others"));
+        } catch (InputException e) {   // its world is gone: said, and the edit stays on the list; its saved history is: skipped
             return CompletableFuture.completedFuture(CommandResult.refused(e.getKey(), e.getArgs()));
         } catch (Exception e) {
             LOGGER.error("Error in undo", e);
@@ -131,10 +128,7 @@ public class HistoryCommandHandler extends BaseCommandHandler {
             }
 
             String done = "Redone " + redone + " operation(s)";
-            int over = acrossOthers();
-            return CompletableFuture.completedFuture(over > 0
-                ? CommandResult.noted(done, "msg.history.redo.over_others", "count", over)
-                : new CommandResult(true, done));
+            return CompletableFuture.completedFuture(settled(done, "msg.history.redo.over_others"));
         } catch (InputException e) {
             return CompletableFuture.completedFuture(CommandResult.refused(e.getKey(), e.getArgs()));
         } catch (Exception e) {
@@ -143,9 +137,22 @@ public class HistoryCommandHandler extends BaseCommandHandler {
         }
     }
 
-    /** Cells the last undo or redo of this source settled against other players' edits (0 for other services). */
-    private int acrossOthers() {
-        return historyService instanceof HistoryServiceImpl ? ((HistoryServiceImpl) historyService).lastAcrossOthers(sourceId) : 0;
+    /**
+     * The result of an undo or redo, with a note on the cells settled against other players' edits ({@code othersKey})
+     * and ones on the cells left because they changed since a step from before the restart and on edits skipped because
+     * their files are broken.
+     */
+    private CommandResult settled(String done, String othersKey) {
+        if (!(historyService instanceof HistoryServiceImpl)) return new CommandResult(true, done);
+        HistoryServiceImpl history = (HistoryServiceImpl) historyService;
+        int others = history.lastAcrossOthers(sourceId), changed = history.lastChangedSince(sourceId);
+        CommandResult since = changed > 0 ? CommandResult.noted(done, "msg.history.changed_since", "count", changed) : null;
+        java.util.List<String> broken = history.lastSkipped(sourceId);
+        CommandResult skipped = broken.isEmpty() ? null
+            : CommandResult.noted(done, "msg.history.skipped", "count", broken.size(), "edits", String.join("; ", broken));
+        CommandResult notes = since != null ? since.and(skipped) : skipped;
+        if (others == 0) return notes != null ? notes : new CommandResult(true, done);
+        return CommandResult.noted(done, othersKey, "count", others).and(notes);
     }
 
     /**
