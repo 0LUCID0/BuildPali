@@ -1,4 +1,4 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client.ai;
+package dev.buildpali.gui.common.ai;
 
 import org.junit.jupiter.api.Test;
 

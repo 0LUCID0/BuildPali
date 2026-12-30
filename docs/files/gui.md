@@ -10,6 +10,13 @@
 
 - `build.gradle.kts` — Builds gui/common: editor helpers with no Minecraft or loader types (layout math, colour math, search), unit tested headless.
 
+## gui/common/src/main/java/dev/buildpali/gui/common/ai
+
+Version-independent AI chat message model and turn-state reducer for the editor copilot panel.
+
+- `AiChatMessage.java` — AI 코파일럿 대화 메시지 모델 (AiChatMessage) 역할(User, Assistant, System), 텍스트 내용, 명령어 코드블록(Commands), 진행/오류/승인 상태를 포함합니다.
+- `AiChatTurnReducer.java` — Pure turn-state reducer for AI chat cards.
+
 ## gui/common/src/main/java/dev/buildpali/gui/common/layout
 
 Platform-free layout maths: modal and panel widths and fill percents from the scaled window size, same on every screen.
@@ -56,6 +63,10 @@ Pure-logic plan for the in-game editor harness: which cases belong to which suit
 
 - `ResponsiveLayoutMathTest.java` — Checks that responsive widths and fill percentages scale sensibly between small and large screen resolutions.
 - `ToastQueueTest.java` — Checks the toast queue's capacity limit, expiry after the timeout and fade-out alpha.
+
+## gui/common/src/test/java/dev/buildpali/gui/common/ai
+
+- `AiChatTurnReducerTest.java` — Checks that AI chat events fold into one turn card per request (thinking, approval, progress, done, error).
 
 ## gui/common/src/test/java/dev/buildpali/gui/common/layout
 
@@ -133,8 +144,6 @@ Mixin accessors for private Minecraft client fields the editor reads: font provi
 
 Maintains AI chat sessions and discovers available models.
 
-- `AiChatMessage.java` — AI 코파일럿 대화 메시지 모델 (AiChatMessage) 역할(User, Assistant, System), 텍스트 내용, 명령어 코드블록(Commands), 진행/오류/승인 상태를 포함합니다.
-- `AiChatTurnReducer.java` — Pure turn-state reducer for AI chat cards.
 - `AiModelDiscoveryClient.java` — 실시간 LLM 모델 목록 비동기 탐색기 (AiModelDiscoveryClient).
 - `AiSessionManager.java` — AI 코파일럿 멀티턴 대화 세션 매니저 (AiSessionManager).
 
@@ -1188,7 +1197,6 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/ai
 
-- `AiChatTurnReducerTest.java` — Checks that AI chat events fold into one turn card per request (thinking, approval, progress, done, error).
 - `AiModelDiscoveryClientUnquoteTest.java` — Checks that a model name quoted as a command argument loses its quotes before Ollama sees it; plain names are trimmed.
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/ai/project

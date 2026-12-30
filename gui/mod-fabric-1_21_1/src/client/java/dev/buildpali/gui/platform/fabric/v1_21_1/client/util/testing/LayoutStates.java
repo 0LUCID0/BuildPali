@@ -1,7 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing;
 
 import dev.buildpali.gui.integration.GuiEditorPackets;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiChatMessage;
+import dev.buildpali.gui.common.ai.AiChatMessage;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiProjectManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiThemeBridge;

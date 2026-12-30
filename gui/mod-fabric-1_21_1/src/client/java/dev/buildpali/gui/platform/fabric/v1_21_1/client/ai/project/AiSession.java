@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiChatMessage;
+import dev.buildpali.gui.common.ai.AiChatMessage;
 import net.minecraft.text.Text;
 
 import java.util.ArrayList;

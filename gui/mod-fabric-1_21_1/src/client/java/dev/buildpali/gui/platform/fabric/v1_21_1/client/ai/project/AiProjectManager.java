@@ -3,8 +3,8 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiChatMessage;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiChatTurnReducer;
+import dev.buildpali.gui.common.ai.AiChatMessage;
+import dev.buildpali.gui.common.ai.AiChatTurnReducer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

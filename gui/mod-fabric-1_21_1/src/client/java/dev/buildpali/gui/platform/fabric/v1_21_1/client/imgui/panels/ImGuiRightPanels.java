@@ -5,7 +5,7 @@ import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.integration.SelectionCommandHelper;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiChatMessage;
+import dev.buildpali.gui.common.ai.AiChatMessage;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiSessionManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiFit;

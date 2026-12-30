@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.ai;
 
+import dev.buildpali.gui.common.ai.AiChatMessage;
+import dev.buildpali.gui.common.ai.AiChatTurnReducer;
 import dev.buildpali.gui.integration.CommandBuilder;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiProject;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiProjectManager;
