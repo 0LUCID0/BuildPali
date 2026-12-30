@@ -130,6 +130,12 @@ public final class EntityGizmoRenderer {
                 .translate((float) lay.center[0], (float) lay.center[1], (float) lay.center[2])
                 .rotate(localRot)
                 .translate((float) -lay.center[0], (float) -lay.center[1], (float) -lay.center[2]);
+            Vec3d localCam = cam;
+            if (localRot != null) {
+                org.joml.Vector3f rel = new org.joml.Quaternionf(localRot).conjugate().transform(new org.joml.Vector3f(
+                    (float) (cam.x - lay.center[0]), (float) (cam.y - lay.center[1]), (float) (cam.z - lay.center[2])));
+                localCam = new Vec3d(lay.center[0] + rel.x, lay.center[1] + rel.y, lay.center[2] + rel.z);
+            }
 
             // DisplayEntity face scale plates
             if (EntityGizmoController.canResize(selected)) {
@@ -147,9 +153,9 @@ public final class EntityGizmoRenderer {
                 }
             }
 
-            // Axis move arrows
+            // Axis move arrows (side chosen from localCam so arrows always face the viewer in the rotated frame)
             for (int k = 0; k < 3; k++) {
-                int side = lay.arrowSide(k, cam);
+                int side = lay.arrowSide(k, localCam);
                 boolean act = activeHit != null && "axis".equals(activeHit.kind()) && activeHit.axis() == k;
                 float[] c = act ? new float[]{1f, 1f, 1f} : axisColor[k];
                 double[] a0 = lay.arrowPoint(k, side, lay.arrowStart());

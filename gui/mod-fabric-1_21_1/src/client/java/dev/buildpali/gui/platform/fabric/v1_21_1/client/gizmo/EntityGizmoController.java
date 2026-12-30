@@ -124,8 +124,8 @@ public final class EntityGizmoController {
         var r = tr.getRightRotation();
         Vec3d[] out = new Vec3d[8];
         org.joml.Vector3f v = new org.joml.Vector3f();
-        float yawRad = (float) Math.toRadians(-bd.getYaw());
-        float pitchRad = (float) Math.toRadians(bd.getPitch());
+        org.joml.Quaternionf facing = new org.joml.Quaternionf()
+            .rotationYXZ((float) Math.toRadians(-bd.getYaw()), (float) Math.toRadians(bd.getPitch()), 0f);
         int i = 0;
         for (int cx = 0; cx <= 1; cx++) {
             for (int cy = 0; cy <= 1; cy++) {
@@ -135,7 +135,7 @@ public final class EntityGizmoController {
                     v.mul(s);
                     l.transform(v);
                     v.add(t);
-                    v.rotateX(pitchRad).rotateY(yawRad);
+                    facing.transform(v);
                     out[i++] = new Vec3d(bd.getX() + v.x, bd.getY() + v.y, bd.getZ() + v.z);
                 }
             }
