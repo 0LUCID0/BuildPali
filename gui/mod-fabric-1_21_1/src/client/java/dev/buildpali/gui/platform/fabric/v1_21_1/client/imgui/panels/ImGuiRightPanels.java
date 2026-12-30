@@ -579,6 +579,14 @@ public final class ImGuiRightPanels {
         if (ImGuiWidgets.checkbox(tr("gui.panel.clip.include_entities"), incEnt)) {
             EditorState.get().copyEntities = incEnt.get();
         }
+        ImBoolean rndRot = new ImBoolean(EditorState.get().stampRandomRotate);
+        if (ImGuiWidgets.checkbox(tr("gui.panel.clip.random_rotate"), rndRot)) {
+            EditorState.get().stampRandomRotate = rndRot.get();
+        }
+        ImBoolean rndFlip = new ImBoolean(EditorState.get().stampRandomFlip);
+        if (ImGuiWidgets.checkbox(tr("gui.panel.clip.random_flip"), rndFlip)) {
+            EditorState.get().stampRandomFlip = rndFlip.get();
+        }
 
         ImGui.spacing();
         List<ClipboardHistoryStore.ClipboardEntry> entries = ClipboardHistoryStore.getEntries();

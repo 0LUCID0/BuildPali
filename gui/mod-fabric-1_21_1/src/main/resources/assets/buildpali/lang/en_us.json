@@ -1375,6 +1375,8 @@
   "gui.panel.clip.header": "Clipboard",
   "gui.panel.clip.include_entities": "Include entities",
   "gui.panel.clip.paste": "Paste",
+  "gui.panel.clip.random_flip": "Random flip on paste",
+  "gui.panel.clip.random_rotate": "Random rotate on paste",
   "gui.panel.clip.rotate": "Rotate",
   "gui.panel.clip.scale_down": "Scale ×1/2",
   "gui.panel.clip.scale_up": "Scale ×2",

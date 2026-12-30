@@ -130,6 +130,7 @@ public class EditorToolInteractionState extends EditorSelectionState {
     public boolean physicsEnabled = false;
     public int clipboardW = 0, clipboardH = 0, clipboardD = 0;
     public boolean stampRandomRotate = false;
+    public boolean stampRandomFlip = false;
 
     public void setClipboard(int w, int h, int d) {
         clipboardW = w; clipboardH = h; clipboardD = d;

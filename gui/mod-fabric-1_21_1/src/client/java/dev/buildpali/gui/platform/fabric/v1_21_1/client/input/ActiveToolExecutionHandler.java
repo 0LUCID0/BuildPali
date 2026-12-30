@@ -189,6 +189,9 @@ public final class ActiveToolExecutionHandler {
                 if (state.stampRandomRotate) {
                     GuiEditorPackets.op("rotate", 90 * (1 + ThreadLocalRandom.current().nextInt(3)));
                 }
+                if (state.stampRandomFlip && ThreadLocalRandom.current().nextBoolean()) {
+                    ClipboardCommandHelper.sendFlipCommand(ThreadLocalRandom.current().nextBoolean() ? "x" : "z");
+                }
                 return true;
             }
 
