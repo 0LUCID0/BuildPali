@@ -303,7 +303,7 @@ Resolves translated editor text.
 
 Dear ImGui core integration engine: GL3 context lifecycle, dynamic Hangul font atlas, theme bridge, GLFW input routing, 5-region responsive layout, and overlay window management.
 
-- `EditorWorkspaceLayout.java` — Pure-logic model of customizable workspace blocks, slot assignments, ordering, visibility, and user-pinned dynamic shortcuts (persisted as JSON).
+- `EditorWorkspaceLayout.java` — Pure-logic model of customizable workspace blocks, slot assignments, vertical dock splits (up to 3), tab groups, ordering, visibility, and user-pinned dynamic shortcuts (persisted as JSON).
 - `IconSize.java` — Sizes and places the 16 x 16 pixel icons for the screen's resolution: each pixel of the picture covers a whole number of screen pixels, so its lines are equally thick at 1.3x, 2x or 2.65x.
 - `ImGuiContextManager.java` — Owns the lazy Dear ImGui context and ImGuiImplGl3 renderer, wiring clipboard, dynamic font preparation, display scaling, and GL state save/restore around Minecraft Blaze3D.
 - `ImGuiFit.java` — Ends the editor's ImGui windows, child panes and popups, so one place sees whether their content fit: a control past the right edge is cut or out of reach, one below the bottom without a scrollbar is out of reach.

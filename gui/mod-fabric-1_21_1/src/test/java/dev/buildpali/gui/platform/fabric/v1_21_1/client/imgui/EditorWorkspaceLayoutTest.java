@@ -106,6 +106,44 @@ class EditorWorkspaceLayoutTest {
     }
 
     @Test
+    void dockSplitsClampToThreeAndRoundTripWithTabGroups() {
+        var layout = EditorWorkspaceLayout.defaults();
+        assertEquals(1, layout.splitCount(Slot.LEFT_DOCK));
+        assertEquals(0, layout.splitCount(Slot.TOP_CONTEXT_BAR));
+
+        layout.setSplit(BlockId.CATEGORIES, 0);
+        layout.setSplit(BlockId.MATERIAL_BAR, 1);
+        layout.setSplit(BlockId.TOOL_OPTIONS, 99); // clamped to 2
+        assertEquals(2, layout.splitOf(BlockId.TOOL_OPTIONS));
+        assertEquals(3, layout.splitCount(Slot.LEFT_DOCK));
+        assertEquals(java.util.List.of(BlockId.MATERIAL_BAR),
+            layout.blocksIn(Slot.LEFT_DOCK, 1).stream().map(EditorWorkspaceLayout.BlockPlacement::id).toList());
+
+        layout.setSplit(BlockId.MATERIAL_BAR, 0);
+        layout.setTabGroup(BlockId.CATEGORIES, "tools");
+        layout.setTabGroup(BlockId.MATERIAL_BAR, "tools");
+        layout.setActiveTab("tools", BlockId.MATERIAL_BAR);
+
+        var stacks = layout.tabStacksIn(Slot.LEFT_DOCK, 0);
+        assertEquals(1, stacks.size());
+        assertEquals(java.util.List.of(BlockId.CATEGORIES, BlockId.MATERIAL_BAR),
+            stacks.get(0).stream().map(EditorWorkspaceLayout.BlockPlacement::id).toList());
+
+        var restored = EditorWorkspaceLayout.fromJson(layout.toJson());
+        assertEquals(2, restored.splitOf(BlockId.TOOL_OPTIONS));
+        assertEquals("tools", restored.tabGroupOf(BlockId.CATEGORIES));
+        assertEquals("tools", restored.tabGroupOf(BlockId.MATERIAL_BAR));
+        assertEquals(BlockId.MATERIAL_BAR, restored.activeTab("tools"));
+        assertEquals(3, restored.splitCount(Slot.LEFT_DOCK));
+
+        restored.setTabGroup(BlockId.MATERIAL_BAR, "  ");
+        assertEquals("", restored.tabGroupOf(BlockId.MATERIAL_BAR));
+        restored.resetDefaults();
+        assertEquals(1, restored.splitCount(Slot.LEFT_DOCK));
+        assertNull(restored.activeTab("tools"));
+    }
+
+    @Test
     void everyLeftCatalogCategoryAndToolHasExistingIconTexture() {
         Path iconDir = Path.of("src/main/resources/assets/buildpali/textures/gui/icons16");
         if (!Files.isDirectory(iconDir)) {

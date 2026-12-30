@@ -16,10 +16,13 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Pure-logic model of customizable workspace blocks, slot assignments, ordering,
- * visibility, and user-pinned dynamic shortcuts (persisted as JSON).
+ * Pure-logic model of customizable workspace blocks, slot assignments, vertical dock splits (up to 3),
+ * tab groups, ordering, visibility, and user-pinned dynamic shortcuts (persisted as JSON).
  */
 public final class EditorWorkspaceLayout {
+
+    /** Maximum number of vertical split panes inside a single side dock (Roadmap 3). */
+    public static final int MAX_DOCK_SPLITS = 3;
 
     public enum Slot {
         LEFT_DOCK("gui.layout.slot.left"),
@@ -110,6 +113,7 @@ public final class EditorWorkspaceLayout {
         Float floatingX, floatingY;
         List<BlockDto> blocks = new ArrayList<>();
         List<ShortcutDto> shortcuts = new ArrayList<>();
+        Map<String, String> activeTabs;
         ToolsetGridModel.ToolsetDto toolset;
     }
 
@@ -118,6 +122,8 @@ public final class EditorWorkspaceLayout {
         String slot;
         int order;
         boolean visible;
+        int split;
+        String tabGroup;
         FloatingPlacement floating;
     }
 
@@ -131,6 +137,9 @@ public final class EditorWorkspaceLayout {
 
 
     private final Map<BlockId, BlockPlacement> placements = new LinkedHashMap<>();
+    private final Map<BlockId, Integer> dockSplits = new LinkedHashMap<>();
+    private final Map<BlockId, String> tabGroups = new LinkedHashMap<>();
+    private final Map<String, BlockId> activeTabs = new LinkedHashMap<>();
     private final List<ShortcutItem> shortcuts = new ArrayList<>();
     private final ToolsetGridModel toolset = ToolsetGridModel.defaults();
 
@@ -192,6 +201,10 @@ public final class EditorWorkspaceLayout {
                     Slot slot = parseSlot(b.slot);
                     if (blockId != null && slot != null) {
                         layout.placements.put(blockId, new BlockPlacement(blockId, slot, b.order, b.visible));
+                        if (b.split != 0) layout.dockSplits.put(blockId, clampSplit(b.split));
+                        if (b.tabGroup != null && !b.tabGroup.isBlank()) {
+                            layout.tabGroups.put(blockId, b.tabGroup.trim());
+                        }
                         if (b.floating != null) layout.floatingPlacements.put(blockId, b.floating);
                         else if (slot == Slot.FLOATING && dto.floatingX != null && dto.floatingY != null) {
                             float offset = layout.floatingPlacements.size() * 0.045f;
@@ -214,6 +227,13 @@ public final class EditorWorkspaceLayout {
                     layout.shortcuts.add(new ShortcutItem(id, label, kind, s.target));
                 }
             }
+            if (dto.activeTabs != null) {
+                for (Map.Entry<String, String> e : dto.activeTabs.entrySet()) {
+                    if (e.getKey() == null || e.getKey().isBlank() || e.getValue() == null) continue;
+                    BlockId active = parseBlockId(e.getValue());
+                    if (active != null) layout.activeTabs.put(e.getKey().trim(), active);
+                }
+            }
             if (dto.toolset != null) {
                 layout.toolset.loadFromDto(dto.toolset);
             }
@@ -226,6 +246,9 @@ public final class EditorWorkspaceLayout {
     public void resetDefaults() {
         if (floatingPlacements != null) floatingPlacements.clear();
         placements.clear();
+        dockSplits.clear();
+        tabGroups.clear();
+        activeTabs.clear();
         placements.put(BlockId.CATEGORIES, new BlockPlacement(BlockId.CATEGORIES, Slot.LEFT_DOCK, 0, true));
         placements.put(BlockId.MATERIAL_BAR, new BlockPlacement(BlockId.MATERIAL_BAR, Slot.LEFT_DOCK, 1, true));
         placements.put(BlockId.TOOL_OPTIONS, new BlockPlacement(BlockId.TOOL_OPTIONS, Slot.LEFT_DOCK, 2, true));
@@ -265,7 +288,101 @@ public final class EditorWorkspaceLayout {
     }
 
     public void restoreToParent(BlockId id) {
-        if (id.parent != null) placements.remove(id);
+        if (id.parent != null) {
+            placements.remove(id);
+            dockSplits.remove(id);
+            tabGroups.remove(id);
+        }
+    }
+
+    /** Vertical split pane index ({@code 0..MAX_DOCK_SPLITS-1}) assigned to {@code id}. */
+    public int splitOf(BlockId id) {
+        if (id == null) return 0;
+        return clampSplit(dockSplits.getOrDefault(id, 0));
+    }
+
+    /** Assigns {@code id} to vertical split pane {@code split}, clamped to {@code 0..MAX_DOCK_SPLITS-1}. */
+    public void setSplit(BlockId id, int split) {
+        if (id == null || !placements.containsKey(id)) return;
+        int clamped = clampSplit(split);
+        if (clamped == 0) dockSplits.remove(id);
+        else dockSplits.put(id, clamped);
+    }
+
+    /** Number of vertical split panes used by visible blocks in {@code slot} (0 when empty, max 3). */
+    public int splitCount(Slot slot) {
+        List<BlockPlacement> inSlot = blocksIn(slot);
+        if (inSlot.isEmpty()) return 0;
+        int max = 0;
+        for (BlockPlacement p : inSlot) {
+            int s = splitOf(p.id());
+            if (s > max) max = s;
+        }
+        return max + 1;
+    }
+
+    /** Visible blocks placed in {@code slot} inside vertical split pane {@code split}, ordered. */
+    public List<BlockPlacement> blocksIn(Slot slot, int split) {
+        int target = clampSplit(split);
+        List<BlockPlacement> out = new ArrayList<>();
+        for (BlockPlacement p : blocksIn(slot)) {
+            if (splitOf(p.id()) == target) out.add(p);
+        }
+        return out;
+    }
+
+    /** Tab group name for {@code id}, or empty string when not stacked in a tab group. */
+    public String tabGroupOf(BlockId id) {
+        if (id == null) return "";
+        return tabGroups.getOrDefault(id, "");
+    }
+
+    /** Sets or clears (when null/blank) the tab group name for {@code id}. */
+    public void setTabGroup(BlockId id, String group) {
+        if (id == null || !placements.containsKey(id)) return;
+        String clean = group == null ? "" : group.trim();
+        if (clean.isEmpty()) tabGroups.remove(id);
+        else tabGroups.put(id, clean);
+    }
+
+    /** Groups visible blocks in {@code slot}/{@code split} into ordered tab stacks (ungrouped = size-1 list). */
+    public List<List<BlockPlacement>> tabStacksIn(Slot slot, int split) {
+        List<BlockPlacement> blocks = blocksIn(slot, split);
+        List<List<BlockPlacement>> stacks = new ArrayList<>();
+        Map<String, List<BlockPlacement>> byGroup = new LinkedHashMap<>();
+        for (BlockPlacement p : blocks) {
+            String g = tabGroupOf(p.id());
+            if (g.isEmpty()) {
+                stacks.add(List.of(p));
+            } else {
+                List<BlockPlacement> stack = byGroup.get(g);
+                if (stack == null) {
+                    stack = new ArrayList<>();
+                    byGroup.put(g, stack);
+                    stacks.add(stack);
+                }
+                stack.add(p);
+            }
+        }
+        return stacks;
+    }
+
+    /** Returns the active tab block for {@code group}, or null if none is recorded. */
+    public BlockId activeTab(String group) {
+        if (group == null || group.isBlank()) return null;
+        return activeTabs.get(group.trim());
+    }
+
+    /** Records the active tab block for {@code group} (clears when {@code id} is null). */
+    public void setActiveTab(String group, BlockId id) {
+        if (group == null || group.isBlank()) return;
+        String clean = group.trim();
+        if (id == null) activeTabs.remove(clean);
+        else activeTabs.put(clean, id);
+    }
+
+    private static int clampSplit(int split) {
+        return Math.max(0, Math.min(MAX_DOCK_SPLITS - 1, split));
     }
 
     public void setSlot(BlockId id, Slot slot) {
@@ -398,6 +515,10 @@ public final class EditorWorkspaceLayout {
             b.slot = p.slot().name();
             b.order = p.order();
             b.visible = p.visible();
+            int split = splitOf(p.id());
+            if (split > 0) b.split = split;
+            String group = tabGroupOf(p.id());
+            if (!group.isEmpty()) b.tabGroup = group;
             if (floatingPlacements != null) b.floating = floatingPlacements.get(p.id());
             dto.blocks.add(b);
         }
@@ -408,6 +529,10 @@ public final class EditorWorkspaceLayout {
             sd.kind = s.kind().name();
             sd.target = s.target();
             dto.shortcuts.add(sd);
+        }
+        if (!activeTabs.isEmpty()) {
+            dto.activeTabs = new LinkedHashMap<>();
+            activeTabs.forEach((k, v) -> dto.activeTabs.put(k, v.name()));
         }
         if (toolset != null) {
             dto.toolset = toolset.toDto();
