@@ -94,6 +94,7 @@ public final class ObjectScanService {
      */
     public static void scan(ServerPlayerEntity player, Area area, Consumer<Outcome> report) {
         ServerWorld world = player.getServerWorld();
+        String dimension = VoxelObjectSessionManager.dimension(world);
         SessionEditRunner.inOrder(player, () -> {
             long start = System.nanoTime();
             int[] box = area.box().clone();
@@ -109,7 +110,7 @@ public final class ObjectScanService {
             for (int side = 0; side < 6; side++) grow(world, wide, side, MARGIN);
             return read(world, area, wide, 0)
                 .thenApplyAsync(r -> withData(world, r), world.getServer())
-                .thenApplyAsync(r -> build(area, r))
+                .thenApplyAsync(r -> build(area, r, dimension))
                 .handleAsync((r, err) -> {
                     if (err != null) {
                         LOGGER.error("object scan failed", err);
@@ -225,7 +226,7 @@ public final class ObjectScanService {
         return r;
     }
 
-    private static Reading build(Area area, Reading r) {
+    private static Reading build(Area area, Reading r, String dimension) {
         Map<ClassifiedObject, Double> distance = new IdentityHashMap<>();
         for (ClassifiedObject o : r.kept) distance.put(o, distance(r.scene, o, area.from()));
         r.kept.sort(Comparator.comparingDouble(distance::get));
@@ -233,7 +234,7 @@ public final class ObjectScanService {
         for (ClassifiedObject o : r.kept) {
             VoxelObject object = objectOf(r, o, numbers);
             r.found.add(new Found(object, o));
-            r.standing.add(VoxelObjectSessionManager.standing(object));
+            r.standing.add(VoxelObjectSessionManager.standing(object, dimension));
         }
         return r;
     }
