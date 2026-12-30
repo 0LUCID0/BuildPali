@@ -105,7 +105,7 @@ public final class ViewportMouseInteractionHandler {
             activeToolHandler.handleActiveToolDrag(mouseX, mouseY, viewport);
             return true;
         }
-        if (button == 0 && "minecraft".equals(st.mouseScheme) && (st.activeTool == null || st.activeTool.isBlank())) {
+        if (button == 0 && ViewportBindings.looksWithoutTool(st.controlScheme) && (st.activeTool == null || st.activeTool.isBlank())) {
             dragCamera(ViewportBindings.Action.LOOK, mouseX, mouseY);
             return true;
         }
@@ -178,9 +178,9 @@ public final class ViewportMouseInteractionHandler {
                 return true;
             }
             int chord = ViewportBindings.chord(3, Screen.hasShiftDown(), Screen.hasControlDown(), Screen.hasAltDown());
-            boolean zoom = ViewportBindings.get(est.mouseScheme, est.viewportBindings, ViewportBindings.Action.ZOOM) == chord;
-            boolean radiusWheel = ViewportBindings.get(est.mouseScheme, est.viewportBindings, ViewportBindings.Action.BRUSH_RADIUS) == chord;
-            boolean strengthWheel = ViewportBindings.get(est.mouseScheme, est.viewportBindings, ViewportBindings.Action.BRUSH_STRENGTH) == chord;
+            boolean zoom = ViewportBindings.get(est.controlScheme, est.viewportBindings, ViewportBindings.Action.ZOOM) == chord;
+            boolean radiusWheel = ViewportBindings.get(est.controlScheme, est.viewportBindings, ViewportBindings.Action.BRUSH_RADIUS) == chord;
+            boolean strengthWheel = ViewportBindings.get(est.controlScheme, est.viewportBindings, ViewportBindings.Action.BRUSH_STRENGTH) == chord;
             if (!zoom && radiusWheel && ("left_brush".equals(est.activeTool) || "shape".equals(est.activeTool))) {
                 int delta = vertical > 0 ? 1 : -1;
                 if ("left_brush".equals(est.activeTool)) {
@@ -210,7 +210,7 @@ public final class ViewportMouseInteractionHandler {
                 }
                 return true;
             }
-            if (zoom || (est.viewportBindings == null && "minecraft".equals(est.mouseScheme) && chord == 3)) {
+            if (zoom || chord == 3) {
                 cameraController.handleDolly(client, -vertical);
             }
             return true;

@@ -1,6 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorSettingsState;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
@@ -8,22 +10,28 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Keymap Preset Manager for BuildPali / Blender / WorldEdit & Axiom / VS Code and a custom user slot.
+ * The control schemes, each with its keys and its mouse buttons, and the user's own saved key set.
  */
 public final class KeymapPresetManager {
 
     public enum Preset {
-        BUILDPALI("gui.keymap.preset.buildpali.title", "gui.keymap.preset.buildpali.desc"),
-        BLENDER("gui.keymap.preset.blender.title", "gui.keymap.preset.blender.desc"),
-        WORLDEDIT_AXIOM("gui.keymap.preset.worldedit_axiom.title", "gui.keymap.preset.worldedit_axiom.desc"),
-        VS_CODE("gui.keymap.preset.vs_code.title", "gui.keymap.preset.vs_code.desc");
+        STANDARD(ViewportBindings.STANDARD),
+        BLENDER(ViewportBindings.BLENDER);
 
+        /** The scheme's name in the settings file and in {@link ViewportBindings}. */
+        public final String id;
         public final String titleKey;
         public final String descKey;
 
-        Preset(String titleKey, String descKey) {
-            this.titleKey = titleKey;
-            this.descKey = descKey;
+        Preset(String id) {
+            this.id = id;
+            this.titleKey = "gui.controls." + id;
+            this.descKey = titleKey + ".tip";
+        }
+
+        /** The scheme of a saved name, the standard one for any other. */
+        public static Preset of(String id) {
+            return BLENDER.id.equals(id) ? BLENDER : STANDARD;
         }
 
         public Text getTitleText() {
@@ -35,7 +43,6 @@ public final class KeymapPresetManager {
         }
     }
 
-    private static Preset lastAppliedPreset;
     private static Map<String, BuildPaliKeybindingManager.KeySnapshot> userSlot;
 
     /** Single source of truth for per-preset overrides relative to {@link BuildPaliKeybindingManager} defaults. */
@@ -43,34 +50,33 @@ public final class KeymapPresetManager {
         Map<String, BuildPaliKeybindingManager.KeySnapshot> overrides = new LinkedHashMap<>();
         if (preset == null) return overrides;
 
-        var ctrlY = new BuildPaliKeybindingManager.KeyChord(true, false, false, GLFW.GLFW_KEY_Y);
-        switch (preset) {
-            case BLENDER -> {
-                overrides.put("command_palette", new BuildPaliKeybindingManager.KeySnapshot(true, false, false, GLFW.GLFW_KEY_K));
-                overrides.put("redo", new BuildPaliKeybindingManager.KeySnapshot(true, true, false, GLFW.GLFW_KEY_Z, ctrlY));
-                // Blender mirrors with Ctrl+M (M moves to a collection there)
-                overrides.put("flip", new BuildPaliKeybindingManager.KeySnapshot(true, false, false, GLFW.GLFW_KEY_M));
-                overrides.put("deselect", new BuildPaliKeybindingManager.KeySnapshot(false, false, true, GLFW.GLFW_KEY_A));
-            }
-            case WORLDEDIT_AXIOM -> {
-                overrides.put("rotate", new BuildPaliKeybindingManager.KeySnapshot(true, false, false, GLFW.GLFW_KEY_R));
-                overrides.put("rotate_rev", new BuildPaliKeybindingManager.KeySnapshot(true, true, false, GLFW.GLFW_KEY_R));
-                overrides.put("flip", new BuildPaliKeybindingManager.KeySnapshot(true, false, false, GLFW.GLFW_KEY_F));
-            }
-            case VS_CODE -> {
-                overrides.put("command_palette", new BuildPaliKeybindingManager.KeySnapshot(true, true, false, GLFW.GLFW_KEY_P));
-                overrides.put("redo", new BuildPaliKeybindingManager.KeySnapshot(true, true, false, GLFW.GLFW_KEY_Z, ctrlY));
-            }
-            case BUILDPALI -> {
-                // Uses BuildPaliKeybindingManager defaults with no overrides.
-            }
+        if (preset == Preset.BLENDER) {
+            overrides.put("command_palette", new BuildPaliKeybindingManager.KeySnapshot(true, false, false, GLFW.GLFW_KEY_K));
+            overrides.put("redo", new BuildPaliKeybindingManager.KeySnapshot(true, true, false, GLFW.GLFW_KEY_Z,
+                new BuildPaliKeybindingManager.KeyChord(true, false, false, GLFW.GLFW_KEY_Y)));
+            overrides.put("rotate", new BuildPaliKeybindingManager.KeySnapshot(false, false, false, GLFW.GLFW_KEY_R));
+            overrides.put("rotate_rev", new BuildPaliKeybindingManager.KeySnapshot(false, true, false, GLFW.GLFW_KEY_R));
+            // Blender mirrors with Ctrl+M (M moves to a collection there)
+            overrides.put("flip", new BuildPaliKeybindingManager.KeySnapshot(true, false, false, GLFW.GLFW_KEY_M));
         }
         return overrides;
     }
 
+    /** Takes a scheme's keys and mouse buttons together, in place of every key and button changed one by one. */
+    public static void applyControls(EditorSettingsState st, Preset preset) {
+        st.controlScheme = preset.id;
+        st.viewportBindings = null;
+        applyPreset(preset);
+    }
+
+    /** Whether a key or a button differs from the chosen scheme. */
+    public static boolean controlsModified(EditorSettingsState st) {
+        return st.viewportBindings != null || !matchesPreset(Preset.of(st.controlScheme));
+    }
+
+    /** Takes only a scheme's keys. */
     public static void applyPreset(Preset preset) {
         if (preset == null) return;
-        lastAppliedPreset = preset;
         BuildPaliKeybindingManager km = BuildPaliKeybindingManager.get();
         km.resetAllDefaults();
         for (Map.Entry<String, BuildPaliKeybindingManager.KeySnapshot> e : getPresetOverrides(preset).entrySet()) {
@@ -96,9 +102,6 @@ public final class KeymapPresetManager {
 
     /** Detects the currently active preset, or null if keybindings differ from all presets. */
     public static Preset detectActivePreset() {
-        if (lastAppliedPreset != null && matchesPreset(lastAppliedPreset)) {
-            return lastAppliedPreset;
-        }
         for (Preset preset : Preset.values()) {
             if (matchesPreset(preset)) {
                 return preset;
@@ -126,7 +129,6 @@ public final class KeymapPresetManager {
 
     public static void saveCurrentToUserSlot() {
         userSlot = BuildPaliKeybindingManager.get().takeSnapshot();
-        lastAppliedPreset = null;
         EditorConfigPersistenceManager.autoSaveSettings();
     }
 
@@ -135,7 +137,6 @@ public final class KeymapPresetManager {
         BuildPaliKeybindingManager km = BuildPaliKeybindingManager.get();
         km.resetAllDefaults();
         km.restoreSnapshot(userSlot);
-        lastAppliedPreset = null;
         return true;
     }
 

@@ -1,5 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiOverlayPanels;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.KeymapPresetManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.SelectionCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.ToolSweepCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
@@ -136,6 +139,12 @@ public final class MouseCases {
         }
     }
 
+    /** The button the tool in hand is on, in the control scheme chosen. */
+    public static int tool() {
+        EditorState st = EditorState.get();
+        return ViewportBindings.get(st.controlScheme, st.viewportBindings, ViewportBindings.Action.USE) & 3;
+    }
+
     /** A press at {@code from}, the cursor moved there to {@code to} in {@code moves} steps, a release: a drag. */
     public static void drag(int button, Vec3d from, Vec3d to, int moves) {
         step(3, () -> cursorAt(from));
@@ -264,7 +273,7 @@ public final class MouseCases {
                 EditorState.get().activateBoxSelectTool();
                 step(20, () -> { });   // the teleport and the frames after it
                 step(10, () -> aimAtViewport());
-                drag(0, floorTop(222, 2, 2), floorTop(222, 7, 5), 4);
+                drag(tool(), floorTop(222, 2, 2), floorTop(222, 7, 5), 4);
             },
             () -> { },
             MouseCases::run,
@@ -287,11 +296,11 @@ public final class MouseCases {
                 EditorState.get().activateBoxSelectTool();
                 step(20, () -> { });
                 step(10, () -> aimAtViewport());
-                drag(0, floorTop(223, 1, 1), floorTop(223, 3, 3), 2);
+                drag(tool(), floorTop(223, 1, 1), floorTop(223, 3, 3), 2);
                 step(1, () -> m1 = box(223));
-                drag(0, floorTop(223, 8, 8), floorTop(223, 11, 3), 4);
+                drag(tool(), floorTop(223, 8, 8), floorTop(223, 11, 3), 4);
                 step(1, () -> m2 = box(223));
-                drag(0, floorTop(223, 9, 6), floorTop(223, 5, 10), 4);   // from inside the second box's top
+                drag(tool(), floorTop(223, 9, 6), floorTop(223, 5, 10), 4);   // from inside the second box's top
                 step(1, () -> m3 = box(223));
             },
             () -> { },
@@ -635,7 +644,7 @@ public final class MouseCases {
                 EditorState.get().activateBrushPaintTool("sphere", "gold_block", 1);
                 step(20, () -> { });
                 step(10, () -> aimAtViewport());
-                drag(0, floorTop(229, 2, 6), floorTop(229, 10, 6), 16);
+                drag(tool(), floorTop(229, 2, 6), floorTop(229, 10, 6), 16);
                 step(10, () -> { });
             },
             () -> { },
@@ -686,7 +695,7 @@ public final class MouseCases {
                             MC.currentScreen == null ? "none" : MC.currentScreen.getClass().getSimpleName(),
                             EditorCameraManager.isActive()));
                 });
-                click(0, floorTop(231, 6, 6));   // the scene's middle: an edge near the camera can fall off a narrow viewport
+                click(tool(), floorTop(231, 6, 6));   // the scene's middle: an edge near the camera can fall off a narrow viewport
                 step(2, () -> {
                     EditorState st = EditorState.get();
                     seen.append(" material ").append(CurrentMaterial.get())
@@ -704,8 +713,8 @@ public final class MouseCases {
                 step(1, () -> {
                     seen.append(" on handle ").append(SelectionGrabHandler.onHandle());
                 });
-                step(2, () -> button(0, true));
-                step(4, () -> button(0, false));
+                step(2, () -> button(tool(), true));
+                step(4, () -> button(tool(), false));
                 step(12, () -> EditorState.get().deactivateActiveTool());
             },
             () -> { },
@@ -719,6 +728,7 @@ public final class MouseCases {
                     : "FAIL dirt in -> gold " + in1 + "/" + in2 + ", outside kept " + outside + ", stone kept " + stone + ":") + seen;
             }, 6));
 
+        CASES.add(controlSchemes());
         // the eyedropper takes the block as it stands: an upside-down stair facing east, placed again with the same states
         CASES.add(new Case("mouse.eyedropper_takes_state", 430,
             () -> {
@@ -738,7 +748,7 @@ public final class MouseCases {
                     EditorState.get().activeTool = "eyedropper";
                 });
                 step(15, () -> aimAtViewport());
-                click(0, floorTop(430, 6, 6));
+                click(tool(), floorTop(430, 6, 6));
                 step(2, () -> {
                     seen.append(" material ").append(CurrentMaterial.get());
                     BlockPos r = regionMin(430);
@@ -770,7 +780,7 @@ public final class MouseCases {
                 st.activateShapeTool("sphere", CurrentMaterial.get(), st.shapePreviewRadius, st.shapePreviewHeight);
                 step(20, () -> { });
                 step(10, () -> aimAtViewport());
-                click(0, floorTop(230, 6, 6));
+                click(tool(), floorTop(230, 6, 6));
                 step(10, () -> { });
             },
             () -> { },
@@ -781,6 +791,90 @@ public final class MouseCases {
                 return (gold == 81 /* centres within 2.5 of the middle, CMD-SHAPE-08 */ ? "PASS one click with the shape tool placed one sphere (" + gold + " gold) "
                     : "FAIL gold " + gold + " ") + seen;
             }, 2));
+    }
+
+    private static final List<String> controlProblems = new ArrayList<>();
+    private static float yawBefore, homeYaw, homePitch;
+
+    /** A drag across the floor, and whether the view should have turned by it. */
+    private static void looks(String what, int button, boolean want) {
+        step(6, () -> yawBefore = MC.gameRenderer.getCamera().getYaw());
+        drag(button, floorTop(411, 3, 3), floorTop(411, 8, 6), 4);
+        step(6, () -> {
+            boolean turned = Math.abs(MC.gameRenderer.getCamera().getYaw() - yawBefore) > 0.5f;
+            if (turned != want) controlProblems.add(what + (want ? " did not turn the view" : " turned the view"));
+        });
+        step(10, () -> {   // back to the scene
+            MC.player.setYaw(homeYaw);
+            MC.player.setPitch(homePitch);
+            MC.player.prevYaw = homeYaw;
+            MC.player.prevPitch = homePitch;
+        });
+    }
+
+    /**
+     * The two control schemes with a real mouse: which button looks and which one uses the tool, the swap, the handle
+     * the left button always takes, and the first run's question.
+     */
+    private static Case controlSchemes() {
+        return new Case("mouse.control_schemes", 411,
+            () -> scene(411, STAND),
+            () -> {
+                begin();
+                controlProblems.clear();
+                EditorState st = EditorState.get();
+                st.deactivateActiveTool();
+                SelectionCommandHelper.sendClearSelectionCommand();
+                KeymapPresetManager.applyControls(st, KeymapPresetManager.Preset.STANDARD);
+                step(20, () -> { });
+                step(10, () -> aimAtViewport());
+                step(1, () -> {
+                    homeYaw = MC.player.getYaw();
+                    homePitch = MC.player.getPitch();
+                });
+                looks("standard, no tool, left", 0, true);
+                step(2, () -> KeymapPresetManager.applyControls(st, KeymapPresetManager.Preset.BLENDER));
+                looks("blender, no tool, left", 0, false);
+                looks("blender, right", 1, true);
+                step(2, () -> {
+                    KeymapPresetManager.applyControls(st, KeymapPresetManager.Preset.STANDARD);
+                    st.activateBoxSelectTool();
+                });
+                looks("standard, a tool, left", 0, true);
+                step(2, () -> {
+                    if (!"none".equals(selBox(411))) controlProblems.add("the look drag selected " + selBox(411));
+                });
+                drag(1, floorTop(411, 3, 3), floorTop(411, 6, 6), 4);
+                step(20, () -> {
+                    if (!selBox(411).startsWith("3,") || !selBox(411).contains("..6,")) controlProblems.add("the right drag selected " + selBox(411));
+                });
+                step(3, () -> cursorAt(v(layout().faceCenter(1, 1))));
+                step(2, () -> button(0, true));
+                step(2, () -> {
+                    if (!SelectionGrabHandler.isGrabbing()) controlProblems.add("the left button did not take the handle");
+                });
+                step(10, () -> button(0, false));
+                step(2, () -> st.viewportBindings = ViewportBindings.swap(st.controlScheme, st.viewportBindings));
+                looks("swapped, right", 1, true);
+                step(2, () -> {
+                    if (!KeymapPresetManager.controlsModified(st)) controlProblems.add("swapped buttons not told as a change");
+                    st.viewportBindings = ViewportBindings.swap(st.controlScheme, st.viewportBindings);
+                    if (KeymapPresetManager.controlsModified(st)) controlProblems.add("swapped back still told as a change");
+                    st.deactivateActiveTool();
+                    ImGuiOverlayPanels.onboardingInTests = true;
+                    st.onboardingCompleted = Boolean.FALSE;
+                });
+                step(10, () -> { });
+                step(2, () -> {
+                    screenshot("editor-first-run.png");
+                    ImGuiOverlayPanels.onboardingInTests = false;
+                    st.onboardingCompleted = Boolean.TRUE;
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> controlProblems.isEmpty() ? "PASS standard looks with the left button and uses the tool with the right, Blender the other way, the swap and a handle's left grab work"
+                : "FAIL " + controlProblems, 2);
     }
 
     /** The two points the next {@link #stepDrag} runs between, set by a step (the gizmo's layout is known only then). */

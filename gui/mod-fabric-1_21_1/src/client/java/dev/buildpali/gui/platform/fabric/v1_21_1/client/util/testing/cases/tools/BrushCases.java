@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.EditCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessFiles;
@@ -1269,13 +1270,13 @@ public final class BrushCases {
                     ViewportRaycastManager.setTestRay(
                         target.add(-6, 6, 0), new Vec3d(1, -1, 0).normalize());
                     if (strokeStep == 0) {
-                        boolean took = MC.currentScreen.mouseClicked(cx, cy, 0);
+                        boolean took = MC.currentScreen.mouseClicked(cx, cy, MouseCases.tool());
                         strokeSeen += "press " + took + ";";
                         if (Boolean.getBoolean("buildpali.editorTest.strokeControl")) {
                             StrokeSurface.end();   // the old aim
                         }
                     } else {
-                        MC.currentScreen.mouseDragged(cx, cy, 0, 1, 0);
+                        MC.currentScreen.mouseDragged(cx, cy, MouseCases.tool(), 1, 0);
                     }
                     strokeStep++;
                     strokeLastNanos = now;
@@ -1283,7 +1284,7 @@ public final class BrushCases {
                 }
                 if (strokeStep == 9) {
                     strokeSeen += "remembered " + StrokeSurface.remembered() + ";";
-                    MC.currentScreen.mouseReleased(cx, cy, 0);
+                    MC.currentScreen.mouseReleased(cx, cy, MouseCases.tool());
                     ViewportRaycastManager.setTestRay(null, null);
                     EditorState.get().deactivateActiveTool();
                     strokeStep++;

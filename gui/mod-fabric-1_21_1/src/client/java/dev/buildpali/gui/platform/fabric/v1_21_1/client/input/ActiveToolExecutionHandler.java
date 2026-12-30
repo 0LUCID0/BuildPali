@@ -389,10 +389,10 @@ public final class ActiveToolExecutionHandler {
                 return true;
             }
             case "region_select": {
-                if (state.tryConsumeDragPaint(hit.asLong())) {
-                    state.updatePos2(hit);
-                    GuiEditorPackets.selectPos(2, hit);
-                }
+                // the box follows every move; only what the server is told is held back (with both held back, a move
+                // sooner than that after the last was lost and the box stayed a block short of the cursor)
+                state.updatePos2(hit);
+                if (state.tryConsumeDragPaint(hit.asLong())) GuiEditorPackets.selectPos(2, hit);
                 return true;
             }
             case "freehand_select": {
@@ -437,6 +437,25 @@ public final class ActiveToolExecutionHandler {
             default:
                 return false;
         }
+    }
+
+    /**
+     * The button let go: what the drag still owes. The interval between applies left out a last move that came too soon,
+     * and a move just before the release reaches no drag event at all.
+     *
+     * @param moved the cursor is not where the last press or drag event had it
+     */
+    public void finishDrag(double mouseX, double mouseY, ViewportBounds viewport, boolean moved) {
+        EditorState state = EditorState.get();
+        if ("region_select".equals(state.activeTool)) {
+            handleActiveToolDrag(mouseX, mouseY, viewport);
+            if (state.boxDragging && state.selectionPos2 != null) GuiEditorPackets.selectPos(2, state.selectionPos2);
+            return;
+        }
+        // not trees: the one just planted stands under the cursor, and a click would plant a second against it
+        if (!state.hasDragPaintPos || !(moved || state.dragPaintOwed) || "tree_plant".equals(state.activeTool)) return;
+        state.dragPaintLastMs = 0L;
+        handleActiveToolDrag(mouseX, mouseY, viewport);
     }
 
     /** How far from its centre a brush dab can change blocks (its radius and a margin: some brushes reach past it). */

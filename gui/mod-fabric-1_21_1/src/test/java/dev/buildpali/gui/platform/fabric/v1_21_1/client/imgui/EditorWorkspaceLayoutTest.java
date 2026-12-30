@@ -69,25 +69,24 @@ class EditorWorkspaceLayoutTest {
     void defaultsStartWithSpecOrderLeftDockBlocks() {
         EditorWorkspaceLayout layout = EditorWorkspaceLayout.defaults();
         var left = layout.blocksIn(Slot.LEFT_DOCK);
-        assertEquals(4, left.size());
-        assertEquals(BlockId.MATERIAL_BAR, left.get(0).id());
-        assertEquals(BlockId.CATEGORIES, left.get(1).id());
-        assertEquals(BlockId.SHORTCUTS, left.get(2).id());
-        assertEquals(BlockId.TOOL_OPTIONS, left.get(3).id());
+        assertEquals(java.util.List.of(BlockId.CATEGORIES, BlockId.MATERIAL_BAR, BlockId.TOOL_OPTIONS),
+            left.stream().map(EditorWorkspaceLayout.BlockPlacement::id).toList());
         assertTrue(layout.blocksIn(Slot.TOP_CONTEXT_BAR).isEmpty());
         assertEquals(BlockId.ACTIVITY_PANEL, layout.blocksIn(Slot.RIGHT_DOCK).getFirst().id());
         assertTrue(layout.blocksIn(Slot.FLOATING).isEmpty());
         assertTrue(layout.shortcuts().isEmpty());
+        layout.addShortcut(new ShortcutItem("tool:brush:smooth", "Smooth", ShortcutKind.TOOL, "brush:smooth"));
+        assertTrue(layout.placementOf(BlockId.SHORTCUTS).visible(), "the first one pinned brings its block out");
     }
 
     @Test
     void movesToolOptionsBetweenSlotsAndRoundTripsJson() {
         EditorWorkspaceLayout layout = EditorWorkspaceLayout.defaults();
         layout.setSlot(BlockId.TOOL_OPTIONS, Slot.TOP_CONTEXT_BAR);
-        layout.setVisible(BlockId.SHORTCUTS, false);
         layout.addShortcut(new ShortcutItem("tool:brush:smooth", "Smooth", ShortcutKind.TOOL, "brush:smooth"));
         layout.addShortcut(new ShortcutItem("cmd:/bp history undo", "Undo", ShortcutKind.COMMAND, "/bp history undo"));
         layout.moveShortcut(1, -1);
+        layout.setVisible(BlockId.SHORTCUTS, false);
 
         String json = layout.toJson();
         EditorWorkspaceLayout restored = EditorWorkspaceLayout.fromJson(json);
@@ -102,7 +101,7 @@ class EditorWorkspaceLayoutTest {
     @Test
     void invalidJsonFallsBackToSafeDefaults() {
         EditorWorkspaceLayout layout = EditorWorkspaceLayout.fromJson("{broken json");
-        assertEquals(4, layout.blocksIn(Slot.LEFT_DOCK).size());
+        assertEquals(3, layout.blocksIn(Slot.LEFT_DOCK).size());
         assertTrue(layout.shortcuts().isEmpty());
     }
 

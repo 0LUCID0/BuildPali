@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessFiles;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessLight;
@@ -367,8 +368,8 @@ public final class SelectionViewportCases {
                         new Vec3d(0, -1, 0));          // top of the L's end, +(1,1,1)
                 try {
                     double cx = MC.currentScreen.width / 2.0, cy = MC.currentScreen.height / 2.0;
-                    MC.currentScreen.mouseClicked(cx, cy, 0);
-                    MC.currentScreen.mouseReleased(cx, cy, 0);
+                    MC.currentScreen.mouseClicked(cx, cy, MouseCases.tool());
+                    MC.currentScreen.mouseReleased(cx, cy, MouseCases.tool());
                 } finally {
                     ViewportRaycastManager.setTestRay(null, null);
                 }

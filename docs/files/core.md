@@ -1702,6 +1702,7 @@ Checks live-world edit services and wand settings.
 
 - `BlueprintInstallTest.java` — Installing a shared blueprint never replaces one that has the same name.
 - `DisplayPoseTest.java` — DisplayPose, checked by where the game would draw points of the model.
+- `EditorApplyPaceTest.java` — How many brush applies the server takes from one editor: a stroke's last dab always, a flood never.
 - `EditorOpCommandTest.java` — Checks that every /bp line the GUI editor's operation buttons send parses in the live command tree, so a GUI action meets the same type, range and permission checks as the command typed in chat.
 - `PacketActionNodesTest.java` — The actions inside the editor's and the wand's packets: each names its permission node, and unknown ones do nothing.
 - `UtilEditEngineTest.java` — Verifies non-air filters, exact IDs, alternatives and rejection of the obsolete star selector.

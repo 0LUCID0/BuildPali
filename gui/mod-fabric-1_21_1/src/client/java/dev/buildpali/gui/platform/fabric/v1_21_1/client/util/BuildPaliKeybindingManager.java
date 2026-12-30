@@ -99,7 +99,8 @@ public final class BuildPaliKeybindingManager {
     private static List<DefaultSpec> buildDefaultSpecs() {
         return List.of(
             // Global (In-game & Main Screen)
-            DefaultSpec.of("command_palette", "gui.key.command_palette", KeyScope.GLOBAL, true, false, false, GLFW.GLFW_KEY_P),
+            DefaultSpec.of("command_palette", "gui.key.command_palette", KeyScope.GLOBAL, true, false, false, GLFW.GLFW_KEY_P,
+                    new KeyChord(true, true, false, GLFW.GLFW_KEY_P)),
             // Alt+S: Ctrl/Shift are flying keys (boost, down) held with WASD, so no shortcut pairs them with W/A/S/D
             DefaultSpec.of("add_selection", "gui.key.add_selection", KeyScope.GLOBAL, false, false, true, GLFW.GLFW_KEY_S),
             DefaultSpec.of("tool_preset_1", "gui.key.tool_preset_1", KeyScope.GLOBAL, false, false, true, GLFW.GLFW_KEY_1),
@@ -115,8 +116,10 @@ public final class BuildPaliKeybindingManager {
             DefaultSpec.of("undo", "gui.key.undo", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_Z),
             DefaultSpec.of("redo", "gui.key.redo", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_Y,
                     new KeyChord(true, true, false, GLFW.GLFW_KEY_Z)),
-            DefaultSpec.of("rotate", "gui.key.rotate", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_R),
-            DefaultSpec.of("rotate_rev", "gui.key.rotate_rev", KeyScope.EDITOR, false, true, false, GLFW.GLFW_KEY_R),
+            DefaultSpec.of("rotate", "gui.key.rotate", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_R,
+                    new KeyChord(false, false, false, GLFW.GLFW_KEY_R)),
+            DefaultSpec.of("rotate_rev", "gui.key.rotate_rev", KeyScope.EDITOR, true, true, false, GLFW.GLFW_KEY_R,
+                    new KeyChord(false, true, false, GLFW.GLFW_KEY_R)),
             // flip Ctrl+F (as Axiom); F frames the selection, as in most 3D editors, with . kept as its second key
             DefaultSpec.of("flip", "gui.key.flip", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_F),
             DefaultSpec.of("pivot_focus", "gui.key.pivot_focus", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_F,

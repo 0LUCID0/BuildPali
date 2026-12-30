@@ -226,10 +226,10 @@ public final class EditorWorkspaceLayout {
     public void resetDefaults() {
         if (floatingPlacements != null) floatingPlacements.clear();
         placements.clear();
-        placements.put(BlockId.MATERIAL_BAR, new BlockPlacement(BlockId.MATERIAL_BAR, Slot.LEFT_DOCK, 0, true));
-        placements.put(BlockId.CATEGORIES, new BlockPlacement(BlockId.CATEGORIES, Slot.LEFT_DOCK, 1, true));
-        placements.put(BlockId.SHORTCUTS, new BlockPlacement(BlockId.SHORTCUTS, Slot.LEFT_DOCK, 2, true));
-        placements.put(BlockId.TOOL_OPTIONS, new BlockPlacement(BlockId.TOOL_OPTIONS, Slot.LEFT_DOCK, 3, true));
+        placements.put(BlockId.CATEGORIES, new BlockPlacement(BlockId.CATEGORIES, Slot.LEFT_DOCK, 0, true));
+        placements.put(BlockId.MATERIAL_BAR, new BlockPlacement(BlockId.MATERIAL_BAR, Slot.LEFT_DOCK, 1, true));
+        placements.put(BlockId.TOOL_OPTIONS, new BlockPlacement(BlockId.TOOL_OPTIONS, Slot.LEFT_DOCK, 2, true));
+        placements.put(BlockId.SHORTCUTS, new BlockPlacement(BlockId.SHORTCUTS, Slot.LEFT_DOCK, 3, false));
         placements.put(BlockId.SELECTION_ACTIONS, new BlockPlacement(BlockId.SELECTION_ACTIONS, Slot.LEFT_DOCK, 4, false));
         placements.put(BlockId.ACTIVITY_PANEL, new BlockPlacement(BlockId.ACTIVITY_PANEL, Slot.RIGHT_DOCK, 0, true));
         placements.put(BlockId.GLOBAL_ACTIONS, new BlockPlacement(BlockId.GLOBAL_ACTIONS, Slot.LEFT_DOCK, 5, false));
@@ -365,6 +365,7 @@ public final class EditorWorkspaceLayout {
             item.kind() == null ? ShortcutKind.TOOL : item.kind(),
             item.target()
         ));
+        setVisible(BlockId.SHORTCUTS, true);   // hidden while there is nothing in it
         return true;
     }
 

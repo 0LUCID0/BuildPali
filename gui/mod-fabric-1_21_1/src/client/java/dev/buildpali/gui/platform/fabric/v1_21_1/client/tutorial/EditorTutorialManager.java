@@ -105,7 +105,7 @@ public final class EditorTutorialManager {
                     "popup.command_palette", null, false)
             )
         ),
-        new Part("axiom", "gui.setup.axiom_tour", "gui.setup.tour_desc", true, List.of(
+        new Part("tour", "gui.setup.tour", "gui.setup.tour_desc", true, List.of(
             new Step("gui.setup.camera", "gui.setup.tour_camera", "viewport", null, false),
             new Step("gui.setup.select", "gui.tutorial.part.select.s2.body", "leftDock", "quick.tool.select", false),
             new Step("gui.tutorial.part.material.s1.title", "gui.setup.tour_material", "leftDock", "pattern", false),

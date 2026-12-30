@@ -199,8 +199,8 @@ public final class SculptModeHandler {
         if (!active) return false;
         EditorState state = EditorState.get();
         int chord = ViewportBindings.chord(3, Screen.hasShiftDown(), Screen.hasControlDown(), Screen.hasAltDown());
-        boolean radiusWheel = ViewportBindings.get(state.mouseScheme, state.viewportBindings, ViewportBindings.Action.BRUSH_RADIUS) == chord;
-        boolean strengthWheel = ViewportBindings.get(state.mouseScheme, state.viewportBindings, ViewportBindings.Action.BRUSH_STRENGTH) == chord;
+        boolean radiusWheel = ViewportBindings.get(state.controlScheme, state.viewportBindings, ViewportBindings.Action.BRUSH_RADIUS) == chord;
+        boolean strengthWheel = ViewportBindings.get(state.controlScheme, state.viewportBindings, ViewportBindings.Action.BRUSH_STRENGTH) == chord;
         MinecraftClient mc = MinecraftClient.getInstance();
 
         if (radiusWheel) {

@@ -75,12 +75,15 @@ public class EditorToolInteractionState extends EditorSelectionState {
     public long    dragPaintMinIntervalMs = 110L;
     /** 드래그 스트로크 진행 중 (stroke_begin 패킷을 보냈고 stroke_end 는 아직 안 보냄). */
     public boolean strokePaintActive = false;
+    /** A new target came sooner than the interval allows and nothing was applied there yet. */
+    public boolean dragPaintOwed = false;
     /** The box select tool's corner held down: its box follows the cursor only until the button is let go. */
     public boolean boxDragging = false;
 
     /** 드래그 스트로크 시작/종료 시 호출 — 다음 적용이 즉시 일어나도록 상태 리셋. */
     public void resetDragPaint() {
         hasDragPaintPos = false;
+        dragPaintOwed = false;
         dragPaintLastMs = 0L;
     }
 
@@ -92,6 +95,7 @@ public class EditorToolInteractionState extends EditorSelectionState {
         long now = System.currentTimeMillis();
         boolean posChanged = !hasDragPaintPos || packedPos != dragPaintLastPos;
         boolean intervalOk = (now - dragPaintLastMs) >= dragPaintMinIntervalMs;
+        dragPaintOwed = posChanged && !intervalOk;
         if (!posChanged || !intervalOk) return false;
         dragPaintLastPos = packedPos;
         hasDragPaintPos  = true;

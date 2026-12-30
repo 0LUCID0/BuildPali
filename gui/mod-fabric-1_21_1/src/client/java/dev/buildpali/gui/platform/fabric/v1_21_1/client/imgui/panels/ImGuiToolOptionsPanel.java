@@ -1234,7 +1234,11 @@ public final class ImGuiToolOptionsPanel {
         if (ImGuiWidgets.disclosure("##sym_hdr", name, symmetryExpanded)) {
             symmetryExpanded = !symmetryExpanded;
         }
-        if (!symmetryExpanded) return;
+        if (symmetryExpanded) drawSymmetry(st);
+    }
+
+    /** The mirror and rotation switches of the next edits. */
+    public void drawSymmetry(EditorState st) {
         if (toggleSwitchRow("##sym_x", "X", st.mirrorX)) {
             st.toggleMirrorX();
             GuiEditorPackets.symmetry(st.mirrorX, st.mirrorY, st.mirrorZ, st.symmetryRotation, BlockPos.ORIGIN);

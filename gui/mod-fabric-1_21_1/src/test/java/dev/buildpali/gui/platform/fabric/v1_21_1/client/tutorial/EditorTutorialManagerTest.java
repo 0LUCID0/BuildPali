@@ -36,7 +36,7 @@ class EditorTutorialManagerTest {
         List<EditorTutorialManager.Part> parts = EditorTutorialManager.parts();
         assertEquals(7, parts.size());
         assertEquals(
-            List.of("select", "shape", "brush", "material", "clipboard", "commands", "axiom"),
+            List.of("select", "shape", "brush", "material", "clipboard", "commands", "tour"),
             parts.stream().map(EditorTutorialManager.Part::id).toList()
         );
         for (EditorTutorialManager.Part part : parts) {

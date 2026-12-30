@@ -47,7 +47,11 @@ public final class ToastQueue {
         }
     }
 
+    /** How many messages stay readable after they have faded. */
+    static final int RECENT = 20;
+
     private final ConcurrentLinkedDeque<ToastItem> queue = new ConcurrentLinkedDeque<>();
+    private final ConcurrentLinkedDeque<ToastItem> recent = new ConcurrentLinkedDeque<>();
     private final AtomicLong idGen = new AtomicLong(0);
     private final int maxConcurrent;
     private final long defaultDurationMs;
@@ -70,11 +74,20 @@ public final class ToastQueue {
         long now = System.currentTimeMillis();
         ToastItem item = new ToastItem(id, message, level != null ? level : Level.INFO, now, durationMs);
         queue.addLast(item);
+        ToastItem before = recent.peekFirst();
+        if (before != null && before.message().equals(message) && before.level() == item.level()) recent.pollFirst();
+        recent.addFirst(item);
+        while (recent.size() > RECENT) recent.pollLast();
 
         while (queue.size() > maxConcurrent) {
             queue.pollFirst();
         }
         return item;
+    }
+
+    /** The last messages, the newest first; one that came several times in a row is there once. */
+    public List<ToastItem> recent() {
+        return new ArrayList<>(recent);
     }
 
     public List<ToastItem> getActiveToasts(long now) {

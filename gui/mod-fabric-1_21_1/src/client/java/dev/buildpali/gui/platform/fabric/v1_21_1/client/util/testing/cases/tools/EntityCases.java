@@ -561,6 +561,46 @@ public final class EntityCases {
             () -> result("a dragged slider rests on 90 degrees and on the value it started from, and follows the mouse between"), 0));
 
         // The inspector turns to what is picked, waits while another activity is open, and stays put while pinned.
+        // under 640 wide there are no side icon bars, and the same rules hold
+        cases.add(new Case("ui.narrow_window_follows_too", 415,
+            () -> { },
+            () -> {
+                begin();
+                BlockPos r = regionMin(415);
+                EditorState st = EditorState.get();
+                double scaleWas = st.editorGuiScale;
+                st.inspectorPinned = false;
+                MouseCases.step(6, () -> {
+                    st.editorGuiScale = 2;
+                    MC.onResolutionChanged();
+                    st.deactivateActiveTool();
+                    screen().openScreen("TARGET");
+                });
+                MouseCases.step(4, () -> {
+                    int width = ((BuildPaliEditorScreen) screen()).width;
+                    if (width >= 640) problems.add("the window is " + width + " wide");
+                    st.setEntityWorkspace(true);
+                });
+                MouseCases.step(4, () -> {
+                    if (!st.entityWorkspace) problems.add("the entity workspace closed without a tool");
+                    st.activateBrushPaintTool("sphere", "stone", 2);
+                });
+                MouseCases.step(4, () -> {
+                    if (st.entityWorkspace) problems.add("a block tool left the entity workspace open");
+                    st.deactivateActiveTool();
+                    st.setEntityWorkspace(false);
+                    select(r.add(1, 1, 1), r.add(3, 3, 3));
+                });
+                MouseCases.step(10, () -> expectPanel("a selection", "REGION_INFO"));
+                MouseCases.step(6, () -> {
+                    st.editorGuiScale = scaleWas;
+                    MC.onResolutionChanged();
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> result("in a window without side icon bars a block tool closes the entity workspace and the inspector turns to a new selection"), 0));
+
         cases.add(new Case("ui.inspector_follows_pick", 400,
             () -> { },
             () -> {

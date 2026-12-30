@@ -61,7 +61,7 @@ public final class BuildPaliSettingsScreen extends Screen {
                 ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoCollapse)) {
             category = panels.settings.draw(st, category, new ImGuiSettingsPanel.Host(sectionOpenAsPopup,
                     v -> sectionOpenAsPopup = v, workspaceLayout, l -> workspaceLayout = l,
-                    this::saveLayout, this::applyCompact, this::close));
+                    this::saveLayout, this::close));
         }
         ImGuiFit.end();
         ImGuiMinecraftOverlay.renderItems(context);
@@ -75,11 +75,6 @@ public final class BuildPaliSettingsScreen extends Screen {
             st.workspaceLayoutJson = workspaceLayout.toJson();
         }
         EditorConfigPersistenceManager.autoSaveSettings();
-    }
-
-    private void applyCompact() {
-        BuildPaliEditorScreen.applyCompactLayout(workspaceLayout);
-        saveLayout();
     }
 
     @Override

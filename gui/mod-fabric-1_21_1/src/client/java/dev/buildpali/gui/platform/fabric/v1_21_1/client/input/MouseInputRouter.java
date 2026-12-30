@@ -292,9 +292,10 @@ public final class MouseInputRouter {
             EditorState.get().showToast(Text.translatable("gui.tool_state.lasso_done", n).getString(), false);
             return true;
         }
-        // the box ends where the button was let go
-        if (button == 0 && "region_select".equals(EditorState.get().activeTool)) {
-            activeToolHandler.handleActiveToolDrag(mouseX, mouseY, viewportHandler.getViewportBounds());
+        // a drag ends where the button was let go, however soon after its last step that was
+        if (button == 0) {
+            activeToolHandler.finishDrag(mouseX, mouseY, viewportHandler.getViewportBounds(),
+                mouseX != stateManager.lastMouseX || mouseY != stateManager.lastMouseY);
         }
         if (button == 1 && SelectionGrabHandler.isGrabbing()) {
             SelectionGrabHandler.cancelGrab();

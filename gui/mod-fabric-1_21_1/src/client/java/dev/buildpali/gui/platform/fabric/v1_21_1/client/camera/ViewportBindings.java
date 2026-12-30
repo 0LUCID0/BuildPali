@@ -2,7 +2,11 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.camera;
 
 import java.util.Arrays;
 
-/** Viewport chords encode the button (wheel = 3) and Shift/Ctrl/Alt modifier bits. */
+/**
+ * Which button, wheel and modifier keys do what in the viewport, for each control scheme and as the user changed it.
+ *
+ * <p>A chord is the button (left 0, right 1, middle 2, wheel 3) plus Shift 4, Ctrl 8 and Alt 16.</p>
+ */
 public final class ViewportBindings {
     public enum Action {
         USE("gui.settings.mouse.action.use"), PICK("gui.settings.mouse.action.pick"),
@@ -15,9 +19,11 @@ public final class ViewportBindings {
         public final String langKey;
         Action(String langKey) { this.langKey = langKey; }
     }
-    private static final int[] MINECRAFT = {0, 2, 1, 16, 2, 17, 19, 11, 7};
-    private static final int[] BLENDER = {0, 2, 1, 2, 6, 10, 3, 11, 7};
-    private static final int[] AXIOM = {1, 2, 0, 16, 2, 17, 19, 11, 7};
+    /** The scheme the editor starts with: the left button looks around, the right one uses the tool. */
+    public static final String STANDARD = "standard";
+    public static final String BLENDER = "blender";
+    private static final int[] STANDARD_CHORDS = {1, 2, 0, 16, 2, 17, 19, 11, 7};
+    private static final int[] BLENDER_CHORDS = {0, 2, 1, 2, 6, 10, 3, 11, 7};
 
     private ViewportBindings() {}
 
@@ -30,7 +36,27 @@ public final class ViewportBindings {
     }
 
     private static int[] defaults(String scheme) {
-        return "axiom".equals(scheme) ? AXIOM : "blender".equals(scheme) ? BLENDER : MINECRAFT;
+        return BLENDER.equals(scheme) ? BLENDER_CHORDS : STANDARD_CHORDS;
+    }
+
+    /** Whether the tool and the look drag have each other's button. */
+    public static boolean swapped(String scheme, int[] bindings) {
+        return get(scheme, bindings, Action.USE) == get(scheme, null, Action.LOOK)
+            && get(scheme, bindings, Action.LOOK) == get(scheme, null, Action.USE);
+    }
+
+    /** The bindings with the tool's and the look drag's buttons exchanged; null when that is the scheme as it comes. */
+    public static int[] swap(String scheme, int[] bindings) {
+        int use = get(scheme, bindings, Action.USE), look = get(scheme, bindings, Action.LOOK);
+        int[] result = bind(scheme, bind(scheme, bindings, Action.USE, look), Action.LOOK, use);
+        // a pick sharing the look drag's button goes with it: the tool leaves it no room
+        if (get(scheme, bindings, Action.PICK) == look) result[Action.PICK.ordinal()] = use;
+        return Arrays.equals(result, defaults(scheme)) ? null : result;
+    }
+
+    /** Whether the tool's button looks around while no tool is in hand (Blender's left button does nothing then). */
+    public static boolean looksWithoutTool(String scheme) {
+        return !BLENDER.equals(scheme);
     }
 
     public static int get(String scheme, int[] bindings, Action action) {
@@ -62,7 +88,7 @@ public final class ViewportBindings {
         for (Action action : Action.values()) {
             if (action != Action.PICK && !isWheelAction(action) && get(scheme, bindings, action) == chord) return action;
         }
-        if (bindings == null && "blender".equals(scheme) && chord == 16) return Action.ORBIT;
+        if (bindings == null && BLENDER.equals(scheme) && chord == 16) return Action.ORBIT;
         if (get(scheme, bindings, Action.PICK) == chord && (chord & 3) == get(scheme, bindings, Action.USE)) return null;
         // Preserve a plain-button gesture with flight modifiers unless an explicit chord owns it.
         for (Action action : Action.values()) {
