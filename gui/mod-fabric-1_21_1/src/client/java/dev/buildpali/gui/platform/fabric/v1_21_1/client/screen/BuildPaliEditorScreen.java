@@ -456,6 +456,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         ImGuiMinecraftOverlay.beginFrame(scale);
 
         layoutState.setSavedViewsBarVisible(EditorState.get().savedViewTabs);
+        followState(EditorState.get());
         drawTopBar(lastLayout.topBar());
         if (lastLayout.savedViewsBar().height() > 0) {
             drawSavedViewsBar(lastLayout.savedViewsBar(), st);
@@ -948,6 +949,18 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         ImGui.popStyleColor();
     }
 
+    /** What the panels do when the tool or the selection changed, whatever parts of the editor the window has room for. */
+    private void followState(EditorState st) {
+        // a block tool taken up from anywhere (a key, the palette, the bar) leaves the entity workspace
+        if (st.entityWorkspace && st.activeTool != null && !st.activeTool.isBlank()) st.setEntityWorkspace(false);
+        if (st.hasSelection && st.selectionPos1 != null && st.selectionPos2 != null
+            && !(st.selectionPos1.equals(followed1) && st.selectionPos2.equals(followed2))) {
+            followed1 = st.selectionPos1;
+            followed2 = st.selectionPos2;
+            followPick(EditorScreenId.REGION_INFO);
+        }
+    }
+
     private void drawLeftActivityRail(ImGuiLayoutState.Rect r) {
         ImGui.setNextWindowPos(r.x(), r.y(), ImGuiCond.Always);
         ImGui.setNextWindowSize(r.width(), r.height(), ImGuiCond.Always);
@@ -957,14 +970,6 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         ImGui.pushStyleVar(imgui.flag.ImGuiStyleVar.WindowPadding, 2f, 3f);
         if (ImGui.begin("##BPLeftRail", flags)) {
             EditorState st = EditorState.get();
-            // a block tool taken up from anywhere (a key, the palette, the bar) leaves the entity workspace
-            if (st.entityWorkspace && st.activeTool != null && !st.activeTool.isBlank()) st.setEntityWorkspace(false);
-            if (st.hasSelection && st.selectionPos1 != null && st.selectionPos2 != null
-                && !(st.selectionPos1.equals(followed1) && st.selectionPos2.equals(followed2))) {
-                followed1 = st.selectionPos1;
-                followed2 = st.selectionPos2;
-                followPick(EditorScreenId.REGION_INFO);
-            }
             boolean entities = st.entityWorkspace;
             if (iconTileWithEdge("##lr_tools", GuiIconResources.icon16("tools"), 18f,
                 tr("gui.activity.tools"), null, !isLeftCollapsed() && !entities, 1)) toggleWorkspace(false);
