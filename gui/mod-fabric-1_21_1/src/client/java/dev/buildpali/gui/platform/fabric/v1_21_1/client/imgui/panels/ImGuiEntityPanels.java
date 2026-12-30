@@ -101,19 +101,45 @@ public final class ImGuiEntityPanels {
     // ── left dock ──
 
     public void drawWorkspace(EditorState st) {
-        note(tr("gui.entity.workspace.create"));
+        drawWorkspace(st, id -> {});
+    }
+
+    public void drawWorkspace(EditorState st, Consumer<String> openScreen) {
+        sectionAccentHeader(tr("gui.entity.workspace.create"));
+        float gap = 4f;
+        float availW = Math.max(80f, ImGui.getContentRegionAvail().x);
+        float maxLabelW = 0f;
+        for (String kind : KINDS) maxLabelW = Math.max(maxLabelW, ImGui.calcTextSize(txt(kindName(kind))).x);
+        boolean twoCol = (availW - gap) * 0.5f >= maxLabelW + 10f;
+        float cardW = twoCol ? (availW - gap) * 0.5f : availW;
         for (int i = 0; i < KINDS.size(); i++) {
             String kind = KINDS.get(i);
-            if (i > 0) ImGui.sameLine(0, 4f);
-            if (actionTile("##ew_" + kind, GuiIconResources.icon16(icon(kind)), kindName(kind), null, placing(st, kind))) toggleKind(st, kind);
+            if (twoCol) {
+                if (i % 2 == 1) ImGui.sameLine(0, gap);
+                if (iconCardButton("##ew_" + kind, GuiIconResources.icon16(icon(kind)), kindName(kind), cardW, 44f, placing(st, kind))) {
+                    toggleKind(st, kind);
+                }
+            } else {
+                if (actionTile("##ew_" + kind, GuiIconResources.icon16(icon(kind)), kindName(kind), null, placing(st, kind))) {
+                    toggleKind(st, kind);
+                }
+            }
         }
-        note(tr(st.entityPlacing ? "gui.entity.workspace.place_hint" : "gui.entity.workspace.pick_hint"));
-        if ("armor_stand".equals(st.displayKind)) drawNewStand(st);
-        else drawNewDisplay(st);
+        Entity sel = EntityGizmoController.getSelectedEntity();
+        paragraph(tr(st.entityPlacing ? "gui.entity.workspace.place_hint" : "gui.entity.workspace.pick_hint"));
+        if (st.entityPlacing || sel == null) {
+            if ("armor_stand".equals(st.displayKind)) drawNewStand(st);
+            else drawNewDisplay(st);
+        }
+
+        if (sel != null) {
+            ImGui.separator();
+            drawSelectedEditor(sel, st, openScreen);
+        }
 
         ImGui.separator();
         readNear();
-        note(tr("gui.panel.entity.nearby_count", near.size()));
+        sectionAccentHeader(tr("gui.panel.entity.nearby_count", near.size()));
         Set<UUID> picked = new HashSet<>();
         for (Entity e : EntityGizmoController.getSelected()) picked.add(e.getUuid());
         for (int i = 0; i < near.size(); i++) {
@@ -124,8 +150,7 @@ public final class ImGuiEntityPanels {
         }
         if (near.isEmpty()) note(tr("gui.entity.workspace.none_near"));
         ImGui.separator();
-        if (actionTile("##ent_butcher", GuiIconResources.icon16("butcher"), tr("gui.entity.butcher_items"),
-            "/bp near remove entity items", false)) {
+        if (secondaryButton(tr("gui.entity.butcher_items") + "##ent_butcher")) {
             GuiEditorPackets.bpCommand("near remove entity items");
         }
     }
@@ -252,7 +277,7 @@ public final class ImGuiEntityPanels {
         }).toList();
     }
 
-    // ── right panel ──
+    // ── right panel (read-only inspector) ──
 
     public void drawSelected(EditorState st, Consumer<String> openScreen) {
         Entity e = EntityGizmoController.getSelectedEntity();
@@ -264,6 +289,71 @@ public final class ImGuiEntityPanels {
         }
         read(e);
         int count = EntityGizmoController.getSelected().size();
+        ImGui.textUnformatted(count > 1 ? tr("gui.entity.gizmo.several", count) : txt(e.getName().getString()));
+        note(tr("gui.entity.inspector.readonly_hint"));
+        if (count > 1) {
+            paragraph(tr("gui.entity.gizmo.several_hint"));
+        } else {
+            ImGui.separator();
+            valueRow(tr("gui.entity.gizmo.position"), formatVec3(pos, "%.2f"), 0f);
+            if (e instanceof ArmorStandEntity) {
+                valueRow(tr("gui.panel.display.yaw"), String.format(Locale.ROOT, "%d°", Math.floorMod(Math.round(turn[1]), 360)), 0f);
+            }
+            if (shown.size() != null) {
+                valueRow(tr("gui.entity.gizmo.rotation"), formatVec3(turn, "%.1f"), 0f);
+                valueRow(tr("gui.entity.gizmo.size"), formatVec3(size, "%.2f"), 0f);
+            }
+            if (e instanceof DisplayEntity) {
+                String kind = kindOf(e);
+                ImGui.separator();
+                valueRow(kindName(kind), content.get().isEmpty() ? "-" : content.get(), 0f);
+                valueRow(tr("gui.entity.gizmo.billboard"), tr("gui.entity.billboard." + BILLBOARDS.get(Math.max(0, billboard))), 0f);
+                valueRow(tr("gui.entity.gizmo.view_range"), String.format(Locale.ROOT, "%.1f", viewRange), 0f);
+                valueRow(tr("gui.entity.gizmo.interpolation"), String.valueOf(interpolation), 0f);
+                valueRow(tr("gui.entity.display.full_bright"), onOff(fullBright), 0f);
+                if ("text".equals(kind)) {
+                    String align = shown.options().getString("alignment");
+                    valueRow(tr("gui.entity.display.align"), tr("gui.entity.align." + (ALIGNMENTS.contains(align) ? align : "center")), 0f);
+                    valueRow(tr("gui.entity.display.line_width"), String.valueOf(lineWidth), 0f);
+                    valueRow(tr("gui.entity.display.shadow"), onOff(textShadow), 0f);
+                    valueRow(tr("gui.entity.display.see_through"), onOff(seeThrough), 0f);
+                    String bgKey = backdrop == 0 ? "standard" : backdrop == 1 ? "none" : "color";
+                    valueRow(tr("gui.entity.display.backdrop"), tr("gui.entity.backdrop." + bgKey), 0f);
+                }
+            } else if (e instanceof ArmorStandEntity) {
+                ImGui.separator();
+                valueRow(tr("gui.entity_pose_modal.toggle.arms"), onOff(arms), 0f);
+                valueRow(tr("gui.entity_pose_modal.toggle.no_plate"), onOff(noPlate), 0f);
+                valueRow(tr("gui.entity_pose_modal.toggle.small"), onOff(small), 0f);
+                valueRow(tr("gui.entity_pose_modal.toggle.invisible"), onOff(invisible), 0f);
+                valueRow(tr("gui.entity_pose_modal.toggle.no_gravity"), onOff(noGravity), 0f);
+                ImGui.separator();
+                for (int j = 0; j < JOINTS.length; j++) {
+                    float[] joint = {pose[j * 3], pose[j * 3 + 1], pose[j * 3 + 2]};
+                    valueRow(tr("gui.panel.entity.joint." + JOINTS[j]), formatVec3(joint, "%.0f"), 0f);
+                }
+            }
+        }
+        if (!st.entityWorkspace) {
+            ImGui.separator();
+            if (secondaryButton(tr("gui.entity.panel.open_workspace") + "##ent_ws_sel")) openScreen.accept("workspace.entities");
+        }
+    }
+
+    private static String formatVec3(float[] v, String fmt) {
+        return String.format(Locale.ROOT, fmt + " / " + fmt + " / " + fmt, v[0], v[1], v[2]);
+    }
+
+    private static String onOff(boolean v) {
+        return tr(v ? "gui.entity.state.on" : "gui.entity.state.off");
+    }
+
+    // ── left panel (selected entity controls) ──
+
+    private void drawSelectedEditor(Entity e, EditorState st, Consumer<String> openScreen) {
+        read(e);
+        int count = EntityGizmoController.getSelected().size();
+        sectionAccentHeader(tr("gui.entity.workspace.selected"));
         ImGui.textUnformatted(count > 1 ? tr("gui.entity.gizmo.several", count) : txt(e.getName().getString()));
         drawActions(e, st, count);
         drawSteps(st);

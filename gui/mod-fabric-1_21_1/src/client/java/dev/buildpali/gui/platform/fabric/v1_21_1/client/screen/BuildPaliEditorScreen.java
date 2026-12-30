@@ -1092,7 +1092,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 () -> setLeftCollapsed(true));
             if (st.entityWorkspace) {
                 visibleControlIds.add("workspace.entities");
-                rightPanels.entities.drawWorkspace(st);
+                rightPanels.entities.drawWorkspace(st, this::openScreen);
                 ImGuiFit.end();
                 return;
             }
