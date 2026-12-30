@@ -313,7 +313,74 @@ public final class VoxelObjectArchiveService {
             includeHidden
         );
         int queuedBlocks = SessionEditRunner.applyPackedBatches(player, batches);
+        restoreEntities(player, bytes, "Paste object archive " + clean);
         return new PasteResult(clean, batches.size(), queuedBlocks);
+    }
+
+    /** Encodes entities within the bounding box of {@code objects} into the archive's optional {@code ENTS} section. */
+    public void saveSessionEntities(ServerPlayerEntity player, List<VoxelObject> objects, Path archiveFile) throws IOException {
+        if (player == null || objects == null || objects.isEmpty() || archiveFile == null) return;
+        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+        boolean any = false;
+        for (VoxelObject obj : objects) {
+            if (obj == null || obj.blocks().isEmpty()) continue;
+            for (BlockPos3i p : VoxelObjectBaker.bake(obj).blocks().keySet()) {
+                any = true;
+                minX = Math.min(minX, p.getX());
+                minY = Math.min(minY, p.getY());
+                minZ = Math.min(minZ, p.getZ());
+                maxX = Math.max(maxX, p.getX());
+                maxY = Math.max(maxY, p.getY());
+                maxZ = Math.max(maxZ, p.getZ());
+            }
+        }
+        if (!any) return;
+        var entities = dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.EntityCopies.read(
+            player.getServerWorld(),
+            BlockPos3i.of(minX, minY, minZ),
+            BlockPos3i.of(maxX, maxY, maxZ),
+            null,
+            dev.buildpali.core.logic.clipboard.EntityFilter.ALL
+        );
+        if (entities.isEmpty()) return;
+        java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream out = new java.io.DataOutputStream(baos)) {
+            out.writeInt(entities.size());
+            for (var e : entities) {
+                out.writeDouble(minX + e.x);
+                out.writeDouble(minY + e.y);
+                out.writeDouble(minZ + e.z);
+                net.minecraft.nbt.NbtIo.write((net.minecraft.nbt.NbtElement) e.data, out);
+            }
+        }
+        VoxelObjectArchiveCodec.replaceEntities(archiveFile, baos.toByteArray());
+    }
+
+    private static void restoreEntities(ServerPlayerEntity player, byte[] archiveBytes, String description) {
+        try {
+            byte[] raw = VoxelObjectArchiveCodec.readEntities(archiveBytes);
+            if (raw == null || raw.length == 0) return;
+            List<dev.buildpali.core.logic.clipboard.ClipboardEntity> list = new ArrayList<>();
+            try (java.io.DataInputStream in = new java.io.DataInputStream(new java.io.ByteArrayInputStream(raw))) {
+                int count = in.readInt();
+                for (int i = 0; i < count; i++) {
+                    double x = in.readDouble();
+                    double y = in.readDouble();
+                    double z = in.readDouble();
+                    net.minecraft.nbt.NbtCompound nbt = net.minecraft.nbt.NbtIo.readCompound(in);
+                    if (nbt != null) {
+                        list.add(new dev.buildpali.core.logic.clipboard.ClipboardEntity(x, y, z, nbt, true));
+                    }
+                }
+            }
+            if (!list.isEmpty()) {
+                dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.EntityCopies.place(
+                    player, list, List.of(BlockPos3i.of(0, 0, 0)), description);
+            }
+        } catch (IOException | RuntimeException ignored) {
+            // Keep pasted blocks even if an archive's ENTS section cannot be decoded.
+        }
     }
 
     public List<String> listArchives() throws IOException {

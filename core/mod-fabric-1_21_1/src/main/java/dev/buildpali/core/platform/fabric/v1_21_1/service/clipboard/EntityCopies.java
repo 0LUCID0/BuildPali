@@ -52,7 +52,7 @@ import java.util.function.ToDoubleFunction;
  * <p>A display's model turns, mirrors and scales whole. Any other entity turns about the vertical only (as the game's
  * structure blocks turn it); on its side or upside down it keeps its pose and only its place moves.</p>
  */
-final class EntityCopies {
+public final class EntityCopies {
 
     private EntityCopies() {}
 
@@ -80,7 +80,7 @@ final class EntityCopies {
     }
 
     /** The data of {@link #find}'s entities matching {@code filter}, each counted from {@code min}. */
-    static List<ClipboardEntity> read(ServerWorld world, BlockPos3i min, BlockPos3i max, Region shape, EntityFilter filter) {
+    public static List<ClipboardEntity> read(ServerWorld world, BlockPos3i min, BlockPos3i max, Region shape, EntityFilter filter) {
         List<Entity> found = find(world, min, max, shape, filter);
         Set<Entity> all = new HashSet<>(found);
         List<ClipboardEntity> out = new ArrayList<>();
@@ -209,7 +209,7 @@ final class EntityCopies {
     }
 
     /** Spawns them with the clipboard's cell 0, 0, 0 at each of {@code targets}, as one step to undo; how many came. */
-    static int place(ServerPlayerEntity player, List<ClipboardEntity> entities, List<BlockPos3i> targets, String description) {
+    public static int place(ServerPlayerEntity player, List<ClipboardEntity> entities, List<BlockPos3i> targets, String description) {
         ServerWorld world = player.getServerWorld();
         List<EntityHistory.Change> placed = new ArrayList<>();
         BlockEntityActor actor = BlockEntityWriteGate.actorOf(player);

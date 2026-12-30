@@ -62,6 +62,7 @@ public final class ObjectArchiveCommandHandler {
         try {
             VoxelObjectArchiveService service = VoxelObjectArchiveService.getInstance();
             SaveResult res = service.saveSessionObjects(name, objects, true, player.getUuidAsString());
+            service.saveSessionEntities(player, objects, res.path());
             service.requestClientTexturedThumbnail(player, res.name(), objects);
             say(source, "msg.object.archive_saved",
                 "name", res.name(),
