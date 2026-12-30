@@ -4,11 +4,16 @@ import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.api.clipboard.ClipboardData;
 import dev.buildpali.api.clipboard.ClipboardIO;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.clipboard.ClipboardEntity;
 import dev.buildpali.core.logic.clipboard.ClipboardImpl;
 import dev.buildpali.core.logic.clipboard.ClipboardMetadataImpl;
 import dev.buildpali.core.logic.clipboard.StoredClipboardData;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.FileEntities;
 import dev.buildpali.io.logic.schematic.LegacySchematicFormat;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtSizeTracker;
 
 import java.io.ByteArrayInputStream;
@@ -17,6 +22,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -44,12 +51,39 @@ public final class LegacySchematicIO implements ClipboardIO {
                 for (Map.Entry<BlockPos3i, String> e : r.blocks.entrySet()) {
                     clipboard.set(e.getKey(), NbtBlocks.block(e.getValue(), null), null);
                 }
+                clipboard.setEntities(readLegacyEntities(bytes));
                 cb = clipboard;
             } finally {
                 Files.deleteIfExists(tmp);
             }
         }
         return new StoredClipboardData(cb.getMetadata().getName(), cb);
+    }
+
+    /** Reads MCEdit {@code Entities} list relative to {@code WEOriginX/Y/Z} (or 0,0,0 when absent). */
+    private static List<ClipboardEntity> readLegacyEntities(byte[] bytes) {
+        List<ClipboardEntity> out = new ArrayList<>();
+        try {
+            NbtCompound root = NbtIo.readCompressed(new ByteArrayInputStream(bytes), NbtSizeTracker.ofUnlimitedBytes());
+            NbtList list = root.getList("Entities", NbtElement.COMPOUND_TYPE);
+            if (list.isEmpty()) return out;
+            double ox = root.getInt("WEOriginX");
+            double oy = root.getInt("WEOriginY");
+            double oz = root.getInt("WEOriginZ");
+            for (int i = 0; i < list.size(); i++) {
+                NbtCompound e = list.getCompound(i);
+                double[] at = FileEntities.place(e, "Pos");
+                if (at.length != 3) continue;
+                at[0] -= ox;
+                at[1] -= oy;
+                at[2] -= oz;
+                ClipboardEntity read = FileEntities.read(e.getString("id"), e, at, 0);
+                if (read != null) out.add(read);
+            }
+        } catch (IOException | RuntimeException ignored) {
+            // Keep loaded blocks even if entity NBT is malformed in a legacy file.
+        }
+        return out;
     }
 
     @Override
