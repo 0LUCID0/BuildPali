@@ -1189,6 +1189,9 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     /** A block clicked with no tool in the hand. */
     public void pickBlock(BlockPos at) {
         clickedBlock = at;
+        if (!EditorState.get().inspectorPinned) {
+            EditorState.get().inspectorBlock = at;
+        }
         followPick(EditorScreenId.TARGET);
     }
 

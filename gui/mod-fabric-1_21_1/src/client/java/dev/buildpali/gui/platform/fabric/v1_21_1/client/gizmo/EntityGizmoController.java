@@ -253,17 +253,18 @@ public final class EntityGizmoController {
         String tool = EditorState.get().activeTool;
         boolean noTool = tool == null || tool.isBlank();
         boolean adding = Screen.hasShiftDown();
+        boolean placing = EditorState.get().entityWorkspace && EditorState.get().entityPlacing;
         if (noTool && hoveredEntity != null && adding) {
             add(hoveredEntity);
             return true;
         }
-        if (noTool && hoveredEntity != null) {
+        if (noTool && hoveredEntity != null && !placing) {
             show(hoveredEntity, false);
             EditorState.get().showToast(
                 GuiText.tr("gui.entity.gizmo.selected", hoveredEntity.getName().getString()).getString(), false);
             return true;
         }
-        if (noTool && selected != null && !adding && !SelectionGrabHandler.onHandle()) {
+        if (noTool && selected != null && !adding && !placing && !SelectionGrabHandler.onHandle()) {
             deselect();
         }
         if (!noTool) return false;

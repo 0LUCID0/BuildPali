@@ -137,6 +137,7 @@ public final class ImGuiEntityPanels {
     public static void toggleKind(EditorState st, String kind) {
         st.entityPlacing = !placing(st, kind);
         st.displayKind = kind;
+        if (st.entityPlacing) st.setEntityWorkspace(true);
     }
 
     public static String kindName(String kind) {
