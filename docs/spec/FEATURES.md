@@ -221,7 +221,7 @@ SC-03의 옵션 검사와 탭 완성은 `CommandOptionsTest`와 `OptionsSiblingO
 | GUI-04 | 상자 선택 끌기 | Axiom Box Select | 완료 | 통합 | `mouse.box_select_drag`, `mouse.box_face_resize` | `ViewportMouseInteractionHandler`, `ShapedBoxSelect`, `SelectionGrabHandler` |
 | GUI-05 | 편집 카메라 | Axiom Editor Camera | 완료 | 통합 | `camera.editor_cam_moves_view`, `camera.chunks_follow_camera`, `FirstPersonBuilderModeTest` | `EditorCameraManager`, `CameraChunkSync`, `EditorCameraChunks`, `FirstPersonToolMode` |
 | GUI-06 | 저장한 시점 | Axiom Views | 완료 | 통합 | `views.saved_view_round_trip`, `SavedViewStoreTest` | `SavedViewStore`, `EditorCameraManager` |
-| GUI-07 | 조각 모드·클릭 바꾸기 | Axiom Sculpt / Replace | 완료 | 통합 | `tools.sculpt_mode`, `tools.click_replace` | `SculptModeHandler`, `ServerSculptHandler`, `ClickInteractionHandler` |
+| GUI-07 | 조각 모드·클릭 바꾸기 | Axiom Sculpt / Replace | 완료 | 통합 | `tools.sculpt_mode`, `tools.sculpt_keeps_states`, `tools.click_replace` | `SculptModeHandler`, `ServerSculptHandler`, `ClickInteractionHandler` |
 | GUI-08 | 대칭 | Axiom Symmetry | 완료 | 통합 | `tool.symmetry_mirrors_shape`, `tool.symmetry_rotate4` | `SymmetryState`, `EditorOpActionDispatcher` |
 | GUI-09 | 경로 도구 | Axiom Path Tool | 완료 | 통합 | `tool.path_curve` | `CurveCommandHandler`, `CurveGenerator`, `EditorOpActionDispatcher` |
 | GUI-10 | 글자 도구 | Axiom Text Tool | 완료 | 통합 | `tool.text_places_letters`, `ui.text_tool` | `BlockText`, `EditorBrushActionDispatcher`, `TextToolLogic`, `ActiveToolExecutionHandler` |

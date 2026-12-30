@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.client.SculptPacketSender;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.UiCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessFiles;
@@ -11,6 +12,12 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorl
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
+import net.minecraft.item.ItemStack;
+import net.minecraft.block.entity.ChestBlockEntity;
+import net.minecraft.block.enums.BlockHalf;
+import net.minecraft.block.StairsBlock;
+import net.minecraft.block.Blocks;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.math.BlockPos;
@@ -867,6 +874,102 @@ public final class ToolCases {
                     : "FAIL sculptEdits=" + sculptFired + " raised=" + raised + " floorKept=" + floorKept
                         + " vanillaAttackCancelled=" + toolsAttackCancelled;
             }, 0));
+
+        // A stroke over a turned stair and a filled chest: undo puts back what stood there, not a default stair and an
+        // empty chest. Its material may name a state, and slope painting puts rock on the steep side.
+        CASES.add(new Case("tools.sculpt_keeps_states", 436,
+            () -> { },
+            () -> {
+                MouseCases.begin();
+                sculptProblems.clear();
+                BlockPos r = regionMin(436);
+                BlockPos c = r.add(6, 1, 6), stair = r.add(5, 2, 6), chest = r.add(7, 2, 6), steep = r.add(6, 5, 6), flat = r.add(8, 5, 6);
+                MouseCases.step(4, () -> {
+                    MC.setScreen(null);
+                    teleportLooking(r.add(6, 8, 6), 0f, 60f);
+                });
+                MouseCases.step(10, () -> onServer(sv -> {
+                    var w = sv.getOverworld();
+                    for (BlockPos p : BlockPos.iterate(r.add(1, 1, 1), r.add(11, 1, 11))) w.setBlockState(p, Blocks.STONE.getDefaultState());
+                    w.setBlockState(c, Blocks.AIR.getDefaultState());
+                    w.setBlockState(stair, Blocks.OAK_STAIRS.getDefaultState()
+                        .with(StairsBlock.FACING, Direction.EAST).with(StairsBlock.HALF, BlockHalf.TOP));
+                    w.setBlockState(chest, Blocks.CHEST.getDefaultState());
+                    ((ChestBlockEntity) w.getBlockEntity(chest)).setStack(3, new ItemStack(Items.DIAMOND, 7));
+                    return true;
+                }, false));
+                MouseCases.step(10, () -> SculptPacketSender.send("flatten", "linear", c, 4, 4f, "oak_stairs[facing=west,half=top]", "CUBE", ""));
+                MouseCases.stepUntil(4, 50, () -> sculptAt(stair).contains("minecraft:air"));
+                MouseCases.step(40, () -> {   // the stroke is recorded 0.8 s after its last packet
+                    if (!sculptAt(stair).contains("minecraft:air") || !sculptAt(chest).contains("minecraft:air")) problem("the stroke left " + sculptAt(stair) + sculptAt(chest));
+                    if (!sculptAt(c).contains("facing=west") || !sculptAt(c).contains("half=top")) problem("the material became " + sculptAt(c));
+                });
+                MouseCases.step(4, () -> runCommand("history undo"));
+                MouseCases.stepUntil(4, 50, () -> bpJobs() == 0 && !sculptAt(chest).contains("minecraft:air"));
+                MouseCases.step(4, () -> {
+                    if (!sculptAt(stair).contains("facing=east") || !sculptAt(stair).contains("half=top")) problem("undo gave the stair " + sculptAt(stair));
+                    if (!sculptAt(c).contains("minecraft:air")) problem("undo left " + sculptAt(c));
+                    int diamonds = onServer(sv -> sv.getOverworld().getBlockEntity(chest) instanceof ChestBlockEntity b ? b.getStack(3).getCount() : -1, -2);
+                    if (diamonds != 7) problem("undo gave a chest with " + diamonds + " diamonds, not 7");
+                    onServer(sv -> {
+                        var w = sv.getOverworld();
+                        w.removeBlockEntity(chest);
+                        for (BlockPos p : BlockPos.iterate(r.add(1, 1, 1), r.add(11, 5, 11))) {
+                            boolean wool = p.getY() == r.getY() + 1 || p.getX() >= r.getX() + 6;
+                            w.setBlockState(p, (wool ? Blocks.WHITE_WOOL : Blocks.AIR).getDefaultState());
+                        }
+                        return true;
+                    }, false);
+                });
+                MouseCases.step(10, () -> SculptPacketSender.send("slope_paint", "linear", steep, 4, 4f, "gold_block", "CUBE", ""));
+                MouseCases.stepUntil(4, 50, () -> sculptAt(flat).contains("gold_block"));
+                MouseCases.step(40, () -> {
+                    if (!sculptAt(flat).contains("gold_block") || !sculptAt(steep).contains("minecraft:stone")) {
+                        problem("slope paint: flat " + sculptAt(flat) + ", steep " + sculptAt(steep));
+                    }
+                });
+                MouseCases.step(4, () -> runCommand("history undo"));
+                MouseCases.stepUntil(4, 50, () -> bpJobs() == 0 && sculptAt(flat).contains("white_wool"));
+                MouseCases.step(4, () -> {
+                    if (!sculptAt(flat).contains("white_wool") || !sculptAt(steep).contains("white_wool")) problem("undo of the paint left " + sculptAt(flat) + sculptAt(steep));
+                    onServer(sv -> {
+                        for (BlockPos p : BlockPos.iterate(r.add(1, 1, 1), r.add(11, 5, 11))) {
+                            boolean floor = p.getY() == r.getY() + 1 && !p.equals(c);
+                            sv.getOverworld().setBlockState(p, (floor ? Blocks.STONE : Blocks.AIR).getDefaultState());
+                        }
+                        return true;
+                    }, false);
+                });
+                // the command reads its material the same way
+                MouseCases.step(4, () -> runCommand("near sculpt flatten 3 4 linear oak_stairs[facing=west,half=top] at="
+                    + c.getX() + "," + c.getY() + "," + c.getZ()));
+                MouseCases.stepUntil(4, 50, () -> bpJobs() == 0 && !sculptAt(c).contains("minecraft:air"));
+                MouseCases.step(4, () -> {
+                    if (!sculptAt(c).contains("facing=west") || !sculptAt(c).contains("half=top")) problem("the command's material became " + sculptAt(c));
+                    runCommand("history undo");
+                });
+                MouseCases.stepUntil(4, 50, () -> bpJobs() == 0 && sculptAt(c).contains("minecraft:air"));
+                MouseCases.step(4, () -> onServer(sv -> {
+                    for (BlockPos p : BlockPos.iterate(r.add(1, 1, 1), r.add(11, 5, 11))) sv.getOverworld().setBlockState(p, Blocks.AIR.getDefaultState());
+                    return true;
+                }, false));
+            },
+            () -> { },
+            MouseCases::run,
+            () -> sculptProblems.isEmpty()
+                ? "PASS a sculpt stroke is undone to the turned stair and the filled chest, takes a material's state, and paints the steep side with rock"
+                : "FAIL " + sculptProblems, 0));
+    }
+
+    /** What tools.sculpt_keeps_states found wrong. */
+    private static final List<String> sculptProblems = new ArrayList<>();
+
+    private static void problem(String what) {
+        sculptProblems.add(what);
+    }
+
+    /** The server's block at {@code p} with its state, as the game writes it. */
+    private static String sculptAt(BlockPos p) {
+        return onServer(sv -> sv.getOverworld().getBlockState(p).toString(), "?");
     }
 }
-
