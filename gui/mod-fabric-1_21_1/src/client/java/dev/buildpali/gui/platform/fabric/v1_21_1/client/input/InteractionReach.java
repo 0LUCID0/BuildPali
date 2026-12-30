@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper;
+import dev.buildpali.gui.common.math.CameraOffsetHelper;
 import net.minecraft.client.MinecraftClient;
 
 /**

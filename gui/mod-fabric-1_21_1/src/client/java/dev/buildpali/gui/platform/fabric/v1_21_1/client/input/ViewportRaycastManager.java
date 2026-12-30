@@ -11,7 +11,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper;
+import dev.buildpali.gui.common.math.CameraOffsetHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
 
 /**

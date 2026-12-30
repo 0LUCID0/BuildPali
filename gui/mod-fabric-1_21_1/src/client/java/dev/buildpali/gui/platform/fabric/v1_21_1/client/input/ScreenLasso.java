@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper;
+import dev.buildpali.gui.common.math.CameraOffsetHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore;
 import java.util.Arrays;
 import java.util.HashSet;

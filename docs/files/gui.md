@@ -21,6 +21,7 @@ Platform-free layout maths: modal and panel widths and fill percents from the sc
 
 Renderer-free maths for editor panels: RGB/HSV colour conversion, and checking and pretty-printing deform formulas.
 
+- `CameraOffsetHelper.java` — Shared FOV communication helper between the editor GUI and the world renderer.
 - `ColorMath.java` — 순수 수학 기반 색상 변환 유틸리티 (ColorMath) AWT나 마인크래프트 렌더러에 비의존적인 순수 Java RGB HSV 및 Hex 변환기.
 - `DeformFormulaValidator.java` — 기하 수식 검증 및 구문 무결성 검사 유틸리티 (DeformFormulaValidator).
 - `DeformMathConverter.java` — 수식 문자열을 LaTeX 수식 및 유니코드 프리티 매스 표기로 변환하는 순수 공통 수학 유틸리티.
@@ -159,7 +160,6 @@ Controls the editor camera and synchronizes its position.
 
 - `CameraChunkSync.java` — Tells the server which chunk the editor camera is in, when it changes, so the chunks it sends (and keeps loaded) follow the camera and the viewport is drawn in full wherever it flies; and when the camera is off, so th...
 - `CameraController.java` — 카메라 제어 - 줌, 회전, 이동 기능
-- `CameraOffsetHelper.java` — GUI와 GameRenderer 간의 FOV 통신을 위한 헬퍼 클래스
 - `EditorBackdrop.java` — Decides when the space round the loaded chunks is one plain colour, without distance fog or the sky's round edges: with the editor open or its camera on, so that far builds are seen clearly.
 - `EditorCameraManager.java` — BuildPali 에디터 카메라 관리자 (Axiom 스타일 독립 Freecam / 6DOF 비행 엔진) 플레이어 엔티티 본체와 분리된 가상 카메라 뷰포트를 제공합니다.
 - `OptimalShotDirector.java` — OptimalShotDirector: 생성된 건축물의 크기(Bounding Box)를 동적으로 스캔하고, 주변 지형 및 장애물과의 충돌/시야 차단을 레이캐스팅으로 분석하여 다각도(정면, 3/4 쿼터뷰, 로우앵글 웅장샷, 하이앵글 조감샷) 최적 카메라를 자동 산출합니다.

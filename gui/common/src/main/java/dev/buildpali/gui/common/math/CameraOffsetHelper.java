@@ -1,11 +1,11 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client.camera;
+package dev.buildpali.gui.common.math;
 
 /**
- * GUI와 GameRenderer 간의 FOV 통신을 위한 헬퍼 클래스
+ * Shared FOV communication helper between the editor GUI and the world renderer.
  */
 public class CameraOffsetHelper {
-    
-    private static float fovMultiplier = 1.0f; // FOV 배율 (줌)
+
+    private static float fovMultiplier = 1.0f;
     /** The vertical FOV the last world frame was drawn with (0 = none yet); see {@link #worldFov}. */
     private static double lastWorldFov = 0;
 
@@ -45,4 +45,3 @@ public class CameraOffsetHelper {
         fovMultiplier = 1.0f;
     }
 }
-

@@ -30,7 +30,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper;
+import dev.buildpali.gui.common.math.CameraOffsetHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.PrecisionZoom;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.GizmoLayout;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabDragController;
