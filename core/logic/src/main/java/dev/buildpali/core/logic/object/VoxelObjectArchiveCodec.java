@@ -64,6 +64,7 @@ public final class VoxelObjectArchiveCodec {
     private static final String TAG_ASST = "ASST";
     private static final String TAG_OBJT = "OBJT";
     private static final String TAG_THMB = "THMB";
+    private static final String TAG_ENTS = "ENTS";
 
     private static final byte RECIPE_GENERIC = 0;
     private static final byte RECIPE_SHAPE_GRAMMAR = 1;
@@ -110,6 +111,28 @@ public final class VoxelObjectArchiveCodec {
      * decompressing voxel assets.
      */
     public static byte[] replaceThumbnail(byte[] archiveBytes, byte[] thumbnail) throws IOException {
+        return replaceSection(archiveBytes, TAG_THMB, thumbnail);
+    }
+
+    /** Replaces or inserts the optional {@code ENTS} section in an existing {@code .bpobj} file. */
+    public static void replaceEntities(Path path, byte[] entities) throws IOException {
+        byte[] updated = replaceEntities(Files.readAllBytes(path), entities);
+        SafeFiles.write(path, updated);
+    }
+
+    /** Replaces or inserts the optional {@code ENTS} section in an encoded {@code BPO1} container. */
+    public static byte[] replaceEntities(byte[] archiveBytes, byte[] entities) throws IOException {
+        return replaceSection(archiveBytes, TAG_ENTS, entities);
+    }
+
+    /** Returns the raw bytes of the optional {@code ENTS} section, or {@code null} when absent. */
+    public static byte[] readEntities(byte[] archiveBytes) throws IOException {
+        ParsedContainer container = parseContainer(archiveBytes);
+        SectionSlice slice = container.sections.get(TAG_ENTS);
+        return slice == null ? null : slice.copyBytes();
+    }
+
+    private static byte[] replaceSection(byte[] archiveBytes, String tag, byte[] payload) throws IOException {
         ParsedContainer container = parseContainer(archiveBytes);
         container.requireSection(TAG_HEAD);
         container.requireSection(TAG_PALT);
@@ -118,12 +141,12 @@ public final class VoxelObjectArchiveCodec {
 
         List<SectionChunk> sections = new ArrayList<>(container.sections.size() + 1);
         for (Map.Entry<String, SectionSlice> e : container.sections.entrySet()) {
-            if (!TAG_THMB.equals(e.getKey())) {
+            if (!tag.equals(e.getKey())) {
                 sections.add(new SectionChunk(e.getKey(), e.getValue().copyBytes()));
             }
         }
-        if (thumbnail != null && thumbnail.length > 0) {
-            sections.add(new SectionChunk(TAG_THMB, Arrays.copyOf(thumbnail, thumbnail.length)));
+        if (payload != null && payload.length > 0) {
+            sections.add(new SectionChunk(tag, Arrays.copyOf(payload, payload.length)));
         }
         return packContainer(sections);
     }
