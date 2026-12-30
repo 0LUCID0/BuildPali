@@ -124,6 +124,13 @@ public final class EntityGizmoRenderer {
                                 0.055f * sc, 0.35f, 0.85f, 1.0f, 0.9f * alphaScale);
             }
 
+            // Rotate the entire gizmo frame (face plates, arrows, rings) with a single BlockDisplayEntity's local rotation.
+            org.joml.Quaternionf localRot = selected.size() == 1 ? EntityGizmoController.blockDisplayRotation(selected.get(0)) : null;
+            Matrix4f gm = localRot == null ? m : new Matrix4f(m)
+                .translate((float) lay.center[0], (float) lay.center[1], (float) lay.center[2])
+                .rotate(localRot)
+                .translate((float) -lay.center[0], (float) -lay.center[1], (float) -lay.center[2]);
+
             // DisplayEntity face scale plates
             if (EntityGizmoController.canResize(selected)) {
                 for (int k = 0; k < 3; k++) {
@@ -135,7 +142,7 @@ public final class EntityGizmoRenderer {
                         boolean act = activeHit != null && "face".equals(activeHit.kind())
                             && activeHit.axis() == k && activeHit.sign() == sign;
                         float[] c = act ? new float[]{1f, 1f, 1f} : axisColor[k];
-                        SelectionGizmoRenderer.drawPlate(bb, m, fc, uv, hs, c[0], c[1], c[2], (act ? 0.8f : 0.3f) * alphaScale);
+                        SelectionGizmoRenderer.drawPlate(bb, gm, fc, uv, hs, c[0], c[1], c[2], (act ? 0.8f : 0.3f) * alphaScale);
                     }
                 }
             }
@@ -148,11 +155,11 @@ public final class EntityGizmoRenderer {
                 double[] a0 = lay.arrowPoint(k, side, lay.arrowStart());
                 double[] a1 = lay.arrowPoint(k, side, lay.arrowShaftEnd());
                 double[] tip = lay.arrowPoint(k, side, lay.arrowTip());
-                SelectionGizmoRenderer.drawStemLine(bb, m,
+                SelectionGizmoRenderer.drawStemLine(bb, gm,
                     (float) a0[0], (float) a0[1], (float) a0[2],
                     (float) a1[0], (float) a1[1], (float) a1[2],
                     0.045f * sc, c[0], c[1], c[2], 0.95f * alphaScale);
-                SelectionGizmoRenderer.drawCone(bb, m, a1, tip, k, (float) lay.coneRadius(), c[0], c[1], c[2], alphaScale);
+                SelectionGizmoRenderer.drawCone(bb, gm, a1, tip, k, (float) lay.coneRadius(), c[0], c[1], c[2], alphaScale);
             }
 
             // Rotation rings
@@ -160,7 +167,7 @@ public final class EntityGizmoRenderer {
                 boolean act = activeHit != null && "ring".equals(activeHit.kind()) && activeHit.axis() == k;
                 float[] c = act ? new float[]{1f, 1f, 1f} : axisColor[k];
                 float radius = (float) lay.ringRadius(k);
-                SelectionGizmoRenderer.drawRotationRing(bb, m,
+                SelectionGizmoRenderer.drawRotationRing(bb, gm,
                     (float) lay.center[0], (float) lay.center[1], (float) lay.center[2],
                     radius, 0.075f * sc, k, c[0], c[1], c[2], (act ? 1f : 0.78f) * alphaScale);
             }

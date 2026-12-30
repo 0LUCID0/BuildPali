@@ -105,6 +105,15 @@ public final class EntityGizmoController {
         return e != null && picked.contains(e.getUuid());
     }
 
+    /** Real world-space rotation of a single {@code BlockDisplayEntity} (yaw, pitch, and {@code left_rotation}). */
+    static org.joml.Quaternionf blockDisplayRotation(Entity e) {
+        if (!(e instanceof DisplayEntity.BlockDisplayEntity bd)) return null;
+        var tr = DisplayEntity.getTransformation(bd.getDataTracker());
+        return new org.joml.Quaternionf()
+            .rotationYXZ((float) Math.toRadians(-bd.getYaw()), (float) Math.toRadians(bd.getPitch()), 0f)
+            .mul(tr.getLeftRotation());
+    }
+
     /** Real world-space transformed corners of a {@code BlockDisplayEntity} (follows rotation & per-axis scale). */
     static Vec3d[] blockDisplayCorners(Entity e) {
         if (!(e instanceof DisplayEntity.BlockDisplayEntity bd)) return null;
@@ -286,7 +295,14 @@ public final class EntityGizmoController {
             } else {
                 SelectionGrabHandler.Axis ax = GizmoLayout.axisOf(grabbedHit.axis());
                 grabLineOrigin = new Vec3d(lay.center[0], lay.center[1], lay.center[2]);
-                grabLineDir = SelectionGrabRayHelper.axisUnit(ax);
+                Vec3d baseDir = SelectionGrabRayHelper.axisUnit(ax);
+                org.joml.Quaternionf localRot = getSelected().size() == 1 ? blockDisplayRotation(selected) : null;
+                if (localRot != null) {
+                    org.joml.Vector3f d = localRot.transform(new org.joml.Vector3f((float) baseDir.x, (float) baseDir.y, (float) baseDir.z));
+                    grabLineDir = new Vec3d(d.x, d.y, d.z);
+                } else {
+                    grabLineDir = baseDir;
+                }
                 grabT0 = SelectionGrabRayHelper.closestParamOnLine(grabLineOrigin, grabLineDir, ray[0], ray[1]);
                 previewDx = previewDy = previewDz = 0.0;
                 previewScaleMul = 1.0;
