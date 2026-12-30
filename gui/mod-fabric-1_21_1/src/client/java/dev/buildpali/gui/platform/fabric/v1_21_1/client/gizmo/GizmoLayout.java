@@ -146,10 +146,10 @@ public final class GizmoLayout {
     }
 
     /** Ring {@code k}'s radius: the selection's half-extent in the ring's plane (its larger), and a block more. */
-    /** A rotation ring's radius: outside the box and past the arrows' tips, so a ring and an arrow are never in one place. */
+    /** A rotation ring's uniform sphere radius: outside the box and past the arrows' tips on all three axes. */
     public double ringRadius(int k) {
-        int[] uv = plane(k);
-        return Math.max(half[uv[0]], half[uv[1]]) + (ARROW_TIP + 0.6) * scale;
+        double maxHalf = Math.max(half[0], Math.max(half[1], half[2]));
+        return maxHalf + (ARROW_TIP + 0.6) * scale;
     }
 
     /** The angle (degrees) of where the ray meets ring {@code k}'s plane, about the centre; NaN if it doesn't. */

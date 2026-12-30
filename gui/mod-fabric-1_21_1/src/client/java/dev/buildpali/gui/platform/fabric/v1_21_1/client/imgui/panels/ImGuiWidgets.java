@@ -311,7 +311,9 @@ public final class ImGuiWidgets {
     /** What shows or hides more of a panel: a small button with a triangle, pointing down while the rest is shown. */
     public static boolean disclosure(String id, String label, boolean open) {
         float arrow = 9f;
-        float w = arrow + ImGui.calcTextSize(label).x;
+        float avail = Math.max(arrow + 20f, ImGui.getContentRegionAvail().x);
+        String shown = firstLine(txt(label), avail - arrow);
+        float w = Math.min(avail, arrow + ImGui.calcTextSize(shown).x);
         float h = Math.max(15f, ImGui.getTextLineHeight() + 3f);
         wrapFor(w);
         ImVec2 pos = ImGui.getCursorScreenPos();
@@ -325,7 +327,7 @@ public final class ImGuiWidgets {
         if (open) dl.addTriangleFilled(cx - 3f, cy - 1.5f, cx + 3f, cy - 1.5f, cx, cy + 2.5f, quiet);
         else dl.addTriangleFilled(cx - 1.5f, cy - 3f, cx + 2.5f, cy, cx - 1.5f, cy + 3f, quiet);
         dl.addText(pos.x + arrow, pos.y + (float) Math.floor((h - ImGui.getTextLineHeight()) * 0.5f),
-            ImGui.getColorU32(ImGuiCol.Text), label);
+            ImGui.getColorU32(ImGuiCol.Text), shown);
         return clicked;
     }
 
