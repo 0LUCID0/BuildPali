@@ -157,17 +157,7 @@ public final class EditorConfigPersistenceManager {
                     EditorSettingsDtoMapper.buildDto(EditorState.get(), USER_PATTERN_PRESETS, BuildPaliKeybindingManager.get());
 
             String json = settingsJson().toJson(dto);
-            Path staging = Files.createTempFile(parent, "buildpali-editor-settings-", ".tmp");
-            try {
-                Files.writeString(staging, json, StandardCharsets.UTF_8);
-                try {
-                    Files.move(staging, CONFIG_PATH, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-                } catch (AtomicMoveNotSupportedException ignored) {
-                    Files.move(staging, CONFIG_PATH, StandardCopyOption.REPLACE_EXISTING);
-                }
-            } finally {
-                Files.deleteIfExists(staging);
-            }
+            dev.buildpali.api.io.SafeFiles.write(CONFIG_PATH, json);
 
             // 백엔드 AI 및 Core 모듈 설정 동기화
             syncWithAiBackend(EditorState.get());

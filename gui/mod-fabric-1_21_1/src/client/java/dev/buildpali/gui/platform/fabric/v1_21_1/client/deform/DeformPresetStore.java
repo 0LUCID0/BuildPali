@@ -92,7 +92,7 @@ public final class DeformPresetStore {
                 deform.add(p.name(), item);
             }
             root.add("deform", deform);
-            Files.writeString(file, GSON.toJson(root), StandardCharsets.UTF_8);
+            dev.buildpali.api.io.SafeFiles.write(file, GSON.toJson(root));
         } catch (Exception ignored) {
         }
     }

@@ -159,7 +159,7 @@ public final class EditorBackendSyncManager {
         String json = GSON.toJson(obj);
         if (Files.exists(path) && json.equals(Files.readString(path, StandardCharsets.UTF_8))) return false;
         if (path.getParent() != null) Files.createDirectories(path.getParent());
-        Files.writeString(path, json, StandardCharsets.UTF_8);
+        dev.buildpali.api.io.SafeFiles.write(path, json);
         return true;
     }
 }

@@ -175,7 +175,7 @@ public final class VlmImageAttachmentManager {
             Path cacheDir = net.fabricmc.loader.api.FabricLoader.getInstance()
                     .getGameDir().resolve("buildpali").resolve("ai").resolve("vlm_cache");
             Files.createDirectories(cacheDir);
-            Files.write(cacheDir.resolve("latest_reference.png"), bytes);
+            dev.buildpali.api.io.SafeFiles.write(cacheDir.resolve("latest_reference.png"), bytes);
         } catch (Throwable t) {
             LOG.warn("Failed to persist VLM attachment to shared cache", t);
         }

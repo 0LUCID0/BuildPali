@@ -117,7 +117,7 @@ public class PalettePresetManager {
                 }
             }
             root.add("patterns", pats);
-            Files.writeString(file, new com.google.gson.GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(root), java.nio.charset.StandardCharsets.UTF_8);
+            dev.buildpali.api.io.SafeFiles.write(file, new com.google.gson.GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(root));
         } catch (Exception ignored) {
         }
     }
