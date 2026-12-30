@@ -1454,6 +1454,7 @@ Exchanges editor messages across the platform boundary.
 - `NbtViewPayload.java` — S2C: the NBT editor's target as it is now, SNBT; empty when it can't be edited (the player was told why in chat).
 - `ObjectThumbRequestPayload.java` — S2C: asks a connected BuildPali client to render a real block-textured BPT1 thumbnail for a freshly saved .bpobj archive and upload it back via ObjectThumbUploadPayload.
 - `ObjectThumbUploadPayload.java` — C2S: delivers a client-rendered textured BPT1 thumbnail to overwrite the THMB section of a requested .bpobj archive on the server.
+- `OpenEditorPayload.java` — S2C: asks the client to open the BuildPali editor, optionally focusing a specific screen id.
 - `SculptActionPayload.java` — Client-to-server packet for one sculpt stroke: operation, falloff, center, radius, strength, material, shape and mask.
 - `SelectionCustomPayloads.java` — Server-to-client packets that feed the editor: selection and its shape, ghost blocks, lists, jobs, thumbnails, permissions.
 - `SelectionPackets.java` — Simple packet serializers for the Visualizer protocol.

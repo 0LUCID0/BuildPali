@@ -33,6 +33,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.network.ObjectThumbRequestPayl
 import dev.buildpali.core.platform.fabric.v1_21_1.network.ObjectThumbUploadPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.NbtViewPayload;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.OpenEditorPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.AiChatEventPayload;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -81,6 +82,7 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
             (editor, p) -> editor.jobs(p.rows(), p.waiting(), p.msptHundredths(), p.queued()));
         toEditor(SelectionCustomPayloads.WORLD_RULES_ID, (editor, p) -> editor.worldRules(p.rules()));
         toEditor(NbtViewPayload.ID, (editor, p) -> editor.nbt(p.target(), p.snbt()));
+        toEditor(OpenEditorPayload.ID, (editor, p) -> editor.openScreen(p.screen()));
         toEditor(SelectionCustomPayloads.VERIFY_ID, (editor, p) -> {
             if (p.clear()) editor.clearVerification();
             else editor.verification(p.anchor(), p.blocks());

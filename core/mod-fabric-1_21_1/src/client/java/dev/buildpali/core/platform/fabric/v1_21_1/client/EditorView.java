@@ -51,6 +51,9 @@ public interface EditorView {
 
     void nbt(String target, String snbt);
 
+    /** Opens the editor, optionally navigating to {@code screen} (null/blank/"editor" opens the main editor). */
+    default void openScreen(String screen) {}
+
     void verification(BlockPos anchor, Map<BlockPos, Integer> blocks);
 
     void clearVerification();

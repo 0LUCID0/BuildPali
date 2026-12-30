@@ -9,6 +9,9 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.OpenEditorPayload;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.server.network.ServerPlayerEntity;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.SysConfig;
@@ -26,6 +29,15 @@ public final class SysCommands {
 
     /** msg.sys.tip.1 .. msg.sys.tip.TIPS in the lang files. */
     private static final int TIPS = 10;
+
+    private static int sendOpen(ServerCommandSource src, String screenId) {
+        ServerPlayerEntity player = src.getPlayer();
+        if (player != null && ServerPlayNetworking.canSend(player, OpenEditorPayload.ID)) {
+            ServerPlayNetworking.send(player, new OpenEditorPayload(screenId));
+        }
+        src.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.gui_open", "screen", screenId), false);
+        return 1;
+    }
 
     private static int trace(CommandContext<ServerCommandSource> ctx, Boolean on) {
         var player = ctx.getSource().getPlayer();
@@ -66,32 +78,15 @@ public final class SysCommands {
 
         // /bp system gui [open [screen]] — Opens the BuildPali editor or a specific screen id
         sys.then(CommandManager.literal("gui")
-            .executes(ctx -> {
-                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.gui_open", "screen", "editor"), false);
-                return 1;
-            })
+            .executes(ctx -> sendOpen(ctx.getSource(), "editor"))
             .then(CommandManager.literal("open")
-                .executes(ctx -> {
-                    ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.gui_open", "screen", "editor"), false);
-                    return 1;
-                })
+                .executes(ctx -> sendOpen(ctx.getSource(), "editor"))
                 .then(CommandManager.argument("screen", StringArgumentType.word())
-                    .executes(ctx -> {
-                        String screenId = StringArgumentType.getString(ctx, "screen");
-                        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.gui_open", "screen", screenId), false);
-                        return 1;
-                    })))
+                    .executes(ctx -> sendOpen(ctx.getSource(), StringArgumentType.getString(ctx, "screen")))))
             .then(CommandManager.literal("tutorial")
-                .executes(ctx -> {
-                    ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.gui_open", "screen", "tutorial"), false);
-                    return 1;
-                })
+                .executes(ctx -> sendOpen(ctx.getSource(), "tutorial"))
                 .then(CommandManager.argument("part", StringArgumentType.word())
-                    .executes(ctx -> {
-                        String part = StringArgumentType.getString(ctx, "part");
-                        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.gui_open", "screen", "tutorial." + part), false);
-                        return 1;
-                    }))));
+                    .executes(ctx -> sendOpen(ctx.getSource(), "tutorial." + StringArgumentType.getString(ctx, "part"))))));
         // /bp system trace [on|off] — WorldEdit's /we trace: which handler took each click, and where
         sys.then(CommandManager.literal("trace")
             .executes(ctx -> trace(ctx, null))

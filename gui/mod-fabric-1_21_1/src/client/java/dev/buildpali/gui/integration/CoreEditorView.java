@@ -109,6 +109,17 @@ public final class CoreEditorView implements EditorView {
     }
 
     @Override
+    public void openScreen(String screen) {
+        dev.buildpali.gui.GuiManager.getInstance().openMainGui();
+        if (screen != null && !screen.isBlank() && !"editor".equalsIgnoreCase(screen)) {
+            var current = net.minecraft.client.MinecraftClient.getInstance().currentScreen;
+            if (current instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen editor) {
+                editor.openScreen(screen);
+            }
+        }
+    }
+
+    @Override
     public void verification(BlockPos anchor, Map<BlockPos, Integer> blocks) {
         VerificationStore.setVerification(anchor, blocks);
     }
