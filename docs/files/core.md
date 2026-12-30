@@ -58,6 +58,7 @@ Applies editing tools over a region around a target.
 - `FillBrush.java` — Fill brush — fills depressions/holes below the surface within the radius.
 - `FlattenBrush.java` — Flatten brush — levels terrain to the clicked Y within a circular radius.
 - `FluidBrush.java` — Fluid ball (Axiom's): a sphere of fluid.
+- `ForestSpacing.java` — Resolves tree spacing (spacing= or spacing=auto) and weighted species picking for forest edits.
 - `GradientBrush.java` — Gradient brush - creates smooth transitions between blocks based on distance.
 - `GravityBrush.java` — Gravity brush - simulates gravity by moving floating blocks down
 - `HeightmapBrush.java` — WorldEdit's heightmap brush: a grey image laid over the disc under the brush (its pixels spread evenly over the disc's columns) raises each column's ground by intensity blocks where the image is white, proportionally...
@@ -278,6 +279,7 @@ Resolves block and selection data used by edit operations.
 - `Oklab.java` — The one colour model every "nearest block by colour" choice uses (image blocks, colour patterns, the client's gradients and colour filter).
 - `PlatformBlockInfo.java` — What only the game knows about blocks, for mask and pattern syntax: which block ids and tags exist, what a tag holds, which blocks are solid, and every state a block can take.
 - `PlayerEditState.java` — Per-player things patterns and masks read or leave behind during an edit, kept by player id (the platform fills and drains them): the blocks in the player's hotbar, for FAWE's #hotbar pattern and mask — bound before e...
+- `RevolveMath.java` — Pure geometry helper for /bp edit revolve and /bp edit revolve full.
 - `SelectionRefine.java` — Operations that change a selection's shape, whatever the shape (a box, a sphere, a lasso loop, a magic select): grow it, shrink it, smooth it, distort it with noise, its bounding box, its convex hull.
 - `SimplexNoise.java` — 3D simplex noise (Ken Perlin's simplex construction, in the public-domain form Stefan Gustavson described), values in about [-1, 1].
 - `SnowSmoother.java` — WorldEdit's snowsmooth: smooths the surface of the snow and lays it back as snow layers, never touching what is under the snow.
@@ -597,6 +599,12 @@ Looks up named editing services.
 - `AbstractStringRegistry.java` — Base registry implementation for string-keyed registries.
 - `SimpleStringRegistry.java` — Simple concrete registry exposing public operations.
 
+## core/logic/src/main/java/dev/buildpali/core/logic/selection
+
+Selection helpers without Minecraft types, such as named directional offset parsing.
+
+- `DirectionalOffset.java` — Parses named directional selection offsets for selection expand|contract north=10 south=3 ...
+
 ## core/logic/src/main/java/dev/buildpali/core/logic/shape
 
 Describes and generates block geometry.
@@ -753,6 +761,7 @@ Regression tests for core logic brush behavior.
 - `BrushSystemTest.java` — Unit tests for the Brush System.
 - `BrushTransformTest.java` — FastAsyncWorldEdit's /transform and //gtransform: where a written block really goes.
 - `CatenaryBrushTest.java` — FastAsyncWorldEdit's catenary brush: the rope's curve and the blocks it fills.
+- `ForestSpacingTest.java` — Verifies ForestSpacing fixed/auto distance rules and weighted species parsing/selection.
 - `GravityBrushTest.java` — The gravity brush used to only say it ran; its blocks now fall.
 - `HeightmapBrushTest.java` — The heightmap brush on a grass-over-dirt floor in a small fake world.
 - `ImageBrushTest.java` — FastAsyncWorldEdit's image brush: a picture painted onto the ground.
@@ -837,6 +846,7 @@ Regression tests for core logic clipboard transform behavior.
 - `MaskPatternSyntaxTest.java` — WorldEdit's mask and pattern syntax through BP's parsers, on a small fake world.
 - `NoiseKindTest.java` — Checks that the height-field noise kinds come from one set and that the command and the brush sample the same field.
 - `OklabTest.java` — Pins the Oklab conversion against published values and the hue-first block picking that colour patterns rely on.
+- `RevolveMathTest.java` — Verifies RevolveMath radial angles, coordinate rotation, radial sampling distance, and quarter-turn snapping.
 - `SelectionRefineTest.java` — Reshaping a selection: grow, shrink, smooth, distort, bounding box, convex hull.
 - `SnowSmootherTest.java` — Snowsmooth on a small fake world: a stone floor, snow layers on it.
 - `UserFunctionsTest.java` — Exercises user function signatures, lexical binding and failed reloads through both parsers.
@@ -1000,6 +1010,10 @@ Regression tests for core logic pos behavior.
 ## core/logic/src/test/java/dev/buildpali/core/logic/protection
 
 - `LandProtectionGuardTest.java` — Pins that an edit skips blocks in protected land and leaves them out of undo, so undo cannot write into claims.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/selection
+
+- `DirectionalOffsetTest.java` — Verifies DirectionalOffset parsing for named directional expansions and horizontal/vertical sides.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/shape
 
