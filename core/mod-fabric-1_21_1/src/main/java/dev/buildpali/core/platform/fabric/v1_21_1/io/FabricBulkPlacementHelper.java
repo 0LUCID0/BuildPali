@@ -77,7 +77,7 @@ class FabricBulkPlacementHelper {
     // One short index per section cell costs as much as this many individual packed position keys.
     static final int UNIFORM_BOX_HISTORY_THRESHOLD = 4096 * Short.BYTES / Long.BYTES;
 
-    private static final Heightmap.Type[] HEIGHTMAPS = {
+    static final Heightmap.Type[] HEIGHTMAPS = {
         Heightmap.Type.MOTION_BLOCKING, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,
         Heightmap.Type.OCEAN_FLOOR, Heightmap.Type.WORLD_SURFACE
     };
@@ -85,8 +85,8 @@ class FabricBulkPlacementHelper {
 
     final FabricWorldAccess worldAccess;
     final ServerWorld world;
-    private final SideEffects.Settings effects;
-    private final FabricChunkAccessHelper chunkHelper;
+    final SideEffects.Settings effects;
+    final FabricChunkAccessHelper chunkHelper;
     final LandProtectionGuard protectionGuard;
 
     final short[] sectionIndexScratch = new short[4096];
@@ -99,12 +99,12 @@ class FabricBulkPlacementHelper {
     // Fast section undo/redo finishes a chunk column once (heightmaps, sky surface, light, mob paths), not per section:
     // the column's sections arrive one queued write each, and a full heightmap rebuild per section cost more than the
     // section swap itself. Server thread only; finishSectionColumn() runs before any other write and at each drain end.
-    private WorldChunk pendingColumnChunk;
-    private final LightChecks pendingColumnLight = new LightChecks();
-    private boolean pendingColumnHeightmaps, pendingColumnSky;
-    private final IntArrayList pendingColumnClearSys = new IntArrayList(8);
-    private final IntArrayList pendingMixedAir = new IntArrayList();
-    private final int[] pendingColumnBounds = emptyBounds();
+    WorldChunk pendingColumnChunk;
+    final LightChecks pendingColumnLight = new LightChecks();
+    boolean pendingColumnHeightmaps, pendingColumnSky;
+    final IntArrayList pendingColumnClearSys = new IntArrayList(8);
+    final IntArrayList pendingMixedAir = new IntArrayList();
+    final int[] pendingColumnBounds = emptyBounds();
 
     FabricBulkPlacementHelper(FabricWorldAccess worldAccess, ServerWorld world,
                               SideEffects.Settings effects, FabricChunkAccessHelper chunkHelper,
@@ -725,7 +725,7 @@ class FabricBulkPlacementHelper {
         light.setSectionStatus(pos, empty);
     }
 
-    private void checkLight(LightingProvider light, long chunkKey, LightChecks checks) {
+    void checkLight(LightingProvider light, long chunkKey, LightChecks checks) {
         if (checks.relitMaxX >= 0) {
             StarlightChunkRelighter.markChunkDirty(world, ChunkPos.getPackedX(chunkKey), ChunkPos.getPackedZ(chunkKey),
                 checks.relitMinX, checks.relitMinZ, checks.relitMaxX, checks.relitMaxZ);
@@ -1280,372 +1280,8 @@ class FabricBulkPlacementHelper {
                                    Block[] beforePalette, short[] beforeIndicesOrNull,
                                    Block[] afterPalette, short[] afterIndicesOrNull,
                                    BlockEntityActor actor) {
-        int bx = sectionX << 4, by = sectionY << 4, bz = sectionZ << 4;
-        if (by < world.getBottomY() || by + 15 >= world.getTopY()) return;
-
-        BlockPos3i origin = new BlockPos3i(bx, by, bz);
-        Block[] fromPalette = revert ? afterPalette : beforePalette;
-        short[] fromIndices = revert ? afterIndicesOrNull : beforeIndicesOrNull;
-        Block[] toPalette = revert ? beforePalette : afterPalette;
-        short[] toIndices = revert ? beforeIndicesOrNull : afterIndicesOrNull;
-
-        BlockState[] fromStates = new BlockState[fromPalette.length];
-        boolean[] fromBe = new boolean[fromPalette.length];
-        resolvePaletteStates(fromPalette, fromStates, fromBe, origin);
-
-        BlockState[] toStates = new BlockState[toPalette.length];
-        boolean[] toBe = new boolean[toPalette.length];
-        boolean toHasBe = resolvePaletteStates(toPalette, toStates, toBe, origin);
-
-        long ck = ChunkPos.toLong(sectionX, sectionZ);
-        if (pendingColumnChunk != null && ck != pendingColumnChunk.getPos().toLong()) finishSectionColumn();
-        WorldChunk chunk = world.getChunk(sectionX, sectionZ);
-        int si = chunk.getSectionIndex(by);
-        ChunkSection live = chunk.getSection(si);
-        var chunks = world.getChunkManager();
-        var light = chunks.getLightingProvider();
-        SideEffects.State lighting = effects.get(SideEffects.Effect.LIGHTING);
-        Heightmap[] heightmaps = new Heightmap[HEIGHTMAPS.length];
-        for (int h = 0; h < HEIGHTMAPS.length; h++) heightmaps[h] = chunk.getHeightmap(HEIGHTMAPS[h]);
-        BlockPos.Mutable bp = new BlockPos.Mutable();
-
-        boolean sectionProtected = protectionGuard.isActive()
-            && protectionGuard.mayProtectBox(bx, by, bz, bx + 15, by + 15, bz + 15);
-        long changed = 0L;
-        boolean deferredRestoreClear = false;
-        boolean mixedAir = false;
-        boolean wholeSection = !sectionProtected && !toHasBe && !live.hasAny(BlockState::hasBlockEntity)
-            && sectionMatches(live, fromStates, fromIndices);
-        // the cell path writes through vanilla, which must see this column's earlier sections finished
-        if (!wholeSection) finishSectionColumn();
-        LightChecks lightChecks = wholeSection ? pendingColumnLight : new LightChecks();
-
-        if (wholeSection) {
-            if (toIndices == null) {
-                BlockState target = toStates[0];
-                if (fromIndices == null) {
-                    BlockState was = fromStates[0];
-                    if (was == target) return;
-                    changed = 4096;
-                    boolean deferSectionStatus = false;
-                    if (lighting != SideEffects.State.OFF) {
-                        bp.set(bx, by, bz);
-                        boolean anyLightDiff = ChunkLightProvider.needsLightUpdate(chunk, bp, was, target);
-                        if (useStarlightRelight(lighting)) {
-                            if (anyLightDiff) lightChecks.relightAll();
-                        } else {
-                            boolean internalLight = anyLightDiff && sectionHasInternalLight(light, bx, by, bz);
-                            SectionLightPlan.LightKind targetKind = lightKindOf(chunk, bp, target);
-                            deferSectionStatus = scheduleUniformLight(light, chunk, bp, was, targetKind, anyLightDiff,
-                                internalLight, true, lightChecks, lighting);
-                            deferredRestoreClear = deferSectionStatus && targetKind == SectionLightPlan.LightKind.CLEAR_DARK;
-                        }
-                    }
-                    if (PointOfInterestTypes.isPointOfInterest(target) || PointOfInterestTypes.isPointOfInterest(was)) {
-                        notifyPoiSectionUniform(bx, by, bz, was, target, bp);
-                    }
-                    markSectionForUpdate(si, bx, bz);
-                    finishFilledSection(chunk, si, live, target, heightmaps, lightChecks, lighting, bp, true, deferSectionStatus);
-                } else {
-                    boolean poi = PointOfInterestTypes.isPointOfInterest(target)
-                        || live.hasAny(PointOfInterestTypes::isPointOfInterest);
-                    SectionLightPlan.Mode lightMode = SectionLightPlan.Mode.NONE;
-                    boolean skipBlock = false;
-                    boolean[] fromLightDirty = null;
-                    boolean deferSectionStatus = false;
-                    if (lighting != SideEffects.State.OFF) {
-                        bp.set(bx, by, bz);
-                        if (useStarlightRelight(lighting)) {
-                            for (int k = 0; k < fromStates.length; k++) {
-                                if (ChunkLightProvider.needsLightUpdate(chunk, bp, fromStates[k], target)) {
-                                    lightChecks.relightChanged(
-                                        (x, y, z) -> fromStates[fromIndices[y << 8 | z << 4 | x] & 0xFFFF] != target);
-                                    break;
-                                }
-                            }
-                        } else {
-                            fromLightDirty = new boolean[fromStates.length];
-                            boolean anyLightDirty = false;
-                            for (int k = 0; k < fromStates.length; k++) {
-                                boolean dirty = ChunkLightProvider.needsLightUpdate(chunk, bp, fromStates[k], target);
-                                fromLightDirty[k] = dirty;
-                                if (dirty) anyLightDirty = true;
-                            }
-                            boolean internalLight = anyLightDirty && sectionHasInternalLight(light, bx, by, bz);
-                            SectionLightPlan.LightKind targetKind = lightKindOf(chunk, bp, target);
-                            SectionLightPlan.LightKind oldCommon = commonLightKind(chunk, bp, fromStates, fromStates.length);
-                            lightMode = SectionLightPlan.planSection(targetKind, oldCommon, anyLightDirty, internalLight);
-                            skipBlock = lightMode != SectionLightPlan.Mode.NONE
-                                && target.getLuminance() == 0
-                                && !hasAnyLuminance(fromStates, fromStates.length)
-                                && sectionAndNeighborsBlockLightZero(light, bx >> 4, by >> 4, bz >> 4);
-                            if (skipBlock && VanillaBulkRelighter.isEligible(world, lighting)) {
-                                if (targetKind == SectionLightPlan.LightKind.OPAQUE_DARK) {
-                                    VanillaBulkRelighter.markOpaqueZero(world, sectionX, sectionY, sectionZ);
-                                    lightMode = SectionLightPlan.Mode.NONE;
-                                    deferSectionStatus = true;
-                                } else if (target.isAir() && lightMode == SectionLightPlan.Mode.ALL_DIRTY
-                                        && fromStates.length == 2 && (fromStates[0] == target || fromStates[1] == target)
-                                        && lightKindOf(chunk, bp, fromStates[fromStates[0] == target ? 1 : 0])
-                                            == SectionLightPlan.LightKind.OPAQUE_DARK) {
-                                    // A matched air/opaque section becomes all air. Recheck after rebuilding the column.
-                                    mixedAir = true;
-                                    lightMode = SectionLightPlan.Mode.NONE;
-                                    deferSectionStatus = true;
-                                } else if (targetKind == SectionLightPlan.LightKind.CLEAR_DARK
-                                        && lightMode == SectionLightPlan.Mode.SHELL_ONLY) {
-                                    deferredRestoreClear = true;
-                                    lightMode = SectionLightPlan.Mode.NONE;
-                                    deferSectionStatus = true;
-                                }
-                            }
-                        }
-                    }
-                    int idx = 0;
-                    for (int ly = 0; ly < 16; ly++) {
-                        int y = by + ly;
-                        for (int lz = 0; lz < 16; lz++) {
-                            int z = bz + lz;
-                            for (int lx = 0; lx < 16; lx++) {
-                                int fid = fromIndices[idx++] & 0xFFFF;
-                                BlockState was = fromStates[fid];
-                                if (was == target) continue;
-                                changed++;
-                                if (poi || (lightMode != SectionLightPlan.Mode.NONE
-                                        && SectionLightPlan.shouldCheckCell(lightMode, lx, ly, lz, fromLightDirty[fid]))) {
-                                    bp.set(bx + lx, y, z);
-                                    if (lightMode != SectionLightPlan.Mode.NONE
-                                            && SectionLightPlan.shouldCheckCell(lightMode, lx, ly, lz, fromLightDirty[fid])) {
-                                        queueLightCheck(bp.asLong(), lightChecks, lighting, skipBlock,
-                                            skyChange(chunk, bp, was, target));
-                                    }
-                                    if (poi) world.onBlockChanged(bp.toImmutable(), was, target);
-                                }
-                            }
-                        }
-                    }
-                    if (changed > 0) {
-                        markSectionForUpdate(si, bx, bz);
-                        finishFilledSection(chunk, si, live, target, heightmaps, lightChecks, lighting, bp, true, deferSectionStatus);
-                    }
-                }
-            } else {
-                ChunkSection restored = new ChunkSection(
-                    new PalettedContainer<>(net.minecraft.block.Block.STATE_IDS, Blocks.AIR.getDefaultState(),
-                        PalettedContainer.PaletteProvider.BLOCK_STATE),
-                    live.getBiomeContainer());
-                boolean poiLive = live.hasAny(PointOfInterestTypes::isPointOfInterest);
-                boolean anyToPoi = false;
-                boolean[] toPoi = new boolean[toStates.length];
-                for (int k = 0; k < toStates.length; k++) {
-                    toPoi[k] = PointOfInterestTypes.isPointOfInterest(toStates[k]);
-                    if (toPoi[k]) anyToPoi = true;
-                }
-                boolean checkPoi = poiLive || anyToPoi;
-                boolean uniformFrom = fromIndices == null;
-                boolean[] toLightDirtyUniform = null;
-                SectionLightPlan.Mode lightMode = SectionLightPlan.Mode.NONE;
-                boolean skipBlock = false;
-                boolean opaqueBulk = false;
-                if (lighting != SideEffects.State.OFF) {
-                    bp.set(bx, by, bz);
-                    SectionLightPlan.LightKind oldCommon = commonLightKind(chunk, bp, fromStates, fromStates.length);
-                    SectionLightPlan.LightKind targetCommon = commonLightKind(chunk, bp, toStates, toStates.length);
-                    boolean anyLightDiff = !(oldCommon == targetCommon && oldCommon != SectionLightPlan.LightKind.OTHER);
-                    if (uniformFrom) {
-                        toLightDirtyUniform = new boolean[toStates.length];
-                        anyLightDiff = false;
-                        for (int k = 0; k < toStates.length; k++) {
-                            boolean dirty = ChunkLightProvider.needsLightUpdate(chunk, bp, fromStates[0], toStates[k]);
-                            toLightDirtyUniform[k] = dirty;
-                            if (dirty) anyLightDiff = true;
-                        }
-                    }
-                    if (useStarlightRelight(lighting)) {
-                        if (anyLightDiff) {
-                            lightChecks.relightChanged((x, y, z) -> {
-                                int cell = y << 8 | z << 4 | x;
-                                return fromStates[uniformFrom ? 0 : fromIndices[cell] & 0xFFFF]
-                                    != toStates[toIndices[cell] & 0xFFFF];
-                            });
-                        }
-                    } else {
-                        boolean internalLight = anyLightDiff && sectionHasInternalLight(light, bx, by, bz);
-                        lightMode = SectionLightPlan.planSection(targetCommon, oldCommon, anyLightDiff, internalLight);
-                        skipBlock = lightMode != SectionLightPlan.Mode.NONE
-                            && !hasAnyLuminance(fromStates, fromStates.length)
-                            && !hasAnyLuminance(toStates, toStates.length)
-                            && sectionAndNeighborsBlockLightZero(light, bx >> 4, by >> 4, bz >> 4);
-                        opaqueBulk = skipBlock && targetCommon == SectionLightPlan.LightKind.OPAQUE_DARK
-                            && VanillaBulkRelighter.isEligible(world, lighting);
-                        if (opaqueBulk) lightMode = SectionLightPlan.Mode.NONE;
-                    }
-                }
-                BlockState lastWas = null, lastTarget = null;
-                SkyChange lastSkyChange = SkyChange.OTHER;
-                restored.lock();
-                try {
-                    int idx = 0;
-                    for (int ly = 0; ly < 16; ly++) {
-                        int y = by + ly;
-                        for (int lz = 0; lz < 16; lz++) {
-                            int z = bz + lz;
-                            for (int lx = 0; lx < 16; lx++) {
-                                int tid = toIndices[idx++] & 0xFFFF;
-                                BlockState target = toStates[tid];
-                                // only plain air is the new section's fill: cave and void air are air too, but other blocks
-                                if (!target.isOf(Blocks.AIR)) {
-                                    restored.setBlockState(lx, ly, lz, target, false);
-                                }
-                                BlockState was = uniformFrom ? fromStates[0] : fromStates[fromIndices[idx - 1] & 0xFFFF];
-                                if (was == target) continue;
-                                changed++;
-                                if (lightMode != SectionLightPlan.Mode.NONE) {
-                                    boolean cellDirty = uniformFrom ? toLightDirtyUniform[tid]
-                                        : ChunkLightProvider.needsLightUpdate(chunk, bp.set(bx + lx, y, z), was, target);
-                                    if (SectionLightPlan.shouldCheckCell(lightMode, lx, ly, lz, cellDirty)) {
-                                        long packed = BlockPos.asLong(bx + lx, y, z);
-                                        if (was != lastWas || target != lastTarget) {
-                                            lastWas = was;
-                                            lastTarget = target;
-                                            lastSkyChange = skyChange(chunk, bp.set(bx + lx, y, z), was, target);
-                                        }
-                                        queueLightCheck(packed, lightChecks, lighting, skipBlock, lastSkyChange);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } finally {
-                    restored.unlock();
-                }
-                if (changed > 0 && checkPoi) {
-                    int pIdx = 0;
-                    for (int ly = 0; ly < 16; ly++) {
-                        int y = by + ly;
-                        for (int lz = 0; lz < 16; lz++) {
-                            int z = bz + lz;
-                            for (int lx = 0; lx < 16; lx++, pIdx++) {
-                                int tid = toIndices[pIdx] & 0xFFFF;
-                                BlockState target = toStates[tid];
-                                BlockState was = uniformFrom ? fromStates[0] : fromStates[fromIndices[pIdx] & 0xFFFF];
-                                if (was != target && (poiLive || toPoi[tid])) {
-                                    world.onBlockChanged(bp.set(bx + lx, y, z).toImmutable(), was, target);
-                                }
-                            }
-                        }
-                    }
-                }
-                if (changed > 0) {
-                    chunk.getSectionArray()[si] = restored;
-                    markSectionForUpdate(si, bx, bz);
-                    if (opaqueBulk) {
-                        VanillaBulkRelighter.markOpaqueZero(world, sectionX, sectionY, sectionZ);
-                    } else if (live.isEmpty() != restored.isEmpty()) {
-                        sectionStatus(light, lighting, lightChecks, chunk, si, bp.set(bx, by, bz), restored.isEmpty());
-                    }
-                    heightmapsDropped = true;
-                    skyDropped = true;
-                }
-            }
-            if (changed > 0) {
-                chunkHelper.recordChunkWritten(chunk, ck);
-                // heightmaps, sky surface, deferred clear sections, light and mob paths wait for the column's end
-                pendingColumnChunk = chunk;
-                pendingColumnHeightmaps |= heightmapsDropped;
-                pendingColumnSky |= skyDropped;
-                heightmapsDropped = false;
-                skyDropped = false;
-                if (deferredRestoreClear) pendingColumnClearSys.add(sectionY);
-                if (mixedAir) pendingMixedAir.add(sectionY);
-                expandBounds(pendingColumnBounds, bx, by, bz, bx + 15, by + 15, bz + 15);
-                worldAccess.addPlaced(changed);
-                EditEvents.sectionReplaced(worldAccess.getWorldName(), sectionX, sectionY, sectionZ, (int) changed);
-            }
-            return;
-        }
-
-        // Cell-level fallback (section modified externally, protected, or holds block entities).
-        // Collect block-entity restores and replay them after normal cells so the normal loop stays under one lock.
-        boolean[] counts = new boolean[HEIGHTMAPS.length];
-        boolean[] lastCountedTarget = null;
-        BlockState lastToState = null;
-        it.unimi.dsi.fastutil.longs.LongArrayList deferredBe = null;
-        java.util.ArrayList<Block> deferredBeBlocks = null;
-        java.util.ArrayList<BlockState> deferredBeStates = null;
-        int yStart = revert ? 15 : 0, yEnd = revert ? -1 : 16, yStep = revert ? -1 : 1;
-        live.lock();
-        try {
-            for (int ly = yStart; ly != yEnd; ly += yStep) {
-                int y = by + ly;
-                int rowBase = ly << 8;
-                for (int lz = 0; lz < 16; lz++) {
-                    int z = bz + lz;
-                    int colBase = rowBase | (lz << 4);
-                    for (int lx = 0; lx < 16; lx++) {
-                        int idx = colBase | lx;
-                        int fid = fromIndices == null ? 0 : (fromIndices[idx] & 0xFFFF);
-                        int tid = toIndices == null ? 0 : (toIndices[idx] & 0xFFFF);
-                        Block fromBlock = fromPalette[fid];
-                        Block toBlock = toPalette[tid];
-                        if (BulkBlockWriter.sameBlock(fromBlock, toBlock)) continue;
-                        int x = bx + lx;
-                        if (protectionGuard.isActive() && !protectionGuard.canModifyAndCount(x, y, z)) continue;
-                        BlockState cur = live.getBlockState(lx, ly, lz);
-                        BlockState expectedFrom = fromStates[fid];
-                        BlockState target = toStates[tid];
-                        if (revert) {
-                            if (cur != expectedFrom) continue;
-                        } else if (cur == target && !toBe[tid]) {
-                            continue;
-                        }
-                        if (cur.hasBlockEntity() || toBe[tid]) {
-                            if (deferredBe == null) {
-                                deferredBe = new it.unimi.dsi.fastutil.longs.LongArrayList(8);
-                                deferredBeBlocks = new java.util.ArrayList<>(8);
-                                deferredBeStates = new java.util.ArrayList<>(8);
-                            }
-                            deferredBe.add(PackedPos.pack(x, y, z));
-                            deferredBeBlocks.add(toBlock);
-                            deferredBeStates.add(target);
-                            continue;
-                        }
-                        if (target != lastToState) {
-                            lastToState = target;
-                            for (int h = 0; h < HEIGHTMAPS.length; h++) counts[h] = HEIGHTMAPS[h].getBlockPredicate().test(target);
-                            lastCountedTarget = counts;
-                        }
-                        boolean poi = PointOfInterestTypes.isPointOfInterest(cur) || PointOfInterestTypes.isPointOfInterest(target);
-                        mutateCellInSection(chunk, live, si, light, heightmaps, lastCountedTarget,
-                            bp, x, y, z, cur, target, poi, lightChecks, lighting, false);
-                        changed++;
-                    }
-                }
-            }
-        } finally {
-            live.unlock();
-        }
-        if (changed > 0) {
-            chunkHelper.recordChunkWritten(chunk, ck);
-            rebuildHeightmaps(chunk);
-            checkLight(light, ck, lightChecks);
-            worldAccess.addPlaced(changed);
-            if (effects.on(SideEffects.Effect.ENTITY_AI)) repathMobs(bx, by, bz, bx + 15, by + 15, bz + 15);
-        }
-        if (deferredBe != null) {
-            chunkHelper.recordChunkWritten(chunk, ck);
-            BlockEntityActor resolvedActor = actor != null ? actor : worldAccess.writeActor();
-            int beCount = deferredBe.size();
-            for (int i = 0; i < beCount; i++) {
-                long pk = deferredBe.getLong(i);
-                Block beBlock = deferredBeBlocks.get(i);
-                BlockState beState = deferredBeStates.get(i);
-                NbtCompound beData = FabricBlockStates.blockEntityNbt(beBlock);
-                BlockPos bePos = new BlockPos(PackedPos.unpackX(pk), PackedPos.unpackY(pk), PackedPos.unpackZ(pk));
-                worldAccess.placeKnownStateBatched(bePos, beState, beData, beBlock.getId(), beData == null ? null : resolvedActor);
-            }
-            worldAccess.addPlaced(beCount);
-        }
+        SectionRestoreHelper.restoreSectionNow(this, revert, sectionX, sectionY, sectionZ,
+            beforePalette, beforeIndicesOrNull, afterPalette, afterIndicesOrNull, actor);
     }
 
     private static boolean resolvePaletteStates(Block[] palette, BlockState[] statesOut,
@@ -1708,7 +1344,7 @@ class FabricBulkPlacementHelper {
     }
 
     /** Returns whether the bulk relighter will issue section status along with the sky update. */
-    private boolean scheduleUniformLight(LightingProvider light, WorldChunk chunk, BlockPos.Mutable bp,
+    boolean scheduleUniformLight(LightingProvider light, WorldChunk chunk, BlockPos.Mutable bp,
                                          BlockState old, SectionLightPlan.LightKind targetKind,
                                          boolean changed, boolean internal, boolean canDeferClear,
                                          LightChecks checks, SideEffects.State lighting) {
@@ -1756,7 +1392,7 @@ class FabricBulkPlacementHelper {
         }
     }
 
-    private void notifyPoiSectionUniform(int baseX, int baseY, int baseZ, BlockState was, BlockState target,
+    void notifyPoiSectionUniform(int baseX, int baseY, int baseZ, BlockState was, BlockState target,
                                          BlockPos.Mutable bp) {
         for (int ly = 0; ly < 16; ly++) {
             int y = baseY + ly;
@@ -1881,7 +1517,7 @@ class FabricBulkPlacementHelper {
         return BulkSectionUtils.allHeightmapsCount(counts);
     }
 
-    private void markSectionForUpdate(int si, int baseX, int baseZ) {
+    void markSectionForUpdate(int si, int baseX, int baseZ) {
         FabricChunkUpdatePacer.markSectionFull(world, baseX >> 4, baseZ >> 4, si);
     }
 
@@ -1917,7 +1553,7 @@ class FabricBulkPlacementHelper {
         }
     }
 
-    private void mutateCellInSection(WorldChunk chunk, ChunkSection section, int si,
+    void mutateCellInSection(WorldChunk chunk, ChunkSection section, int si,
                                      LightingProvider light,
                                      Heightmap[] heightmaps, boolean[] counts, BlockPos.Mutable bp,
                                      int x, int y, int z, BlockState old, BlockState st, boolean poi,
@@ -1935,7 +1571,7 @@ class FabricBulkPlacementHelper {
         if (poi) world.onBlockChanged(bp.toImmutable(), old, st);
     }
 
-    private void finishFilledSection(WorldChunk chunk, int si, ChunkSection old, BlockState st,
+    void finishFilledSection(WorldChunk chunk, int si, ChunkSection old, BlockState st,
                                      Heightmap[] heightmaps, LightChecks lightChecks, SideEffects.State lighting,
                                      BlockPos.Mutable bp, boolean updateHeightmaps, boolean deferSectionStatus) {
         ChunkSection filled = new ChunkSection(
@@ -2028,7 +1664,7 @@ class FabricBulkPlacementHelper {
         if (changes != null) changes.changed(p, before, block);
     }
 
-    private void rebuildHeightmaps(WorldChunk chunk) {
+    void rebuildHeightmaps(WorldChunk chunk) {
         if (chunk != null && skyDropped && chunk.getChunkSkyLight() != null) chunk.getChunkSkyLight().refreshSurfaceY(chunk);
         skyDropped = false;
         if (!heightmapsDropped) return;
@@ -2036,7 +1672,7 @@ class FabricBulkPlacementHelper {
         if (chunk != null) Heightmap.populateHeightmaps(chunk, HEIGHTMAP_TYPES);
     }
 
-    private void repathMobs(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+    void repathMobs(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
         Box around = new Box(minX, minY, minZ, maxX + 1, maxY + 1, maxZ + 1).expand(32);
         for (MobEntity mob : world.getEntitiesByClass(MobEntity.class, around, m -> m.getNavigation().getCurrentPath() != null)) {
             mob.getNavigation().recalculatePath();
