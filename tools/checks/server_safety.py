@@ -386,7 +386,8 @@ def half_saved(s):
         check(f"half_saved.{case}.one_undo", s.has(west, "gold_block") and s.has(east, "gold_block"), a.messages()[-3:])
         if case == "nothing_was_saved":
             told = [m for m in texts(a) if "undo" in m.lower()]
-            check("half_saved.the_count_is_of_changed_blocks", told and " 0 " in told[-1], told[-2:])
+            check("half_saved.the_count_is_of_changed_blocks",
+                  bool(told and re.search(r"(?:^|[\s\W])f?0(?:\s|a|\W|$)", told[-1])), told[-2:])
         a.bp("history undo")
         back = s.wait(10, lambda: s.has(west, "stone") and s.has(east, "stone"))
         check(f"half_saved.{case}.the_start_is_back", back, a.messages()[-3:])
