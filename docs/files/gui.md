@@ -583,6 +583,7 @@ BuildPali editor screen infrastructure: Dear ImGui BuildPaliEditorScreen, Editor
 - `BuildPaliSettingsScreen.java` — Shows the editor's settings on their own, without a world, so Mod Menu can open them from the title screen.
 - `BuilderContextMenuScreen.java` — Compact, resolution-responsive 1st-person Builder Context HUD opened while holding the bound context key.
 - `BuilderContextMenuWidgets.java` — Interactive widgets and live theme-token color helpers for BuilderContextMenuScreen.
+- `EditorActionDispatcher.java` — Routes semantic editor action identifiers (from panels, toolbars, and tests) to state mutations and commands.
 - `EditorCameraFlightHandler.java` — 에디터 카메라 비행 및 뷰포트 자유 비행 키보드 제어 핸들러 (EditorCameraFlightHandler)
 - `EditorGameMenu.java` — Vanilla owns the menu and its child screens.
 - `EditorOverlayRenderer.java` — Renders editor overlay popups (including the command palette), modals, independent windows, and onboarding card.
@@ -595,6 +596,7 @@ BuildPali editor screen infrastructure: Dear ImGui BuildPaliEditorScreen, Editor
 - `SavedViewBarRenderer.java` — Owns saved-camera-view UI state and rendering (dropdown list, tab bar, overflow menu, save popup, and context menu) extracted from BuildPaliEditorScreen.
 - `VersionNoticeBadge.java` — Renders the top-bar "NEW" version badge, its shimmer timer, and the update details popup.
 - `WorkspaceDockRenderer.java` — Renders a side dock's workspace blocks across up to three vertical split panes and optional tab stacks.
+- `WorkspaceFloatingRenderer.java` — Renders floating workspace blocks and the minimize/restore strip shown when both docks are collapsed.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/screen/activity
 

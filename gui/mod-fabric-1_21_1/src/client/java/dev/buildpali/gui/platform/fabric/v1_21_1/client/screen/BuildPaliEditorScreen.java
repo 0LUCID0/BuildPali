@@ -1022,62 +1022,19 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         ImGui.popStyleColor();
     }
 
+    private final WorkspaceFloatingRenderer floatingRenderer = new WorkspaceFloatingRenderer();
+
     private void drawFloatingBlocks(EditorState st) {
-        boolean editing = overlayPanels.editingWorkspace;
-        boolean down = ImGui.isMouseDown(0);
-        boolean bothCollapsed = isLeftCollapsed() && isRightCollapsed();
-        if (!bothCollapsed && !minimizedFloating.isEmpty()) {
-            minimizedFloating.clear();
-        }
-        if (bothCollapsed && !minimizedFloating.isEmpty() && !editing) {
-            float rx = 12f;
-            float ry = Math.max(40f, height - 56f);
-            ImGui.setNextWindowPos(rx, ry, ImGuiCond.Always);
-            int barFlags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove
-                | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings;
-            if (ImGui.begin("##BPMinimizedFloating", barFlags)) {
-                int i = 0;
-                for (BlockId minId : new ArrayList<>(minimizedFloating)) {
-                    if (i++ > 0) ImGui.sameLine();
-                    if (ImGuiWidgets.secondaryButton(tr(minId.langKey) + "##restore_min_" + minId.name())) {
-                        minimizedFloating.remove(minId);
-                    }
+        floatingRenderer.draw(st, width, height, overlayPanels.editingWorkspace,
+            isLeftCollapsed() && isRightCollapsed(), workspaceLayout, layoutBoard,
+            minimizedFloating, floatingBlockRects, new WorkspaceFloatingRenderer.Host() {
+                @Override public void renderBlock(BlockId id, float availW, boolean horizontal, EditorState state) {
+                    BuildPaliEditorScreen.this.renderBlock(id, availW, horizontal, state);
                 }
-            }
-            ImGuiFit.end();
-        }
-        for (var block : workspaceLayout.blocksIn(Slot.FLOATING)) {
-            var id = block.id();
-            if (bothCollapsed && !editing && minimizedFloating.contains(id)) continue;
-            var bounds = workspaceLayout.floatingPlacement(id).bounds(width, height);
-            int cond = editing || !down ? ImGuiCond.Always : ImGuiCond.Appearing;
-            ImGui.setNextWindowPos(bounds.x(), bounds.y(), cond);
-            ImGui.setNextWindowSize(bounds.width(), bounds.height(), cond);
-            ImGui.setNextWindowSizeConstraints(Math.min(65, width), Math.min(38, height), width, height);
-            if (ImGui.begin(tr(id.langKey) + "###floating_" + id.name(), ImGuiWindowFlags.NoCollapse
-                    | ImGuiWindowFlags.NoSavedSettings)) {
-                ImVec2 pos = ImGui.getWindowPos(), size = ImGui.getWindowSize();
-                var actual = new ImGuiLayoutState.Rect(Math.round(pos.x), Math.round(pos.y),
-                    Math.round(size.x), Math.round(size.y));
-                floatingBlockRects.add(actual);
-                if (bothCollapsed && !editing) {
-                    if (ImGuiWidgets.secondaryButton("_##min_" + id.name())) {
-                        minimizedFloating.add(id);
-                    }
+                @Override public void saveWorkspaceLayout() {
+                    BuildPaliEditorScreen.this.saveWorkspaceLayout();
                 }
-                renderBlock(id, Math.max(30f, ImGui.getContentRegionAvail().x), false, st);
-                if (editing && layoutBoard != null) layoutBoard.recordFloatingBounds(id, actual);
-                if (!editing && down && ImGui.isWindowFocused() && !actual.equals(bounds)) {
-                    workspaceLayout.setFloatingBounds(id, pos.x, pos.y, size.x, size.y, width, height);
-                    floatingBoundsDirty = true;
-                }
-            }
-            ImGuiFit.end();
-        }
-        if (!down && floatingBoundsDirty) {
-            floatingBoundsDirty = false;
-            saveWorkspaceLayout();
-        }
+            });
     }
 
     private void renderBlock(BlockId id, float availW, boolean horizontal, EditorState st) {
@@ -1818,217 +1775,21 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
 
     @Override
     public boolean invokeAction(String actionId) {
-        if (actionId == null || actionId.isBlank()) return false;
-        EditorState st = EditorState.get();
-        if (actionId.startsWith("entity.kind.")) {
-            ImGuiEntityPanels.toggleKind(st, actionId.substring("entity.kind.".length()));
-            return true;
-        }
-        if ("inspector.pin".equals(actionId)) {
-            togglePin(st);
-            return true;
-        }
-        if ("section.close".equals(actionId)) {
-            dockSection = null;
-            return true;
-        }
-        if (overlayPanels.runAction(actionId)) return true;
-        if (QuickToolRegistry.find(actionId) != null) {
-            QuickToolRegistry.toggle(actionId, st);
-            return true;
-        }
-        if ("header.toggle_left".equals(actionId)) {
-            setLeftCollapsed(!isLeftCollapsed());
-            return true;
-        }
-        if ("header.toggle_right".equals(actionId)) {
-            setRightCollapsed(!isRightCollapsed());
-            return true;
-        }
-        if ("settings.section_open.popup".equals(actionId)) {
-            sectionOpenAsPopup = true;
-            st.sectionOpenAsPopup = true;
-            return true;
-        }
-        if ("settings.section_open.dock".equals(actionId)) {
-            sectionOpenAsPopup = false;
-            st.sectionOpenAsPopup = false;
-            return true;
-        }
-        if (actionId.startsWith("layout.tool_options.")) {
-            String rawSlot = actionId.substring("layout.tool_options.".length()).toUpperCase(Locale.ROOT);
-            try {
-                Slot slot = Slot.valueOf(rawSlot);
-                workspaceLayout.setSlot(BlockId.TOOL_OPTIONS, slot);
-                saveWorkspaceLayout();
-                return true;
-            } catch (IllegalArgumentException ignored) {
-                return false;
-            }
-        }
-        if (actionId.startsWith("panel.sel.mode.")) {
-            String m = actionId.substring("panel.sel.mode.".length());
-            QuickToolRegistry.rememberSelectionTool(switch (m) {
-                case "magic" -> "magic_select";
-                case "free" -> "freehand_select";
-                case "lasso" -> "lasso_select";
-                case "ruler" -> "ruler";
-                default -> "region_select";
-            });
-            switch (m) {
-                case "magic" -> st.activateMagicSelectTool();
-                case "free" -> st.activateFreehandSelectTool();
-                case "lasso" -> st.activateLassoTool();
-                case "ruler" -> st.activateRulerTool();
-                default -> st.activateBoxSelectTool();
-            }
-            return true;
-        }
-        if (actionId.startsWith("panel.shape.type.")) {
-            String shape = actionId.substring("panel.shape.type.".length());
-            st.shapePreviewType = shape;
-            st.activateShapeTool(shape, CurrentMaterial.get(), st.shapePreviewRadius, st.shapePreviewHeight);
-            return true;
-        }
-        if (actionId.startsWith("panel.line.mode.")) {
-            String m = actionId.substring("panel.line.mode.".length());
-            QuickToolRegistry.rememberLineMode(m);
-            switch (m) {
-                case "catenary" -> st.activateCatenaryTool();
-                case "gradient" -> st.activateGradientTool();
-                case "sweep" -> QuickToolRegistry.armBrush(st, "sweep");
-                case "path" -> st.activatePathTool();
-                default -> st.activateLineTool();
-            }
-            return true;
-        }
-        if ("panel.path.build".equals(actionId)) {
-            if (!st.pathPoints.isEmpty()) {
-                GuiEditorPackets.path(new ArrayList<>(st.pathPoints), CurrentMaterial.get(), st.pathThickness, st.pathTension);
-            }
-            return true;
-        }
-        if ("panel.world.mode.clent".equals(actionId)) {
-            QuickToolRegistry.rememberBiomeClentMode(true);
-            st.activateClentaminator(st.clentMode);
-            return true;
-        }
-        if ("panel.world.mode.biome".equals(actionId)) {
-            QuickToolRegistry.rememberBiomeClentMode(false);
-            st.activateBiomeTool(st.biomeToolId, false);
-            return true;
-        }
-        if (actionId.startsWith("panel.clent.mode.")) {
-            st.clentMode = actionId.substring("panel.clent.mode.".length());
-            st.activateClentaminator(st.clentMode);
-            return true;
-        }
-        if ("biome.picker_open".equals(actionId)) {
-            overlayPanels.setPickerModeBiome();
-            windowManager.openPopup(EditorScreenId.PICKER);
-            return true;
-        }
-        if (actionId.startsWith("picker.")
-                && windowManager.activePopup() == EditorScreenId.PICKER
-                && overlayPanels.isBiomePickerMode()) {
-            String biomeId = actionId.substring("picker.".length());
-            if (!dev.buildpali.gui.platform.fabric.v1_21_1.client.autocomplete.BiomeAutocomplete.isBiomeKnown(biomeId)) {
-                return false;
-            }
-            st.biomeToolId = biomeId;
-            st.activateBiomeTool(biomeId, false);
-            windowManager.closePopup();
-            return true;
-        }
-        if ("feature.mode.paint".equals(actionId)) {
-            st.brushType = "feature";
-            BrushToolLogic.armBrushPaint(st);
-            return true;
-        }
-        if (actionId.startsWith("settings.cat.")) {
-            settingsCategory = actionId.substring("settings.cat.".length());
-            return true;
-        }
-        if ("settings.theme.preset.light".equals(actionId)) {
-            EditorStyle.setPreset(EditorStyle.LIGHT);
-            ImGuiThemeBridge.markDirty();
-            EditorConfigPersistenceManager.autoSaveSettings();
-            return true;
-        }
-        if ("catalog.gold_block".equals(actionId)) {
-            CurrentMaterial.set("gold_block");
-            return true;
-        }
-        if ("pattern.mode_int".equals(actionId)) {
-            overlayPanels.pattern.toggleUnits();
-            return true;
-        }
-        if ("pattern.mix".equals(actionId) || "pattern.one".equals(actionId)) {
-            overlayPanels.pattern.setMixing("pattern.mix".equals(actionId));
-            return true;
-        }
-        if ("pattern.apply".equals(actionId)) {
-            overlayPanels.pattern.apply();
-            return true;
-        }
-        if ("toolset.expand".equals(actionId)) {
-            toolsetLauncher.setExpanded(true);
-            return true;
-        }
-        if ("toolset.collapse".equals(actionId)) {
-            toolsetLauncher.setExpanded(false);
-            return true;
-        }
-        if ("toolset.toggle_expand".equals(actionId)) {
-            toolsetLauncher.setExpanded(!toolsetLauncher.isExpanded());
-            return true;
-        }
-        if (actionId.startsWith("toolset.open_folder.")) {
-            String folderId = actionId.substring("toolset.open_folder.".length());
-            if (workspaceLayout.toolset().findEntry(folderId) != null) {
-                toolsetLauncher.openFolder(folderId);
-                return true;
-            }
-            return false;
-        }
-        if ("toolset.close_folder".equals(actionId)) {
-            toolsetLauncher.closeFolder();
-            return true;
-        }
-        for (ControlDensity density : ControlDensity.values()) {
-            if (!density.langKey.equals("gui." + actionId)) continue;
-            EditorState.get().controlDensity = density;
-            return true;
-        }
-        if ("toolset.reset".equals(actionId)) {
-            workspaceLayout.toolset().resetDefaults();
-            toolsetLauncher.closeFolder();
-            toolsetLauncher.setExpanded(true);
-            saveWorkspaceLayout();
-            return true;
-        }
-        if (actionId.startsWith("toolset.promote.")) {
-            String rest = actionId.substring("toolset.promote.".length());
-            int sep = rest.indexOf('.');
-            if (sep > 0 && sep + 1 < rest.length()) {
-                String folderId = rest.substring(0, sep);
-                String itemId = rest.substring(sep + 1);
-                if (workspaceLayout.toolset().promoteFromFolder(folderId, itemId, 0)) {
-                    if (workspaceLayout.toolset().findEntry(folderId) == null) {
-                        toolsetLauncher.closeFolder();
-                    }
-                    saveWorkspaceLayout();
-                    return true;
-                }
-            }
-            return false;
-        }
-        if (actionId.startsWith("jobs.item.toggle.")) {
-            String num = actionId.substring("jobs.item.toggle.".length());
-            SystemCommandHelper.sendJobResumeCommand(num);
-            return true;
-        }
-        return false;
+        return EditorActionDispatcher.invoke(actionId, new EditorActionDispatcher.Host() {
+            @Override public void togglePin(EditorState st) { BuildPaliEditorScreen.this.togglePin(st); }
+            @Override public void closeDockSection() { dockSection = null; }
+            @Override public boolean isLeftCollapsed() { return BuildPaliEditorScreen.this.isLeftCollapsed(); }
+            @Override public void setLeftCollapsed(boolean collapsed) { BuildPaliEditorScreen.this.setLeftCollapsed(collapsed); }
+            @Override public boolean isRightCollapsed() { return BuildPaliEditorScreen.this.isRightCollapsed(); }
+            @Override public void setRightCollapsed(boolean collapsed) { BuildPaliEditorScreen.this.setRightCollapsed(collapsed); }
+            @Override public void setSectionOpenAsPopup(boolean popup) { sectionOpenAsPopup = popup; }
+            @Override public void setSettingsCategory(String category) { settingsCategory = category; }
+            @Override public void saveWorkspaceLayout() { BuildPaliEditorScreen.this.saveWorkspaceLayout(); }
+            @Override public EditorWorkspaceLayout workspaceLayout() { return workspaceLayout; }
+            @Override public ImGuiOverlayPanels overlayPanels() { return overlayPanels; }
+            @Override public ImGuiWindowManager windowManager() { return windowManager; }
+            @Override public ImGuiToolsetLauncher toolsetLauncher() { return toolsetLauncher; }
+        });
     }
 
     @Override
