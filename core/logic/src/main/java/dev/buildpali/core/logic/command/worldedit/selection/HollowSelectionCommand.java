@@ -1,6 +1,7 @@
 package dev.buildpali.core.logic.command.worldedit.selection;
 
 import dev.buildpali.core.logic.command.worldedit.CommandResult;
+import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
 
@@ -51,6 +52,11 @@ public class HollowSelectionCommand implements SelectionCommand {
             SelectionCommandContext context,
             int thickness) {
 
+        Block air = context.getBlockProvider().getBlock("minecraft:air");
+        if (air == null) {
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.block_missing", "block", "air"));
+        }
+
         SelectionCommandContext.SelectionBounds bounds = context.getBounds();
         int removedCount = 0;
 
@@ -60,7 +66,7 @@ public class HollowSelectionCommand implements SelectionCommand {
                 for (int z = bounds.minZ() + thickness; z < bounds.maxZ() - thickness + 1; z++) {
                     context.getSession().setBlock(
                         BlockPos3i.of(x, y, z),
-                        null  // null = air
+                        air
                     );
                     removedCount++;
                 }
