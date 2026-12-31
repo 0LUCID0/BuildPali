@@ -22,7 +22,9 @@ Paper Bukkit plugin probe for the dedicated-server A/B benchmark harness, compil
 
 ## tools/checks
 
+- `load_and_soak.py` — Multi-player packet load (5/20 bots watching a 4M edit) and bounded soak check against a local Fabric server.
 - `server_safety.py` — Real dedicated-server checks no JUnit test can make: two players at once, a player without permission or of another version, a flood, a server killed during an edit, and undo after a restart.
+- `we_compat_parity.py` — Compares common we_compat WorldEdit/FAWE command lines cell-by-cell between BuildPali (Fabric) and FAWE (Paper).
 
 ## tools/mcp-bridge
 
