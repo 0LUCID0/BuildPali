@@ -200,7 +200,6 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     private boolean imguiAnyPopupOpen = false;
     private float[] lastVpSelBarRect = null;
     private java.util.List<ImGuiLayoutState.Rect> floatingBlockRects = new java.util.ArrayList<>();
-    private boolean floatingBoundsDirty;
     private boolean consumeNextPopupOutsideClick = false;
     private boolean paletteFocusPending = false;
     private int paletteInputEpoch = 0;
@@ -926,100 +925,31 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         return workspaceLayout.placementOf(action) == null && !blockVisible(action.parent);
     }
 
+    private WorkspaceBlockWidgets.Host workspaceBlockHost() {
+        return new WorkspaceBlockWidgets.Host() {
+            @Override public boolean onViewportBar(BlockId action) { return BuildPaliEditorScreen.this.onViewportBar(action); }
+            @Override public boolean isScreenOpen(String screenId) { return BuildPaliEditorScreen.this.isScreenOpen(screenId); }
+            @Override public void openScreen(String screenId) { BuildPaliEditorScreen.this.openScreen(screenId); }
+            @Override public void openSection(EditorScreenId sectionId) { BuildPaliEditorScreen.this.openSection(sectionId); }
+            @Override public void saveWorkspaceLayout() { BuildPaliEditorScreen.this.saveWorkspaceLayout(); }
+            @Override public void executeShortcut(ShortcutItem shortcut, EditorState st) { BuildPaliEditorScreen.this.executeShortcut(shortcut, st); }
+            @Override public void setLastViewportSelectionBarRect(float[] rect) { lastVpSelBarRect = rect; }
+            @Override public EditorWorkspaceLayout workspaceLayout() { return workspaceLayout; }
+            @Override public ImGuiLayoutBoard layoutBoard() { return layoutBoard; }
+            @Override public boolean editingWorkspace() { return overlayPanels.editingWorkspace; }
+            @Override public ImGuiToolOptionsPanel toolOptionsPanel() { return toolOptionsPanel; }
+            @Override public Set<String> visibleControlIds() { return visibleControlIds; }
+            @Override public ImString shortcutLabelInput() { return shortcutLabelInput; }
+            @Override public ImString shortcutCmdInput() { return shortcutCmdInput; }
+        };
+    }
+
     private void drawWorkspaceAction(BlockId id, float size, EditorState st) {
-        String permission = switch (id) {
-            case COPY, CUT, PASTE, ROTATE, FLIP -> "buildpali.clipboard";
-            case EXPAND, CLEAR_SELECTION -> "buildpali.selection";
-            default -> "buildpali.edit";
-        };
-        String hint = switch (id) {
-            case COPY -> "/bp clipboard copy";
-            case CUT -> "/bp clipboard cut";
-            case PASTE -> "/bp clipboard paste";
-            case CLEAR_SELECTION -> "/bp selection clear";
-            case FILL -> "/bp edit set " + CurrentMaterial.get();
-            case REPLACE -> "/bp edit replace";
-            case HOLLOW -> "/bp edit hollow";
-            case WALLS -> "/bp edit walls";
-            case EXPAND -> "/bp selection expand";
-            case ROTATE -> "/bp clipboard rotate 90";
-            case FLIP -> "/bp clipboard flip";
-            default -> null;
-        };
-        boolean needsSelection = id.parent == BlockId.SELECTION_ACTIONS || id == BlockId.COPY || id == BlockId.CUT;
-        boolean unavailable = needsSelection && (st == null || st.selectionPos1 == null || st.selectionPos2 == null);
-        boolean locked = !ClientPermissionStore.has(permission);
-        if (unavailable) ImGui.beginDisabled();
-        boolean clicked = ImGuiWidgets.iconTileLocked("##action_" + id.name(), GuiIconResources.icon16(id.icon),
-            size, tr(id.langKey), hint, false, locked, permission);
-        if (unavailable) ImGui.endDisabled();
-        if (layoutBoard != null && overlayPanels.editingWorkspace) layoutBoard.recordBlock(id);
-        if (!clicked || unavailable) return;
-        if (locked) {
-            ClientPermissionStore.notifyDenied(permission);
-            return;
-        }
-        switch (id) {
-            case FILL -> GuiEditorPackets.op("set", CurrentMaterial.get());
-            case REPLACE -> openSection(EditorScreenId.OPERATIONS);
-            case HOLLOW -> EditCommandHelper.sendHollowCommand(1);
-            case WALLS -> EditCommandHelper.sendWallsCommand(CurrentMaterial.get());
-            case EXPAND -> SelectionCommandHelper.sendExpandCommand(1);
-            case CLEAR_SELECTION -> SelectionCommandHelper.sendClearSelectionCommand();
-            case COPY -> ClipboardCommandHelper.sendCopyCommandWithTracking();
-            case CUT -> ClipboardCommandHelper.sendCutCommand();
-            case PASTE -> st.armPastePlacement();
-            case ROTATE -> GuiEditorPackets.op("rotate", 90);
-            case FLIP -> GuiEditorPackets.op("flip");
-            case GLOBAL_MASK -> openScreen(EditorScreenId.MASK_BUILDER.id);
-            default -> throw new IllegalArgumentException(id.name());
-        }
+        WorkspaceBlockWidgets.drawWorkspaceAction(id, size, st, workspaceBlockHost());
     }
 
     private void drawViewportSelectionBar(ImGuiLayoutState.Rect vp, EditorState st) {
-        if (st == null || st.selectionPos1 == null || st.selectionPos2 == null) return;
-        int count = 2;
-        for (BlockId action : VIEWPORT_ACTIONS) if (onViewportBar(action)) count++;
-        float barW = count * 20f + 10f;
-        if (vp.width() - 8f < barW) return;
-        float barH = 26f;
-        float bx = vp.x() + (vp.width() - barW) * 0.5f;
-        float by = vp.y() + vp.height() - barH - 6f;
-        lastVpSelBarRect = new float[]{bx, by, barW, barH};
-
-        ImGui.setNextWindowPos(bx, by, ImGuiCond.Always);
-        ImGui.setNextWindowSize(barW, barH, ImGuiCond.Always);
-        int flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove
-            | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoSavedSettings;
-        ImGui.pushStyleColor(ImGuiCol.WindowBg, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.POPUP_BG)));
-        ImGui.pushStyleVar(imgui.flag.ImGuiStyleVar.WindowRounding, 4f);
-        ImGui.pushStyleVar(imgui.flag.ImGuiStyleVar.WindowPadding, 6f, 4f);
-        if (ImGui.begin("##BPVpSelBar", flags)) {
-            boolean editLocked = !ClientPermissionStore.has("buildpali.edit");
-            if (onViewportBar(BlockId.FILL)) {
-                drawWorkspaceAction(BlockId.FILL, 18f, st);
-                ImGui.sameLine(0, 2f);
-            }
-            if (ImGuiWidgets.iconTileLocked("##vp_air", GuiIconResources.icon16("air"), 18f, tr("gui.panel.actions.air"), "/bp edit set air", false, editLocked, "buildpali.edit")) {
-                if (editLocked) ClientPermissionStore.notifyDenied("buildpali.edit"); else EditCommandHelper.sendSetCommand("air");
-            }
-            for (BlockId action : VIEWPORT_ACTIONS) {
-                if (action == BlockId.FILL || !onViewportBar(action)) continue;
-                ImGui.sameLine(0, 2f);
-                drawWorkspaceAction(action, 18f, st);
-            }
-            ImGui.sameLine(0, 2f);
-            if (ImGuiWidgets.iconTileLocked("##vp_more", GuiIconResources.icon16("list_view"), 18f, tr("gui.sel.more"), null, false, editLocked, "buildpali.edit")) {
-                if (editLocked) ClientPermissionStore.notifyDenied("buildpali.edit"); else ImGui.openPopup("##vp_sel_more");
-            }
-            if (ImGuiFit.beginPopup("##vp_sel_more")) {
-                toolOptionsPanel.drawSelectionMore(st);
-                ImGuiFit.endPopup();
-            }
-        }
-        ImGuiFit.end();
-        ImGui.popStyleVar(2);
-        ImGui.popStyleColor();
+        WorkspaceBlockWidgets.drawViewportSelectionBar(vp, st, VIEWPORT_ACTIONS, workspaceBlockHost());
     }
 
     private final WorkspaceFloatingRenderer floatingRenderer = new WorkspaceFloatingRenderer();
@@ -1075,20 +1005,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     }
 
     private void drawPinnedMaterialSlot(float availW, boolean horizontal) {
-        String mat = CurrentMaterial.get();
-        ImGuiContextManager.ensureText(mat);
-        visibleControlIds.add("material.bar");
-        float barH = 18f;
-        float patBtnW = horizontal ? 86f : Math.max(76f, availW - 21f);
-        String editedMat = ImGuiWidgets.editablePatternBar("##mat_bar", mat, patBtnW, barH);
-        if (editedMat != null) {
-            CurrentMaterial.set(editedMat);
-        }
-        ImGui.sameLine(0, 2f);
-        if (iconTile("##mat_pat", GuiIconResources.icon16("palette"), barH,
-            tr(EditorScreenId.PATTERN.langKey), null, isScreenOpen(EditorScreenId.PATTERN.id))) {
-            openScreen(EditorScreenId.PATTERN.id);
-        }
+        WorkspaceBlockWidgets.drawPinnedMaterialSlot(availW, horizontal, workspaceBlockHost());
     }
 
     private void drawCategoriesBlock(float availW, boolean horizontal, EditorState st) {
@@ -1097,65 +1014,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     }
 
     private void drawDynamicShortcutsBlock(float availW, boolean horizontal, EditorState st) {
-        List<ShortcutItem> list = workspaceLayout.shortcuts();
-        float tileSz = horizontal ? 18f : 19f;
-        float gap = 2f;
-        int perRow = horizontal ? Integer.MAX_VALUE : Math.max(4, (int) Math.floor((availW + gap) / (tileSz + gap)));
-        for (int i = 0; i < list.size(); i++) {
-            ShortcutItem sc = list.get(i);
-            if (horizontal ? (i > 0) : (i % perRow != 0)) {
-                ImGui.sameLine(0, gap);
-            }
-            ToolItem toolMatch = sc.kind() == ShortcutKind.TOOL ? LeftToolCatalog.find(sc.target()) : null;
-            String icName = toolMatch != null ? toolMatch.iconName() : (sc.kind() == ShortcutKind.COMMAND ? "command" : "pin");
-            if (iconTile("##sc_" + i, GuiIconResources.icon16(icName), tileSz,
-                toolMatch != null ? ImGuiToolsetLauncher.toolTitle(toolMatch) : sc.label(),
-                toolMatch != null ? toolMatch.commandHint() : sc.target(), toolMatch != null && LeftToolCatalog.isItemActive(toolMatch, st))) {
-                executeShortcut(sc, st);
-            }
-            if (ImGuiFit.beginPopupContextItem("ctx_sc_" + i)) {
-                if (ImGui.menuItem(tr("gui.layout.move_prev"))) {
-                    workspaceLayout.moveShortcut(i, -1);
-                    saveWorkspaceLayout();
-                }
-                if (ImGui.menuItem(tr("gui.layout.move_next"))) {
-                    workspaceLayout.moveShortcut(i, 1);
-                    saveWorkspaceLayout();
-                }
-                if (ImGui.menuItem(tr("gui.layout.unpin"))) {
-                    workspaceLayout.removeShortcutByTarget(sc.target());
-                    saveWorkspaceLayout();
-                }
-                ImGuiFit.endPopup();
-            }
-        }
-        int totalCount = list.size();
-        if (horizontal ? (totalCount > 0) : (totalCount % perRow != 0)) {
-            ImGui.sameLine(0, gap);
-        }
-        if (iconTile("##sc_add_btn", GuiIconResources.icon16("plus"), tileSz,
-            tr("gui.layout.add_shortcut"), null, false)) {
-            ImGui.openPopup("##BPShortcutAddPopup");
-        }
-        if (ImGuiFit.beginPopup("##BPShortcutAddPopup")) {
-            ImGui.setNextItemWidth(100f);
-            ImGui.inputTextWithHint("##sc_lbl", tr("gui.layout.shortcut_label_hint"), shortcutLabelInput);
-            ImGui.setNextItemWidth(140f);
-            ImGui.inputTextWithHint("##sc_cmd", txt("/bp ..."), shortcutCmdInput);
-            if (smallButton(tr("gui.common.add") + "##sc_add_confirm")) {
-                String cmd = shortcutCmdInput.get().trim();
-                if (!cmd.isEmpty()) {
-                    String lbl = shortcutLabelInput.get().trim();
-                    if (lbl.isEmpty()) lbl = cmd;
-                    workspaceLayout.addShortcut(new ShortcutItem("cmd:" + cmd, lbl, ShortcutKind.COMMAND, cmd));
-                    saveWorkspaceLayout();
-                    shortcutLabelInput.set("");
-                    shortcutCmdInput.set("/bp ");
-                    ImGui.closeCurrentPopup();
-                }
-            }
-            ImGuiFit.endPopup();
-        }
+        WorkspaceBlockWidgets.drawDynamicShortcutsBlock(availW, horizontal, st, workspaceBlockHost());
     }
 
     private void executeToolCatalogItem(ToolItem item, EditorState st) {
@@ -1873,132 +1732,29 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     }
 
     private boolean dispatchKey(int keyCode, int scanCode, int modifiers) {
-        EditorState settings = EditorState.get();
-        if (keyCode != GLFW.GLFW_KEY_ESCAPE && !isTextInputActive()
-                && ((settings.closeKeyMode == CloseKeyMode.OPEN && GuiEventHandler.matchesOpenKey(keyCode, scanCode))
-                || (settings.closeKeyMode == CloseKeyMode.CUSTOM && keyCode == settings.customCloseKey))) {
-            close();
-            return true;
-        }
-        var keys = BuildPaliKeybindingManager.get();
-        // Per GS-KEY-04 / GS-KEYMAP-14: palette (Ctrl+P), key sheet (F1), and zone focus cycling (F6/Shift+F6)
-        // work even while a text input has focus.
-        if (keys.matches("command_palette", keyCode, modifiers)) {
-            if (windowManager.activePopup() == EditorScreenId.COMMAND_PALETTE) {
-                windowManager.closePopup();
-            } else {
-                openScreen(EditorScreenId.COMMAND_PALETTE.id);
+        return EditorKeyDispatcher.dispatch(keyCode, scanCode, modifiers, new EditorKeyDispatcher.Host() {
+            @Override public boolean isTextInputActive() { return BuildPaliEditorScreen.this.isTextInputActive(); }
+            @Override public void close() { BuildPaliEditorScreen.this.close(); }
+            @Override public boolean isScreenOpen(String screenId) { return BuildPaliEditorScreen.this.isScreenOpen(screenId); }
+            @Override public boolean openScreen(String screenId) { return BuildPaliEditorScreen.this.openScreen(screenId); }
+            @Override public boolean closeOverlay(String screenId) { return BuildPaliEditorScreen.this.closeOverlay(screenId); }
+            @Override public boolean isDevEnvironment() { return BuildPaliEditorScreen.isDevEnvironment(); }
+            @Override public void triggerDevReload() { BuildPaliEditorScreen.this.triggerDevReload(); }
+            @Override public ImGuiWindowManager windowManager() { return windowManager; }
+            @Override public FocusManager focusManager() { return focusManager; }
+            @Override public MinecraftClient client() { return BuildPaliEditorScreen.this.client; }
+            @Override public ImString paletteSearch() { return paletteSearch; }
+            @Override public List<PaletteEntry> searchPalette(String query) {
+                return PaletteCatalog.search(PaletteCatalog.entries(BuildPaliEditorScreen.this), query, null, 12);
             }
-            return true;
-        }
-        if (keys.matches("cheat_sheet", keyCode, modifiers)) {
-            if (isScreenOpen(EditorScreenId.KEYBIND_SHEET.id)) closeOverlay(EditorScreenId.KEYBIND_SHEET.id);
-            else openScreen(EditorScreenId.KEYBIND_SHEET.id);
-            return true;
-        }
-        if (keys.matches("focus_next_zone", keyCode, modifiers)) {
-            focusManager.cycleZone(true);
-            return true;
-        }
-        if (keys.matches("focus_prev_zone", keyCode, modifiers)) {
-            focusManager.cycleZone(false);
-            return true;
-        }
-        if (keyCode == GLFW.GLFW_KEY_F9 && modifiers == 0 && isDevEnvironment()) {
-            triggerDevReload();
-            return true;
-        }
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-            if (EntityGizmoController.isGrabbing()) {
-                EntityGizmoController.cancelGrab();
-                return true;
+            @Override public void executePaletteEntry(PaletteEntry entry) { BuildPaliEditorScreen.this.executePaletteEntry(entry); }
+            @Override public void applyPaletteCompletion(String completedText) {
+                paletteSearch.set(completedText);
+                paletteInputEpoch++;
+                paletteFocusPending = true;
+                refreshCommandAssistState();
             }
-            if (SelectionGrabHandler.isGrabbing()) {
-                SelectionGrabHandler.cancelGrab();
-                return true;
-            }
-            if (ImGuiWidgets.cancelPatternEdit()) return true;
-            if (windowManager.activePopup() == EditorScreenId.COMMAND_PALETTE) {
-                windowManager.closePopup();
-                return true;
-            }
-            if (isTextInputActive()) return true;
-            if (windowManager.handleEscape()) return true;
-            if (dev.buildpali.gui.platform.fabric.v1_21_1.client.tutorial.EditorTutorialManager.isOpen()) {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.tutorial.EditorTutorialManager.close();
-                return true;
-            }
-            EditorState st = EditorState.get();
-            if (st.entityPlacing) {
-                st.entityPlacing = false;
-                return true;
-            }
-            if (EntityGizmoController.hasSelection()) {
-                EntityGizmoController.deselect();
-                return true;
-            }
-            if (st.entityWorkspace) {
-                st.setEntityWorkspace(false);
-                return true;
-            }
-            if (st.activeTool != null && !st.activeTool.isBlank()) {
-                st.deactivateActiveTool();
-                return true;
-            }
-            if (settings.closeKeyMode != CloseKeyMode.CUSTOM) close();
-            return true;
-        }
-        if (windowManager.activePopup() == EditorScreenId.COMMAND_PALETTE) {
-            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
-                String q = paletteSearch.get();
-                if (q.startsWith("/")) {
-                    MainScreenCommandRouter.sendPaletteCommand(this.client, q);
-                    windowManager.closePopup();
-                } else {
-                    List<PaletteEntry> hits = PaletteCatalog.search(PaletteCatalog.entries(this), q, null, 12);
-                    if (!hits.isEmpty()) {
-                        executePaletteEntry(hits.get(0));
-                    }
-                }
-                return true;
-            }
-            if (keyCode == GLFW.GLFW_KEY_TAB && paletteSearch.get().startsWith("/")) {
-                CommandAssist.Hint h = CommandAssist.of(paletteSearch.get());
-                if (h != null && !h.choices().isEmpty()) {
-                    String raw = paletteSearch.get();
-                    int sp = raw.lastIndexOf(' ');
-                    String prefix = sp >= 0 ? raw.substring(sp + 1).toLowerCase(Locale.ROOT) : "";
-                    String match = null;
-                    for (String choice : h.choices().keySet()) {
-                        if (prefix.isEmpty() || choice.toLowerCase(Locale.ROOT).startsWith(prefix)) {
-                            match = choice;
-                            break;
-                        }
-                    }
-                    if (match == null) match = h.choices().keySet().iterator().next();
-                    String base = sp >= 0 ? raw.substring(0, sp + 1) : "/";
-                    paletteSearch.set(base + match + " ");
-                    paletteInputEpoch++;
-                    paletteFocusPending = true;
-                    refreshCommandAssistState();
-                    return true;
-                }
-            }
-        }
-
-        // Gate viewport shortcuts strictly on WantTextInput per GUI_SCREEN_SPEC §9.4.
-        if (isTextInputActive()) {
-            return false;
-        }
-        if (keyCode == GLFW.GLFW_KEY_DELETE
-                && EntityGizmoController.hasSelection()) {
-            EntityGizmoController.deleteSelected();
-            return true;
-        }
-        if (focusManager.handleFocusShortcut(keyCode, modifiers)) {
-            return true;
-        }
-        return dev.buildpali.gui.platform.fabric.v1_21_1.client.input.EditorKeyActions.handle(keyCode, scanCode, modifiers);
+        });
     }
 
     @Override

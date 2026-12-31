@@ -586,6 +586,7 @@ BuildPali editor screen infrastructure: Dear ImGui BuildPaliEditorScreen, Editor
 - `EditorActionDispatcher.java` — Routes semantic editor action identifiers (from panels, toolbars, and tests) to state mutations and commands.
 - `EditorCameraFlightHandler.java` — 에디터 카메라 비행 및 뷰포트 자유 비행 키보드 제어 핸들러 (EditorCameraFlightHandler)
 - `EditorGameMenu.java` — Vanilla owns the menu and its child screens.
+- `EditorKeyDispatcher.java` — Dispatches editor keyboard shortcuts, escape priority chain, command-palette enter/tab completion, and dev reload.
 - `EditorOverlayRenderer.java` — Renders editor overlay popups (including the command palette), modals, independent windows, and onboarding card.
 - `EditorScreenId.java` — Authoritative registry of editor screen, tool, section, panel, popup, modal, and window IDs defined in docs/spec/GUI_SCREEN_SPEC.md.
 - `EditorToastsRenderer.java` — Renders transient toast notifications anchored inside the viewport's top-right edge.
@@ -595,6 +596,7 @@ BuildPali editor screen infrastructure: Dear ImGui BuildPaliEditorScreen, Editor
 - `MainScreenCommandRouter.java` — Handles chat opening, palette command execution, and command dropdown routing for BuildPali screen.
 - `SavedViewBarRenderer.java` — Owns saved-camera-view UI state and rendering (dropdown list, tab bar, overflow menu, save popup, and context menu) extracted from BuildPaliEditorScreen.
 - `VersionNoticeBadge.java` — Renders the top-bar "NEW" version badge, its shimmer timer, and the update details popup.
+- `WorkspaceBlockWidgets.java` — Renders workspace action tiles, the viewport selection bar, the pinned material bar, and user shortcut tiles.
 - `WorkspaceDockRenderer.java` — Renders a side dock's workspace blocks across up to three vertical split panes and optional tab stacks.
 - `WorkspaceFloatingRenderer.java` — Renders floating workspace blocks and the minimize/restore strip shown when both docks are collapsed.
 
