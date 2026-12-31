@@ -1391,6 +1391,7 @@ Provides access to block data and lighting for edits.
 
 - `BlockEntityWriteGate.java` — Puts BlockEntityPolicy between NBT and a block entity on the platform: the actor of a player, and the NBT converted to the policy's plain tree and back, so every block-entity write asks the one policy the same way.
 - `BlueprintThumbnail.java` — An isometric picture of a blueprint for the browser, seen from above its south-east corner the way a block item sits in the inventory: tops lit, south faces mid, east faces dark, each block in its map colour.
+- `BulkSectionUtils.java` — Stateless section-level helpers shared by FabricBulkPlacementHelper: palette resolution, section equality, local index packing, dirty-bounds tracking, and heightmap/sky-surface bounds queries.
 - `ChunkCopy.java` — Snapshot copy of a chunk's block states, block entities, and section version stamps for off-thread reads and swaps.
 - `ChunkWait.java` — A queued write (off the server thread) that waits for its chunks to load before it is placed.
 - `FabricBulkPlacementHelper.java` — Low-level bulk block mutation, section filling, and fast placement engine.
