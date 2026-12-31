@@ -121,12 +121,14 @@ Package dev.buildpali.ai.logic.mcp.
 - `InMemoryMcpWorldAccess.java` — Pure-Java in-memory McpWorldAccess implementation for testing and dry-run staging.
 - `McpCallerContext.java` — Who makes an MCP call: an outside program (#getId, the source of its edits, selection and clipboard), the player it works for, how much it may do alone, and that player's rights, asked at each call.
 - `McpCommandLineRunner.java` — Runs a /bp command line as the MCP caller through the game's own command parser, so a tool call gets the same type, range and permission checks as a typed command; the platform supplies it.
+- `McpCommandTools.java` — Handles MCP command.list, command.run, and command.validate tool calls.
 - `McpHttpServer.java` — Local-only Streamable HTTP transport for McpToolServer: the bearer key says which outside program calls.
 - `McpProposalStore.java` — Thread-safe in-memory store for staged MCP EditProposal instances.
 - `McpSchemaGenerator.java` — Generates versioned (v1) MCP tool schemas and converts CommandSpec metadata into MCP-compatible JSON Schema definitions.
 - `McpServerConfig.java` — Configuration for the BuildPali MCP v1 tool server.
 - `McpStdioBridge.java` — Lightweight stdio-to-HTTP JSON-RPC 2.0 bridge so stdio-only MCP clients (Claude Desktop, Cursor, Codex, etc.) can connect to BuildPali's local loopback McpHttpServer.
 - `McpStructureIntegrityValidator.java` — Pre-application 3D-SVG structural integrity validator for EditProposal voxel assemblies.
+- `McpToolJson.java` — Pure JSON serialization, argument parsing, and geometry helper routines for McpToolServer.
 - `McpToolServer.java` — Answers MCP JSON-RPC tool calls from outside AI clients with BuildPali selection, region, edit and history tools.
 - `McpTraceDatasetFilter.java` — Classifies sanitized MCP JSONL trace entries into positive (approved), negative (undo / rejected), and neutral/filtered buckets for ROADMAP phase 2 evaluation.
 - `McpTraceRecorder.java` — Local opt-in recorder capturing sanitized MCP tool interactions (no PII, server host, or chat logs).

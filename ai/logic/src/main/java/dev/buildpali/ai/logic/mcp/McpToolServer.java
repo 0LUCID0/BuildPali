@@ -591,7 +591,7 @@ public final class McpToolServer {
             McpCommandLineRunner runner = this.commandLineRunner;
             if (runner == null) throw new McpToolException("SERVICE_UNAVAILABLE", "No game runs commands now", -32000);
             proposalStore.markApplied(proposalId);   // first: a command must not run twice
-            JsonObject ran = commandResult(proposal.getCommandLine(), runner.run(caller, proposal.getCommandLine(), true));
+            JsonObject ran = McpCommandTools.commandResult(proposal.getCommandLine(), runner.run(caller, proposal.getCommandLine(), true));
             ran.addProperty("proposalId", proposalId);
             return ran;
         }
@@ -744,232 +744,42 @@ public final class McpToolServer {
         return out;
     }
 
+    private McpCommandTools.Host commandToolsHost() {
+        return new McpCommandTools.Host() {
+            @Override public CoreServices coreServices() { return coreServices; }
+            @Override public Map<String, CommandSpec> exposedCommands() { return exposedCommands; }
+            @Override public McpCommandLineRunner commandLineRunner() { return commandLineRunner; }
+            @Override public McpWorldAccess world(McpCallerContext caller) { return McpToolServer.this.world(caller); }
+            @Override public EditProposal holdCommandProposal(McpCallerContext caller, McpWorldAccess world, String line) {
+                return hold(caller, world, line, "/" + line,
+                    Collections.<BlockPos3i, String>emptyMap(), Collections.<BlockPos3i, String>emptyMap());
+            }
+            @Override public Player commandPlayer(McpCallerContext caller, List<String> messages) {
+                return new McpCommandPlayer(caller, messages);
+            }
+            @Override public void requireLevel(McpCallerContext caller, AccessLevel least) {
+                McpToolServer.requireLevel(caller, least);
+            }
+            @Override public void requirePermission(McpCallerContext caller, String node) {
+                McpToolServer.requirePermission(caller, node);
+            }
+        };
+    }
+
     private JsonObject handleCommandList() {
-        List<CommandSpec> sorted = new ArrayList<>(exposedCommands.values());
-        sorted.sort(Comparator.comparing(s -> s.getMeta().getName()));
-
-        JsonArray commands = new JsonArray();
-        for (CommandSpec spec : sorted) {
-            commands.add(McpSchemaGenerator.toCommandToolSchema(spec));
-        }
-
-        JsonObject out = new JsonObject();
-        out.add("commands", commands);
-        return out;
+        return McpCommandTools.handleCommandList(commandToolsHost());
     }
 
     private JsonObject handleCommandRun(JsonObject args, McpCallerContext caller) {
-        McpCommandLineRunner runner = this.commandLineRunner;
-        CommandSpec exposed = exposedCommands.get(requireString(args, "name"));
-        if (runner != null && exposed != null && exposed.getMeta().getName().startsWith("bp ")) {
-            JsonObject given = args.has("arguments") && args.get("arguments").isJsonObject()
-                    ? args.getAsJsonObject("arguments") : new JsonObject();
-            String line = commandLine(exposed, given);
-            if (!runsAlone(runner, caller, line)) {
-                requireLevel(caller, AccessLevel.PROPOSE);
-                return serializeProposal(hold(caller, world(caller), line, "/" + line,
-                        Collections.<BlockPos3i, String>emptyMap(), Collections.<BlockPos3i, String>emptyMap()));
-            }
-            return commandResult(line, runner.run(caller, line, false));
-        }
-        requireLevel(caller, AccessLevel.OWNER);   // nothing tells what these change
-        CommandRegistry registry = coreServices.getCommandRegistry();
-        if (registry == null) {
-            throw new McpToolException("SERVICE_UNAVAILABLE", "CommandRegistry unavailable", -32000);
-        }
-        String name = requireString(args, "name");
-        CommandSpec spec = registry.getCommand(name);
-        CommandHandler handler = registry.getHandler(name);
-        if (spec == null || handler == null) {
-            throw new McpToolException("UNKNOWN_COMMAND", "Command not registered: " + name, -32602);
-        }
-
-        CommandMeta meta = spec.getMeta();
-        if (meta != null && meta.permission() != null && !meta.permission().isEmpty()) {
-            requirePermission(caller, meta.permission());
-        }
-
-        Map<String, Object> parsedArgs = new LinkedHashMap<>();
-        JsonObject argObj = args.has("arguments") && args.get("arguments").isJsonObject()
-                ? args.getAsJsonObject("arguments")
-                : new JsonObject();
-        for (Map.Entry<String, JsonElement> entry : argObj.entrySet()) {
-            parsedArgs.put(entry.getKey(), jsonToJava(entry.getValue()));
-        }
-
-        if (spec.getArguments() != null) {
-            for (ArgumentSpec argSpec : spec.getArguments()) {
-                if (!parsedArgs.containsKey(argSpec.getName())) {
-                    if (argSpec.isRequired()) {
-                        throw new McpToolException(
-                                "INVALID_PARAMS",
-                                "Missing required command argument: " + argSpec.getName(),
-                                -32602);
-                    }
-                    if (argSpec.getDefaultValue() != null) {
-                        parsedArgs.put(argSpec.getName(), argSpec.getDefaultValue());
-                    }
-                }
-            }
-        }
-
-        String rawCommand = args.has("rawCommand") && args.get("rawCommand").isJsonPrimitive()
-                ? args.get("rawCommand").getAsString()
-                : ("/" + name);
-        final List<String> messages = new ArrayList<>();
-        Player mcpPlayer = new McpCommandPlayer(caller, messages);
-        CommandContext context = new CommandContext() {
-            @Override public Player getPlayer() { return mcpPlayer; }
-            @Override
-            public <T> T getArgument(String argName, Class<T> type) {
-                Object val = parsedArgs.get(argName);
-                if (val == null) return null;
-                if (type.isInstance(val)) return type.cast(val);
-                if (type == Integer.class && val instanceof Number) return type.cast(((Number) val).intValue());
-                if (type == Double.class && val instanceof Number) return type.cast(((Number) val).doubleValue());
-                if (type == String.class) return type.cast(String.valueOf(val));
-                return null;
-            }
-            @Override public Map<String, Object> getArguments() { return Collections.unmodifiableMap(parsedArgs); }
-            @Override public String getRawCommand() { return rawCommand; }
-            @Override public CommandSpec getCommandSpec() { return spec; }
-        };
-
-        int exitCode;
-        try {
-            exitCode = handler.execute(context);
-        } catch (Exception e) {
-            throw new McpToolException("COMMAND_FAILED", "Command execution failed: " + e.getMessage(), -32000);
-        }
-
-        JsonArray msgArr = new JsonArray();
-        for (String m : messages) {
-            msgArr.add(m);
-        }
-        JsonObject out = new JsonObject();
-        out.addProperty("command", name);
-        out.addProperty("exitCode", exitCode);
-        out.add("messages", msgArr);
-        return out;
-    }
-
-    private static boolean runsAlone(McpCommandLineRunner runner, McpCallerContext caller, String line) {
-        if (caller.getLevel() == AccessLevel.OWNER) return true;
-        for (String each : runner.lines(caller, line)) if (!caller.getLevel().runsAlone(each)) return false;
-        return true;
-    }
-
-    private static JsonObject commandResult(String line, McpCommandLineRunner.Result r) {
-        JsonArray msgArr = new JsonArray();
-        for (String m : r.messages) msgArr.add(m);
-        JsonObject out = new JsonObject();
-        out.addProperty("command", line);
-        out.addProperty("exitCode", r.exitCode);
-        out.add("messages", msgArr);
-        return out;
+        return McpCommandTools.handleCommandRun(args, caller, commandToolsHost());
     }
 
     private JsonObject handleCommandValidate(JsonObject args, McpCallerContext caller) {
-        if (args.has("plan") && args.get("plan").isJsonObject()) {
-            JsonObject planObj = args.getAsJsonObject("plan");
-            int[] origin = null;
-            if (planObj.has("origin") && !planObj.get("origin").isJsonNull()) {
-                BlockPos3i p = parsePos(planObj.getAsJsonObject("origin"), "origin");
-                origin = new int[]{p.getX(), p.getY(), p.getZ()};
-            }
-            Map<String, String> vars = new LinkedHashMap<>();
-            if (planObj.has("vars") && planObj.get("vars").isJsonObject()) {
-                for (Map.Entry<String, JsonElement> e : planObj.getAsJsonObject("vars").entrySet()) {
-                    if (e.getValue() != null && e.getValue().isJsonPrimitive()) {
-                        vars.put(e.getKey(), e.getValue().getAsString());
-                    }
-                }
-            }
-            if (!planObj.has("steps") || !planObj.get("steps").isJsonArray()) {
-                throw new McpToolException("INVALID_PARAMS", "plan.steps array is required", -32602);
-            }
-            List<String> steps = new ArrayList<>();
-            for (JsonElement el : planObj.getAsJsonArray("steps")) {
-                steps.add(el != null && el.isJsonPrimitive() ? el.getAsString() : "");
-            }
-            CommandValidation.PlanResult pr = CommandValidation.validatePlan(
-                origin, vars, steps, line -> validateSingleLine(caller, line));
-            JsonObject out = new JsonObject();
-            out.addProperty("valid", pr.valid);
-            JsonArray stepsArr = new JsonArray();
-            for (CommandValidation.StepResult sr : pr.steps) {
-                JsonObject item = validationToJson(sr.validation);
-                item.addProperty("index", sr.index);
-                item.addProperty("rawCommand", sr.rawCommand);
-                item.addProperty("resolvedCommand", sr.resolvedCommand);
-                stepsArr.add(item);
-            }
-            out.add("steps", stepsArr);
-            JsonArray errArr = new JsonArray();
-            for (String err : pr.errors) errArr.add(err);
-            out.add("errors", errArr);
-            return out;
-        }
-
-        if (args.has("command") && args.get("command").isJsonPrimitive()) {
-            return validationToJson(validateSingleLine(caller, args.get("command").getAsString()));
-        }
-        if (args.has("name") && args.get("name").isJsonPrimitive()) {
-            String cmdName = args.get("name").getAsString();
-            CommandSpec exposed = exposedCommands.get(cmdName);
-            JsonObject given = args.has("arguments") && args.get("arguments").isJsonObject()
-                ? args.getAsJsonObject("arguments") : new JsonObject();
-            if (exposed == null) {
-                return validationToJson(CommandValidation.Result.fail(
-                    cmdName, 0, "Unknown command: " + cmdName, Collections.<String>emptyList(), "/bp help"));
-            }
-            try {
-                String line = commandLine(exposed, given);
-                return validationToJson(validateSingleLine(caller, line));
-            } catch (McpToolException e) {
-                List<String> expectedArgs = new ArrayList<>();
-                if (exposed.getArguments() != null) {
-                    for (ArgumentSpec a : exposed.getArguments()) {
-                        expectedArgs.add(a.getName() + ":" + a.getType());
-                    }
-                }
-                return validationToJson(CommandValidation.Result.fail(
-                    cmdName, 0, e.getMessage(), expectedArgs, "/" + exposed.getMeta().getName()));
-            }
-        }
-        throw new McpToolException("INVALID_PARAMS", "Provide 'command', 'name', or 'plan'", -32602);
-    }
-
-    private CommandValidation.Result validateSingleLine(McpCallerContext caller, String line) {
-        McpCommandLineRunner runner = this.commandLineRunner;
-        if (runner != null) {
-            return runner.validate(caller, line);
-        }
-        String clean = line == null ? "" : line.trim();
-        if (clean.startsWith("/")) clean = clean.substring(1).trim();
-        if (clean.isEmpty()) {
-            return CommandValidation.Result.fail("", 0, "Empty command", Collections.<String>emptyList(), "/bp help");
-        }
-        CommandAstValidator.ValidationReport report = new CommandAstValidator().validate(clean, "1.21.1");
-        if (report.isValid()) {
-            return CommandValidation.Result.ok(clean);
-        }
-        String why = report.getErrors().isEmpty() ? "Invalid command" : report.getErrors().get(0);
-        String suggestion = report.getSuggestedCommand() != null ? report.getSuggestedCommand() : "";
-        return CommandValidation.Result.fail(clean, 0, why, Collections.<String>emptyList(), suggestion);
+        return McpCommandTools.handleCommandValidate(args, caller, commandToolsHost());
     }
 
     private static JsonObject validationToJson(CommandValidation.Result r) {
-        JsonObject out = new JsonObject();
-        out.addProperty("valid", r.valid);
-        out.addProperty("command", r.command);
-        out.addProperty("position", r.position);
-        out.addProperty("message", r.message);
-        JsonArray exp = new JsonArray();
-        for (String s : r.expected) exp.add(s);
-        out.add("expected", exp);
-        out.addProperty("example", r.example);
-        return out;
+        return McpToolJson.validationToJson(r);
     }
 
     /**
@@ -1069,23 +879,11 @@ public final class McpToolServer {
     }
 
     private static BlockPos3i[] computeMinMax(Collection<BlockPos3i> positions) {
-        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
-        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
-        for (BlockPos3i p : positions) {
-            if (p.getX() < minX) minX = p.getX();
-            if (p.getY() < minY) minY = p.getY();
-            if (p.getZ() < minZ) minZ = p.getZ();
-            if (p.getX() > maxX) maxX = p.getX();
-            if (p.getY() > maxY) maxY = p.getY();
-            if (p.getZ() > maxZ) maxZ = p.getZ();
-        }
-        return new BlockPos3i[]{BlockPos3i.of(minX, minY, minZ), BlockPos3i.of(maxX, maxY, maxZ)};
+        return McpToolJson.computeMinMax(positions);
     }
 
     private static long computeVolume(BlockPos3i min, BlockPos3i max) {
-        return (long) (max.getX() - min.getX() + 1)
-                * (long) (max.getY() - min.getY() + 1)
-                * (long) (max.getZ() - min.getZ() + 1);
+        return McpToolJson.computeVolume(min, max);
     }
 
     private static void requirePermission(McpCallerContext caller, String node) {
@@ -1095,125 +893,47 @@ public final class McpToolServer {
     }
 
     private static BlockPos3i parsePos(JsonObject obj, String field) {
-        if (obj == null || !obj.has("x") || !obj.has("y") || !obj.has("z")) {
-            throw new McpToolException("INVALID_PARAMS", "Position " + field + " requires integer x, y, z", -32602);
-        }
-        try {
-            return BlockPos3i.of(obj.get("x").getAsInt(), obj.get("y").getAsInt(), obj.get("z").getAsInt());
-        } catch (RuntimeException e) {
-            throw new McpToolException("INVALID_PARAMS", "Invalid coordinates in " + field, -32602);
-        }
+        return McpToolJson.parsePos(obj, field);
     }
 
     private static String requireString(JsonObject obj, String field) {
-        if (!obj.has(field) || !obj.get(field).isJsonPrimitive()) {
-            throw new McpToolException("INVALID_PARAMS", "Missing required string parameter: " + field, -32602);
-        }
-        String val = obj.get(field).getAsString();
-        if (val.trim().isEmpty()) {
-            throw new McpToolException("INVALID_PARAMS", "Parameter must not be blank: " + field, -32602);
-        }
-        return val;
+        return McpToolJson.requireString(obj, field);
     }
 
     private static boolean getBoolean(JsonObject obj, String field, boolean defaultVal) {
-        if (obj.has(field) && obj.get(field).isJsonPrimitive()) {
-            return obj.get(field).getAsBoolean();
-        }
-        return defaultVal;
+        return McpToolJson.getBoolean(obj, field, defaultVal);
     }
 
     private static JsonObject serializeSelection(SelectionAccess sel) {
-        JsonObject out = new JsonObject();
-        out.add("pos1", sel.getPos1() != null ? posToJson(sel.getPos1()) : null);
-        out.add("pos2", sel.getPos2() != null ? posToJson(sel.getPos2()) : null);
-        out.addProperty("complete", sel.isComplete());
-        if (sel.isComplete()) {
-            out.add("min", posToJson(sel.getMin()));
-            out.add("max", posToJson(sel.getMax()));
-        }
-        out.addProperty("volume", sel.getVolume());
-        return out;
+        return McpToolJson.serializeSelection(sel);
     }
 
     private static JsonObject serializeProposal(EditProposal p) {
-        JsonObject out = new JsonObject();
-        out.addProperty("proposalId", p.getProposalId());
-        out.addProperty("status", p.getStatus().name());
-        out.addProperty("description", p.getDescription());
-        out.addProperty("changeCount", p.getChangeCount());
-        out.addProperty("historySourceId", p.getCaller().getId());
-        if (p.getCommandLine() != null) {
-            out.addProperty("command", p.getCommandLine());
-            return out;
-        }
-        if (p.getMin() != null) out.add("min", posToJson(p.getMin()));
-        if (p.getMax() != null) out.add("max", posToJson(p.getMax()));
-        out.add("structureIntegrity", McpStructureIntegrityValidator.validate(p).toJson());
-        return out;
+        return McpToolJson.serializeProposal(p);
     }
 
     private static JsonObject posToJson(BlockPos3i pos) {
-        JsonObject obj = new JsonObject();
-        obj.addProperty("x", pos.getX());
-        obj.addProperty("y", pos.getY());
-        obj.addProperty("z", pos.getZ());
-        return obj;
+        return McpToolJson.posToJson(pos);
     }
 
     private static JsonObject intMapToJson(Map<String, Integer> map) {
-        JsonObject obj = new JsonObject();
-        for (Map.Entry<String, Integer> entry : map.entrySet()) {
-            obj.addProperty(entry.getKey(), entry.getValue());
-        }
-        return obj;
+        return McpToolJson.intMapToJson(map);
     }
 
     private static Object jsonToJava(JsonElement el) {
-        if (el == null || el.isJsonNull()) return null;
-        if (el.isJsonPrimitive()) {
-            if (el.getAsJsonPrimitive().isBoolean()) return el.getAsBoolean();
-            if (el.getAsJsonPrimitive().isNumber()) {
-                Number n = el.getAsNumber();
-                double d = n.doubleValue();
-                if (d == Math.rint(d) && d >= Integer.MIN_VALUE && d <= Integer.MAX_VALUE) {
-                    return n.intValue();
-                }
-                return d;
-            }
-            return el.getAsString();
-        }
-        return el.toString();
+        return McpToolJson.jsonToJava(el);
     }
 
     private static JsonObject buildInitializeResult() {
-        JsonObject res = new JsonObject();
-        res.addProperty("protocolVersion", MCP_PROTOCOL_VERSION);
-        JsonObject serverInfo = new JsonObject();
-        serverInfo.addProperty("name", SERVER_NAME);
-        serverInfo.addProperty("version", SERVER_VERSION);
-        serverInfo.addProperty("schemaVersion", McpSchemaGenerator.SCHEMA_VERSION);
-        res.add("serverInfo", serverInfo);
-        JsonObject capabilities = new JsonObject();
-        capabilities.add("tools", new JsonObject());
-        res.add("capabilities", capabilities);
-        return res;
+        return McpToolJson.buildInitializeResult();
     }
 
     private static JsonObject jsonRpcError(int code, String errorCode, String message) {
-        JsonObject err = new JsonObject();
-        err.addProperty("code", code);
-        err.addProperty("message", message);
-        JsonObject data = new JsonObject();
-        data.addProperty("errorCode", errorCode);
-        err.add("data", data);
-        return err;
+        return McpToolJson.jsonRpcError(code, errorCode, message);
     }
 
     private static String summarizeArgs(JsonObject args) {
-        List<String> keys = new ArrayList<>(args.keySet());
-        Collections.sort(keys);
-        return keys.toString();
+        return McpToolJson.summarizeArgs(args);
     }
 
     private static final class McpCommandPlayer implements Player {
