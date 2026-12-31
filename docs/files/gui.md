@@ -325,6 +325,7 @@ The editor's Dear ImGui panels: toolset launcher, tool options, right dock, over
 - `BlockField.java` — A box to type a block in, with the block's icon before it that opens the block list: every field that takes a block.
 - `BlockStateRows.java` — One row per state a block has (facing, half, waterlogged), under the names the game's commands use.
 - `HotbarRow.java` — The player's real hotbar, drawn joined as in the game: what the hand and hotbar materials would place, changed by dragging a listed block onto a slot or one slot onto another.
+- `ImGuiDeformStudioPanel.java` — Renders the deform studio window with per-axis or raw expression fields, brush arming, and saved formula slots.
 - `ImGuiEntityPanels.java` — The editor's entity screens: making and finding entities in the left dock, the picked one's values in the right.
 - `ImGuiLayoutBoard.java` — Interactive mobile-home-screen style workspace block board supporting live drag-and-drop between layout zones, animated sibling parting, insertion placeholder preview, and a Hidden tray.
 - `ImGuiOverlayPanels.java` — Draws the editor's overlay windows (Mask Builder, schematic browser, studios, entity editors) and Settings.
@@ -333,6 +334,7 @@ The editor's Dear ImGui panels: toolset launcher, tool options, right dock, over
 - `ImGuiStatusBar.java` — The bar under the viewport: what is being done, what the mouse does, and the state the next edit will meet.
 - `ImGuiToolOptionsPanel.java` — Draws the active tool's Basic and remembered Advanced options, plus Symmetry, Selection Operations and Global Actions.
 - `ImGuiToolsetLauncher.java` — Mobile-app-style animated Axiom-aligned toolset launcher for the Left Dock and Top Context Bar.
+- `ImGuiTutorialOverlay.java` — Renders the in-editor interactive tutorial part list, floating step callout, and highlighted region frame.
 - `ImGuiVirtualTree.java` — Virtualized ImGui tree renderer that draws only the visible slice of flattened VirtualTreeState.Row entries.
 - `ImGuiWidgets.java` — Shared Dear ImGui widgets so every editor panel draws the same surfaces, borders, accent headers, icon tiles and toggles.
 - `MacroWindow.java` — The window for the player's macros: record, play, and change the steps, dragging one to another place.

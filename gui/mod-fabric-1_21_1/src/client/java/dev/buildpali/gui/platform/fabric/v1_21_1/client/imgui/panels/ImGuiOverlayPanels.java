@@ -126,14 +126,7 @@ public final class ImGuiOverlayPanels {
     /** What the settings window shows. */
     public final ImGuiSettingsPanel settings = new ImGuiSettingsPanel(this);
 
-    private ImString deformXInput = new ImString("x", 96);
-    private ImString deformYInput = new ImString("y", 96);
-    private ImString deformZInput = new ImString("z", 96);
-    private ImString deformSaveName = new ImString("", 48);
-    /** The formula the boxes show; the brush's options change the same one. */
-    private String deformShown;
-    /** The formula has a part the x, y and z boxes cannot show: one box with its text. */
-    private boolean deformRaw;
+    private final ImGuiDeformStudioPanel deformStudio = new ImGuiDeformStudioPanel();
 
     private List<String> scatterBlocks = new ArrayList<>();
     private List<Integer> scatterWeights = new ArrayList<>();
@@ -163,10 +156,6 @@ public final class ImGuiOverlayPanels {
     }
 
     private void ensureStudioFields() {
-        if (deformXInput == null) deformXInput = new ImString("x", 96);
-        if (deformYInput == null) deformYInput = new ImString("y", 96);
-        if (deformZInput == null) deformZInput = new ImString("z", 96);
-        if (deformSaveName == null) deformSaveName = new ImString("", 48);
         if (scatterBlocks == null) scatterBlocks = new ArrayList<>();
         if (scatterWeights == null) scatterWeights = new ArrayList<>();
         if (scatterSurfaceInput == null) scatterSurfaceInput = new ImString("", 64);
@@ -777,7 +766,7 @@ public final class ImGuiOverlayPanels {
         return switch (id == null ? "" : id) {
             case "mask_builder.text" -> maskRecipe.text();
             case "section.replace_from" -> replaceFromInput.get();
-            case "deform.y" -> deformYInput.get();
+            case "deform.y" -> deformStudio.deformY();
             case "scatter.rows" -> scatterBlocks + " " + scatterWeights;
             case "sign.line1" -> signLine1.get();
             case "nbt.text" -> nbtEditInput.get();
@@ -1014,46 +1003,7 @@ public final class ImGuiOverlayPanels {
     }
 
     private void drawDeformStudioWindow(EditorState st) {
-        ensureStudioFields();
-        ImGuiWidgets.note(tr("gui.deform.vars_hint"));
-        EditorState shared = EditorState.get();
-        showDeform(shared.deformExpression);
-        boolean typed;
-        if (deformRaw) {
-            ImGui.setNextItemWidth(-1f);
-            typed = ImGui.inputText("##df_raw", deformYInput);
-        } else {
-            typed = deformField("x", deformXInput) | deformField("y", deformYInput) | deformField("z", deformZInput);
-        }
-        if (typed) setDeform(shared, deformRaw ? deformYInput.get() : buildDeformExpr());
-
-        String combined = shared.deformExpression;
-        if (ImGuiWidgets.primaryButton(tr("gui.deform.apply") + "##df_apply_sel", "/bp edit deform")) {
-            if (!combined.isBlank()) {
-                EditCommandHelper.sendDeformCommand(combined);
-            }
-        }
-        if (st != null) {
-            ImGui.sameLine(0, 8f);
-            if (ImGuiWidgets.secondaryButton(tr("gui.deform.arm_brush") + "##df_arm_brush")) {
-                QuickToolRegistry.armBrush(st, "deform");
-            }
-        }
-
-        ImGui.separator();
-        ImGuiWidgets.note(tr("gui.slots.user_saved"));
-        ImGui.setNextItemWidth(140f);
-        ImGui.inputTextWithHint("##df_sname", tr("gui.slots.save_name_hint"), deformSaveName);
-        ImGui.sameLine(0, 4f);
-        if (iconButtonSized("##df_save", GuiIconResources.icon16("plus"), 14f, tr("gui.deform.presets.save.tooltip"), null, false)) {
-            String n = deformSaveName.get().trim();
-            shared.deformSlots.put(slotName(n, "gui.deform.default_slot_name", shared.deformSlots.keySet()), combined);
-            EditorConfigPersistenceManager.saveSettings();
-            deformSaveName.set("");
-        }
-        if (shared.deformSlots.isEmpty()) ImGuiWidgets.note(tr("gui.deform.empty_slots"));
-        String picked = drawSlots("dfs", shared.deformSlots);
-        if (picked != null) setDeform(shared, shared.deformSlots.get(picked));
+        deformStudio.draw(st);
     }
 
     /** {@code typed}, or the first free numbered name. */
@@ -1079,59 +1029,6 @@ public final class ImGuiOverlayPanels {
             i++;
         }
         return picked;
-    }
-
-    private void setDeform(EditorState st, String expr) {
-        st.deformExpression = expr;
-        if (deformRaw || !expr.equals(buildDeformExpr())) showDeform(expr);
-        deformShown = expr;
-        if ("left_brush".equals(st.activeTool) && "deform".equals(st.brushType)) BrushToolLogic.reconfigureBrush(st);
-    }
-
-    /** One axis: its name, and a box that starts where the boxes of the other axes do. */
-    private static boolean deformField(String axis, ImString value) {
-        float boxX = ImGui.getCursorPosX() + ImGui.calcTextSize("x =").x + 8f;
-        ImGui.alignTextToFramePadding();
-        ImGui.textUnformatted(axis + " =");
-        ImGui.sameLine();
-        ImGui.setCursorPosX(boxX);
-        ImGui.setNextItemWidth(-1f);
-        return ImGui.inputText("##df_" + axis, value);
-    }
-
-    private String buildDeformExpr() {
-        List<String> parts = new ArrayList<>();
-        String x = deformXInput.get().trim();
-        String y = deformYInput.get().trim();
-        String z = deformZInput.get().trim();
-        if (!x.isEmpty() && !"x".equals(x)) parts.add("x=" + x);
-        if (!y.isEmpty() && !"y".equals(y)) parts.add("y=" + y);
-        if (!z.isEmpty() && !"z".equals(z)) parts.add("z=" + z);
-        if (parts.isEmpty()) return "y=y";
-        return String.join(";", parts);
-    }
-
-    private static final Pattern DEFORM_PART = Pattern.compile("([xyz])\\s*([-+*/]?)=\\s*(.+)");
-
-    /** Puts the formula in the boxes when it is not the one they show: {@code y-=0.2} is y's box with {@code y-0.2}. */
-    private void showDeform(String expr) {
-        if (expr == null || expr.equals(deformShown)) return;
-        deformShown = expr;
-        Map<String, String> axes = new HashMap<>();
-        deformRaw = false;
-        for (String part : expr.split(";")) {
-            Matcher m = DEFORM_PART.matcher(part.trim());
-            if (!m.matches() || axes.containsKey(m.group(1)) || m.group(3).startsWith("=")) {
-                deformRaw = true;
-                break;
-            }
-            String value = m.group(3).trim();
-            if (!m.group(2).isEmpty()) value = m.group(1) + m.group(2) + (value.matches("[\\w.]+") ? value : "(" + value + ")");
-            axes.put(m.group(1), value);
-        }
-        deformXInput.set(axes.getOrDefault("x", "x"));
-        deformYInput.set(deformRaw ? expr : axes.getOrDefault("y", "y"));
-        deformZInput.set(axes.getOrDefault("z", "z"));
     }
 
     private void drawScatterStudioWindow(EditorState st) {
@@ -1355,143 +1252,6 @@ public final class ImGuiOverlayPanels {
         int screenH,
         Consumer<String> openScreenAction
     ) {
-        if (!EditorTutorialManager.isOpen()) {
-            lastTutorialSnapshot = null;
-            return;
-        }
-        if (EditorTutorialManager.mode() == EditorTutorialManager.Mode.PART_LIST) {
-            float pw = Math.min(430f, Math.max(260f, screenW - 32f));
-            float ph = Math.min(340f, Math.max(220f, screenH - 48f));
-            ImGui.setNextWindowPos((screenW - pw) * 0.5f, (screenH - ph) * 0.5f, ImGuiCond.Always);
-            ImGui.setNextWindowSize(pw, ph, ImGuiCond.Always);
-            ImGui.pushStyleVar(imgui.flag.ImGuiStyleVar.WindowRounding, 6.0f);
-            int flags = ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoSavedSettings;
-            if (ImGui.begin(tr("gui.tutorial.title") + "##BPTutorialParts", flags)) {
-                var wp = ImGui.getWindowPos();
-                var ws = ImGui.getWindowSize();
-                lastTutorialSnapshot = new EditorUiSurface.RegionSnapshot(
-                    "tutorial.parts", (int) wp.x, (int) wp.y, (int) ws.x, (int) ws.y, true, true);
-                var parts = EditorTutorialManager.parts();
-                ImGui.textUnformatted(tr("gui.tutorial.progress", EditorTutorialManager.completedCount(st), parts.size()));
-                ImGui.sameLine(0, 8f);
-                boolean canApply = EditorTutorialManager.canApplyInWorld();
-                ImGuiWidgets.note(tr(canApply ? "gui.tutorial.mode.apply" : "gui.tutorial.mode.ghost_only"));
-                ImGui.separator();
-                for (EditorTutorialManager.Part part : parts) {
-                    boolean done = EditorTutorialManager.isPartCompleted(st, part.id());
-                    String mark = done ? "[v] " : "[ ] ";
-                    ImGui.textUnformatted(txt(mark) + tr(part.titleKey()));
-                    String go = tr(done ? "gui.tutorial.restart" : "gui.tutorial.start");
-                    ImGui.sameLine();
-                    float goW = ImGui.calcTextSize(go).x + 2f * ImGui.getStyle().getFramePaddingX();
-                    ImGui.setCursorPosX(ImGui.getCursorPosX() + Math.max(0f, ImGui.getContentRegionAvailX() - goW));
-                    if (smallButton(go + "##tut_p_" + part.id())) {
-                        EditorTutorialManager.startPart(part.id());
-                    }
-                    ImGuiWidgets.note(tr(part.descKey()));
-                }
-                ImGui.separator();
-                if (smallButton(tr("gui.tutorial.reset_progress") + "##tut_reset")) {
-                    EditorTutorialManager.resetProgress(st);
-                    EditorConfigPersistenceManager.autoSaveSettings();
-                }
-                ImGui.sameLine(0, 8f);
-                if (smallButton(tr("gui.common.close") + "##tut_pclose")) {
-                    EditorTutorialManager.close();
-                }
-            }
-            ImGuiFit.end();
-            ImGui.popStyleVar();
-            return;
-        }
-
-        EditorTutorialManager.Part part = EditorTutorialManager.activePart();
-        EditorTutorialManager.Step step = EditorTutorialManager.currentStep();
-        if (part == null || step == null) {
-            EditorTutorialManager.close();
-            lastTutorialSnapshot = null;
-            return;
-        }
-
-        if (regions != null && step.highlightRegionId() != null) {
-            for (EditorUiSurface.RegionSnapshot r : regions) {
-                if (step.highlightRegionId().equals(r.id()) && r.visible() && r.width() > 0 && r.height() > 0) {
-                    float[] ac = argbFloats(EditorStyle.get(EditorStyle.Token.ACCENT));
-                    int col = ImGui.getColorU32(ac[0], ac[1], ac[2], 0.95f);
-                    ImGui.getForegroundDrawList().addRect(
-                        r.x(), r.y(), r.x() + r.width(), r.y() + r.height(), col, 3.0f, 0, 2.5f);
-                    break;
-                }
-            }
-        }
-
-        float cw = Math.min(360f, Math.max(240f, screenW - 32f));
-        float ch = Math.min(230f, Math.max(160f, screenH - 56f));
-        float cx = Math.max(8f, Math.min((screenW - cw) * 0.5f, screenW - cw - 8f));
-        float cy = Math.max(36f, Math.min(screenH - ch - 32f, screenH - ch - 28f));
-        ImGui.setNextWindowPos(cx, cy, ImGuiCond.Always);
-        ImGui.setNextWindowSize(cw, ch, ImGuiCond.Always);
-        ImGui.pushStyleVar(imgui.flag.ImGuiStyleVar.WindowRounding, 6.0f);
-        int cFlags = ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoSavedSettings;
-        if (ImGui.begin(tr("gui.tutorial.title") + "##BPTutorialCallout", cFlags)) {
-            var wp = ImGui.getWindowPos();
-            var ws = ImGui.getWindowSize();
-            lastTutorialSnapshot = new EditorUiSurface.RegionSnapshot(
-                "tutorial.callout", (int) wp.x, (int) wp.y, (int) ws.x, (int) ws.y, true, true);
-            ImGuiWidgets.note(tr(part.titleKey()) + " (" + (EditorTutorialManager.stepIndex() + 1)
-                + "/" + part.steps().size() + ")");
-            sectionAccentHeader(tr(step.titleKey()));
-            if ("gui.setup.tour_camera".equals(step.bodyKey())) {
-                ImGuiWidgets.paragraph(tr(step.bodyKey(),
-                    mouseChordLabel(ViewportBindings.get(st.controlScheme, st.viewportBindings, ViewportBindings.Action.LOOK)),
-                    mouseChordLabel(ViewportBindings.get(st.controlScheme, st.viewportBindings, ViewportBindings.Action.PICK))));
-            } else if ("gui.setup.tour_edit".equals(step.bodyKey())) {
-                String use = mouseChordLabel(ViewportBindings.get(st.controlScheme, st.viewportBindings, ViewportBindings.Action.USE));
-                String undo = BuildPaliKeybindingManager.get().getEntry("undo").getPrimaryDisplay();
-                ImGuiWidgets.paragraph(tr(step.bodyKey(), use, undo));
-            } else if ("gui.tutorial.part.select.s2.body".equals(step.bodyKey())) {
-                int use = ViewportBindings.get(st.controlScheme, st.viewportBindings, ViewportBindings.Action.USE);
-                ImGuiWidgets.paragraph(tr("gui.setup.select_drag", mouseChordLabel(use)));
-            } else {
-                ImGuiWidgets.paragraph(tr(step.bodyKey()));
-            }
-
-            boolean canApply = EditorTutorialManager.canApplyInWorld();
-            if (step.worldEditStep() && !canApply) {
-                ImGuiWidgets.colored(0.95f, 0.78f, 0.32f, 1f, tr("gui.tutorial.mp_ghost_only"));
-            } else if (step.actionId() != null && openScreenAction != null) {
-                if (smallButton(tr("gui.tutorial.try_step") + "##tut_act")) {
-                    openScreenAction.accept(step.actionId());
-                }
-            }
-
-            if (EditorTutorialManager.isLastStep() && step.worldEditStep() && part.editsWorld() && canApply) {
-                if (smallButton(tr("gui.tutorial.undo_changes") + "##tut_undo")) {
-                    GuiEditorPackets.op("undo");
-                }
-            }
-
-            ImGui.separator();
-            if (EditorTutorialManager.stepIndex() > 0) {
-                if (smallButton(tr("gui.tutorial.prev") + "##tut_prev")) {
-                    EditorTutorialManager.prevStep();
-                }
-                ImGui.sameLine(0, 4f);
-            }
-            if (smallButton(tr(EditorTutorialManager.isLastStep() ? "gui.tutorial.finish_part" : "gui.tutorial.next") + "##tut_next")) {
-                EditorTutorialManager.nextStep(st);
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-            ImGui.sameLine(0, 4f);
-            if (smallButton(tr("gui.tutorial.parts_list") + "##tut_list")) {
-                EditorTutorialManager.openPartList();
-            }
-            ImGui.sameLine(0, 4f);
-            if (smallButton(tr("gui.common.close") + "##tut_cclose")) {
-                EditorTutorialManager.close();
-            }
-        }
-        ImGuiFit.end();
-        ImGui.popStyleVar();
+        lastTutorialSnapshot = ImGuiTutorialOverlay.draw(st, regions, screenW, screenH, openScreenAction);
     }
 }
