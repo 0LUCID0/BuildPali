@@ -1690,7 +1690,7 @@ class FabricBulkPlacementHelper {
     }
 
     /** What a cell's change does to the sky light: it got an opaque block, or a clear one in place of an opaque one. */
-    private enum SkyChange { COVERS, OPENS, OTHER }
+    enum SkyChange { COVERS, OPENS, OTHER }
 
     private void queueLightCheck(long packedBlockPos, LightChecks lightChecks, SideEffects.State lighting,
                                  boolean skyOnly, SkyChange change) {
@@ -1704,10 +1704,7 @@ class FabricBulkPlacementHelper {
     }
 
     private static SkyChange skyChange(WorldChunk chunk, BlockPos.Mutable bp, BlockState old, BlockState st) {
-        SectionLightPlan.LightKind kind = lightKindOf(chunk, bp, st);
-        if (kind == SectionLightPlan.LightKind.OPAQUE_DARK) return SkyChange.COVERS;
-        return kind == SectionLightPlan.LightKind.CLEAR_DARK
-            && lightKindOf(chunk, bp, old) == SectionLightPlan.LightKind.OPAQUE_DARK ? SkyChange.OPENS : SkyChange.OTHER;
+        return SectionLightAnalysis.skyChange(chunk, bp, old, st);
     }
 
     private void queueLightCheck(long packedBlockPos, LightChecks lightChecks, SideEffects.State lighting,
@@ -1727,57 +1724,19 @@ class FabricBulkPlacementHelper {
     }
 
     private static boolean hasAnyLuminance(BlockState[] states, int len) {
-        for (int i = 0; i < len; i++) {
-            if (states[i] != null && states[i].getLuminance() > 0) return true;
-        }
-        return false;
+        return SectionLightAnalysis.hasAnyLuminance(states, len);
     }
 
     private static boolean sectionAndNeighborsBlockLightZero(LightingProvider light, int cx, int sy, int cz) {
-        var blockView = light.get(LightType.BLOCK);
-        return isAllZero(blockView.getLightSection(ChunkSectionPos.from(cx, sy, cz)))
-            && isAllZero(blockView.getLightSection(ChunkSectionPos.from(cx - 1, sy, cz)))
-            && isAllZero(blockView.getLightSection(ChunkSectionPos.from(cx + 1, sy, cz)))
-            && isAllZero(blockView.getLightSection(ChunkSectionPos.from(cx, sy - 1, cz)))
-            && isAllZero(blockView.getLightSection(ChunkSectionPos.from(cx, sy + 1, cz)))
-            && isAllZero(blockView.getLightSection(ChunkSectionPos.from(cx, sy, cz - 1)))
-            && isAllZero(blockView.getLightSection(ChunkSectionPos.from(cx, sy, cz + 1)));
+        return SectionLightAnalysis.sectionAndNeighborsBlockLightZero(light, cx, sy, cz);
     }
 
     private static SectionLightPlan.LightKind lightKindOf(WorldChunk chunk, BlockPos.Mutable bp, BlockState st) {
-        return SectionLightPlan.classify(st.getOpacity(chunk, bp), st.getLuminance(), st.hasSidedTransparency());
+        return SectionLightAnalysis.lightKindOf(chunk, bp, st);
     }
 
     private static boolean sectionHasInternalLight(LightingProvider light, int baseX, int baseY, int baseZ) {
-        ChunkSectionPos secPos = ChunkSectionPos.from(baseX >> 4, baseY >> 4, baseZ >> 4);
-        if (!isAllZero(light.get(LightType.BLOCK).getLightSection(secPos))) {
-            return true;
-        }
-        return !isAllZeroOrFifteen(light.get(LightType.SKY).getLightSection(secPos));
-    }
-
-    private static boolean isAllZero(ChunkNibbleArray nib) {
-        if (nib == null || nib.isUninitialized(0)) return true;
-        if (nib.isArrayUninitialized()) return false;
-        byte[] raw = nib.asByteArray();
-        if (raw == null) return true;
-        for (byte b : raw) {
-            if (b != 0) return false;
-        }
-        return true;
-    }
-
-    private static boolean isAllZeroOrFifteen(ChunkNibbleArray nib) {
-        if (nib == null || nib.isUninitialized(0) || nib.isUninitialized(15)) return true;
-        if (nib.isArrayUninitialized()) return false;
-        byte[] raw = nib.asByteArray();
-        if (raw == null || raw.length == 0) return true;
-        byte first = raw[0];
-        if (first != 0 && first != (byte) 0xFF) return false;
-        for (int i = 1; i < raw.length; i++) {
-            if (raw[i] != first) return false;
-        }
-        return true;
+        return SectionLightAnalysis.sectionHasInternalLight(light, baseX, baseY, baseZ);
     }
 
     /** Returns whether the bulk relighter will issue section status along with the sky update. */
@@ -1910,14 +1869,7 @@ class FabricBulkPlacementHelper {
 
     private static SectionLightPlan.LightKind commonLightKind(WorldChunk chunk, BlockPos.Mutable bp,
                                                               BlockState[] states, int count) {
-        if (count <= 0) return SectionLightPlan.LightKind.OTHER;
-        SectionLightPlan.LightKind acc = lightKindOf(chunk, bp, states[0]);
-        if (acc == SectionLightPlan.LightKind.OTHER) return SectionLightPlan.LightKind.OTHER;
-        for (int i = 1; i < count; i++) {
-            acc = SectionLightPlan.combine(acc, lightKindOf(chunk, bp, states[i]));
-            if (acc == SectionLightPlan.LightKind.OTHER) return SectionLightPlan.LightKind.OTHER;
-        }
-        return acc;
+        return SectionLightAnalysis.commonLightKind(chunk, bp, states, count);
     }
 
     private ChunkUpdatePacer.SectionDelta tryAcquireSectionUpdateSet(WorldChunk chunk, int si) {

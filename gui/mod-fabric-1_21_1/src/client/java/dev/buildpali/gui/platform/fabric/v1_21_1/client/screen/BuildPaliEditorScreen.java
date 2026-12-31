@@ -178,14 +178,10 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
 
     private String settingsCategory = "build";
     private final ImString paletteSearch = new ImString("", 256);
-    private final ImString savedViewInput = new ImString("", 48);
+    private final SavedViewBarRenderer savedViewBar = new SavedViewBarRenderer();
     private final ImString materialInput = new ImString("", 256);
     private final ImString shortcutLabelInput = new ImString("", 48);
     private final ImString shortcutCmdInput = new ImString("/bp ", 128);
-    private final ImString renameViewInput = new ImString("", 48);
-    private final Set<String> hiddenViewTabs = new LinkedHashSet<>();
-    private String activeSavedView = "";
-    private String draggingSavedView = null;
 
     private String lastCommandHint = "";
     private String lastCommandError = "";
@@ -264,7 +260,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             activeRightGroup,
             activeRightPanel,
             settingsCategory,
-            activeSavedView,
+            savedViewBar.activeSavedView(),
             layoutState.isLeftCollapsed(),
             layoutState.isRightCollapsed(),
             windowManager.activeModal(),
@@ -343,7 +339,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             if (devSnap.activeRightGroup() != null) this.activeRightGroup = devSnap.activeRightGroup();
             if (devSnap.activeRightPanel() != null) this.activeRightPanel = devSnap.activeRightPanel();
             if (devSnap.settingsCategory() != null) this.settingsCategory = devSnap.settingsCategory();
-            if (devSnap.activeSavedView() != null) this.activeSavedView = devSnap.activeSavedView();
+            if (devSnap.activeSavedView() != null) savedViewBar.setActiveSavedView(devSnap.activeSavedView());
             setLeftCollapsed(devSnap.leftCollapsed());
             setRightCollapsed(devSnap.rightCollapsed());
         }
@@ -828,207 +824,11 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
 
     /** Saved views as a list under one button: where the camera can go, and saving where it is. */
     private void drawSavedViewList() {
-        if (iconTile("##tb_views", GuiIconResources.icon16("camera"), 18f, tr("gui.views.title"),
-            activeSavedView == null || activeSavedView.isEmpty() ? null : activeSavedView, false)) {
-            ImGui.openPopup("##BPViewList");
-        }
-        if (!ImGuiFit.beginPopup("##BPViewList")) return;
-        for (SavedViewStore.View v : SavedViewStore.list()) {
-            if (ImGui.menuItem(txt(v.name()), "", v.name().equals(activeSavedView))) {
-                activeSavedView = v.name();
-                SavedViewStore.go(v.name());
-            }
-            if (ImGui.isItemClicked(1)) renameViewInput.set(v.name());
-            if (drawViewMenu(v, EditorState.get())) break;
-        }
-        if (SavedViewStore.list().isEmpty()) ImGuiWidgets.note(tr("gui.views.none"));
-        ImGui.separator();
-        drawSaveView();
-        ImGuiFit.endPopup();
-    }
-
-    /** What a right click on a saved view offers; true when the views changed under the caller's loop. */
-    private boolean drawViewMenu(SavedViewStore.View v, EditorState st) {
-        if (!ImGuiFit.beginPopupContextItem("ctx_sv_" + v.name())) return false;
-        ImGui.setNextItemWidth(110f);
-        ImGui.inputText("##sv_ren_" + v.name(), renameViewInput);
-        ImGui.sameLine(0, 4f);
-        if (smallButton(tr("gui.views.rename") + "##sv_ren_btn_" + v.name())) {
-            String nextName = renameViewInput.get().trim();
-            if (SavedViewStore.rename(v.name(), nextName)) {
-                if (v.name().equals(activeSavedView)) activeSavedView = nextName;
-                if (hiddenViewTabs.remove(v.name())) hiddenViewTabs.add(nextName);
-                ImGui.closeCurrentPopup();
-                ImGuiFit.endPopup();
-                return true;
-            }
-        }
-        if (ImGui.menuItem(tr("gui.views.update"))) {
-            SavedViewStore.save(v.name());
-        }
-        if (ImGui.menuItem(tr(v.isPinned() ? "gui.views.unpin" : "gui.views.pin"))) {
-            SavedViewStore.togglePinned(v.name());
-            if (v.isPinned()) hiddenViewTabs.remove(v.name());
-        }
-        ImGui.separator();
-        ImGuiWidgets.note(tr("gui.views.layers"));
-        boolean curSel = v.showSelection() != null ? v.showSelection() : (st == null || st.showSelectionHud);
-        boolean curGhost = v.showGhost() != null ? v.showGhost() : (st == null || st.ghostPreview);
-        boolean curNotes = v.showNotes() != null ? v.showNotes() : AnnotationStore.isVisible();
-        boolean curSym = v.showSymmetry() != null ? v.showSymmetry() : (st == null || st.showSymmetryPlanes);
-        ImBoolean bSel = new ImBoolean(curSel);
-        ImBoolean bGhost = new ImBoolean(curGhost);
-        ImBoolean bNotes = new ImBoolean(curNotes);
-        ImBoolean bSym = new ImBoolean(curSym);
-        boolean layerChanged = ImGuiWidgets.checkbox(tr("gui.views.layer.selection") + "##svl_s_" + v.name(), bSel);
-        layerChanged |= ImGuiWidgets.checkbox(tr("gui.views.layer.ghost") + "##svl_g_" + v.name(), bGhost);
-        layerChanged |= ImGuiWidgets.checkbox(tr("gui.views.layer.notes") + "##svl_n_" + v.name(), bNotes);
-        layerChanged |= ImGuiWidgets.checkbox(tr("gui.views.layer.symmetry") + "##svl_m_" + v.name(), bSym);
-        if (layerChanged) {
-            SavedViewStore.updateLayers(v.name(), bSel.get(), bGhost.get(), bNotes.get(), bSym.get(), v.sliceHeight());
-            if (v.name().equals(activeSavedView)) {
-                if (st != null) {
-                    st.showSelectionHud = bSel.get();
-                    st.ghostPreview = bGhost.get();
-                    st.showSymmetryPlanes = bSym.get();
-                }
-                AnnotationStore.setVisible(bNotes.get());
-            }
-        }
-        if (!v.isPinned()) {
-            ImGui.separator();
-            if (ImGui.menuItem(tr("gui.views.hide_tab"))) {
-                hiddenViewTabs.add(v.name());
-            }
-            if (ImGui.menuItem(tr("gui.common.delete"))) {
-                if (v.name().equals(activeSavedView)) activeSavedView = "";
-                hiddenViewTabs.remove(v.name());
-                SavedViewStore.delete(v.name());
-                ImGuiFit.endPopup();
-                return true;
-            }
-        }
-        ImGuiFit.endPopup();
-        return false;
-    }
-
-    private void drawSaveView() {
-        ImGui.setNextItemWidth(110f);
-        ImGui.inputTextWithHint("##sv_name", tr("gui.views.name_hint"), savedViewInput);
-        ImGui.sameLine(0, 4f);
-        if (smallButton(tr("gui.common.save") + "##sv_save_btn")) {
-            String n = savedViewInput.get().trim();
-            if (!n.isEmpty() && SavedViewStore.save(n)) {
-                hiddenViewTabs.remove(n);
-                activeSavedView = n;
-                savedViewInput.set("");
-                ImGui.closeCurrentPopup();
-            }
-        }
+        savedViewBar.drawSavedViewList();
     }
 
     private void drawSavedViewsBar(ImGuiLayoutState.Rect r, EditorState st) {
-        if (r.height() <= 0 || r.width() <= 24) return;
-        ImGui.setNextWindowPos(r.x(), r.y(), ImGuiCond.Always);
-        ImGui.setNextWindowSize(r.width(), r.height(), ImGuiCond.Always);
-        int flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove
-            | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoSavedSettings;
-        ImGui.pushStyleColor(ImGuiCol.WindowBg, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.ACTIVITY_BAR)));
-        ImGui.pushStyleVar(imgui.flag.ImGuiStyleVar.WindowPadding, 4f, 1f);
-        if (ImGui.begin("##BPSavedViews", flags)) {
-            boolean defActive = activeSavedView == null || activeSavedView.isEmpty();
-            if (defActive) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-            String defLabel = tr("gui.views.default_tab");
-            if (smallButton(defLabel + "##sv_default")) {
-                activeSavedView = "";
-            }
-            if (defActive) ImGui.popStyleColor();
-
-            List<SavedViewStore.View> all = SavedViewStore.list();
-            List<SavedViewStore.View> ordered = new ArrayList<>(all.size());
-            for (SavedViewStore.View v : all) if (v.isPinned()) ordered.add(v);
-            for (SavedViewStore.View v : all) if (!v.isPinned()) ordered.add(v);
-
-            float usedW = ImGui.calcTextSize(defLabel).x + 16f;
-            float maxTabW = Math.max(0f, r.width() - 56f); // Reserve room for overflow "..." and "+" buttons
-            List<SavedViewStore.View> overflowViews = new ArrayList<>();
-            boolean fitting = true;
-
-            for (SavedViewStore.View v : ordered) {
-                if (!v.isPinned() && hiddenViewTabs.contains(v.name())) {
-                    overflowViews.add(v);
-                    continue;
-                }
-                String tabTxt = v.isPinned() ? ("* " + v.name()) : v.name();
-                float estW = ImGui.calcTextSize(tabTxt).x + 18f;
-                if (!fitting || usedW + estW > maxTabW) {
-                    fitting = false;
-                    overflowViews.add(v);
-                    continue;
-                }
-                usedW += estW;
-                ImGui.sameLine(0, 4f);
-                boolean sel = v.name().equals(activeSavedView);
-                if (sel) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-                if (smallButton(txt(tabTxt) + "##sv_tab_" + v.name())) {
-                    activeSavedView = v.name();
-                    SavedViewStore.go(v.name());
-                }
-                if (sel) ImGui.popStyleColor();
-                if (ImGui.isItemActive() && ImGui.isMouseDragging(0, 4f)) {
-                    draggingSavedView = v.name();
-                }
-                if (draggingSavedView != null && !draggingSavedView.equals(v.name())
-                        && ImGui.isItemHovered(imgui.flag.ImGuiHoveredFlags.AllowWhenBlockedByActiveItem)) {
-                    SavedViewStore.reorder(draggingSavedView, v.name());
-                }
-                if (!v.isPinned() && ImGui.isItemClicked(2)) {
-                    hiddenViewTabs.add(v.name());
-                    continue;
-                }
-                if (ImGui.isItemClicked(1)) {
-                    renameViewInput.set(v.name());
-                }
-                if (drawViewMenu(v, st)) break;
-            }
-            if (!ImGui.isMouseDown(0)) {
-                draggingSavedView = null;
-            }
-
-            if (!overflowViews.isEmpty()) {
-                ImGui.sameLine(0, 4f);
-                if (smallButton("+" + overflowViews.size() + "##sv_more")) {
-                    ImGui.openPopup("##BPOverflowViewsPopup");
-                }
-                if (ImGui.isItemHovered()) {
-                    ImGuiWidgets.tooltip(tr("gui.views.overflow_tip"), null);
-                }
-                if (ImGuiFit.beginPopup("##BPOverflowViewsPopup")) {
-                    for (SavedViewStore.View ov : overflowViews) {
-                        String ovLabel = ov.isPinned() ? ("* " + ov.name()) : ov.name();
-                        if (ImGui.menuItem(txt(ovLabel))) {
-                            hiddenViewTabs.remove(ov.name());
-                            activeSavedView = ov.name();
-                            SavedViewStore.go(ov.name());
-                        }
-                    }
-                    ImGuiFit.endPopup();
-                }
-            }
-
-            ImGui.sameLine(0, 4f);
-            if (iconTile("##sv_add", GuiIconResources.icon16("plus"), 16f,
-                tr("gui.views.save_tip"), null, false)) {
-                ImGui.openPopup("##BPSaveViewPopup");
-            }
-            if (ImGuiFit.beginPopup("##BPSaveViewPopup")) {
-                drawSaveView();
-                ImGuiFit.endPopup();
-            }
-        }
-        ImGuiFit.end();
-        ImGui.popStyleVar();
-        ImGui.popStyleColor();
+        savedViewBar.drawSavedViewsBar(r, st);
     }
 
     private void drawTopContextBar(ImGuiLayoutState.Rect r, EditorState st) {

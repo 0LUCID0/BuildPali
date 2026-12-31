@@ -1401,6 +1401,7 @@ Provides access to block data and lighting for edits.
 - `FullSectionShortSet.java` — Allocation-free singleton ShortSet representing all 4,096 packed local positions 0..4095 of one 16x16x16 chunk section for ChunkDeltaUpdateS2CPacket.
 - `LightChecks.java` — Per-chunk lighting check buffer for bulk placement: collects sky boxes, roof/open cells, block-light cells, and emptied sections without allocating per cell.
 - `PlatformBlock.java` — Simple platform Block wrapper that carries a block id string and properties map into core logic, plus the block entity's data (chest contents, sign text, ...) exactly as Minecraft wrote it.
+- `SectionLightAnalysis.java` — Stateless section-level lighting predicates used by FabricBulkPlacementHelper to choose the minimal relight scope for uniform and mixed section writes.
 - `SectionLightPlan.java` — Determines the minimal exact set of cells needing lighting recalculation when a whole 16x16x16 chunk section is replaced.
 - `SectionVersioned.java` — Exposes a monotonic per-section mutation version on ChunkSection so off-thread section builds can detect concurrent world changes before swapping.
 - `StructureFileIO.java` — BuildPali's own blueprint format: Minecraft's structure file (.nbt), the one structure blocks save and /place template reads.

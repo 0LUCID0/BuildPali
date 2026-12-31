@@ -589,6 +589,7 @@ BuildPali editor screen infrastructure: Dear ImGui BuildPaliEditorScreen, Editor
 - `EditorUiSurface.java` — UI-library-independent surface contract implemented by BuildPaliEditorScreen.
 - `GuiIconResources.java` — The editor's icons: 16x16 white line drawings (1px lines, 2px for the plain glyphs like close and check, a pixel of margin), tinted when drawn and drawn whole at 16px (#draw).
 - `MainScreenCommandRouter.java` — Handles chat opening, palette command execution, and command dropdown routing for BuildPali screen.
+- `SavedViewBarRenderer.java` — Owns saved-camera-view UI state and rendering (dropdown list, tab bar, overflow menu, save popup, and context menu) extracted from BuildPaliEditorScreen.
 - `WorkspaceDockRenderer.java` — Renders a side dock's workspace blocks across up to three vertical split panes and optional tab stacks.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/screen/activity
