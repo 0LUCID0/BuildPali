@@ -327,6 +327,7 @@ The editor's Dear ImGui panels: toolset launcher, tool options, right dock, over
 - `HotbarRow.java` — The player's real hotbar, drawn joined as in the game: what the hand and hotbar materials would place, changed by dragging a listed block onto a slot or one slot onto another.
 - `ImGuiDeformStudioPanel.java` — Renders the deform studio window with per-axis or raw expression fields, brush arming, and saved formula slots.
 - `ImGuiEntityPanels.java` — The editor's entity screens: making and finding entities in the left dock, the picked one's values in the right.
+- `ImGuiGeneratorToolOptions.java` — Renders tool options for procedural generators: features/trees, structures, and mazes.
 - `ImGuiKeybindSheetPanel.java` — Renders the keybind cheat sheet / editor table and handles interactive key rebind capture.
 - `ImGuiLayoutBoard.java` — Interactive mobile-home-screen style workspace block board supporting live drag-and-drop between layout zones, animated sibling parting, insertion placeholder preview, and a Hidden tray.
 - `ImGuiMaskBuilderModal.java` — Renders the visual mask builder modal for composing grouped brush or global mask recipes.
