@@ -533,6 +533,7 @@ Exchanges editor messages across the platform boundary.
 Represents voxel objects, metadata and spatial transformations.
 
 - `ObjectFilter.java` — Which of a player's objects a command means: a type, a species or material, and who made it.
+- `ObjectHierarchyTree.java` — Hierarchical user-authored object group tree (nested folders + assigned object IDs), persisted per world as JSON.
 - `PlacementBatch.java` — Moves several objects, or takes them away, at once: all are lifted out of the world first, then set down, so none leaves a hole in another or takes a neighbour's old block for ground.
 - `ShapeObjectRecipe.java` — A round shape kept as an object's recipe, rebuilt through the shape registry so a turned or scaled shape is re-sampled.
 - `TreeSpecies.java` — Turns a tree into another species: its logs and leaves change, its shape, log directions and all else stay.
@@ -973,6 +974,7 @@ Regression tests for core logic history behavior.
 ## core/logic/src/test/java/dev/buildpali/core/logic/object
 
 - `ObjectFilterTest.java` — Which objects a type word means: trees somebody built and guesses are never taken unasked.
+- `ObjectHierarchyTreeTest.java` — Checks hierarchical object group operations: nesting, cycle rejection, promotion on delete, single-owner assignment, and JSON round trips.
 - `PlacementBatchTest.java` — Objects moved together do not eat each other: a row steps along by one and the world holds the row, one further on.
 - `ShapeObjectRecipeTest.java` — Pins shape objects (CMD-OBJECT-19..21): a turned, scaled or mirrored shape object equals a freshly generated shape, and the recipe survives the archive.
 - `TreeSpeciesTest.java` — A species is found by its block names, mods' included, and keeps log directions and leaf states.
@@ -1476,6 +1478,7 @@ Server-side voxel objects: each player's recognized objects and selection, findi
 - `TreeFooting.java` — Grass over the dirt a tree stood on, once the tree has gone: a trunk turns the grass under it to dirt.
 - `VoxelObjectArchiveService.java` — Manages persistence, summary inspection, and Track B streaming placement of BuildPali .bpobj (BPO1) object-centric archives under config/buildpali/objects/.
 - `VoxelObjectSessionManager.java` — Each player's objects, the selected ones, and where each now stands (its placement, in one dimension), so edits re-bake losslessly.
+- `WorldObjectTreeStore.java` — Persists each dimension's ObjectHierarchyTree under the world save folder via SafeFiles.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service
 

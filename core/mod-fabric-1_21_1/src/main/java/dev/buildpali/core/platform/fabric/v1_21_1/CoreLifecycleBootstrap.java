@@ -9,6 +9,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.ModCommandR
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilPregenHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.WorldRelight;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.EntityHistory;
+import dev.buildpali.core.platform.fabric.v1_21_1.object.WorldObjectTreeStore;
 import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
 import dev.buildpali.core.platform.fabric.v1_21_1.event.*;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricChunkUpdatePacer;
@@ -81,6 +82,7 @@ final class CoreLifecycleBootstrap {
         DedicatedBenchProbe.registerEvents();
         WorldRelight.register();
         EntityHistory.register();
+        WorldObjectTreeStore.register();
         UtilPregenHandler.register();
 
         try {
