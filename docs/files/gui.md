@@ -587,6 +587,7 @@ BuildPali editor screen infrastructure: Dear ImGui BuildPaliEditorScreen, Editor
 - `EditorCameraFlightHandler.java` — 에디터 카메라 비행 및 뷰포트 자유 비행 키보드 제어 핸들러 (EditorCameraFlightHandler)
 - `EditorGameMenu.java` — Vanilla owns the menu and its child screens.
 - `EditorKeyDispatcher.java` — Dispatches editor keyboard shortcuts, escape priority chain, command-palette enter/tab completion, and dev reload.
+- `EditorMouseGestureHandler.java` — Owns mouse gesture state for dock splitters, popup-outside clicks, viewport camera orbits, tool clicks, and picking.
 - `EditorOverlayRenderer.java` — Renders editor overlay popups (including the command palette), modals, independent windows, and onboarding card.
 - `EditorScreenId.java` — Authoritative registry of editor screen, tool, section, panel, popup, modal, and window IDs defined in docs/spec/GUI_SCREEN_SPEC.md.
 - `EditorToastsRenderer.java` — Renders transient toast notifications anchored inside the viewport's top-right edge.

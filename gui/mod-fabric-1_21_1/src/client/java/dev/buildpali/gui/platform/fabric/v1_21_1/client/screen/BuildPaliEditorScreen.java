@@ -188,19 +188,11 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     private final Set<String> visibleControlIds = new HashSet<>();
     private final Map<String, String> controlTexts = new HashMap<>();
 
-    private boolean draggingLeftSplitter = false;
-    private boolean draggingRightSplitter = false;
-    private Action viewportGesture;
-    private int viewportButton;
-    private boolean pickOnRelease;
-    private boolean movedDuringGesture;
-    private double pressX, pressY;
+    private final EditorMouseGestureHandler mouseGestures = new EditorMouseGestureHandler();
     private boolean initializedWorkspace;
-    private boolean viewportMouseCaptured = false;
     private boolean imguiAnyPopupOpen = false;
     private float[] lastVpSelBarRect = null;
     private java.util.List<ImGuiLayoutState.Rect> floatingBlockRects = new java.util.ArrayList<>();
-    private boolean consumeNextPopupOutsideClick = false;
     private boolean paletteFocusPending = false;
     private int paletteInputEpoch = 0;
     private int paletteSelectedIdx = 0;
@@ -298,7 +290,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         pendingDevReload = null;
         cleanedUp = false;
         preserveSessionOnReload = false;
-        viewportMouseCaptured = false;
+        mouseGestures.resetCapture();
         imguiAnyPopupOpen = false;
         EditorConfigPersistenceManager.ensureLoaded();
         if (this.client != null && this.client.getWindow() != null) {
@@ -440,7 +432,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         long now = System.nanoTime();
         float dt = Math.min(0.1f, (now - previousRenderTime) / 1_000_000_000f);
         previousRenderTime = now;
-        float alpha = draggingLeftSplitter || draggingRightSplitter ? 1f : st.animationAlpha(20f, dt);
+        float alpha = mouseGestures.isDraggingSplitter() ? 1f : st.animationAlpha(20f, dt);
         this.lastLayout = layoutState.compute(width, height, previousRenderedLayout, alpha);
         previousRenderedLayout = lastLayout;
         // Between frames input belongs to the outer workspace while arranging components.
@@ -1172,158 +1164,52 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         return imguiAnyPopupOpen;
     }
 
+    private EditorMouseGestureHandler.Host mouseGestureHost() {
+        return new EditorMouseGestureHandler.Host() {
+            @Override public boolean isPointOverUiOverlay(double mx, double my) { return BuildPaliEditorScreen.this.isPointOverUiOverlay(mx, my); }
+            @Override public boolean isPointOverFloatingUi(double mx, double my) { return BuildPaliEditorScreen.this.isPointOverFloatingUi(mx, my); }
+            @Override public boolean isPointInOverlay(EditorScreenId id, double x, double y) { return BuildPaliEditorScreen.this.isPointInOverlay(id, x, y); }
+            @Override public boolean isTextInputActive() { return BuildPaliEditorScreen.this.isTextInputActive(); }
+            @Override public boolean imguiAnyPopupOpen() { return imguiAnyPopupOpen; }
+            @Override public void close() { BuildPaliEditorScreen.this.close(); }
+            @Override public void setLeftDockWidth(int width) { BuildPaliEditorScreen.this.setLeftDockWidth(width); }
+            @Override public void setRightDockWidth(int width) { BuildPaliEditorScreen.this.setRightDockWidth(width); }
+            @Override public ViewportBounds viewportBounds() { return getViewportBounds(); }
+            @Override public ImGuiLayoutState.LayoutFrame lastLayout() { return lastLayout; }
+            @Override public ImGuiWindowManager windowManager() { return windowManager; }
+            @Override public ImGuiOverlayPanels overlayPanels() { return overlayPanels; }
+            @Override public GuiStateManager guiStateManager() { return guiStateManager; }
+            @Override public GuiInputDispatcher inputDispatcher() { return inputDispatcher; }
+            @Override public MinecraftClient client() { return BuildPaliEditorScreen.this.client; }
+            @Override public int width() { return BuildPaliEditorScreen.this.width; }
+            @Override public int height() { return BuildPaliEditorScreen.this.height; }
+            @Override public boolean hasShiftDown() { return Screen.hasShiftDown(); }
+            @Override public boolean hasControlDown() { return Screen.hasControlDown(); }
+            @Override public boolean hasAltDown() { return Screen.hasAltDown(); }
+        };
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (EditorState.get().closeKeyMode == CloseKeyMode.OPEN && GuiEventHandler.matchesOpenMouse(button)
-                && !overlayPanels.isCapturingKeybind() && !isTextInputActive()) {
-            close();
-            return true;
-        }
-        HeldKeys.onMouseButton();
-
-        if (button == 0 && lastLayout != null && !isPointOverFloatingUi(mouseX, mouseY)
-                && mouseY >= lastLayout.leftDock().y()
-                && mouseY < lastLayout.leftDock().y() + lastLayout.leftDock().height()) {
-            int lx = lastLayout.leftDock().x() + lastLayout.leftDock().width();
-            int rx = lastLayout.rightDock().x();
-            if (lastLayout.leftDock().width() > 0 && Math.abs(mouseX - lx) <= 4) {
-                draggingLeftSplitter = true;
-                ImGuiInputBridge.onMouseMove(mouseX, mouseY);
-                return true;
-            }
-            if (lastLayout.rightDock().width() > 0 && Math.abs(mouseX - rx) <= 4) {
-                draggingRightSplitter = true;
-                ImGuiInputBridge.onMouseMove(mouseX, mouseY);
-                return true;
-            }
-        }
-
-        // a list opened from inside the popup may reach past its edge: a click there is not one outside
-        if (windowManager.activePopup() != null && !imguiAnyPopupOpen && !isPointInOverlay(windowManager.activePopup(), mouseX, mouseY)) {
-            windowManager.closePopup();
-            consumeNextPopupOutsideClick = true;
-            ImGuiInputBridge.onMouseMove(mouseX, mouseY);
-            ImGuiInputBridge.onMouseButton(button, true);
-            return true;
-        }
-
-        if (isPointOverUiOverlay(mouseX, mouseY)) {
-            ImGuiInputBridge.onMouseMove(mouseX, mouseY);
-            ImGuiInputBridge.onMouseButton(button, true);
-            return true;
-        }
-
-        if (viewportMouseCaptured) return true;
-        viewportMouseCaptured = true;
-        viewportButton = button;
-        pressX = mouseX;
-        pressY = mouseY;
-        movedDuringGesture = false;
-        EditorState st = EditorState.get();
-        int chord = ViewportBindings.chord(button, hasShiftDown(), hasControlDown(), hasAltDown());
-        viewportGesture = button < 3 ? ViewportBindings.drag(st.controlScheme, st.viewportBindings, chord) : null;
-        pickOnRelease = button < 3 && ViewportBindings.get(st.controlScheme, st.viewportBindings, Action.PICK) == chord;
-        if (guiStateManager != null) {
-            guiStateManager.lastMouseX = mouseX;
-            guiStateManager.lastMouseY = mouseY;
-        }
-        ViewportRaycastManager.update(this.client, mouseX, mouseY, this.width, this.height, getViewportBounds());
-        // whichever button the tool is on, the left one takes hold of a handle and puts it down, the right one lets it go
-        boolean grabbing = EntityGizmoController.isGrabbing() || SelectionGrabHandler.isGrabbing();
-        if (button == 0 && (grabbing || EntityGizmoController.getHoveredHit() != null || SelectionGrabHandler.onHandle())) {
-            viewportGesture = Action.USE;
-        } else if (button == 1 && grabbing) {
-            viewportGesture = null;
-        }
-        if (inputDispatcher != null) {
-            if (viewportGesture == Action.USE) inputDispatcher.handleMouseClick(mouseX, mouseY, 0, List.of());
-            else if (button == 1 && grabbing) inputDispatcher.handleMouseClick(mouseX, mouseY, 1, List.of());
-        }
-        return true;
+        return mouseGestures.mouseClicked(mouseX, mouseY, button, mouseGestureHost());
     }
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
-        if (draggingLeftSplitter && lastLayout != null) {
-            ImGuiInputBridge.onMouseMove(mouseX, mouseY);
-            setLeftDockWidth((int) Math.round(SliderRest.rest(mouseX - lastLayout.leftRail().width(), dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiLayoutState.DEFAULT_LEFT_WIDTH)));
-            return true;
-        }
-        if (draggingRightSplitter && lastLayout != null) {
-            ImGuiInputBridge.onMouseMove(mouseX, mouseY);
-            setRightDockWidth((int) Math.round(SliderRest.rest(lastLayout.rightRail().x() - mouseX, dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiLayoutState.DEFAULT_RIGHT_WIDTH)));
-            return true;
-        }
-        if (consumeNextPopupOutsideClick) {
-            ImGuiInputBridge.onMouseMove(mouseX, mouseY);
-            return true;
-        }
-        if (viewportMouseCaptured) {
-            if (button != viewportButton || inputDispatcher == null) return true;
-            if (Math.hypot(mouseX - pressX, mouseY - pressY) >= 3) movedDuringGesture = true;
-            if (pickOnRelease && !movedDuringGesture) return true;
-            if (viewportGesture == Action.USE) {
-                inputDispatcher.handleMouseDrag(mouseX, mouseY, 0, List.of());
-            } else if (viewportGesture != null) {
-                inputDispatcher.dragCamera(viewportGesture, mouseX, mouseY);
-            }
-            return true;
-        }
-        ImGuiInputBridge.onMouseMove(mouseX, mouseY);
-        if (ImGuiInputBridge.wantsCaptureMouse()) {
-            return true;
-        }
-        return super.mouseDragged(mouseX, mouseY, button, dx, dy);
+        Boolean handled = mouseGestures.mouseDragged(mouseX, mouseY, button, mouseGestureHost());
+        return handled != null ? handled : super.mouseDragged(mouseX, mouseY, button, dx, dy);
     }
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (button == 0 && (draggingLeftSplitter || draggingRightSplitter)) {
-            draggingLeftSplitter = false;
-            draggingRightSplitter = false;
-            return true;
-        }
-        if (viewportMouseCaptured) {
-            if (button != viewportButton) {
-                ImGuiInputBridge.onMouseButton(button, false);
-                return true;
-            }
-            viewportMouseCaptured = false;
-            EditorCameraManager.endOrbit();
-            if (viewportGesture == Action.USE && inputDispatcher != null) {
-                inputDispatcher.handleMouseRelease(mouseX, mouseY, 0, List.of());
-            } else if (pickOnRelease && !movedDuringGesture && Math.hypot(mouseX - pressX, mouseY - pressY) < 3
-                    && client != null && client.world != null) {
-                ViewportRaycastManager.update(client, mouseX, mouseY, width, height, getViewportBounds());
-                var pos = ViewportRaycastManager.getTargetBlockPos();
-                if (pos != null) BlockEyedropper.pick(client, pos);
-            } else if (button == 0 && viewportGesture == Action.LOOK && !movedDuringGesture && inputDispatcher != null
-                    && (EditorState.get().activeTool == null || EditorState.get().activeTool.isBlank())) {
-                // a click of the look button with no tool in hand picks what is under it
-                inputDispatcher.handleMouseClick(mouseX, mouseY, 0, List.of());
-                inputDispatcher.handleMouseRelease(mouseX, mouseY, 0, List.of());
-            }
-            return true;
-        }
-        ImGuiInputBridge.onMouseMove(mouseX, mouseY);
-        ImGuiInputBridge.onMouseButton(button, false);
-        if (consumeNextPopupOutsideClick) {
-            consumeNextPopupOutsideClick = false;
-            return true;
-        }
-        return super.mouseReleased(mouseX, mouseY, button);
+        Boolean handled = mouseGestures.mouseReleased(mouseX, mouseY, button, mouseGestureHost());
+        return handled != null ? handled : super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double hAmount, double vAmount) {
-        if (isPointOverUiOverlay(mouseX, mouseY)) {
-            ImGuiInputBridge.onMouseScroll(hAmount, vAmount);
-            return true;
-        }
-        if (inputDispatcher != null) {
-            return inputDispatcher.handleMouseScroll(mouseX, mouseY, vAmount, List.of());
-        }
-        return super.mouseScrolled(mouseX, mouseY, hAmount, vAmount);
+        Boolean handled = mouseGestures.mouseScrolled(mouseX, mouseY, hAmount, vAmount, mouseGestureHost());
+        return handled != null ? handled : super.mouseScrolled(mouseX, mouseY, hAmount, vAmount);
     }
 
     private boolean ignoreHeldOpenKey;
@@ -1393,7 +1279,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     private void cleanupAndRestore() {
         if (cleanedUp) return;
         cleanedUp = true;
-        viewportMouseCaptured = false;
+        mouseGestures.resetCapture();
         EditorState.get().boxDragging = false;   // closed mid-drag: no release comes, and the server's selection counts again
         imguiAnyPopupOpen = false;
         try {
