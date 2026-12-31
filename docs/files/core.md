@@ -1401,6 +1401,7 @@ Provides access to block data and lighting for edits.
 - `FabricWorldAccess.java` — Minimal WorldAccess adapter for Fabric server worlds with bulk placement and section-level history hooks.
 - `FullSectionShortSet.java` — Allocation-free singleton ShortSet representing all 4,096 packed local positions 0..4095 of one 16x16x16 chunk section for ChunkDeltaUpdateS2CPacket.
 - `LightChecks.java` — Per-chunk lighting check buffer for bulk placement: collects sky boxes, roof/open cells, block-light cells, and emptied sections without allocating per cell.
+- `PartialSectionFiller.java` — Fills partial sub-section boxes via uniform container swap, mixed lock-batched writes, or vanilla fallback.
 - `PlatformBlock.java` — Simple platform Block wrapper that carries a block id string and properties map into core logic, plus the block entity's data (chest contents, sign text, ...) exactly as Minecraft wrote it.
 - `SectionLightAnalysis.java` — Stateless section-level lighting predicates used by FabricBulkPlacementHelper to choose the minimal relight scope for uniform and mixed section writes.
 - `SectionLightPlan.java` — Determines the minimal exact set of cells needing lighting recalculation when a whole 16x16x16 chunk section is replaced.
