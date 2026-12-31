@@ -91,16 +91,12 @@ public final class ImGuiOverlayPanels {
 
     /** The window that chooses the current material. */
     public final PatternWindow pattern = new PatternWindow();
-    private MaskRecipe maskRecipe = new MaskRecipe();
-    /** The builder edits the brush's mask, not the one every edit goes through. */
-    private boolean maskForBrush;
-    /** The mask in force as last heard from the server. */
-    private List<String> maskHeard = List.of();
+    private final ImGuiMaskBuilderModal maskBuilder = new ImGuiMaskBuilderModal();
     private final ImString pickerSearch = new ImString("", 128);
     private final ImString schemSearch = new ImString("", 128);
     private final ImString schemSaveName = new ImString("build", 64);
     private final ImString exportFileName = new ImString("build_export", 64);
-    private final ImString keybindSearch = new ImString("", 64);
+    private final ImGuiKeybindSheetPanel keybindSheet = new ImGuiKeybindSheetPanel();
     private ImString nbtEditInput = new ImString("", 1024);
 
     private int exportFormatIdx = 0;
@@ -194,53 +190,17 @@ public final class ImGuiOverlayPanels {
         }
     }
 
-    private String capturingKeyId = null;
-    private int capturingKeySlot = 0;
-
     public boolean isCapturingKeybind() {
-        return capturingKeyId != null;
+        return keybindSheet.isCapturingKeybind();
     }
 
     public void cancelKeybindCapture() {
-        capturingKeyId = null;
+        keybindSheet.cancelKeybindCapture();
     }
 
     /** Captures the next non-modifier keypress when rebinding a shortcut in Settings -> Keybinds. */
     public boolean handleKeybindCapture(int keyCode, int modifiers) {
-        if (capturingKeyId == null) return false;
-        if ("editor_close".equals(capturingKeyId)) {
-            capturingKeyId = null;
-            if (keyCode != GLFW.GLFW_KEY_ESCAPE && keyCode != GLFW.GLFW_KEY_UNKNOWN) {
-                EditorState.get().customCloseKey = keyCode;
-                EditorState.get().closeKeyMode = CloseKeyMode.CUSTOM;
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-            return true;
-        }
-        if (keyCode == GLFW.GLFW_KEY_LEFT_CONTROL || keyCode == GLFW.GLFW_KEY_RIGHT_CONTROL
-            || keyCode == GLFW.GLFW_KEY_LEFT_SHIFT || keyCode == GLFW.GLFW_KEY_RIGHT_SHIFT
-            || keyCode == GLFW.GLFW_KEY_LEFT_ALT || keyCode == GLFW.GLFW_KEY_RIGHT_ALT
-            || keyCode == GLFW.GLFW_KEY_LEFT_SUPER || keyCode == GLFW.GLFW_KEY_RIGHT_SUPER) {
-            return true;
-        }
-        BuildPaliKeybindingManager km = BuildPaliKeybindingManager.get();
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-            capturingKeyId = null;
-            return true;
-        }
-        if (keyCode == GLFW.GLFW_KEY_BACKSPACE || keyCode == GLFW.GLFW_KEY_DELETE) {
-            km.unbindSlot(capturingKeyId, capturingKeySlot);
-            EditorConfigPersistenceManager.autoSaveSettings();
-            capturingKeyId = null;
-            return true;
-        }
-        boolean ctrl = (modifiers & GLFW.GLFW_MOD_CONTROL) != 0;
-        boolean shift = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
-        boolean alt = (modifiers & GLFW.GLFW_MOD_ALT) != 0;
-        km.rebindSlot(capturingKeyId, capturingKeySlot, ctrl, shift, alt, keyCode);
-        EditorConfigPersistenceManager.autoSaveSettings();
-        capturingKeyId = null;
-        return true;
+        return keybindSheet.handleKeybindCapture(keyCode, modifiers);
     }
 
     /** Set by a harness case that looks at the first-run question, which otherwise stays away from tests. */
@@ -298,318 +258,26 @@ public final class ImGuiOverlayPanels {
             + ((chord & 4) != 0 ? "Shift+" : "") + name;
     }
 
-    private static String keySection(String id) {
-        if (id.startsWith("focus_")) return "panels";
-        if (id.startsWith("tool_")) return "tools";
-        return switch (id) {
-            case "command_palette", "cheat_sheet" -> "editor";
-            case "undo", "redo", "copy", "cut", "paste" -> "edit";
-            case "camera_teleport", "camera_return", "precision_zoom", "pivot_focus" -> "camera";
-            default -> "transform";
-        };
-    }
-
     /** Opens the shortcut list on what was sought elsewhere. */
     void searchKeybinds(String sought) {
-        keybindSearch.set(sought);
+        keybindSheet.searchKeybinds(sought);
     }
 
     void drawKeybindSheet(boolean editable) {
-        BuildPaliKeybindingManager km = BuildPaliKeybindingManager.get();
-        if (!editable) {
-            var settings = EditorState.get();
-            String close = settings.closeKeyMode == CloseKeyMode.OPEN ? GuiEventHandler.getOpenGuiKeyName()
-                : settings.closeKeyMode == CloseKeyMode.CUSTOM ? net.minecraft.client.util.InputUtil.fromKeyCode(settings.customCloseKey, 0).getLocalizedText().getString() : "Esc";
-            ImGui.textUnformatted(tr("gui.setup.open_close", GuiEventHandler.getOpenGuiKeyName(), close));
-            if (smallButton(tr("gui.tutorial.open_btn") + "##kb_tut")) {
-                EditorTutorialManager.openPartList();
-            }
-            ImGui.separator();
-        }
-        if (editable) {
-            var settings = EditorState.get();
-            ImGui.textUnformatted(tr("gui.setup.open_key", GuiEventHandler.getOpenGuiKeyName()));
-            KeymapPresetManager.Preset scheme = KeymapPresetManager.Preset.of(settings.controlScheme);
-            if (KeymapPresetManager.controlsModified(settings)) {
-                ImGuiWidgets.note(tr("gui.setup.modified", tr(scheme.titleKey)));
-            }
-            String open = tr("gui.close.open") + " (" + GuiEventHandler.getOpenGuiKeyName() + ")";
-            String current = settings.closeKeyMode == CloseKeyMode.OPEN ? open : "Esc";
-            if (settings.closeKeyMode == CloseKeyMode.CUSTOM) {
-                current = net.minecraft.client.util.InputUtil.fromKeyCode(settings.customCloseKey, 0).getLocalizedText().getString();
-            }
-            if (ImGui.beginCombo(tr("gui.close.key"), current)) {
-                if (ImGui.selectable("Esc")) {
-                    settings.closeKeyMode = CloseKeyMode.ESCAPE;
-                    capturingKeyId = null;
-                    EditorConfigPersistenceManager.autoSaveSettings();
-                }
-                if (ImGui.selectable(open)) {
-                    settings.closeKeyMode = CloseKeyMode.OPEN;
-                    capturingKeyId = null;
-                    EditorConfigPersistenceManager.autoSaveSettings();
-                }
-                if (ImGui.selectable(tr("gui.close.custom"))) capturingKeyId = "editor_close";
-                ImGui.endCombo();
-            }
-            KeymapPresetManager.Preset[] presets = KeymapPresetManager.Preset.values();
-            for (int i = 0; i < presets.length; i++) {
-                KeymapPresetManager.Preset p = presets[i];
-                if (i > 0) ImGui.sameLine(0, 4f);
-                boolean active = p == scheme;
-                if (active) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-                if (smallButton(txt(p.getTitleText().getString()) + "##kb_pre_" + p.id)) {
-                    capturingKeyId = null;
-                    KeymapPresetManager.applyControls(settings, p);
-                    EditorConfigPersistenceManager.autoSaveSettings();
-                }
-                if (active) ImGui.popStyleColor();
-                if (ImGui.isItemHovered()) ImGuiWidgets.tooltip(tr(p.descKey) + "\n" + tr("gui.controls.replaces"), null);
-            }
-            ImGui.sameLine(0, 8f);
-            if (smallButton(tr("gui.settings.keybinds.reset_all") + "##kb_reset_all")) {
-                capturingKeyId = null;
-                settings.closeKeyMode = CloseKeyMode.OPEN;
-                settings.customCloseKey = -1;
-                KeymapPresetManager.applyPreset(scheme);
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-            if (capturingKeyId != null) {
-                ImGuiWidgets.colored(0.95f, 0.80f, 0.30f, 1.0f, tr("editor_close".equals(capturingKeyId) ? "gui.close.capture" : "gui.settings.keybinds.press_key"));
-            }
-            ImGui.separator();
-        }
-
-        ImGui.setNextItemWidth(Math.max(120f, ImGui.getContentRegionAvail().x));
-        ImGui.inputTextWithHint("##kb_search", tr("gui.settings.keybinds.filter"), keybindSearch);
-        String q = keybindSearch.get().toLowerCase(Locale.ROOT);
-        ImGui.separator();
-        int flags = imgui.flag.ImGuiTableFlags.SizingFixedFit | imgui.flag.ImGuiTableFlags.ScrollY | imgui.flag.ImGuiTableFlags.NoSavedSettings;
-        ImGui.pushStyleVar(imgui.flag.ImGuiStyleVar.CellPadding, 4f, 1f);
-        // as wide as the widest key: a button in a column that fits its content would fold into it instead
-        float primary = 0f, secondary = 0f, reset = 1f;
-        boolean stacked = false;   // both keys in one column, when beside them the action would be cut inside a word
-        if (editable) {
-            float padding = 2f * ImGui.getStyle().getFramePaddingX() + 2f, word = 0f;
-            float capture = ImGui.calcTextSize(tr("gui.settings.keys.press_key")).x;
-            primary = Math.max(capture, ImGui.calcTextSize(tr("gui.settings.keys.col.primary")).x);
-            secondary = Math.max(capture, ImGui.calcTextSize(tr("gui.settings.keys.col.secondary")).x);
-            for (var binding : km.getKeybindings().values()) {
-                primary = Math.max(primary, ImGui.calcTextSize(binding.getPrimaryDisplay()).x);
-                secondary = Math.max(secondary, ImGui.calcTextSize(binding.getSecondaryDisplay()).x);
-                for (String part : txt(binding.getName()).split(" ")) word = Math.max(word, ImGui.calcTextSize(part).x);
-                if (km.isModified(binding)) reset = ImGui.calcTextSize(tr("gui.common.reset")).x + padding;
-            }
-            primary += padding;
-            secondary += padding;
-            float gaps = 8f * 4 + ImGui.getStyle().getScrollbarSize();   // four columns' cell padding
-            stacked = ImGui.getContentRegionAvail().x - primary - secondary - reset - gaps < word;
-            if (stacked) primary = Math.max(primary + 4f + ImGui.calcTextSize("+").x + padding, secondary);
-        }
-        if (ImGui.beginTable(stacked ? "##keybindings_stacked" : "##keybindings", stacked ? 3 : editable ? 4 : 2, flags)) {
-            ImGui.tableSetupScrollFreeze(0, 1);
-            ImGui.tableSetupColumn(txt(tr("gui.settings.keys.col.action")), imgui.flag.ImGuiTableColumnFlags.WidthStretch);
-            if (editable) {
-                ImGui.tableSetupColumn(txt(tr(stacked ? "gui.settings.keys.col.keys" : "gui.settings.keys.col.primary")),
-                    imgui.flag.ImGuiTableColumnFlags.WidthFixed, primary);
-                if (!stacked) ImGui.tableSetupColumn(txt(tr("gui.settings.keys.col.secondary")), imgui.flag.ImGuiTableColumnFlags.WidthFixed, secondary);
-                ImGui.tableSetupColumn("##reset", imgui.flag.ImGuiTableColumnFlags.WidthFixed, reset);
-            } else {
-                ImGui.tableSetupColumn(txt(tr("gui.settings.keys.col.keys")));
-            }
-            ImGui.tableHeadersRow();
-            boolean compactSlots = !editable && q.isEmpty();
-            for (int slot = 1; compactSlots && slot <= 5; slot++)
-                compactSlots = !km.isModified(km.getEntry("tool_preset_" + slot));
-            for (String section : new String[]{"editor", "edit", "transform", "camera", "tools", "panels"}) {
-                boolean sectionStarted = false;
-                for (var entry : km.getKeybindings().entrySet()) {
-                    String keyName = entry.getKey();
-                    if (!keySection(keyName).equals(section)) continue;
-                    boolean slots = compactSlots && keyName.startsWith("tool_preset_");
-                    if (slots && !keyName.equals("tool_preset_1")) continue;
-                    var b = entry.getValue();
-                    String label = slots ? tr("gui.setup.slots") : b.getName();
-                    String pDisp = slots ? "Alt+1-5" : b.getPrimaryDisplay();
-                    String sDisp = b.getSecondaryDisplay();
-                    String chord = BuildPaliKeybindingManager.KeyChord.formatPairDisplay(b.primaryChord(), b.secondaryChord());
-                    if (!q.isEmpty()
-                        && !keyName.toLowerCase(Locale.ROOT).contains(q)
-                        && !tr("gui.keysection." + section).toLowerCase(Locale.ROOT).contains(q)
-                        && !label.toLowerCase(Locale.ROOT).contains(q)
-                        && !chord.toLowerCase(Locale.ROOT).contains(q)) {
-                        continue;
-                    }
-                    if (!sectionStarted) {
-                        ImGui.tableNextRow();
-                        ImGui.tableNextColumn();
-                        ImGuiWidgets.note(tr("gui.keysection." + section));
-                        sectionStarted = true;
-                    }
-                    ImGui.tableNextRow();
-                    ImGui.tableNextColumn();
-                    ImGui.pushTextWrapPos(0f);
-                    ImGui.textUnformatted(txt(label));
-                    ImGui.popTextWrapPos();
-                    if (ImGui.isItemHovered()) ImGuiWidgets.tooltip(b.scope.getDisplay(), null);
-                    if (km.hasConflict(b)) {
-                        ImGui.sameLine(0, 4f);
-                        ImGuiWidgets.colored(0.95f, 0.45f, 0.40f, 1.0f, txt("!"));
-                        if (ImGui.isItemHovered()) {
-                            ImGuiWidgets.tooltip(tr("gui.settings.keybinds.conflict"), null);
-                        }
-                    }
-                    ImGui.tableNextColumn();
-                    if (!editable) {
-                        // both on one line that sets the column's width: a wrapped chord cannot be read at a glance
-                        boolean first = !"NONE".equals(pDisp), second = !"NONE".equals(sDisp);
-                        String keys = first && second ? pDisp + "  /  " + sDisp : first ? pDisp : second ? sDisp : "-";
-                        ImGui.pushStyleColor(ImGuiCol.Text, ImGui.getColorU32(ImGuiCol.TextDisabled));
-                        ImGui.textUnformatted(txt(keys));
-                        ImGui.popStyleColor();
-                    } else {
-                        boolean cap0 = keyName.equals(capturingKeyId) && capturingKeySlot == 0;
-                        if (cap0) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-                        String b0Txt = cap0 ? tr("gui.settings.keys.press_key") : ("NONE".equals(pDisp) ? "-" : pDisp);
-                        if (smallButton(txt(b0Txt) + "##kb0_" + keyName)) {
-                            capturingKeyId = keyName;
-                            capturingKeySlot = 0;
-                        }
-                        if (cap0) ImGui.popStyleColor();
-
-                        if (!stacked) ImGui.tableNextColumn();
-                        else if ("NONE".equals(sDisp)) ImGui.sameLine(0, 4f);
-                        boolean cap1 = keyName.equals(capturingKeyId) && capturingKeySlot == 1;
-                        if (cap1) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-                        String b1Txt = cap1 ? tr("gui.settings.keys.press_key") : ("NONE".equals(sDisp) ? "+" : sDisp);
-                        if (smallButton(txt(b1Txt) + "##kb1_" + keyName)) {
-                            capturingKeyId = keyName;
-                            capturingKeySlot = 1;
-                        }
-                        if (cap1) ImGui.popStyleColor();
-
-                        if (km.isModified(b)) {
-                            ImGui.tableNextColumn();
-                            if (smallButton(tr("gui.common.reset") + "##kbr_" + keyName)) {
-                                capturingKeyId = null;
-                                km.resetEntry(keyName);
-                                EditorConfigPersistenceManager.autoSaveSettings();
-                            }
-                        }
-                    }
-                }
-            }
-            ImGui.endTable();
-        }
-        ImGui.popStyleVar();
+        keybindSheet.draw(editable);
     }
 
     /** Opens the builder on the mask it will write: the brush's, or the one in force (asked from the server). */
     public void openMaskBuilder(boolean forBrush) {
-        maskForBrush = forBrush;
-        if (forBrush) {
-            maskRecipe = MaskRecipe.parse(EditorState.get().brushMask);
-        } else {
-            maskHeard = RegistryIdStore.get("global_mask");
-            maskRecipe = MaskRecipe.parse(maskHeard.isEmpty() ? "" : maskHeard.get(0));
-            RegistryIdStore.request("global_mask");
-        }
+        maskBuilder.open(forBrush);
     }
 
     private void drawMaskBuilderModal(Runnable closeModal) {
-        List<String> now = RegistryIdStore.get("global_mask");
-        if (!maskForBrush && !now.equals(maskHeard)) {
-            maskHeard = now;
-            maskRecipe = MaskRecipe.parse(now.isEmpty() ? "" : now.get(0));
-        }
-        List<List<MaskRecipe.Cond>> groups = maskRecipe.groups;
-        if (groups.isEmpty()) ImGuiWidgets.note(tr("gui.mask_builder.empty_group"));
-        for (int gi = 0; gi < groups.size(); gi++) {
-            List<MaskRecipe.Cond> g = groups.get(gi);
-            if (gi > 0) ImGui.separator();
-            if (groups.size() > 1) ImGuiWidgets.note(tr("gui.mask_builder.group", gi + 1));
-            for (int i = 0; i < g.size(); i++) {
-                if (!drawMaskCondition(g, i, gi + "_" + i)) {
-                    g.remove(i);
-                    if (g.isEmpty()) groups.remove(gi);
-                    break;
-                }
-            }
-            if (gi < groups.size() && groups.get(gi) == g
-                    && smallButton("+ " + tr("gui.mask_builder.add_condition") + "##mb_add_" + gi)) {
-                g.add(new MaskRecipe.Cond(MaskRecipe.Kind.BLOCK));
-            }
-        }
-        ImGui.separator();
-        if (smallButton("+ " + tr(groups.isEmpty() ? "gui.mask_builder.add_condition" : "gui.mask_builder.add_group") + "##mb_add_group")) {
-            groups.add(new ArrayList<>(List.of(new MaskRecipe.Cond(MaskRecipe.Kind.BLOCK))));
-        }
-        String preview = maskRecipe.text();
-        ImGuiWidgets.paragraph(txt((preview.isEmpty() ? tr("gui.mask_builder.everything") : preview)));
-        String apply = tr(maskForBrush ? "gui.mask_builder.apply_brush" : "gui.mask_builder.apply_global");
-        ImGuiWidgets.endButtons(apply);
-        if (ImGuiWidgets.primaryButton(apply + "##mb_apply")) {
-            runAction("mask_builder.apply");
-            closeModal.run();
-        }
+        maskBuilder.draw(closeModal, () -> runAction("mask_builder.apply"));
     }
 
     private void applyMaskBuilder() {
-        if (maskForBrush) {
-            EditorState st = EditorState.get();
-            st.brushMask = maskRecipe.text();
-            BrushToolLogic.reconfigureBrush(st);
-        } else {
-            EditCommandHelper.sendGlobalMaskCommand(maskRecipe.text());
-        }
-    }
-
-    /** One condition's row; false when its x was pressed. */
-    private static boolean drawMaskCondition(List<MaskRecipe.Cond> g, int i, String id) {
-        MaskRecipe.Cond c = g.get(i);
-        ImBoolean not = new ImBoolean(c.not);
-        if (ImGuiWidgets.checkbox(tr("gui.mask_builder.not_short") + "##not_" + id, not)) c.not = not.get();
-        ImGui.sameLine(0, 4f);
-        String kindKey = "gui.mask_builder.kind." + c.kind.name().toLowerCase(Locale.ROOT);
-        boolean next = smallButton(tr(kindKey) + "##mk_" + id);
-        if (ImGui.isItemHovered()) ImGuiWidgets.tooltip(tr(kindKey), tr(kindKey + ".tip"));
-        if (next) {
-            MaskRecipe.Kind[] kinds = MaskRecipe.Kind.values();
-            MaskRecipe.Cond to = new MaskRecipe.Cond(kinds[(c.kind.ordinal() + 1) % kinds.length]);
-            to.not = c.not;
-            g.set(i, to);
-            return true;
-        }
-        if (c.hasWhat()) {
-            ImGui.sameLine(0, 4f);
-            ImString w = new ImString(c.what == null ? "" : c.what, 256);
-            if (c.kind == MaskRecipe.Kind.BIOME || c.kind == MaskRecipe.Kind.TEXT) {
-                ImGui.setNextItemWidth(140f);
-                if (ImGui.inputText("##mw_" + id, w)) c.what = w.get();
-            } else if (BlockField.draw("mw_" + id, "", w, 140f, "|")) {
-                c.what = w.get();
-            }
-        }
-        int min = c.kind == MaskRecipe.Kind.HEIGHT ? -2048 : 0;
-        int max = switch (c.kind) {
-            case HEIGHT -> 2048;
-            case ANGLE -> 90;
-            case RANDOM -> 100;
-            case BESIDE -> 4;
-            default -> 6;
-        };
-        if (c.numbers() > 0) {
-            ImGui.sameLine(0, 4f);
-            ImInt a = new ImInt(c.a);
-            if (editableIntBox("mb_a_" + id, a, min, max, 48f)) c.a = a.get();
-        }
-        if (c.numbers() > 1) {
-            ImGui.sameLine(0, 4f);
-            ImInt b = new ImInt(c.b);
-            if (editableIntBox("mb_b_" + id, b, min, max, 48f)) c.b = b.get();
-        }
-        ImGui.sameLine(0, 4f);
-        return !smallButton("x##md_" + id);
+        maskBuilder.apply();
     }
 
     private void drawSchematicBrowserModal(Runnable closeModal) {
@@ -764,7 +432,7 @@ public final class ImGuiOverlayPanels {
     /** What an editing window shows now, for the interaction tests; null for a control that is not here. */
     public String valueShown(String id) {
         return switch (id == null ? "" : id) {
-            case "mask_builder.text" -> maskRecipe.text();
+            case "mask_builder.text" -> maskBuilder.text();
             case "section.replace_from" -> replaceFromInput.get();
             case "deform.y" -> deformStudio.deformY();
             case "scatter.rows" -> scatterBlocks + " " + scatterWeights;
