@@ -332,7 +332,7 @@ def client_only(c, s):
     op(s)
     done = c.chat("/bp selection pos1 0 100 0") + c.chat("/bp edit set gold_block")
     c.key("rshift")
-    time.sleep(3)
+    time.sleep(0.5)   # the line over the hotbar fades after 3 s
     c.shot("client_only_editor")   # says that the server has no BuildPali: looked at by a person
     c.key("esc")
     time.sleep(1)
