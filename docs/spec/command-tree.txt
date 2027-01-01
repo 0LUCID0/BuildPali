@@ -435,6 +435,11 @@ bp generate path surface <type> <pattern> <thickness> <opts>
 bp generate pyramid
 bp generate pyramid <pattern> <size>
 bp generate pyramid <pattern> <size> <opts>
+bp generate slope
+bp generate slope <width>
+bp generate slope <width> <opts>
+bp generate slope <width> <pattern>
+bp generate slope <width> <pattern> <opts>
 bp generate sphere
 bp generate sphere <pattern>
 bp generate sphere <pattern> <radius>

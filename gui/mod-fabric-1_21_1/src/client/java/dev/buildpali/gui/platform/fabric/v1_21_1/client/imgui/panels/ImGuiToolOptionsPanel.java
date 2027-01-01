@@ -243,6 +243,7 @@ public final class ImGuiToolOptionsPanel {
             case "gradient" -> "gui.line.mode.gradient";
             case "sweep" -> "gui.line.mode.sweep";
             case "path" -> "gui.line.mode.path";
+            case "slope" -> "gui.line.mode.slope";
             default -> "gui.line.mode.line";
         };
     }
@@ -255,7 +256,7 @@ public final class ImGuiToolOptionsPanel {
         if (QuickToolRegistry.isSelectionTool(active)) return "select";
         if ("shape".equals(active)) return "shape";
         if ("line".equals(active) || "catenary".equals(active) || "gradient".equals(active)
-            || "path".equals(active) || ("left_brush".equals(active) && "sweep".equals(st.brushType))) {
+            || "path".equals(active) || "slope".equals(active) || ("left_brush".equals(active) && "sweep".equals(st.brushType))) {
             return "line";
         }
         if ("biome_paint".equals(active) || "clentaminator".equals(active)) return "biome";

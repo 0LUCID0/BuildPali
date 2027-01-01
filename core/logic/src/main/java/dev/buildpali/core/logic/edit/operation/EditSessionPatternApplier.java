@@ -47,6 +47,11 @@ class EditSessionPatternApplier {
         applyExplicit(pos, pattern, currentBlock, setBlockAction);
     }
 
+    /** The block {@code pattern} gives for {@code pos}, or null when it keeps the one there. */
+    Block blockAt(BlockPos3i pos, Pattern pattern) {
+        return pattern.apply(patternContext, pos, pattern.readsCurrentBlock() ? currentAt(pos) : null);
+    }
+
     /** The block at {@code pos} as patterns see it, or null when nothing reads the world for them. */
     Block currentAt(BlockPos3i pos) {
         return currentBlocks == null ? null : currentBlocks.apply(pos);
