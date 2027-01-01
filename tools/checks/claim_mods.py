@@ -418,6 +418,15 @@ def cost(s, name, claim=None):
             answer = [size for name_, size in bea.mod_messages[before:] if name_.endswith("protection_preview")]
             print(f"     {name}: look at {side} cubed: longest wait {worst} ms, answer {answer} bytes", flush=True)
             time.sleep(0.3)
+    time.sleep(1)
+    before = len(bea.mod_messages)
+    for _ in range(40):   # a changed client: the largest box, forty times in two seconds
+        bea.payload(base.WIRE + "editor_action", b"".join(map(pack_string, ("protection", "query", "", "64,64,64")))
+                    + struct.pack(">ii", 3, 3) + packed(0, 130, 0) + pack_string(""))
+        time.sleep(0.05)
+    time.sleep(1)
+    answers = [size for name_, size in bea.mod_messages[before:] if name_.endswith("protection_preview")]
+    check(f"{name}.a_flood_of_looks_is_held", 2 <= len(answers) <= 11 and max(answers) <= 48 ** 3 // 8 + 20, answers)
     bea.close()
     time.sleep(1)
 
