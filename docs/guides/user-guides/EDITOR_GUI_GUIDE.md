@@ -194,7 +194,7 @@
 
     방향별 크기 조절, 8개 꼭짓점 핸들, 단방향 확장과 상대 증분 입력을 지원합니다 (`/bp entity scale` / `/bp object scale`).
 
--   :material-cube-transparent:{ .lg .middle } **단면 보기 · 유령 미리보기 · 테마**
+-   :material-cube-outline:{ .lg .middle } **단면 보기 · 유령 미리보기 · 테마**
 
     ---
 

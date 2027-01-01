@@ -141,7 +141,7 @@ Scroll the docked panel vertically to inspect **every single `v More` maze param
 
 | GUI Panel Control (`Entities` Full) | Matching `/bp` Parameter |
 |---|---|
-| `Make` (`Block / Item / Text / Armor stand`) | `/bp entity place block\|item\|text\|armorstand` |
+| `Make` (`Block / Item / Text / Armor stand`) | `/bp entity place` (`block` · `item` · `text` · `armorstand`) |
 | `Duplicate` · `Delete` · `Position` · `Turn` | `clone` · `delete` · `move` · `rotate` |
 | `Show Arms` · `Head / Body / Arm / Leg` | `arms=true` · `head=` `body=` `left_arm=` etc. |
 | `Reset pose` · `Nearby entities` · `Clear Dropped Items` | `reset` · `list` · `/bp near remove entity item` |

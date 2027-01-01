@@ -337,7 +337,7 @@
 
 /* Native-crisp scrollable full-parameter vertical dock panel (226px stitched GUI panels) */
 .bp-symmetry--panel {
-  grid-template-columns: minmax(0, 1.15fr) minmax(260px, 1fr);
+  grid-template-columns: minmax(0, 1fr) 276px;
 }
 
 @media (max-width: 860px) {
@@ -347,17 +347,20 @@
 }
 
 .bp-panel-pair {
-  display: grid;
-  grid-template-columns: 236px minmax(0, 1fr);
-  gap: 0.8rem;
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  align-items: center;
 }
 
-@media (max-width: 680px) {
-  .bp-panel-pair {
-    grid-template-columns: 1fr;
-    justify-items: center;
-  }
+.bp-panel-pair > div:not(.bp-panel-dock) {
+  width: 100%;
+  min-width: 0;
+}
+
+.bp-panel-pair > div:not(.bp-panel-dock) img {
+  width: 100%;
+  height: auto;
 }
 
 .bp-panel-dock {

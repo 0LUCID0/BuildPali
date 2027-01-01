@@ -191,7 +191,7 @@ Each docked panel below is a **full-height, top-to-bottom capture** with `v More
 
     Resize per direction or from all 8 bounding-box corners with one-sided and incremental controls (`/bp entity scale` / `/bp object scale`).
 
--   :material-cube-transparent:{ .lg .middle } **Slice View · Ghost Preview · Themes**
+-   :material-cube-outline:{ .lg .middle } **Slice View · Ghost Preview · Themes**
 
     ---
 

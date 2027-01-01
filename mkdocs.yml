@@ -105,28 +105,32 @@ extra:
       link: https://github.com/0LUCID0/BuildPali
       name: GitHub 저장소
 
-exclude_patterns:
-  - README.md
-  - en/**
-  - files/**
-  - spec/STATUS.md
-  - spec/evidence.tsv
-  - spec/confirmed.tsv
-  - spec/command-tree.txt
-  - external-names.txt
-  - BENCHMARK_ARCHIVE.md
-  - CHANGELOG.md
-  - ROADMAP.md
-  - STRUCTURE.md
-  - guides/*_DESIGN.md
-  - guides/ai/MCP_SERVER_DESIGN.md
-  - guides/ARCHITECTURE_RUNTIME.md
-  - guides/DEVELOPER_PITFALLS.md
-  - guides/MULTIPLATFORM_TOOLING.md
-  - guides/TEXTURE_FEATURES.md
-  - guides/dev-environment.md
-  - guides/gui-development/**
-  - guides/networking/**
+exclude_docs: |
+  README.md
+  AUDITS.md
+  en/**
+  files/**
+  spec/FEATURES.md
+  spec/GUI_SCREEN_SPEC.md
+  spec/USER_OPERATIONS.md
+  spec/STATUS.md
+  spec/evidence.tsv
+  spec/confirmed.tsv
+  spec/command-tree.txt
+  external-names.txt
+  BENCHMARK_ARCHIVE.md
+  CHANGELOG.md
+  ROADMAP.md
+  STRUCTURE.md
+  guides/*_DESIGN.md
+  guides/ai/MCP_SERVER_DESIGN.md
+  guides/ARCHITECTURE_RUNTIME.md
+  guides/DEVELOPER_PITFALLS.md
+  guides/MULTIPLATFORM_TOOLING.md
+  guides/TEXTURE_FEATURES.md
+  guides/dev-environment.md
+  guides/gui-development/**
+  guides/networking/**
 
 nav:
   - 시작하기:

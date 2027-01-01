@@ -141,7 +141,7 @@ WorldEdit은 명령어만, Axiom은 화면 조작만 제공합니다. 빌드빨�
 
 | GUI 패널 항목 (`Entities` 전체) | 대응 `/bp` 인자 |
 |---|---|
-| `Make` (`Block / Item / Text / Armor stand`) | `/bp entity place block\|item\|text\|armorstand` |
+| `Make` (`Block / Item / Text / Armor stand`) | `/bp entity place` (`block` · `item` · `text` · `armorstand`) |
 | `Duplicate` · `Delete` · `Position` · `Turn` | `clone` · `delete` · `move` · `rotate` |
 | `Show Arms` · `Head / Body / Arm / Leg` | `arms=true` · `head=` `body=` `left_arm=` 등 |
 | `Reset pose` · `Nearby entities` · `Clear Dropped Items` | `reset` · `list` · `/bp near remove entity item` |
