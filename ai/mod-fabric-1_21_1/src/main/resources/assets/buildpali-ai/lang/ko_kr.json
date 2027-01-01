@@ -417,6 +417,7 @@
   "ai.mcp.proposed.reject": "[거절]",
   "ai.mcp.undo.busy": "[AI] %s의 편집이 아직 진행 중입니다. 끝난 뒤 다시 하세요.",
   "ai.mcp.undone": "[AI] %s의 마지막 편집을 되돌렸습니다: %s번",
+  "help.cmd.ai.mcp.key": "외부 프로그램마다 열쇠를 주어 연결 허락·관리",
   "help.cmd.ai.mcp.key.add": "외부 프로그램에 열쇠를 주어 연결 허락",
   "help.cmd.ai.mcp.key.level": "프로그램이 스스로 할 수 있는 범위 바꾸기",
   "help.cmd.ai.mcp.key.list": "연결을 허락한 프로그램 목록",

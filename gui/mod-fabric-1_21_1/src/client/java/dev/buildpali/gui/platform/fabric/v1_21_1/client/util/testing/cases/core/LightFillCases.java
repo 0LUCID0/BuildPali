@@ -13,6 +13,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.world.Heightmap;
 import net.minecraft.world.LightType;
 
@@ -46,9 +47,7 @@ public final class LightFillCases {
     private LightFillCases() {}
 
     public static int lightBuiltDiff = -1, lightBuiltChanged = -1, lightUndoneDiffA = -1, lightUndoneDiffB = -1;
-    public static int[] lightBeforeA = new int[0], lightBeforeB = new int[0];
-    /** Edits light.fast_matches_vanilla has issued (3 per build), for its undo if it stops early. */
-    public static int lightEdits = 0;
+    private static int[] lightBefore = new int[0], lightFast = new int[0];
     /** The light field: the region and 3 blocks around it, 3 below and 2 above. */
     public static final int LIGHT_FIELD = (REGION + 6) * (REGION + 5) * (REGION + 6);
 
@@ -136,42 +135,39 @@ public final class LightFillCases {
         return " sky " + sky + ", block " + block + ", dy " + minY + ".." + maxY + ";" + cells;
     }
 
-    /** Light-emitting blocks within 16 of a region (offset from its corner, block, luminance, block light there). */
-    public static String lightSourcesNear(BlockPos r) {
+    /**
+     * Cells in and 16 around a region whose light does not follow from their neighbours' (the game's own rule: the
+     * brightest neighbour less 1 or the cell's opacity, a full sky straight down unchanged, a block's own glow). Says
+     * which of two builds is wrong when they differ. Cells of blocks that shade by their shape (stairs) are left out.
+     */
+    public static String lightAgainstRule(BlockPos r) {
         return onServer(sv -> {
             var w = sv.getOverworld();
-            StringBuilder sb = new StringBuilder();
-            int n = 0;
-            BlockPos.Mutable p = new BlockPos.Mutable();
-            for (int dx = -16; dx < REGION + 16; dx++)
-                for (int dy = -16; dy < REGION + 16; dy++)
-                    for (int dz = -16; dz < REGION + 16; dz++) {
-                        p.set(r.getX() + dx, r.getY() + dy, r.getZ() + dz);
-                        var st = w.getBlockState(p);
-                        if (st.getLuminance() <= 0) continue;
-                        if (n++ < 12) sb.append(String.format(Locale.ROOT, " (%d,%d,%d %s lum %d light %d)", dx, dy, dz,
-                            Registries.BLOCK.getId(st.getBlock()).getPath(), st.getLuminance(),
-                            w.getLightLevel(LightType.BLOCK, p)));
-                    }
-            return " " + n + sb;
-        }, " ?");
-    }
-
-    /** The non-air blocks in the 16x16x16 section holding {@code at} (count, then the first few with their positions). */
-    public static String sectionContents(BlockPos at) {
-        return onServer(sv -> {
-            var w = sv.getOverworld();
-            int bx = at.getX() & ~15, by = at.getY() & ~15, bz = at.getZ() & ~15, n = 0;
-            StringBuilder sb = new StringBuilder();
-            BlockPos.Mutable p = new BlockPos.Mutable();
-            for (int x = 0; x < 16; x++) for (int y = 0; y < 16; y++) for (int z = 0; z < 16; z++) {
-                var st = w.getBlockState(p.set(bx + x, by + y, bz + z));
-                if (st.isAir()) continue;
-                if (n++ < 6) sb.append(" (").append(bx + x).append(',').append(by + y).append(',').append(bz + z).append(' ')
-                    .append(Registries.BLOCK.getId(st.getBlock()).getPath()).append(')');
+            int sky = 0, block = 0;
+            StringBuilder first = new StringBuilder();
+            for (BlockPos p : BlockPos.iterate(r.add(-16, -16, -16), r.add(REGION + 16, REGION + 16, REGION + 16))) {
+                var state = w.getBlockState(p);
+                if (state.hasSidedTransparency()) continue;
+                int opacity = state.getOpacity(w, p), wantSky = 0, wantBlock = state.getLuminance();
+                boolean shaped = false;
+                for (Direction d : Direction.values()) {
+                    BlockPos n = p.offset(d);
+                    shaped |= w.getBlockState(n).hasSidedTransparency();
+                    int s = w.getLightLevel(LightType.SKY, n), b = w.getLightLevel(LightType.BLOCK, n);
+                    wantSky = Math.max(wantSky, d == Direction.UP && s == 15 && opacity == 0 ? 15 : s - Math.max(1, opacity));
+                    wantBlock = Math.max(wantBlock, b - Math.max(1, opacity));
+                }
+                if (shaped) continue;
+                int hasSky = w.getLightLevel(LightType.SKY, p), hasBlock = w.getLightLevel(LightType.BLOCK, p);
+                if (hasSky != wantSky) sky++;
+                if (hasBlock != wantBlock) block++;
+                if ((hasSky != wantSky || hasBlock != wantBlock) && sky + block <= 12) {
+                    first.append(" (").append(p.subtract(r).toShortString()).append(" sky ").append(hasSky).append(" for ").append(wantSky)
+                        .append(", block ").append(hasBlock).append(" for ").append(wantBlock).append(')');
+                }
             }
-            return " section " + (bx >> 4) + "," + (by >> 4) + "," + (bz >> 4) + " non-air " + n + sb;
-        }, " ?");
+            return "sky " + sky + ", block " + block + first;
+        }, "?");
     }
 
     public static int diffCount(int[] a, int[] b) {
@@ -340,73 +336,64 @@ public final class LightFillCases {
     }
 
     public static void add(List<Case> CASES) {
-        // 빠른 편집의 조명 = 바닐라 조명: 같은 모양(석판·돌 큐브·발광석)을 빠른 편집으로 영역 189에, 바닐라 배치로 멀리
-        //     떨어진 영역 201에 짓고 조명이 가라앉은 뒤 모든 칸의 하늘빛·블록빛을 비교한다(빠른 편집은 조명 검사를 청크마다
-        //     한 작업으로 묶어 조명 스레드에 넘긴다). 되돌린 뒤엔 두 영역 모두 짓기 전 조명으로 돌아와야 한다.
+        // 빠른 편집의 조명 = 바닐라 조명: 같은 모양(석판·돌 큐브·발광석)을 같은 자리에 빠른 편집으로 짓고 되돌린 뒤 바닐라
+        //     배치로 다시 지어, 가라앉은 조명을 칸마다 비교한다(빠른 편집은 조명 검사를 청크마다 한 작업으로 묶어 조명 스레드에
+        //     넘긴다). 되돌릴 때마다 짓기 전 조명으로 돌아와야 한다.
         CASES.add(new Case("light.fast_matches_vanilla", 189,
             () -> { },
             () -> {
-                BlockPos a = regionMin(189), b = regionMin(201);
-                lightBeforeA = lightField(a);
-                lightBeforeB = lightField(b);
-                LOGGER.info("[EditorTest]   light sources near A:{}", lightSourcesNear(a));
-                LOGGER.info("[EditorTest]   light sources near B:{}", lightSourcesNear(b));
-                LOGGER.info("[EditorTest]   section of B's glowstone:{}", sectionContents(b.add(8, 2, 8)));
+                // one place for both: in two, stones an earlier run had left beside one of them changed its light
+                lightBefore = lightField(regionMin(189));
                 lightStep = 0;
                 lightWait = 0;
                 runCommand("system configuration fast on");
-                lightShapes(a);
-                lightEdits = 3;
+                lightShapes(regionMin(189));
             },
             () -> { },
             () -> {
-                BlockPos a = regionMin(189), b = regionMin(201);
-                if (lightStep == 0) {   // A built fast; the setting is read when a job runs, so B waits for A
-                    if ((!isServerBlock(a.add(8, 2, 8), "minecraft:glowstone") || bpJobs() > 0) && ++lightWait < 200) return false;
-                    runCommand("system configuration fast off");
-                    lightShapes(b);
-                    lightEdits = 6;
-                    lightStep = 1;
-                    lightWait = 0;
-                    return false;
-                }
-                if (lightStep == 1) {   // B built the vanilla way; light settled
-                    if ((!isServerBlock(b.add(8, 2, 8), "minecraft:glowstone") || bpJobs() > 0) && ++lightWait < 200) return false;
-                    if (!lightSettled()) return false;
-                    int[] fa = lightField(a), fb = lightField(b);
-                    if (!lightStable(join(fa, fb)) && ++lightWait < 600) return false;
-                    lightBuiltDiff = diffCount(fa, fb);
-                    lightBuiltChanged = diffCount(fa, lightBeforeA);
-                    // -PeditorTestFlag=lightUndoVanilla: the undo with fast edits off (is a leftover glow the fast undo's?)
-                    runCommand(Boolean.getBoolean("buildpali.editorTest.lightUndoVanilla") ? "system configuration fast off" : "system configuration fast on");
-                    runCommand("history undo block 6");
-                    lightStep = 2;
-                    lightWait = 0;
-                    return false;
-                }
-                if ((isServerBlock(a.add(8, 2, 8), "minecraft:glowstone") || isServerBlock(b.add(8, 2, 8), "minecraft:glowstone") || bpJobs() > 0)
-                        && ++lightWait < 200) return false;
+                BlockPos a = regionMin(189);
+                boolean built = lightStep % 2 == 0;   // 0 built fast, 1 undone, 2 built the vanilla way, 3 undone
+                if ((isServerBlock(a.add(8, 2, 8), "minecraft:glowstone") != built || bpJobs() > 0) && ++lightWait < 200) return false;
                 if (!lightSettled()) return false;
-                int[] na = lightField(a), nb = lightField(b);
-                if (!lightStable(join(na, nb)) && ++lightWait < 600) return false;
-                lightUndoneDiffA = diffCount(na, lightBeforeA);
-                lightUndoneDiffB = diffCount(nb, lightBeforeB);
-                if (lightUndoneDiffA > 0) LOGGER.info("[EditorTest]   light A after undo vs before:{}", lightFieldDiff(na, lightBeforeA, a));
-                if (lightUndoneDiffB > 0) LOGGER.info("[EditorTest]   light B after undo vs before:{}", lightFieldDiff(nb, lightBeforeB, b));
-                return true;
+                int[] now = lightField(a);
+                if (!lightStable(now) && ++lightWait < 600) return false;
+                lightWait = 0;
+                switch (lightStep++) {
+                    case 0 -> {
+                        lightFast = now;
+                        lightBuiltChanged = diffCount(now, lightBefore);
+                        runCommand("history undo block 3");
+                    }
+                    case 1 -> {
+                        lightUndoneDiffA = diffCount(now, lightBefore);
+                        if (lightUndoneDiffA > 0) LOGGER.info("[EditorTest]   light after the fast undo vs before:{}", lightFieldDiff(now, lightBefore, a));
+                        runCommand("system configuration fast off");   // read when a job runs: none is left
+                        lightShapes(a);
+                    }
+                    case 2 -> {
+                        lightBuiltDiff = diffCount(lightFast, now);
+                        if (lightBuiltDiff > 0) {
+                            LOGGER.info("[EditorTest]   light, vanilla -> fast:{}", lightFieldDiff(lightFast, now, a));
+                            LOGGER.info("[EditorTest]   vanilla build against the game's rule: {}", lightAgainstRule(a));
+                        }
+                        runCommand("history undo block 3");
+                    }
+                    default -> {
+                        lightUndoneDiffB = diffCount(now, lightBefore);
+                        if (lightUndoneDiffB > 0) LOGGER.info("[EditorTest]   light after the vanilla undo vs before:{}", lightFieldDiff(now, lightBefore, a));
+                        return true;
+                    }
+                }
+                return false;
             },
             () -> {
-                // The case undoes its own builds (undoTimes 0: the harness doesn't). If its gate timed out before that
-                // step, the 172 blocks stayed and every later run on this lane started with them (baseline 172, "0
-                // changed by the build"): undo what it built now.
-                if (lightStep < 2 && lightEdits > 0) {
-                    runCommand("system configuration fast on");
-                    runCommand("history undo block " + lightEdits);
-                }
+                runCommand("system configuration fast on");
+                // stopped while its build stood (undoTimes 0: the harness undoes nothing): it would be there in every later run
+                if (lightStep % 2 == 0 && lightStep < 4) runCommand("history undo block 3");
                 boolean ok = lightBuiltChanged > 100 && lightBuiltDiff == 0 && lightUndoneDiffA == 0 && lightUndoneDiffB == 0;
                 return (ok ? "PASS " : "FAIL ") + "cells whose sky/block light differs between the fast build and the vanilla one: "
                     + lightBuiltDiff + " (of " + LIGHT_FIELD + ", " + lightBuiltChanged + " changed by the build); after undo, "
-                    + "differing from before: fast region " + lightUndoneDiffA + ", vanilla region " + lightUndoneDiffB;
+                    + "differing from before: fast " + lightUndoneDiffA + ", vanilla " + lightUndoneDiffB;
             }, 0));
 
         // 섹션 통째 교체: 빠른 편집이 16³ 섹션의 4096칸을 모두 한 블록으로 채우면 새 섹션으로 갈아 끼운다(4096번 쓰는 대신).
