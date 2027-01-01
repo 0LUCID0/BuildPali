@@ -28,6 +28,7 @@ import dev.buildpali.core.logic.edit.pattern.SessionPatternContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBindings;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.EditLimits;
 import dev.buildpali.core.logic.edit.operation.BlockLimitException;
 import java.util.ArrayList;
