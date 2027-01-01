@@ -109,6 +109,7 @@ public final class ClientPackets {
             UUID id = handler.getPlayer().getUuid();
             for (RateLimiter limit : LIMITS.values()) limit.forget(id);
             WARNED.remove(id);
+            dev.buildpali.core.platform.fabric.v1_21_1.service.ServerEditorActionHandler.forgetPlayer(id);
         });
     }
 

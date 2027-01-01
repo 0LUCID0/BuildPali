@@ -267,4 +267,33 @@ class MeshDeformEngineTest {
                 "FLATTEN must not remove oak_planks when #natural mask is active");
         }
     }
+
+    @Test
+    @DisplayName("Negative-Y Overworld terrain (-64..-1) is deformed instead of skipped")
+    void testNegativeYTerrainIsDeformed() {
+        BiFunction<Integer, Integer, Integer> negSurface = (x, z) -> -55;
+        MeshDeformEngine.BlockAccessor3i accessor = (x, y, z) -> y <= -55 ? "minecraft:stone" : "minecraft:air";
+
+        List<MeshDeformEngine.BlockChange> raised = MeshDeformEngine.compute(
+            negSurface, accessor, new BlockPos3i(0, -55, 0), 3, 3.0,
+            MeshDeformEngine.Op.RAISE, MeshDeformEngine.Falloff.COSINE,
+            "minecraft:grass_block", -55
+        );
+        assertFalse(raised.isEmpty(), "RAISE must place blocks on negative-Y terrain");
+        assertTrue(raised.stream().anyMatch(c -> c.pos().equals(new BlockPos3i(0, -54, 0))));
+
+        List<MeshDeformEngine.BlockChange> painted = MeshDeformEngine.compute(
+            negSurface, accessor, new BlockPos3i(0, -55, 0), 3, 3.0,
+            MeshDeformEngine.Op.SLOPE_PAINT, MeshDeformEngine.Falloff.COSINE,
+            "minecraft:grass_block", -55
+        );
+        assertFalse(painted.isEmpty(), "SLOPE_PAINT must paint negative-Y terrain");
+
+        List<MeshDeformEngine.BlockChange> missing = MeshDeformEngine.compute(
+            (x, z) -> MeshDeformEngine.NO_SURFACE, accessor, new BlockPos3i(0, -55, 0), 3, 3.0,
+            MeshDeformEngine.Op.RAISE, MeshDeformEngine.Falloff.COSINE,
+            "minecraft:grass_block", -55
+        );
+        assertTrue(missing.isEmpty(), "NO_SURFACE sentinel must still be skipped");
+    }
 }

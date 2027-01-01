@@ -5,11 +5,15 @@ import io.netty.channel.ChannelHandlerContext;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.network.NetworkSide;
+import net.minecraft.network.NetworkState;
 import net.minecraft.network.handler.DecoderHandler;
 import net.minecraft.network.packet.Packet;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -56,6 +60,9 @@ import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
  */
 @Mixin(value = DecoderHandler.class, priority = 10000)
 public class DecoderHandlerMixin {
+    @Shadow @Final
+    private NetworkState<?> state;
+
     @Unique
     private static final Logger LOGGER = LogManager.getLogger("buildpali-decoder-handler-mixin");
     @Unique
@@ -76,6 +83,11 @@ public class DecoderHandlerMixin {
         ChannelHandlerContext ctx, ByteBuf in, List<Object> out, CallbackInfo ci,
         int readableBytesBefore, Packet<?> packet
     ) {
+        // Never suppress trailing-bytes disconnects on serverbound (C2S) packets:
+        // malformed or oversized client frames must disconnect their sender rather than re-decode trailing bytes.
+        if (this.state != null && this.state.side() == NetworkSide.SERVERBOUND) {
+            return;
+        }
         String packetName = packet.getClass().getSimpleName();
         int extraBytes = in.readableBytes();
 

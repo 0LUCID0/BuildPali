@@ -36,6 +36,11 @@ public final class ServerEditorActionHandler {
 
     private ServerEditorActionHandler() {}
 
+    /** Clears per-player protection query timestamp on disconnect. */
+    public static void forgetPlayer(java.util.UUID id) {
+        if (id != null) LAST_PROTECTION_QUERY_MS.remove(id);
+    }
+
     /** How much of the sender's packet limit {@code p} takes: what reads many blocks or files at once takes more. */
     public static int cost(EditorActionPayload p) {
         String action = p.action() == null ? "" : p.action();
@@ -73,7 +78,13 @@ public final class ServerEditorActionHandler {
                         resolvedBlk, p.radius(), p.amount(), p.center(), resolvedMsk);
                 }
             }
+            // the lists are read-only, and the permission summary among them says why the rest is locked
+            if (!"registry".equals(p.tool()) && !PermissionService.modeAllowsTools(player)) return;
             if ("protection".equals(p.tool()) && "query".equals(p.action())) {
+                if (!PermissionService.hasPermission(player.getCommandSource(), "buildpali.edit", 2)
+                        && !PermissionService.hasPermission(player.getCommandSource(), "buildpali.selection", 2)) {
+                    return;
+                }
                 long now = System.currentTimeMillis();
                 Long prev = LAST_PROTECTION_QUERY_MS.put(player.getUuid(), now);
                 if (prev != null && (now - prev) < 80L) return;
@@ -96,8 +107,6 @@ public final class ServerEditorActionHandler {
                     new SelectionCustomPayloads.ProtectionPreviewPayload(origin, sx, sy, sz, bits));
                 return;
             }
-            // the lists are read-only, and the permission summary among them says why the rest is locked
-            if (!"registry".equals(p.tool()) && !PermissionService.modeAllowsTools(player)) return;
             if ("op".equals(p.tool())) {
                 EditorOpActionDispatcher.handleOp(player, p);
                 return;

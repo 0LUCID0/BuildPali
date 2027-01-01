@@ -31,7 +31,7 @@ public final class PromptLoader {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("buildpali-ai");
 
     private static final Map<String, String> CACHE = new ConcurrentHashMap<>();
-    private static final Map<String, String> OVERRIDES = new HashMap<>();
+    private static final Map<String, String> OVERRIDES = new ConcurrentHashMap<>();
     private static volatile Path overrideDir = null;
 
     private PromptLoader() {}

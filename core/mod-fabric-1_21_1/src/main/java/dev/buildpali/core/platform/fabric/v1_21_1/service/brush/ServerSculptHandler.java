@@ -138,7 +138,7 @@ public final class ServerSculptHandler {
                         return y;
                     }
                 }
-                return worldSurfaceY >= 0 ? worldSurfaceY : -1;
+                return worldSurfaceY >= world.getBottomY() ? worldSurfaceY : null;
             };
 
             // an unknown block stops here and says so, not cell by cell

@@ -130,7 +130,7 @@ final class SessionBrushContext implements BrushTool.BrushContext {
 
     @Override
     public boolean isWithinBounds(BlockPos3i pos) {
-        return pos.getY() >= mcWorld.getBottomY() && pos.getY() < mcWorld.getHeight();
+        return pos.getY() >= mcWorld.getBottomY() && pos.getY() < mcWorld.getTopY();
     }
 
     @Override

@@ -7,9 +7,12 @@ import dev.buildpali.core.logic.edit.operation.TickBudgetTracker;
 import net.minecraft.server.MinecraftServer;
 
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -41,6 +44,7 @@ public class FabricScheduler implements Scheduler {
     private static volatile MinecraftServer activeServer;
     private static volatile boolean tickHandlerRegistered = false;
     private static final Object registrationLock = new Object();
+    private static final Set<ScheduledFuture<?>> SCHEDULED_FUTURES = ConcurrentHashMap.newKeySet();
 
     // One tick = 50ms (20 TPS)
     private static final long TICK_MS = 50;
@@ -52,15 +56,22 @@ public class FabricScheduler implements Scheduler {
     }
 
     /**
-     * Reset state for server restart
+     * Reset per-server state for server restart without re-registering Fabric global tick callbacks.
      */
     public static void reset() {
         synchronized (registrationLock) {
             currentTick.set(0);
             TICK_BUDGET.reset();
             activeServer = null;
-            tickHandlerRegistered = false;
+            cancelScheduledFutures();
         }
+    }
+
+    private static void cancelScheduledFutures() {
+        for (ScheduledFuture<?> f : SCHEDULED_FUTURES) {
+            f.cancel(false);
+        }
+        SCHEDULED_FUTURES.clear();
     }
 
     private void registerTickHandler() {
@@ -89,6 +100,7 @@ public class FabricScheduler implements Scheduler {
                 TICK_END.clear();
                 TICK_BUDGET.reset();
                 activeServer = null;
+                cancelScheduledFutures();
             });
         }
     }
@@ -129,8 +141,18 @@ public class FabricScheduler implements Scheduler {
         } else {
             // Schedule with time-based delay, then execute on main thread
             long delayMs = delayTicks * TICK_MS;
-            delayedExecutor.schedule(() -> {
+            final ScheduledFuture<?>[] holder = new ScheduledFuture<?>[1];
+            holder[0] = delayedExecutor.schedule(() -> {
+                if (holder[0] != null) SCHEDULED_FUTURES.remove(holder[0]);
+                if (!server.isRunning()) {
+                    future.cancel(false);
+                    return;
+                }
                 server.execute(() -> {
+                    if (!server.isRunning()) {
+                        future.cancel(false);
+                        return;
+                    }
                     try {
                         task.run();
                         future.complete(null);
@@ -140,6 +162,7 @@ public class FabricScheduler implements Scheduler {
                     }
                 });
             }, delayMs, TimeUnit.MILLISECONDS);
+            SCHEDULED_FUTURES.add(holder[0]);
         }
 
         return future;
@@ -168,10 +191,23 @@ public class FabricScheduler implements Scheduler {
 
     @Override
     public void runRepeating(Runnable task, int intervalTicks) {
-        long intervalMs = intervalTicks * TICK_MS;
-        delayedExecutor.scheduleAtFixedRate(() -> {
-            server.execute(task);
+        long intervalMs = Math.max(1L, intervalTicks) * TICK_MS;
+        final ScheduledFuture<?>[] holder = new ScheduledFuture<?>[1];
+        holder[0] = delayedExecutor.scheduleAtFixedRate(() -> {
+            if (!server.isRunning()) {
+                if (holder[0] != null) {
+                    holder[0].cancel(false);
+                    SCHEDULED_FUTURES.remove(holder[0]);
+                }
+                return;
+            }
+            server.execute(() -> {
+                if (server.isRunning()) {
+                    task.run();
+                }
+            });
         }, intervalMs, intervalMs, TimeUnit.MILLISECONDS);
+        SCHEDULED_FUTURES.add(holder[0]);
     }
 
     @Override

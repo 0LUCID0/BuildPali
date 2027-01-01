@@ -15,6 +15,7 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Function;
 
@@ -23,10 +24,13 @@ import java.util.function.Function;
  */
 public final class McpHttpServer implements AutoCloseable {
 
+    private static final int MAX_REQUEST_BODY_BYTES = 2 * 1024 * 1024;
+
     private final McpServerConfig config;
     private final McpToolServer toolServer;
     private final Function<String, McpCallerContext> callerByKey;
     private final HttpServer httpServer;
+    private final ExecutorService executor;
 
     public McpHttpServer(
             McpServerConfig config,
@@ -42,8 +46,13 @@ public final class McpHttpServer implements AutoCloseable {
                     "Refusing to bind MCP HTTP server to non-loopback address: " + config.getBindAddress());
         }
 
+        this.executor = Executors.newCachedThreadPool(r -> {
+            Thread t = new Thread(r, "buildpali-mcp-http");
+            t.setDaemon(true);
+            return t;
+        });
         this.httpServer = HttpServer.create(new InetSocketAddress(bindInet, config.getPort()), 0);
-        this.httpServer.setExecutor(Executors.newCachedThreadPool());
+        this.httpServer.setExecutor(this.executor);
         this.httpServer.createContext("/mcp", new McpEndpointHandler());
     }
 
@@ -62,6 +71,7 @@ public final class McpHttpServer implements AutoCloseable {
     @Override
     public void close() {
         httpServer.stop(0);
+        executor.shutdownNow();
     }
 
     private final class McpEndpointHandler implements HttpHandler {
@@ -80,7 +90,13 @@ public final class McpHttpServer implements AutoCloseable {
                 return;
             }
 
-            String body = readUtf8(exchange.getRequestBody());
+            String body;
+            try {
+                body = readUtf8(exchange.getRequestBody(), MAX_REQUEST_BODY_BYTES);
+            } catch (BodyTooLargeException e) {
+                writeJson(exchange, 413, errorPayload("PAYLOAD_TOO_LARGE", "Request body exceeds " + MAX_REQUEST_BODY_BYTES + " bytes"));
+                return;
+            }
             JsonObject rpcReq;
             try {
                 JsonElement el = JsonParser.parseString(body);
@@ -114,11 +130,18 @@ public final class McpHttpServer implements AutoCloseable {
         return err.toString();
     }
 
-    private static String readUtf8(InputStream is) throws IOException {
+    private static final class BodyTooLargeException extends IOException {}
+
+    private static String readUtf8(InputStream is, int maxBytes) throws IOException {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         byte[] buf = new byte[4096];
+        int total = 0;
         int n;
         while ((n = is.read(buf)) >= 0) {
+            total += n;
+            if (total > maxBytes) {
+                throw new BodyTooLargeException();
+            }
             baos.write(buf, 0, n);
         }
         return new String(baos.toByteArray(), StandardCharsets.UTF_8);

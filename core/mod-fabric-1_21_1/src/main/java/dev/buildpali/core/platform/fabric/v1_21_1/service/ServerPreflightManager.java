@@ -16,21 +16,24 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.BlockCountEstimator;
 import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 대용량 블록 작업 사전 확인(Preflight) 및 제한 경고 전담 매니저.
  */
 public final class ServerPreflightManager {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-preflight");
     private static final Map<String, PendingAction> PENDING_ACTIONS = new ConcurrentHashMap<>();
 
     private static final class PendingAction {
         final Runnable action;
         final String description;
         final long expiresAtMs;
-        final int blocks;
+        final long blocks;
 
-        PendingAction(Runnable action, String description, int blocks, long ttlMs) {
+        PendingAction(Runnable action, String description, long blocks, long ttlMs) {
             this.action = action;
             this.description = description;
             this.blocks = blocks;
@@ -73,9 +76,9 @@ public final class ServerPreflightManager {
             String id = player.getUuidAsString();
             int limit = UtilCommands.getPlayerLimit(OwnedBuilder.answersFor(player));
             if (limit < 0) return false;   // unlimited
-            int blocks = (boxOverride != null && boxOverride.length == 2)
-                ? BlockCountEstimator.estimate(command, boxOverride[0], boxOverride[1])
-                : BlockCountEstimator.estimate(command, ServerSelectionCoordinator.getPlayerSelection(id));
+            long blocks = (boxOverride != null && boxOverride.length == 2)
+                ? BlockCountEstimator.estimateLong(command, boxOverride[0], boxOverride[1])
+                : BlockCountEstimator.estimateLong(command, ServerSelectionCoordinator.getPlayerSelection(id));
             if (blocks <= limit) return false;
             if (ServerBuilder.is(player) || player instanceof OwnedBuilder) {   // nobody there to confirm
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.preflight.refused",
@@ -88,7 +91,8 @@ public final class ServerPreflightManager {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.preflight.how_to_confirm", "cmd", "/bp system job confirm"), false);
             return true;
         } catch (RuntimeException e) {
-            return false;
+            LOGGER.warn("Preflight limit check failed for command '{}'; refusing fail-closed", command, e);
+            return true;
         }
     }
 
@@ -96,10 +100,10 @@ public final class ServerPreflightManager {
      * 작업량이 설정된 최대 볼륨을 초과하는 경우 확인 대기 큐에 등록합니다.
      * @return 큐에 등록되었으면 true (즉시 실행 중지), 등록 불필요 시 false (즉시 진행 가능)
      */
-    public static boolean queuePreflightAction(ServerPlayerEntity player, String description, int blocks, Runnable action) {
+    public static boolean queuePreflightAction(ServerPlayerEntity player, String description, long blocks, Runnable action) {
         if (player == null) return false;
         try {
-            int max = EditLimits.forPlayer(player).maxBlocksPerEdit();
+            long max = EditLimits.forPlayer(player).maxBlocksPerEdit();
             if (blocks <= max) {
                 return false; // No preflight required
             }
@@ -114,8 +118,10 @@ public final class ServerPreflightManager {
             CompassService.sendCompassMessage(player, "msg.preflight.required", "desc", description, "blocks", String.valueOf(blocks), "max", String.valueOf(max));
             CompassService.sendCompassMessage(player, "msg.preflight.how_to_confirm", "cmd", "/bp system job confirm");
             return true;
-        } catch (Throwable ignored) {}
-        return false;
+        } catch (Throwable t) {
+            LOGGER.warn("Preflight action queueing failed for '{}'; refusing fail-closed", description, t);
+            return true;
+        }
     }
 
     /**

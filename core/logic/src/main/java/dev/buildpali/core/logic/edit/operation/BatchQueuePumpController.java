@@ -211,6 +211,14 @@ class BatchQueuePumpController {
         }
     }
 
+    private static boolean sameBlockState(Block a, Block b) {
+        if (a == b) return true;
+        if (a == null || b == null) return false;
+        return java.util.Objects.equals(a.getId(), b.getId())
+            && java.util.Objects.equals(a.getProperties(), b.getProperties())
+            && java.util.Objects.equals(a.getDataKey(), b.getDataKey());
+    }
+
     private BatchBlockWriter.BlockChangeCallback callbackIfNeeded() {
         return blockChangeListener != null && (recordsBlockChanges == null || recordsBlockChanges.getAsBoolean())
             ? blockChangeListener::onBlockChange : null;
@@ -243,7 +251,7 @@ class BatchQueuePumpController {
             }
             if (nb.minX != firstBox.minX || nb.maxX != firstBox.maxX
                     || nb.minZ != firstBox.minZ || nb.maxZ != firstBox.maxZ
-                    || !firstBox.block.equals(nb.block)
+                    || !sameBlockState(firstBox.block, nb.block)
                     || !java.util.Objects.equals(firstBox.fromBlockId, nb.fromBlockId)
                     || mergedMaxY + 1 != nb.minY) {
                 break;
@@ -335,8 +343,9 @@ class BatchQueuePumpController {
             }
         }
 
-        activeCount.decrementAndGet();
-        activeBatches.remove(qb.batch.getBatchId());
+        if (activeBatches.remove(qb.batch.getBatchId()) != null) {
+            activeCount.decrementAndGet();
+        }
 
         long processingTime = System.currentTimeMillis() - startTime;
         BatchStatsTracker.updateGlobalBps(success + failure, processingTime);

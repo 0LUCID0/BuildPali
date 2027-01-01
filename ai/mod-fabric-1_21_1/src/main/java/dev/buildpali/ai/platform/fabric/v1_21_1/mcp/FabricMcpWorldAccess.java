@@ -16,8 +16,11 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.OwnedBuilder;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
+import net.minecraft.block.BlockState;
+import net.minecraft.registry.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.BlockPos;
 
 import java.util.List;
 import java.util.Map;
@@ -122,7 +125,37 @@ public class FabricMcpWorldAccess implements McpWorldAccess {
 
     @Override
     public Block getBlock(BlockPos3i pos) {
-        return world == null ? fallback.getBlock(pos) : onWorldThread(() -> new FabricWorldAccess(world).getBlock(pos));
+        if (world == null) return fallback.getBlock(pos);
+        return onWorldThread(() -> {
+            BlockState st = world.getBlockState(new BlockPos(pos.getX(), pos.getY(), pos.getZ()));
+            return FabricWorldAccess.blockOf(st, null);
+        });
+    }
+
+    @Override
+    public String[] readBlockIds(BlockPos3i min, BlockPos3i max) {
+        if (world == null) return fallback.readBlockIds(min, max);
+        int lenX = max.getX() - min.getX() + 1;
+        int lenY = max.getY() - min.getY() + 1;
+        int lenZ = max.getZ() - min.getZ() + 1;
+        long total = (long) lenX * lenY * lenZ;
+        if (lenX <= 0 || lenY <= 0 || lenZ <= 0 || total > Integer.MAX_VALUE) {
+            return new String[0];
+        }
+        return onWorldThread(() -> {
+            String[] out = new String[(int) total];
+            BlockPos.Mutable mpos = new BlockPos.Mutable();
+            int idx = 0;
+            for (int y = min.getY(); y <= max.getY(); y++) {
+                for (int z = min.getZ(); z <= max.getZ(); z++) {
+                    for (int x = min.getX(); x <= max.getX(); x++) {
+                        BlockState st = world.getBlockState(mpos.set(x, y, z));
+                        out[idx++] = Registries.BLOCK.getId(st.getBlock()).toString();
+                    }
+                }
+            }
+            return out;
+        });
     }
 
     @Override

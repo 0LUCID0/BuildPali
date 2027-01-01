@@ -20,10 +20,11 @@ class BatchQueueCancellationHandler {
                                   Map<String, QueuedBatch> activeBatches,
                                   Queue<QueuedBatch> ready,
                                   Map<String, BatchStatsTracker.SourceStats> sourceStats,
-                                  AtomicInteger activeCount) {
+                                  AtomicInteger activeCount,
+                                  Object workerLock) {
         Objects.requireNonNull(sourceId, "sourceId");
         int cancelled = cancelQueuedBatches(sourceId, true, queue);
-        cancelled += cancelActiveBatches(sourceId, true, activeBatches, ready, activeCount);
+        cancelled += cancelActiveBatches(sourceId, true, activeBatches, ready, activeCount, workerLock);
         sourceStats.remove(sourceId);
         return cancelled;
     }
@@ -33,10 +34,11 @@ class BatchQueueCancellationHandler {
                                 Map<String, QueuedBatch> activeBatches,
                                 Queue<QueuedBatch> ready,
                                 Map<String, BatchStatsTracker.SourceStats> sourceStats,
-                                AtomicInteger activeCount) {
+                                AtomicInteger activeCount,
+                                Object workerLock) {
         Objects.requireNonNull(sourceId, "sourceId");
         int stopped = cancelQueuedBatches(sourceId, false, queue);
-        stopped += cancelActiveBatches(sourceId, false, activeBatches, ready, activeCount);
+        stopped += cancelActiveBatches(sourceId, false, activeBatches, ready, activeCount, workerLock);
         sourceStats.remove(sourceId);
         return stopped;
     }
@@ -44,7 +46,8 @@ class BatchQueueCancellationHandler {
     static boolean cancelBatch(String batchId,
                                BlockingQueue<QueuedBatch> queue,
                                Map<String, QueuedBatch> activeBatches,
-                               AtomicInteger activeCount) {
+                               AtomicInteger activeCount,
+                               Object workerLock) {
         Objects.requireNonNull(batchId, "batchId");
 
         for (QueuedBatch qb : queue) {
@@ -58,8 +61,12 @@ class BatchQueueCancellationHandler {
         QueuedBatch active = activeBatches.get(batchId);
         if (active != null) {
             active.batch.cancel();
-            activeBatches.remove(batchId);
-            activeCount.decrementAndGet();
+            if (activeBatches.remove(batchId) != null) {
+                activeCount.decrementAndGet();
+                synchronized (workerLock) {
+                    workerLock.notifyAll();
+                }
+            }
             active.complete(true, 0, 0, 0);
             return true;
         }
@@ -84,7 +91,8 @@ class BatchQueueCancellationHandler {
     static int cancelActiveBatches(String sourceId, boolean markCancelled,
                                    Map<String, QueuedBatch> activeBatches,
                                    Queue<QueuedBatch> ready,
-                                   AtomicInteger activeCount) {
+                                   AtomicInteger activeCount,
+                                   Object workerLock) {
         Queue<QueuedBatch> toRemove = new ArrayDeque<>();
         for (QueuedBatch qb : activeBatches.values()) {
             if (qb.batch.getSourceId().equals(sourceId)) {
@@ -92,11 +100,23 @@ class BatchQueueCancellationHandler {
                 toRemove.add(qb);
             }
         }
+        if (toRemove.isEmpty()) {
+            return 0;
+        }
+        int decremented = 0;
         for (QueuedBatch qb : toRemove) {
-            activeBatches.remove(qb.batch.getBatchId());
-            ready.remove(qb);
-            activeCount.decrementAndGet();
+            if (activeBatches.remove(qb.batch.getBatchId()) != null) {
+                activeCount.decrementAndGet();
+                decremented++;
+            }
             qb.complete(markCancelled, 0, 0, 0);
+        }
+        // Single O(n) pass instead of O(n^2) per-batch ConcurrentLinkedQueue.remove
+        ready.removeIf(q -> q.batch.isCancelled());
+        if (decremented > 0) {
+            synchronized (workerLock) {
+                workerLock.notifyAll();
+            }
         }
         return toRemove.size();
     }

@@ -50,7 +50,8 @@ public class CuboidShape extends AbstractShape {
 
         List<BlockPos3i> positions = positions();
         positions.clear();
-        ensureCapacity(width * height * depth);
+        long est = (long) width * height * depth;
+        ensureCapacity((int) Math.min(Integer.MAX_VALUE, Math.max(0L, est)));
 
         // Center the cuboid properly around the origin
         int startX = -(width / 2);
@@ -114,8 +115,8 @@ public class CuboidShape extends AbstractShape {
     public long estimateBlockCount() {
         if (hollow) {
             // Surface area
-            long total = width * height * depth;
-            long inner = Math.max(0, (width - 2)) * Math.max(0, (height - 2)) * Math.max(0, (depth - 2));
+            long total = (long) width * height * depth;
+            long inner = (long) Math.max(0, width - 2) * Math.max(0, height - 2) * Math.max(0, depth - 2);
             return total - inner;
         } else {
             return (long) width * height * depth;

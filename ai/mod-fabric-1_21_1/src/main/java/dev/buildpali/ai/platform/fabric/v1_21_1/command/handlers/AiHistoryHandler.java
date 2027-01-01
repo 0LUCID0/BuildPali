@@ -72,7 +72,6 @@ public final class AiHistoryHandler {
             try {
                 source.getServer().getCommandManager().executeWithPrefix(source, "/bp history undo");
                 undoneCount++;
-                Thread.sleep(200);
             } catch (Exception e) {
                 source.sendFeedback(() -> Text.translatable("ai.history.undo_error", AiErrorText.of(e)), false);
             }
@@ -134,7 +133,6 @@ public final class AiHistoryHandler {
             try {
                 source.getServer().getCommandManager().executeWithPrefix(source, "/bp history redo");
                 redoneCount++;
-                Thread.sleep(200);
             } catch (Exception e) {
                 source.sendFeedback(() -> Text.translatable("ai.history.redo_error", AiErrorText.of(e)), false);
             }

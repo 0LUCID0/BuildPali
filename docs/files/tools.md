@@ -6,6 +6,11 @@
 
 - `reach.py` — Classes in the GUI module that nothing reaches from the mod's entry points.
 
+## tools/audit
+
+- `bp_audit.py` — Tree-Sitter Java AST and dependency-graph static analyzer for BuildPali Minecraft runtime risks.
+- `test_bp_audit.py` — Regression tests (positive violations and Minecraft-exempt clean fixtures) for tools/audit/bp_audit.py.
+
 ## tools/bench
 
 - `dedicated_ab_bench.py` — Dedicated-server A/B benchmark runner for native BuildPali (Fabric: Vanilla/Moonrise/ScalableLux) vs FAWE (Paper) under identical JVM, world, and client packet accounting.

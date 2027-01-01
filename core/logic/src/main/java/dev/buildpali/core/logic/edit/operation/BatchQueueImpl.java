@@ -183,17 +183,17 @@ public class BatchQueueImpl implements BatchQueue {
 
     @Override
     public int cancelAllForSource(String sourceId) {
-        return BatchQueueCancellationHandler.cancelAllForSource(sourceId, queue, activeBatches, ready, sourceStats, activeCount);
+        return BatchQueueCancellationHandler.cancelAllForSource(sourceId, queue, activeBatches, ready, sourceStats, activeCount, workerLock);
     }
 
     @Override
     public int stopAllForSource(String sourceId) {
-        return BatchQueueCancellationHandler.stopAllForSource(sourceId, queue, activeBatches, ready, sourceStats, activeCount);
+        return BatchQueueCancellationHandler.stopAllForSource(sourceId, queue, activeBatches, ready, sourceStats, activeCount, workerLock);
     }
 
     @Override
     public boolean cancelBatch(String batchId) {
-        return BatchQueueCancellationHandler.cancelBatch(batchId, queue, activeBatches, activeCount);
+        return BatchQueueCancellationHandler.cancelBatch(batchId, queue, activeBatches, activeCount, workerLock);
     }
 
     @Override

@@ -43,13 +43,15 @@ public class FabricBlockImpl implements Block {
     @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;
-        if (!(obj instanceof Block)) return false;
-        return id.equals(((Block) obj).getId());
+        if (!(obj instanceof Block other)) return false;
+        return java.util.Objects.equals(id, other.getId())
+            && java.util.Objects.equals(properties, other.getProperties())
+            && other.getDataKey() == null;
     }
 
     @Override
     public int hashCode() {
-        return id.hashCode();
+        return java.util.Objects.hash(id, properties);
     }
 
     @Override

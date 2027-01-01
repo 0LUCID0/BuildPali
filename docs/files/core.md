@@ -883,6 +883,7 @@ Regression tests for core logic edit mask behavior.
 
 Regression tests for core logic edit operation behavior.
 
+- `BatchQueueCoalesceAndCancelTest.java` — Verifies property-preserving box coalescing, non-negative activeCount cancellation, and 64-bit cuboid volume math.
 - `BatchQueuePackedTest.java` — Pins that the batch queue places every block of a submitted batch through the packed path and reports no failures.
 - `BatchQueuePumpTimingTest.java` — Checks when the batch pump writes: a batch handed over from another thread is written by a server task as soon as the server can run one, not only at the next tick end, and the pump still runs once however many ways i...
 - `BoxFillFastPathTest.java` — Verifies the box-by-single-block fast path: chunk-and-section slicing, direct dispatch through BulkBlockWriter#fillBoxBulk, full undo history recording, fallbacks, and cancellation.
@@ -1678,6 +1679,7 @@ Checks the availability of localized core messages.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command
 
+- `BlockCountEstimatorOverflowTest.java` — Verifies 64-bit overflow safety in BlockCountEstimator and property-aware equality in FabricBlockImpl.
 - `ChunkAndToolCommandsTest.java` — Command-tree coverage for selection info (SEL-04), chunk selection (SEL-05), chunk info (UT-09), flood tool (TL-05), clipboard clear (CLIP-01) and the edit/history commands behind REG-03, UT-05, HIS-02, UT-07.
 - `JobFootprintTest.java` — Which jobs of different players have to wait for one another.
 - `MazeBlockEstimateTest.java` — The maze's block count before it runs (for the limit check and the progress bar) against what the generators really place: within a third for the box, the round shapes and levels; the box-only estimate the shapes used...

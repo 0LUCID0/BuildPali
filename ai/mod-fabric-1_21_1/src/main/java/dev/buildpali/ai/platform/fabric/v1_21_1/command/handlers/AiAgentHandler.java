@@ -136,6 +136,7 @@ public final class AiAgentHandler {
                         AiObjectInference.label(r.getService(), cfg, objects, from, localeCode);
                 AiObjectInference.remember(playerId, worldKey, labelled, from);
                 server.execute(() -> {
+                    if (player.isDisconnected()) return;
                     source.sendFeedback(() -> Text.translatable("ai.objectify.header", labelled.size()), false);
                     int i = 1;
                     for (AiObjectInference.LabeledObject lo : labelled) {
@@ -145,8 +146,14 @@ public final class AiAgentHandler {
                     }
                 });
             } catch (Exception e) {
-                server.execute(() -> source.sendError(Text.translatable("ai.common.failed", AiErrorText.of(e))));
+                server.execute(() -> {
+                    if (player.isDisconnected()) return;
+                    source.sendError(Text.translatable("ai.common.failed", AiErrorText.of(e)));
+                });
             }
+        }).exceptionally(t -> {
+            LOG.error("AI objectify async task failed unexpectedly", t);
+            return null;
         });
         return Command.SINGLE_SUCCESS;
     }
@@ -341,17 +348,22 @@ public final class AiAgentHandler {
                 session.addAssistantMessage(raw);
 
                 server.execute(() -> {
+                    if (player.isDisconnected()) return;
                     String reply = raw.isEmpty() ? Text.translatable("ai.chat.empty").getString() : raw;
                     AiChatEventBridge.sendReply(player, turnId, reply, List.of(), false, "");
                     AiContextSupport.handleChatResponse(source, raw);
                 });
             } catch (Exception e) {
                 server.execute(() -> {
+                    if (player.isDisconnected()) return;
                     Text errText = Text.translatable("ai.common.failed", AiErrorText.of(e));
                     AiChatEventBridge.sendError(player, turnId, errText.getString());
                     source.sendError(errText);
                 });
             }
+        }).exceptionally(t -> {
+            LOG.error("AI chat async task failed unexpectedly", t);
+            return null;
         });
 
         return Command.SINGLE_SUCCESS;
@@ -471,15 +483,22 @@ public final class AiAgentHandler {
                 }
                 final String replyMessage = loopRes.finalMessage();
 
-                server.execute(() -> dispatchAgentCompletion(
-                        source, player, playerId, r, cfg, turnId, jobId, cmds, replyMessage, structured));
+                server.execute(() -> {
+                    if (player.isDisconnected()) return;
+                    dispatchAgentCompletion(
+                        source, player, playerId, r, cfg, turnId, jobId, cmds, replyMessage, structured);
+                });
             } catch (Exception e) {
                 server.execute(() -> {
+                    if (player.isDisconnected()) return;
                     Text errText = Text.translatable("ai.common.failed", AiErrorText.of(e));
                     AiChatEventBridge.sendError(player, turnId, errText.getString());
                     source.sendError(errText);
                 });
             }
+        }).exceptionally(t -> {
+            LOG.error("AI agent async task failed unexpectedly", t);
+            return null;
         });
 
         return Command.SINGLE_SUCCESS;
@@ -549,16 +568,23 @@ public final class AiAgentHandler {
                     cmds.addAll(AiService.extractCommands(result.getFactualReport()));
                 }
 
-                server.execute(() -> dispatchAgentCompletion(
-                        source, player, playerId, r, cfg, turnId, jobId, cmds, result.getFactualReport(), structured));
+                server.execute(() -> {
+                    if (player.isDisconnected()) return;
+                    dispatchAgentCompletion(
+                        source, player, playerId, r, cfg, turnId, jobId, cmds, result.getFactualReport(), structured);
+                });
             } catch (Exception e) {
                 LOG.error("Master orchestration failed", e);
                 server.execute(() -> {
+                    if (player.isDisconnected()) return;
                     Text errText = Text.translatable("ai.orchestrate.failed", AiErrorText.of(e));
                     AiChatEventBridge.sendError(player, turnId, errText.getString());
                     source.sendError(errText);
                 });
             }
+        }).exceptionally(t -> {
+            LOG.error("AI orchestrate async task failed unexpectedly", t);
+            return null;
         });
 
         return Command.SINGLE_SUCCESS;

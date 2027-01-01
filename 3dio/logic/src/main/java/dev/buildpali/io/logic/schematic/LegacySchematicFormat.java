@@ -97,8 +97,19 @@ public class LegacySchematicFormat {
             byte[] dataArr   = (byte[]) root.get("Data");      // metadata / damage
             if (blocksArr == null) throw new IOException("Missing Blocks array");
 
+            if (width <= 0 || height <= 0 || length <= 0) {
+                throw new IOException("Invalid schematic dimensions: " + width + "x" + height + "x" + length);
+            }
+            long volume = (long) width * height * length;
+            if (volume > blocksArr.length) {
+                throw new IOException("Schematic Blocks array too short: expected " + volume + ", got " + blocksArr.length);
+            }
+            if (addArr != null && ((volume + 1L) >> 1) > addArr.length) {
+                throw new IOException("Schematic AddBlocks array too short: expected " + ((volume + 1L) >> 1) + ", got " + addArr.length);
+            }
+
             Map<BlockPos3i, String> result = new LinkedHashMap<>();
-            int size = width * height * length;
+            int size = (int) volume;
 
             int x = 0, y = 0, z = 0;
             for (int i = 0; i < size; i++) {

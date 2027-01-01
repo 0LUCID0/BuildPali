@@ -17,6 +17,9 @@ import java.util.function.BiFunction;
  */
 public final class MeshDeformEngine {
 
+    /** Sentinel returned by {@code surfaceFinder} when a column has no solid surface (distinct from negative Y). */
+    public static final int NO_SURFACE = Integer.MIN_VALUE;
+
     private MeshDeformEngine() {}
 
     // =========================================================================

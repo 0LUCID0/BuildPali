@@ -19,16 +19,26 @@ public final class BlockCountEstimator {
     private BlockCountEstimator() {}
 
     public static int estimate(String command, SelectionService sel) {
-        boolean complete = sel != null && sel.isComplete();
-        return estimate(command, complete ? sel.getPos1() : null, complete ? sel.getPos2() : null);
+        return saturateToInt(estimateLong(command, sel));
     }
 
     /** As {@link #estimate(String, SelectionService)}, for the box {@code p1}..{@code p2} (null: no selection). */
     public static int estimate(String command, BlockPos3i p1, BlockPos3i p2) {
-        if (command == null || command.isEmpty()) return 0;
+        return saturateToInt(estimateLong(command, p1, p2));
+    }
+
+    /** Overflow-safe 64-bit block count estimate for limit and preflight checks. */
+    public static long estimateLong(String command, SelectionService sel) {
+        boolean complete = sel != null && sel.isComplete();
+        return estimateLong(command, complete ? sel.getPos1() : null, complete ? sel.getPos2() : null);
+    }
+
+    /** Overflow-safe 64-bit block count estimate for the box {@code p1}..{@code p2} (null: no selection). */
+    public static long estimateLong(String command, BlockPos3i p1, BlockPos3i p2) {
+        if (command == null || command.isEmpty()) return 0L;
 
         String[] parts = WHITESPACE_PATTERN.split(command.trim());
-        if (parts.length == 0) return 0;
+        if (parts.length == 0) return 0L;
 
         String cmdName = parts[0].toLowerCase(Locale.ROOT);
 
@@ -39,17 +49,19 @@ public final class BlockCountEstimator {
                         double radius = Double.parseDouble(parts[2]);
                         boolean hollow = parts.length >= 4 && isHollow(parts[3]);
                         SphereShape shape = new SphereShape(radius, hollow);
-                        return (int) shape.generatePositions().count();
+                        return shape.generatePositions().count();
                     }
                 }
                 case "cuboid", "hcuboid" -> {
                     if (parts.length >= 5) {
-                        int width = Integer.parseInt(parts[2]);
-                        int height = Integer.parseInt(parts[3]);
-                        int depth = Integer.parseInt(parts[4]);
-                        boolean hollow = parts.length >= 6 && isHollow(parts[5]);
-                        CuboidShape shape = new CuboidShape(width, height, depth, hollow);
-                        return (int) shape.generatePositions().count();
+                        long width = Math.max(0L, Long.parseLong(parts[2]));
+                        long height = Math.max(0L, Long.parseLong(parts[3]));
+                        long depth = Math.max(0L, Long.parseLong(parts[4]));
+                        boolean hollow = cmdName.equals("hcuboid") || (parts.length >= 6 && isHollow(parts[5]));
+                        long total = safeMul(safeMul(width, height), depth);
+                        if (!hollow || width <= 2 || height <= 2 || depth <= 2) return total;
+                        long inner = safeMul(safeMul(width - 2L, height - 2L), depth - 2L);
+                        return Math.max(0L, total - inner);
                     }
                 }
                 case "cylinder", "cyl", "hcylinder", "hcyl" -> {
@@ -58,7 +70,7 @@ public final class BlockCountEstimator {
                         int height = Integer.parseInt(parts[3]);
                         boolean hollow = parts.length >= 5 && isHollow(parts[4]);
                         CylinderShape shape = new CylinderShape(radius, height, hollow);
-                        return (int) shape.generatePositions().count();
+                        return shape.generatePositions().count();
                     }
                 }
                 case "pyramid", "hpyramid" -> {
@@ -66,7 +78,7 @@ public final class BlockCountEstimator {
                         int size = Integer.parseInt(parts[2]);
                         boolean hollow = parts.length >= 4 && isHollow(parts[3]);
                         PyramidShape shape = new PyramidShape(size, size, hollow);
-                        return (int) shape.generatePositions().count();
+                        return shape.generatePositions().count();
                     }
                 }
                 case "cone", "hcone" -> {
@@ -75,7 +87,7 @@ public final class BlockCountEstimator {
                         int height = Integer.parseInt(parts[3]);
                         boolean hollow = parts.length >= 5 && isHollow(parts[4]);
                         ConeShape shape = new ConeShape(radius, height, hollow);
-                        return (int) shape.generatePositions().count();
+                        return shape.generatePositions().count();
                     }
                 }
                 case "torus" -> {
@@ -84,7 +96,7 @@ public final class BlockCountEstimator {
                         double minorRadius = Double.parseDouble(parts[3]);
                         boolean hollow = parts.length >= 5 && isHollow(parts[4]);
                         TorusShape shape = new TorusShape(majorRadius, minorRadius, hollow);
-                        return (int) shape.generatePositions().count();
+                        return shape.generatePositions().count();
                     }
                 }
                 case "dome" -> {
@@ -92,7 +104,7 @@ public final class BlockCountEstimator {
                         double radius = Double.parseDouble(parts[2]);
                         boolean hollow = parts.length >= 4 && isHollow(parts[3]);
                         DomeShape shape = new DomeShape(radius, hollow);
-                        return (int) shape.generatePositions().count();
+                        return shape.generatePositions().count();
                     }
                 }
                 case "ellipsoid" -> {
@@ -102,7 +114,7 @@ public final class BlockCountEstimator {
                         double rz = Double.parseDouble(parts[4]);
                         boolean hollow = parts.length >= 6 && isHollow(parts[5]);
                         EllipsoidShape shape = new EllipsoidShape(rx, ry, rz, hollow);
-                        return (int) shape.generatePositions().count();
+                        return shape.generatePositions().count();
                     }
                 }
                 case "circle" -> {
@@ -119,40 +131,43 @@ public final class BlockCountEstimator {
                             }
                         }
                         CircleShape shape = new CircleShape(radius, axis, hollow);
-                        return (int) shape.generatePositions().count();
+                        return shape.generatePositions().count();
                     }
                 }
                 case "walls" -> {
                     if (p1 != null && p2 != null) {
-                        int sizeX = Math.abs(p2.getX() - p1.getX()) + 1;
-                        int sizeY = Math.abs(p2.getY() - p1.getY()) + 1;
-                        int sizeZ = Math.abs(p2.getZ() - p1.getZ()) + 1;
-                        return 2 * sizeY * sizeX + 2 * sizeY * sizeZ - 4 * sizeY;
+                        long sizeX = span(p1.getX(), p2.getX());
+                        long sizeY = span(p1.getY(), p2.getY());
+                        long sizeZ = span(p1.getZ(), p2.getZ());
+                        if (sizeX <= 2 || sizeZ <= 2) return safeMul(safeMul(sizeX, sizeY), sizeZ);
+                        long perimeter = safeAdd(safeMul(2L, sizeX), safeMul(2L, sizeZ - 2L));
+                        return safeMul(perimeter, sizeY);
                     }
                 }
                 case "floor", "ceil" -> {
                     if (p1 != null && p2 != null) {
-                        int sizeX = Math.abs(p2.getX() - p1.getX()) + 1;
-                        int sizeZ = Math.abs(p2.getZ() - p1.getZ()) + 1;
-                        return sizeX * sizeZ;
+                        long sizeX = span(p1.getX(), p2.getX());
+                        long sizeZ = span(p1.getZ(), p2.getZ());
+                        return safeMul(sizeX, sizeZ);
                     }
                 }
                 case "faces", "outline" -> {
                     if (p1 != null && p2 != null) {
-                        int sizeX = Math.abs(p2.getX() - p1.getX()) + 1;
-                        int sizeY = Math.abs(p2.getY() - p1.getY()) + 1;
-                        int sizeZ = Math.abs(p2.getZ() - p1.getZ()) + 1;
-                        int total = sizeX * sizeY * sizeZ;
-                        int inner = (sizeX - 2) * (sizeY - 2) * (sizeZ - 2);
-                        return Math.max(0, total - Math.max(0, inner));
+                        long sizeX = span(p1.getX(), p2.getX());
+                        long sizeY = span(p1.getY(), p2.getY());
+                        long sizeZ = span(p1.getZ(), p2.getZ());
+                        long total = safeMul(safeMul(sizeX, sizeY), sizeZ);
+                        if (sizeX <= 2 || sizeY <= 2 || sizeZ <= 2) return total;
+                        long inner = safeMul(safeMul(sizeX - 2L, sizeY - 2L), sizeZ - 2L);
+                        return Math.max(0L, total - inner);
                     }
                 }
                 case "line" -> {
                     if (p1 != null && p2 != null) {
-                        int dx = Math.abs(p2.getX() - p1.getX());
-                        int dy = Math.abs(p2.getY() - p1.getY());
-                        int dz = Math.abs(p2.getZ() - p1.getZ());
-                        return Math.max(dx, Math.max(dy, dz)) + 1;
+                        long dx = Math.abs((long) p2.getX() - p1.getX());
+                        long dy = Math.abs((long) p2.getY() - p1.getY());
+                        long dz = Math.abs((long) p2.getZ() - p1.getZ());
+                        return Math.max(dx, Math.max(dy, dz)) + 1L;
                     }
                 }
                 case "set", "fill" -> {
@@ -167,7 +182,7 @@ public final class BlockCountEstimator {
                 }
             }
         } catch (Exception e) {
-            return 0;
+            return 0L;
         }
 
         // Default: use selection volume if available
@@ -175,18 +190,36 @@ public final class BlockCountEstimator {
             return getSelectionVolume(p1, p2);
         }
 
-        return 0;
+        return 0L;
     }
 
     private static boolean isHollow(String s) {
         return s.equalsIgnoreCase("h") || s.equalsIgnoreCase("hollow");
     }
 
-    private static int getSelectionVolume(BlockPos3i p1, BlockPos3i p2) {
-        int sizeX = Math.abs(p2.getX() - p1.getX()) + 1;
-        int sizeY = Math.abs(p2.getY() - p1.getY()) + 1;
-        int sizeZ = Math.abs(p2.getZ() - p1.getZ()) + 1;
-        return sizeX * sizeY * sizeZ;
+    private static long span(int a, int b) {
+        return Math.abs((long) b - a) + 1L;
+    }
+
+    private static long safeMul(long a, long b) {
+        if (a <= 0L || b <= 0L) return 0L;
+        return a > Long.MAX_VALUE / b ? Long.MAX_VALUE : a * b;
+    }
+
+    private static long safeAdd(long a, long b) {
+        return a > Long.MAX_VALUE - b ? Long.MAX_VALUE : a + b;
+    }
+
+    private static int saturateToInt(long value) {
+        if (value <= 0L) return 0;
+        return value > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) value;
+    }
+
+    private static long getSelectionVolume(BlockPos3i p1, BlockPos3i p2) {
+        long sizeX = span(p1.getX(), p2.getX());
+        long sizeY = span(p1.getY(), p2.getY());
+        long sizeZ = span(p1.getZ(), p2.getZ());
+        return safeMul(safeMul(sizeX, sizeY), sizeZ);
     }
 
     private static boolean containsDigit(String s) {
@@ -197,10 +230,10 @@ public final class BlockCountEstimator {
         return false;
     }
 
-    private static int estimateMazeBlocks(String[] parts, BlockPos3i p1, BlockPos3i p2) {
-        int sizeX = Math.abs(p2.getX() - p1.getX()) + 1;
-        int sizeY = Math.abs(p2.getY() - p1.getY()) + 1;
-        int sizeZ = Math.abs(p2.getZ() - p1.getZ()) + 1;
+    private static long estimateMazeBlocks(String[] parts, BlockPos3i p1, BlockPos3i p2) {
+        long sizeX = span(p1.getX(), p2.getX());
+        long sizeY = span(p1.getY(), p2.getY());
+        long sizeZ = span(p1.getZ(), p2.getZ());
 
         int wallThickness = 1;
         int roomSize = 5;
@@ -286,7 +319,7 @@ public final class BlockCountEstimator {
             blocks += (long) (floor * (levels == 1 ? 0.16 : 0.07));
         }
         if (goal) blocks++;
-        return (int) Math.min(blocks, (long) sizeX * sizeY * sizeZ);
+        return Math.min(blocks, safeMul(safeMul(sizeX, sizeY), sizeZ));
     }
 }
 

@@ -44,6 +44,9 @@ final class BuildPaliServerLifecycle {
     }
 
     static void onServerStopping(MinecraftServer server, Logger logger) {
+        if (serverInstance == server) {
+            serverInstance = null;
+        }
         FabricBlockInfo.setServer(null);
         try {
             logger.debug("Server stopping - persistence hooks placeholder");

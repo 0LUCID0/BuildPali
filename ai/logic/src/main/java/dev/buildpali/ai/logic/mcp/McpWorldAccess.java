@@ -22,6 +22,31 @@ public interface McpWorldAccess extends WorldAccess {
         return b != null ? b.getId() : DEFAULT_AIR_BLOCK;
     }
 
+    /**
+     * Reads normalized block IDs for every cell in {@code min..max} in Y-Z-X order:
+     * index = {@code ((y - minY) * lenZ + (z - minZ)) * lenX + (x - minX)}.
+     * Platforms override this to perform a single server-thread snapshot instead of per-block hops.
+     */
+    default String[] readBlockIds(BlockPos3i min, BlockPos3i max) {
+        int lenX = max.getX() - min.getX() + 1;
+        int lenY = max.getY() - min.getY() + 1;
+        int lenZ = max.getZ() - min.getZ() + 1;
+        long total = (long) lenX * lenY * lenZ;
+        if (lenX <= 0 || lenY <= 0 || lenZ <= 0 || total > Integer.MAX_VALUE) {
+            return new String[0];
+        }
+        String[] out = new String[(int) total];
+        int idx = 0;
+        for (int y = min.getY(); y <= max.getY(); y++) {
+            for (int z = min.getZ(); z <= max.getZ(); z++) {
+                for (int x = min.getX(); x <= max.getX(); x++) {
+                    out[idx++] = InMemoryMcpWorldAccess.normalizeBlockId(getBlockId(BlockPos3i.of(x, y, z)));
+                }
+            }
+        }
+        return out;
+    }
+
     void setBlockId(BlockPos3i pos, String blockId);
 
     default int getMinY() {

@@ -28,8 +28,7 @@ public final class AiSelectionSupport {
     private static final String MATERIAL_SUMMARY_EMPTY = "empty";
     private static final String SYMMETRY_ASYMMETRIC = "asymmetric";
 
-    private static final long LARGE_SELECTION_SAMPLE_THRESHOLD = 10_000L;
-    private static final int LARGE_SELECTION_SAMPLE_RATE = 2;
+    private static final long MAX_SAMPLE_POINTS = 4_096L;
     private static final int DEFAULT_SELECTION_SAMPLE_RATE = 1;
     private static final double SYMMETRY_INCLUDE_SCORE_THRESHOLD = 0.5;
     private static final double PATTERN_INCLUDE_CONFIDENCE_THRESHOLD = 0.6;
@@ -62,8 +61,9 @@ public final class AiSelectionSupport {
         long sizeZ = (long) (maxZ - minZ) + 1;
         long totalBlocks = sizeX * sizeY * sizeZ;
 
-        int sampleRate = totalBlocks > LARGE_SELECTION_SAMPLE_THRESHOLD
-                ? LARGE_SELECTION_SAMPLE_RATE : DEFAULT_SELECTION_SAMPLE_RATE;
+        int sampleRate = totalBlocks > MAX_SAMPLE_POINTS
+                ? Math.max(2, (int) Math.ceil(Math.cbrt((double) totalBlocks / MAX_SAMPLE_POINTS)))
+                : DEFAULT_SELECTION_SAMPLE_RATE;
 
         Map<Block, Integer> blockCounts = new HashMap<>();
         long filledBlocks = 0;
@@ -71,8 +71,9 @@ public final class AiSelectionSupport {
         BlockPos.Mutable blockPos = new BlockPos.Mutable();
 
         for (int x = minX; x <= maxX; x += sampleRate) {
-            for (int y = minY; y <= maxY; y += sampleRate) {
-                for (int z = minZ; z <= maxZ; z += sampleRate) {
+            for (int z = minZ; z <= maxZ; z += sampleRate) {
+                if (!world.isChunkLoaded(x >> 4, z >> 4)) continue;
+                for (int y = minY; y <= maxY; y += sampleRate) {
                     sampledBlocks++;
                     blockPos.set(x, y, z);
                     var blockState = world.getBlockState(blockPos);

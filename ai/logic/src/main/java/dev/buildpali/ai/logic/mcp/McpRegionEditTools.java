@@ -45,24 +45,21 @@ final class McpRegionEditTools {
         JsonArray blockIndices = new JsonArray();
         int nonAir = 0;
 
-        for (int y = min.getY(); y <= max.getY(); y++) {
-            for (int z = min.getZ(); z <= max.getZ(); z++) {
-                for (int x = min.getX(); x <= max.getX(); x++) {
-                    String id = InMemoryMcpWorldAccess.normalizeBlockId(world.getBlockId(BlockPos3i.of(x, y, z)));
-                    if (!Block.isAirId(id)) {
-                        nonAir++;
-                    }
-                    counts.put(id, counts.containsKey(id) ? counts.get(id) + 1 : 1);
-                    Integer idx = paletteIndex.get(id);
-                    if (idx == null) {
-                        idx = paletteIndex.size();
-                        paletteIndex.put(id, idx);
-                        palette.add(id);
-                    }
-                    if (includeBlocks) {
-                        blockIndices.add(idx);
-                    }
-                }
+        String[] ids = world.readBlockIds(min, max);
+        for (int i = 0; i < ids.length; i++) {
+            String id = InMemoryMcpWorldAccess.normalizeBlockId(ids[i]);
+            if (!Block.isAirId(id)) {
+                nonAir++;
+            }
+            counts.put(id, counts.containsKey(id) ? counts.get(id) + 1 : 1);
+            Integer idx = paletteIndex.get(id);
+            if (idx == null) {
+                idx = paletteIndex.size();
+                paletteIndex.put(id, idx);
+                palette.add(id);
+            }
+            if (includeBlocks) {
+                blockIndices.add(idx);
             }
         }
 
@@ -95,23 +92,37 @@ final class McpRegionEditTools {
                     -32004);
         }
 
+        // Single padded snapshot so 6-neighbor support checks never hop back to the server thread per block.
+        int padMinX = min.getX() - 1, padMaxX = max.getX() + 1;
+        int padMinY = min.getY() - 1, padMaxY = max.getY() + 1;
+        int padMinZ = min.getZ() - 1, padMaxZ = max.getZ() + 1;
+        int padLenX = padMaxX - padMinX + 1;
+        int padLenZ = padMaxZ - padMinZ + 1;
+        String[] padded = world.readBlockIds(
+                BlockPos3i.of(padMinX, padMinY, padMinZ),
+                BlockPos3i.of(padMaxX, padMaxY, padMaxZ));
+
         Map<String, Integer> distribution = new LinkedHashMap<String, Integer>();
         int nonAir = 0;
         Integer minSolidY = null;
         Integer maxSolidY = null;
         int unsupported = 0;
+        int minWorldY = world.getMinY();
 
         for (int y = min.getY(); y <= max.getY(); y++) {
+            int py = y - padMinY;
             for (int z = min.getZ(); z <= max.getZ(); z++) {
+                int pz = z - padMinZ;
                 for (int x = min.getX(); x <= max.getX(); x++) {
-                    BlockPos3i pos = BlockPos3i.of(x, y, z);
-                    String id = InMemoryMcpWorldAccess.normalizeBlockId(world.getBlockId(pos));
+                    int px = x - padMinX;
+                    int idx = (py * padLenZ + pz) * padLenX + px;
+                    String id = InMemoryMcpWorldAccess.normalizeBlockId(padded[idx]);
                     distribution.put(id, distribution.containsKey(id) ? distribution.get(id) + 1 : 1);
                     if (!Block.isAirId(id)) {
                         nonAir++;
                         if (minSolidY == null || y < minSolidY) minSolidY = y;
                         if (maxSolidY == null || y > maxSolidY) maxSolidY = y;
-                        if (y > world.getMinY() && !hasAdjacentSupport(world, x, y, z)) {
+                        if (y > minWorldY && !hasAdjacentSupport(padded, px, py, pz, padLenX, padLenZ)) {
                             unsupported++;
                         }
                     }
@@ -136,21 +147,15 @@ final class McpRegionEditTools {
         return out;
     }
 
-    private static boolean hasAdjacentSupport(McpWorldAccess world, int x, int y, int z) {
-        BlockPos3i[] neighbors = new BlockPos3i[]{
-                BlockPos3i.of(x, y - 1, z),
-                BlockPos3i.of(x + 1, y, z),
-                BlockPos3i.of(x - 1, y, z),
-                BlockPos3i.of(x, y, z + 1),
-                BlockPos3i.of(x, y, z - 1),
-                BlockPos3i.of(x, y + 1, z)
-        };
-        for (BlockPos3i n : neighbors) {
-            if (!Block.isAirId(world.getBlockId(n))) {
-                return true;
-            }
-        }
-        return false;
+    private static boolean hasAdjacentSupport(String[] padded, int px, int py, int pz, int lenX, int lenZ) {
+        int plane = lenX * lenZ;
+        int center = (py * lenZ + pz) * lenX + px;
+        return !Block.isAirId(padded[center - plane])
+                || !Block.isAirId(padded[center + 1])
+                || !Block.isAirId(padded[center - 1])
+                || !Block.isAirId(padded[center + lenX])
+                || !Block.isAirId(padded[center - lenX])
+                || !Block.isAirId(padded[center + plane]);
     }
 
     static JsonObject handleEditPropose(McpToolServer server, JsonObject args, McpCallerContext caller) {

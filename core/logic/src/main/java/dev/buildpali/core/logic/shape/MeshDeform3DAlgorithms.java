@@ -289,18 +289,19 @@ final class MeshDeform3DAlgorithms {
 
                 int bx = cx + dx;
                 int bz = cz + dz;
-                int surfY = surfaceFinder.apply(bx, bz);
-                if (surfY < 0) continue;
+                Integer found = surfaceFinder.apply(bx, bz);
+                if (found == null || found == MeshDeformEngine.NO_SURFACE) continue;
+                int surfY = found;
 
-                int hXp = surfaceFinder.apply(bx + 1, bz);
-                int hXm = surfaceFinder.apply(bx - 1, bz);
-                int hZp = surfaceFinder.apply(bx, bz + 1);
-                int hZm = surfaceFinder.apply(bx, bz - 1);
+                Integer hXpObj = surfaceFinder.apply(bx + 1, bz);
+                Integer hXmObj = surfaceFinder.apply(bx - 1, bz);
+                Integer hZpObj = surfaceFinder.apply(bx, bz + 1);
+                Integer hZmObj = surfaceFinder.apply(bx, bz - 1);
 
-                if (hXp < 0) hXp = surfY;
-                if (hXm < 0) hXm = surfY;
-                if (hZp < 0) hZp = surfY;
-                if (hZm < 0) hZm = surfY;
+                int hXp = (hXpObj == null || hXpObj == MeshDeformEngine.NO_SURFACE) ? surfY : hXpObj;
+                int hXm = (hXmObj == null || hXmObj == MeshDeformEngine.NO_SURFACE) ? surfY : hXmObj;
+                int hZp = (hZpObj == null || hZpObj == MeshDeformEngine.NO_SURFACE) ? surfY : hZpObj;
+                int hZm = (hZmObj == null || hZmObj == MeshDeformEngine.NO_SURFACE) ? surfY : hZmObj;
 
                 double dhX = (hXp - hXm) * 0.5;
                 double dhZ = (hZp - hZm) * 0.5;

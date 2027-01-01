@@ -358,6 +358,7 @@ Regression tests for ai logic analysis evaluation behavior.
 ## ai/logic/src/test/java/dev/buildpali/ai/logic/mcp
 
 - `AccessKeysTest.java` — Each program has a key, an owner and a level of its own, which survive a restart; the key itself is kept nowhere.
+- `McpAuditRegressionTest.java` — Verifies MCP single-snapshot region inspection and HTTP request body size cap / executor shutdown.
 - `McpGoldenEvaluationTest.java` — ROADMAP Phase 2 golden evaluation & opt-in trace filtering test suite.
 - `McpPelicanBenchmarkTest.java` — ROADMAP Phase 2: 3D-SVG pre-application structural integrity & "3D Pelican" composite golden benchmark.
 - `McpSchemaContractTest.java` — Schema contract test comparing generated MCP v1 schemas against the pinned resource file.
@@ -402,12 +403,6 @@ Regression tests for ai logic simulation behavior.
 
 - `build.gradle.kts` — Builds the AI Fabric 1.21.1 mod (/bp ai and the MCP tool server) on top of ai logic and the core mod.
 - `gradle.properties` — ===== BuildPali Core Fabric 1.21.1 (Module Properties) ===== NOTE: minecraft_version, yarn_mappings, loader_version, fabric_version are inherited from root gradle.properties (SSOT)
-
-## ai/mod-fabric-1_21_1/src/main/java/dev/buildpali/ai/logic/pipeline
-
-Coordinates generation stages and passes build context between them.
-
-- `PromptLoader.java` — Runtime prompt loader fallback for Fabric AI module startup.
 
 ## ai/mod-fabric-1_21_1/src/main/java/dev/buildpali/ai/platform/fabric/v1_21_1
 

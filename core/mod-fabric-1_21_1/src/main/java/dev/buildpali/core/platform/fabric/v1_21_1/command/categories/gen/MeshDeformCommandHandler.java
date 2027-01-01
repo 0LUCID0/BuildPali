@@ -1,6 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen;
 
 import com.mojang.brigadier.context.CommandContext;
+import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.core.logic.edit.mask.Mask;
@@ -117,7 +118,7 @@ public final class MeshDeformCommandHandler {
                     return y;
                 }
             }
-            return worldSurfaceY >= 0 ? worldSurfaceY : -1;
+            return worldSurfaceY >= world.getBottomY() ? worldSurfaceY : null;
         };
 
         BlockPos.Mutable mutablePos = new BlockPos.Mutable();
@@ -149,12 +150,23 @@ public final class MeshDeformCommandHandler {
         java.util.function.IntConsumer report = a -> player.sendMessage(BuildPaliCoreFabricMod.msg("msg.mesh.deform_done",
             "op", opStr, "count", Math.max(0, a), "radius", radius, "strength", strength, "falloff", falloffName), false);
         // the surface is read and deformed as the player's next job, after the edits issued before this one
+        final String playerId = player.getUuidAsString();
+        final long seed = SessionEditRunner.seedFor(playerId);
         int applied = SessionEditRunner.reporting(report, () -> SessionEditRunner.applyReading(player, session -> {
             List<MeshDeformEngine.BlockChange> changes = MeshDeformEngine.compute(
                 surfaceFinder, accessor, centerBp,
                 radius, strength, opFinal, falloffFinal, mat,
                 centre.getY());
             // 비파괴 편집: 직접 world.setBlockState 대신 AsyncEditSession 경유 → 배치 + undo 기록
+            WorldAccess maskReads = null;
+            if (mask != null) {
+                WorldAccess access = FabricWorldAccess.forPlayer(world, playerId);
+                maskReads = session.preEditView(access);
+                var sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+                boolean hasSel = sel != null && sel.isComplete();
+                dev.buildpali.core.logic.edit.mask.MaskBinding.bind(mask, maskReads,
+                    hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null, centerBp, playerId, seed);
+            }
             BlockPos.Mutable mcPos = new BlockPos.Mutable();
             Map<String, Pattern> patterns = new HashMap<>(4);
             int n = 0;
@@ -162,7 +174,11 @@ public final class MeshDeformCommandHandler {
                 BlockPos3i p = c.pos();
                 mcPos.set(p.getX(), p.getY(), p.getZ());
                 if (!world.isInBuildLimit(mcPos)) continue;
-                if (mask != null && !mask.test(p, Registries.BLOCK.getId(world.getBlockState(mcPos).getBlock()).toString())) continue;
+                if (mask != null) {
+                    dev.buildpali.api.world.Block cur = maskReads.getBlock(p);
+                    String curId = cur == null || cur.getId() == null ? "minecraft:air" : cur.getId();
+                    if (!mask.test(p, curId)) continue;
+                }
                 // the material, or a block the engine chose itself (rock on a steep slope)
                 session.setBlockWithPattern(p, patterns.computeIfAbsent(c.blockId(), spec -> PatternParser.parse(spec, ShapeBlockResolver::resolveBlock)));
                 n++;

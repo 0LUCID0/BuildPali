@@ -38,8 +38,9 @@ final class MeshDeformHeightmapAlgorithms {
 
                 int bx = cx + dx;
                 int bz = cz + dz;
-                int surfY = surfaceFinder != null ? surfaceFinder.apply(bx, bz) : -1;
-                if (surfY < 0) continue; // no surface found — skip
+                Integer found = surfaceFinder != null ? surfaceFinder.apply(bx, bz) : null;
+                if (found == null || found == MeshDeformEngine.NO_SURFACE) continue; // no surface found — skip
+                int surfY = found;
 
                 String surfBlock = worldAccess.getBlock(bx, surfY, bz);
 

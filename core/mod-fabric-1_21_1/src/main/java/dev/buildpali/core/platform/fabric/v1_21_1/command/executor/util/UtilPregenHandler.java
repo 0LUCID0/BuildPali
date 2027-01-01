@@ -149,7 +149,14 @@ public final class UtilPregenHandler {
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (Job job : JOBS.values()) ask(job);
         });
-        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> JOBS.clear());
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents.UNLOAD.register((server, world) -> {
+            Job job = JOBS.remove(world);
+            if (job != null) job.stopped = true;
+        });
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            for (Job job : JOBS.values()) job.stopped = true;
+            JOBS.clear();
+        });
     }
 
     /** Chunks asked for while fewer than AT_ONCE are in flight, and the job ended when there are none left. */
@@ -180,6 +187,7 @@ public final class UtilPregenHandler {
                     job.inFlight--;
                     job.done++;
                     cm.removeTicket(PREGEN_TICKET, pos, 0, pos);   // generated and saved: it may unload again
+                    if (job.stopped || world.getServer() == null || !world.getServer().isRunning()) return;
                     ask(job);
                 }, world.getServer());
         }

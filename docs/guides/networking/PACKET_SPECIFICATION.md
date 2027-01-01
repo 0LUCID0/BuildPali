@@ -95,27 +95,8 @@ The numbers are in the registrations. `ClientPacketsTest` checks that every pack
 
 Located in [`DecoderHandlerMixin.java`](../../../core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/mixin/DecoderHandlerMixin.java):
 
-```java
-// Precision Safety Net: Safely consumes trailing extra bytes for DynamicRegistries/RegistryData (184B configuration registry),
-// CustomPayload (14B/79B mod handshake), PlayerAbilities (2B flight capability), Recipe (35B owo recipe remainder),
-// GameJoin (3B metadata), Spawn (14B PlayerSpawnPositionS2CPacket metadata), and Inventory/Screen/Container/Slot (17B item metadata),
-// while preserving FeaturesS2CPacket (feature flag validation), FinishConfiguration, and Handshake 100% untouched.
-if (packetName.contains("DynamicRegistries") || packetName.contains("RegistryData") ||
-    packetName.contains("CustomPayload") || packetName.contains("PlayerAbilities") ||
-    packetName.contains("Recipe") || packetName.contains("GameJoin") ||
-    packetName.contains("Spawn") || packetName.contains("Inventory") ||
-    packetName.contains("Screen") || packetName.contains("Container") ||
-    packetName.contains("Slot")) {
-    if (extraBytes > 0) {
-        if (WARNED_PACKET_TYPES.add(packetName)) {
-            LOGGER.warn("Packet {} had {} extra bytes! Safely skipping to prevent DecoderException disconnect.", packetName, extraBytes);
-        }
-        in.skipBytes(extraBytes);
-    }
-    out.add(packet);
-    ci.cancel();
-}
-```
+- Applies **only to clientbound (`NetworkSide.CLIENTBOUND`, S2C)** packets; serverbound (`NetworkSide.SERVERBOUND`, C2S) packets with unread trailing bytes are **never** intercepted and always trigger vanilla's `IOException` disconnect (§4).
+- On clientbound multi-packet buffers, forwards the decoded packet and lets Netty's frame decoder decode the remaining bytes rather than disconnecting.
 
 ### Safety Guarantee Table
 

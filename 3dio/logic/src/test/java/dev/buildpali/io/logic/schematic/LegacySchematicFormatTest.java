@@ -82,4 +82,20 @@ class LegacySchematicFormatTest {
         assertFalse(LegacySchematicFormat.hasValidExtension("sample.nbt"));
         assertFalse(LegacySchematicFormat.hasValidExtension(null));
     }
+
+    @Test
+    void testTruncatedBlocksArrayThrowsIOException() throws IOException {
+        Path file = tempDir.resolve("truncated.schematic");
+        try (java.io.DataOutputStream dos = new java.io.DataOutputStream(
+                new java.util.zip.GZIPOutputStream(java.nio.file.Files.newOutputStream(file)))) {
+            dos.writeByte(10); // TAG_Compound
+            dos.writeUTF("Schematic");
+            dos.writeByte(2); dos.writeUTF("Width"); dos.writeShort(10);
+            dos.writeByte(2); dos.writeUTF("Height"); dos.writeShort(10);
+            dos.writeByte(2); dos.writeUTF("Length"); dos.writeShort(10);
+            dos.writeByte(7); dos.writeUTF("Blocks"); dos.writeInt(5); dos.write(new byte[5]);
+            dos.writeByte(0); // TAG_End
+        }
+        assertThrows(IOException.class, () -> LegacySchematicFormat.load(file));
+    }
 }
