@@ -1609,9 +1609,10 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.selection .
 
 Package dev.buildpali.core.platform.fabric.v1_21_1.service.system .
 
-- `FabricLandProtectionService.java` — Fabric adapter for Patbox's Common Protection API (eu.pb4:common-protection-api).
+- `FabricLandProtectionService.java` — Whose land an edit would write on: Patbox's Common Protection API (eu.pb4:common-protection-api), which most claim mods answer, and OpacClaims for the one that does not.
 - `JobControlService.java` — Service facilitating player job control (stopping, pausing, resuming, cancelling).
 - `LocalizationService.java` — Turns language keys into display text with filled arguments, and groups long block counts with separators.
+- `OpacClaims.java` — Asks Open Parties and Claims whose land a block is on, through its public API: it does not answer the Common Protection API that FabricLandProtectionService asks the other claim mods with.
 - `PermissionService.java` — Whether a command source may use a BuildPali permission node, through the Fabric Permissions API every permission mod answers on Fabric (LuckPerms and others; the API is bundled in BuildPali, so it is there without on...
 - `PermissionSyncService.java` — Evaluates and pushes BuildPali permission summaries (§9.5) to connected editor clients on join, handshake, and whenever permissions or land protection settings change.
 - `PlayerOutput.java` — Applies each player's OutputPolicy across alias expansion hints, edit results, progress updates, and errors.

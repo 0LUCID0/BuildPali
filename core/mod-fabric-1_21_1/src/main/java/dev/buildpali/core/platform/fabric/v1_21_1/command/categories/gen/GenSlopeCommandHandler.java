@@ -128,7 +128,7 @@ public final class GenSlopeCommandHandler {
                 BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_mask", "detail", e)));
             return 0;
         }
-        int limit = Math.min(MAX_CHANGES, EditLimits.forPlayer(player).maxBlocksPerEdit());
+        int limit = Math.min(MAX_CHANGES, EditLimits.of(player).maxBlocksPerEdit());
         IntConsumer report = count -> player.sendMessage(count < 0
             ? BuildPaliCoreFabricMod.msg("msg.slope.too_large", "max", limit)
             : BuildPaliCoreFabricMod.msg(count == 0 ? "msg.slope.unchanged" : "msg.slope.done", "count", count), false);

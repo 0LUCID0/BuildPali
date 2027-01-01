@@ -25,8 +25,11 @@ public final class SlopeToolLogic {
 
     /** The ground block a click on {@code clicked} means: the one under a plant or a tree, else the block itself. */
     public static BlockPos point(ClientWorld world, BlockPos clicked) {
-        if (world == null || GroundColumn.isGround(at(world, clicked.getX(), clicked.getY(), clicked.getZ()))) return clicked;
-        int y = GroundColumn.below((x, yy, z) -> at(world, x, yy, z), clicked.getX(), clicked.getY(), clicked.getZ(), world.getBottomY());
+        return world == null ? clicked : point((x, y, z) -> at(world, x, y, z), clicked, world.getBottomY());
+    }
+
+    static BlockPos point(GroundColumn.Blocks world, BlockPos clicked, int lowestY) {
+        int y = GroundColumn.below(world, clicked.getX(), clicked.getY(), clicked.getZ(), lowestY);
         return y == GroundColumn.NONE ? clicked : new BlockPos(clicked.getX(), y, clicked.getZ());
     }
 

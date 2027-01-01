@@ -199,7 +199,7 @@ public final class TerrainSlope {
         if (last > top) return last;
         int lowest = Math.max(lowestY, top - REACH);
         int found = GroundColumn.below(world, x, Math.min(top, highestY), z, lowest);
-        return found < lowest ? lowestY - 1 : found;
+        return found == GroundColumn.NONE ? lowestY - 1 : found;
     }
 
     /** Air from over {@code top} up to {@code ground}, and the plants and trunk that stood on it. */

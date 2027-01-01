@@ -1344,6 +1344,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/tool
 
 - `LeftToolCatalogCommandHintTest.java` — Verifies the client tool catalog's command hints against docs/spec/command-tree.txt, ensures canonical erode naming, and checks that palette keyword lang keys match lowercased EditorScreenId IDs.
+- `SlopeToolLogicTest.java` — The ground block a click of the slope tool means, also where there is no ground at all.
 - `ToolIconsTest.java` — Checks that every tool, brush, shape and screen asks for a picture that exists, and that one list never repeats a picture.
 - `ToolsetGridModelTest.java` — Checks the toolset grid: every tool once by default, folder identity and depth, JSON round trip and recent tools.
 

@@ -34,10 +34,10 @@ public final class GroundColumn {
         return game.isSolid(b.getId()) && game.collisionHeight(b.getId()) > 0;
     }
 
-    /** The y of the highest ground at or below {@code fromY}, or {@code lowestY - 1} when there is none down to {@code lowestY}. */
+    /** The y of the highest ground at or below {@code fromY}, or {@link #NONE} when there is none down to {@code lowestY}. */
     public static int below(Blocks world, int x, int fromY, int z, int lowestY) {
         for (int y = fromY; y >= lowestY; y--) if (isGround(world.at(x, y, z))) return y;
-        return lowestY - 1;
+        return NONE;
     }
 
     /**

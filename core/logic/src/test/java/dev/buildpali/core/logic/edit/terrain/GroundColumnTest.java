@@ -51,7 +51,7 @@ class GroundColumnTest {
         assertEquals(0, GroundColumn.below(tree, 0, 10, 0, -5));
         GroundColumn.Blocks pond = column(block("sand"), block("water"), block("water"));
         assertEquals(0, GroundColumn.below(pond, 0, 10, 0, -5));
-        assertEquals(-6, GroundColumn.below(column(), 0, 10, 0, -5), "none: one under the lowest looked at");
+        assertEquals(GroundColumn.NONE, GroundColumn.below(column(), 0, 10, 0, -5));
     }
 
     @Test
