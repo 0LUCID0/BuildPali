@@ -9,6 +9,9 @@ Quick answers to the most common questions about installing BuildPali, game mode
 ??? question "Do players need BuildPali installed on their client to use it on a multiplayer server?"
     **No.** Installing `buildpali-core` on the server enables all `/bp` commands, wands, brushes, clipboards, and undo history even for vanilla clients. Installing `buildpali-gui` on the client adds the `Right Shift` 3D Editor GUI, selection outlines, 3D gizmos, and ghost-block paste previews.
 
+??? question "I joined without the mod and part of my `/bp` command is red"
+    A game without the mod does not know the words used in place of a position, such as `/bp selection pos1 aim` or `pos1`, and paints them red. Press Enter anyway: the server runs the command. Numbers, `~` positions, `#logs` and quoted patterns with a space are not painted red.
+
 ??? question "Do I need all five modules?"
     Install only what you want:
     - **Core** (Required): All `/bp` categories and server engine
