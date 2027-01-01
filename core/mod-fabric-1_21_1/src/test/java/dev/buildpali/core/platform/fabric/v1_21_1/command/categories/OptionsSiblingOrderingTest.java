@@ -500,7 +500,7 @@ class OptionsSiblingOrderingTest {
         assertCannotExecute("bp near removebelow 4");
         assertCannotExecute("bp selection size");
         assertCannotExecute("bp selection listchunks");
-        assertCannotExecute("bp selection expand vertical");
+        assertOptionsRejected("bp selection expand vertical", SelCommands.NAMED_DIRS);
         assertCannotExecute("bp selection refine boundingbox");
         assertCannotExecute("bp selection refine hull");
         assertCannotExecute("bp selection cyl 0 64 0 5 10");
@@ -601,7 +601,7 @@ class OptionsSiblingOrderingTest {
         assertOptionsRejected("bp edit deform -r y-=2", deformDeclared);
         assertOptionsRejected("bp edit deform y-=2 -r", deformDeclared);
 
-        assertCannotExecute("bp selection expand 5 sideways");
+        assertOptionsRejected("bp selection expand 5 sideways", SelCommands.NAMED_DIRS);
         assertCannotExecute("bp clipboard flip sideways");
         assertCannotExecute("bp object flip sideways");
         Map<String, CommandOptions.Kind> moveDeclared = OptionsArgument.declare(

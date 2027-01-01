@@ -27,7 +27,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.event.WandEventHandler;
  */
 public final class SelCommands {
 
-    private static final java.util.Map<String, CommandOptions.Kind> NAMED_DIRS = declareDirections();
+    static final java.util.Map<String, CommandOptions.Kind> NAMED_DIRS = declareDirections();
 
     private static java.util.Map<String, CommandOptions.Kind> declareDirections() {
         java.util.Map<String, CommandOptions.Kind> map = new java.util.LinkedHashMap<>();

@@ -394,9 +394,13 @@ public final class ImGuiWidgets {
         ImGui.endTooltip();
     }
 
-    /** The editor's font has no long dashes and would draw a question mark; a hyphen says the same. */
+    private static final java.util.regex.Pattern MC_COLOR_CODE = java.util.regex.Pattern.compile("§[0-9a-fk-orA-FK-OR]?");
+
+    /** The editor's font has no long dashes or Minecraft section codes and would draw question marks. */
     public static String drawable(String s) {
-        return s.replace('\u2014', '-').replace('\u2013', '-');
+        if (s == null || s.isEmpty()) return "";
+        String cleaned = s.indexOf('§') >= 0 ? MC_COLOR_CODE.matcher(s).replaceAll("") : s;
+        return cleaned.replace('\u2014', '-').replace('\u2013', '-');
     }
 
     public static String txt(String s) {

@@ -272,6 +272,8 @@ bp edit replace <from> <to>
 bp edit replace <from> <to> <opts>
 bp edit replace pairs
 bp edit replace pairs <pairs>
+bp edit revolve
+bp edit revolve <count>
 bp edit rotate
 bp edit rotate <angle>
 bp edit rotate <angle> <axis>
@@ -834,6 +836,12 @@ bp object species <species>
 bp object target
 bp object use <id>
 bp object use <id> <opts>
+bp query
+bp query biomes
+bp query blocks
+bp query blocks where <mask>
+bp query history
+bp query objects
 bp run
 bp run <command>
 bp schematic
@@ -884,6 +892,7 @@ bp selection connected <opts>
 bp selection contract
 bp selection contract <amount>
 bp selection contract <amount> <dir>
+bp selection contract <opts>
 bp selection count
 bp selection count <pattern>
 bp selection cylinder
@@ -897,6 +906,7 @@ bp selection ellipsoid <rx> <ry> <rz> <opts>
 bp selection expand
 bp selection expand <amount>
 bp selection expand <amount> <dir>
+bp selection expand <opts>
 bp selection expand max
 bp selection expand max down
 bp selection expand max up
@@ -908,6 +918,7 @@ bp selection grow <amount>
 bp selection info
 bp selection inset
 bp selection inset <amount>
+bp selection inset <amount> <sides>
 bp selection intersect
 bp selection lasso
 bp selection lasso add
@@ -921,6 +932,7 @@ bp selection lasso3d clear
 bp selection lasso3d finish
 bp selection outset
 bp selection outset <amount>
+bp selection outset <amount> <sides>
 bp selection pos1
 bp selection pos1 <point>
 bp selection pos2

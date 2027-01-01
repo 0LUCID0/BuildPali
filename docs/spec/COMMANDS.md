@@ -126,6 +126,7 @@
 | `/bp edit remap material` | `<from> <opts>`<br>`<from> <to> <opts>` | 한 재질 계열을 다른 재질로 바꾸고 각 블록의 형태는 유지 |
 | `/bp edit replace` | `<from> <to> <opts>` | 블록 교체 |
 | `/bp edit replace pairs` | `<pairs>` | 여러 바꾸기를 한 번에: 원래 바꿀것 원래 바꿀것 ... |
+| `/bp edit revolve` | `<count>` |  |
 | `/bp edit rotate` | `<angle> <axis> <opts>`<br>`<angle> <opts>` | 선택 영역 제자리 회전 (displays: 아무 각도로, 표시 엔티티로) |
 | `/bp edit scatter` | `<pattern> <density> <opts>` | 선택 영역의 땅 위에 패턴을 흩뿌리기 |
 | `/bp edit set` | `<pattern> <opts>` | 블록 채우기 |
@@ -338,6 +339,15 @@
 | `/bp object target` |  | 바라보는 오브젝트 선택 |
 | `/bp object use` | `<id> <opts>` | ID나 번호로 고르기. 종류를 쓰면(tree kind=oak) 그 종류를 모두 고름 |
 
+## query
+
+| 명령 | 형태 | 설명 |
+| --- | --- | --- |
+| `/bp query biomes` |  |  |
+| `/bp query blocks where` | `<mask>` |  |
+| `/bp query history` |  |  |
+| `/bp query objects` |  |  |
+
 ## run
 
 | 명령 | 형태 | 설명 |
@@ -377,19 +387,19 @@
 | `/bp selection chunks` |  | 선택 영역이 걸친 청크 목록 |
 | `/bp selection clear` |  | 선택 영역 해제 |
 | `/bp selection connected` | `<limit> <opts>`<br>`<opts>` | 바라보는 블록과 이어진 같은 블록만 선택 (매직 선택) |
-| `/bp selection contract` | `<amount> <dir>` | 선택 영역 축소 |
+| `/bp selection contract` | `<amount> <dir>`<br>`<opts>` | 선택 영역 축소 |
 | `/bp selection count` | `<pattern>` | 블록 세기 |
 | `/bp selection cylinder` | `<radius> <height> <opts>` | 내 위치(또는 at=x,y,z) 기준 원기둥 선택 |
 | `/bp selection distribution` | `<opts>` | 블록 분포 |
 | `/bp selection ellipsoid` | `<rx> <ry> <rz> <opts>` | 내 위치(또는 at=x,y,z) 기준 타원체 선택 |
-| `/bp selection expand` | `<amount> <dir>` | 선택 영역 확장 |
+| `/bp selection expand` | `<amount> <dir>`<br>`<opts>` | 선택 영역 확장 |
 | `/bp selection expand max down` |  | 월드 바닥 끝까지 확장 |
 | `/bp selection expand max up` |  | 월드 꼭대기 끝까지 확장 |
 | `/bp selection expand max vertical` |  | 위아래 끝까지 확장 (월드 높이 전체) |
 | `/bp selection face` | `<limit>` | 바라보는 면에서 이어진 같은 블록 선택 |
 | `/bp selection grow` | `<amount>` | 선택 상자를 맞닿은 블록까지 넓히기 |
 | `/bp selection info` |  | 선택 영역 정보 |
-| `/bp selection inset` | `<amount>` | 모든 면 안쪽으로 줄이기 |
+| `/bp selection inset` | `<amount> <sides>` | 모든 면 안쪽으로 줄이기 |
 | `/bp selection intersect` |  | 선택 영역과 저장한 영역이 겹치는 곳만 남기기 |
 | `/bp selection lasso add` | `<point>` | 올가미에 점 추가 (서 있는 곳 또는 x z) |
 | `/bp selection lasso clear` |  | 올가미 점 지우기 |
@@ -397,7 +407,7 @@
 | `/bp selection lasso3d add` | `<point>` | 3D 올가미에 점 추가 |
 | `/bp selection lasso3d clear` |  | 3D 올가미 점 지우기 |
 | `/bp selection lasso3d finish` |  | 3D 올가미를 닫아 선택 |
-| `/bp selection outset` | `<amount>` | 전체 방향 밖으로 넓히기 |
+| `/bp selection outset` | `<amount> <sides>` | 전체 방향 밖으로 넓히기 |
 | `/bp selection pos1` | `<point>` | 첫 번째 모서리 설정: 선 자리, 또는 me, aim(바라보는 블록), pos2, x y z |
 | `/bp selection pos2` | `<point>` | 두 번째 모서리 설정: 선 자리, 또는 me, aim(바라보는 블록), pos1, x y z |
 | `/bp selection refine box` |  | 선택을 감싸는 상자로 바꾸기 |
