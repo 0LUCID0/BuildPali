@@ -82,6 +82,10 @@
 | [`docs/guides/user-guides/OBJECT_AND_ENTITY_GUIDE.md`](guides/user-guides/OBJECT_AND_ENTITY_GUIDE.md) | `object` · `entity` 카테고리: 월드 객체화 스캔·비파괴 변환과 디스플레이·갑옷 거치대 제어 가이드 |
 | [`docs/guides/user-guides/AUTOMATION_AND_WORLD_GUIDE.md`](guides/user-guides/AUTOMATION_AND_WORLD_GUIDE.md) | `custom` · `run` · `world` · `navigate` · `system` 카테고리: 별칭·변수·매크로·프리셋, 바닐라 명령 연동, 월드·이동·작업 제어 가이드 |
 | [`docs/guides/user-guides/SERVER_ADMIN_GUIDE.md`](guides/user-guides/SERVER_ADMIN_GUIDE.md) | 서버 권한, 작업량 제한, 안티 그리핑 및 성능 튜닝 가이드 |
+| [`docs/guides/reference/PATTERNS_REFERENCE.md`](guides/reference/PATTERNS_REFERENCE.md) · [`MASKS_REFERENCE.md`](guides/reference/MASKS_REFERENCE.md) · [`EXPRESSIONS_REFERENCE.md`](guides/reference/EXPRESSIONS_REFERENCE.md) | 패턴 문법, 마스크 문법·연산자 우선순위, 수학식·`for=`·`functions.json` 독립 레퍼런스 |
+| [`docs/guides/reference/SERVER_CONFIG_REFERENCE.md`](guides/reference/SERVER_CONFIG_REFERENCE.md) · [`FAQ.md`](guides/reference/FAQ.md) | `config/buildpali-core.json` 및 `/bp system configuration` 전체 키 레퍼런스와 통합 FAQ |
+| [`docs/guides/reference/DEVELOPER_API_GUIDE.md`](guides/reference/DEVELOPER_API_GUIDE.md) · [`CONTRIBUTING_GUIDE.md`](guides/reference/CONTRIBUTING_GUIDE.md) · [`CONTRIBUTING.md`](../CONTRIBUTING.md) | `:api`(MIT) 애드온 개발자 API 가이드와 기여자 가이드라인 (영문 대응: `docs/en/reference/`) |
+| [`docs/en/reference/COMMANDS.md`](en/reference/COMMANDS.md) | (생성됨, 손대지 않음) `./gradlew commandRef`가 `command-tree.txt`와 `en_us.json`으로 생성하는 영문 전체 명령 참조표 |
 | [`api/README.md`](../api/README.md) · [`core/README.md`](../core/README.md) · [`gui/README.md`](../gui/README.md) · [`terrain/README.md`](../terrain/README.md) · [`3dio/README.md`](../3dio/README.md) · [`ai/README.md`](../ai/README.md) | 각 Gradle 모듈의 패키지 지도와 모듈 경계 |
 
 ## 4. 그 밖의 문서

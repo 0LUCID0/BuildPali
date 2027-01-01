@@ -12,12 +12,12 @@
 | [ai](ai.md) | 308 |
 | [api](api.md) | 163 |
 | [core](core.md) | 1224 |
-| [docs](docs.md) | 85 |
+| [docs](docs.md) | 104 |
 | [examples](examples.md) | 1 |
 | [gradle](gradle.md) | 8 |
 | [gui](gui.md) | 954 |
 | [ml](ml.md) | 37 |
-| [root](root.md) | 19 |
+| [root](root.md) | 20 |
 | [scripts](scripts.md) | 1 |
 | [terrain](terrain.md) | 28 |
 | [tools](tools.md) | 41 |

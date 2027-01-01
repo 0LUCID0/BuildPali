@@ -6,6 +6,11 @@
 
 ## 1. Schematics (`/bp schematic`)
 
+<figure class="bp-shot" markdown>
+![BuildPali Editor Right Dock Library / Schematics panel](../../assets/images/shot-editor-blueprints.png)
+<figcaption>Editor GUI Right Dock Library panel — manage Schematics, Clipboard slots, History, exports, and blueprint search in one place</figcaption>
+</figure>
+
 ### 1.1 Supported Formats & Modules
 
 | Format | Origin / Compatibility | Read | Write | Module | Notes |

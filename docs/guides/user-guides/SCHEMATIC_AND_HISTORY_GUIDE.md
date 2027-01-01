@@ -6,6 +6,11 @@
 
 ## 1. 설계도 파일과 공유 (`/bp schematic`)
 
+<figure class="bp-shot" markdown>
+![빌드빨리 에디터 우측 도크 Library / Schematics 패널](../../assets/images/shot-editor-blueprints.png)
+<figcaption>에디터 우측 도크의 Library 패널 — 설계도(Schematics), 클립보드(Clipboard), 기록(History) 탭과 내보내기·검색 기능을 한곳에서 관리합니다</figcaption>
+</figure>
+
 ### 1.1 지원 파일 형식과 호환성
 
 기본 Core 모듈만으로 바닐라 구조물(`.nbt`)과 오브젝트(`.bpobj`)를 다루며, 선택 모듈 **3DIO(`buildpali-3dio`)**를 설치하면 WorldEdit·FAWE·Axiom·Litematica·MCEdit 파일까지 통합 지원합니다.

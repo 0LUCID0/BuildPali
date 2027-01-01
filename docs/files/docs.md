@@ -28,9 +28,13 @@
 - `object-entity-flow.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
 - `shot-clipboard-paste.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `shot-edit-patterns.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
+- `shot-editor-blueprints.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `shot-editor-hero.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `shot-editor-palette.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
+- `shot-editor-pattern-panel.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
+- `shot-entity-gizmo.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `shot-generate-shapes.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
+- `shot-maze-tool.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `shot-near-sculpt.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `shot-object-entity.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 
@@ -62,6 +66,17 @@
 - `SCHEMATIC_AND_HISTORY_GUIDE.md` — Schematics & History Guide (`schematic` · `history`)
 - `SELECTION_GUIDE.md` — Region Selection & Physics Check Guide (`selection`)
 - `SERVER_ADMIN_GUIDE.md` — Server Administration Guide
+
+## docs/en/reference
+
+- `COMMANDS.md` — Command Reference
+- `CONTRIBUTING_GUIDE.md` — Contributing Guidelines
+- `DEVELOPER_API_GUIDE.md` — Developer & Addon API Guide (`:api`)
+- `EXPRESSIONS_REFERENCE.md` — Expressions, Loops (`for=`) & Custom Functions Reference
+- `FAQ.md` — Frequently Asked Questions (FAQ)
+- `MASKS_REFERENCE.md` — Mask Grammar Reference
+- `PATTERNS_REFERENCE.md` — Pattern Grammar Reference
+- `SERVER_CONFIG_REFERENCE.md` — Server & Personal Configuration Reference (`config/buildpali-core.json`)
 
 ## docs/guides
 
@@ -98,6 +113,16 @@
 ## docs/guides/networking
 
 - `PACKET_SPECIFICATION.md` — BuildPali Networking & Packet Specification Documentation
+
+## docs/guides/reference
+
+- `CONTRIBUTING_GUIDE.md` — 기여자 가이드라인 (Contributing Guide)
+- `DEVELOPER_API_GUIDE.md` — 개발자 · 애드온 API 가이드 (`:api`)
+- `EXPRESSIONS_REFERENCE.md` — 수식 · 반복(`for=`) · 사용자 정의 함수 레퍼런스
+- `FAQ.md` — 자주 묻는 질문 (FAQ)
+- `MASKS_REFERENCE.md` — 마스크 문법 레퍼런스 (Masks)
+- `PATTERNS_REFERENCE.md` — 패턴 문법 레퍼런스 (Patterns)
+- `SERVER_CONFIG_REFERENCE.md` — 서버 및 개인 설정 레퍼런스 (`config/buildpali-core.json`)
 
 ## docs/guides/user-guides
 

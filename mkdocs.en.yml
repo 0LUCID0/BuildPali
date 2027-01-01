@@ -124,3 +124,13 @@ nav:
       - AI Agent, Local LLM & MCP Server: guides/AI_AND_MCP_GUIDE.md
   - Server Admin:
       - Permissions, Limits & Administration: guides/SERVER_ADMIN_GUIDE.md
+      - Server & Session Config Reference: reference/SERVER_CONFIG_REFERENCE.md
+  - Reference & FAQ:
+      - Pattern Grammar Reference: reference/PATTERNS_REFERENCE.md
+      - Mask Grammar Reference: reference/MASKS_REFERENCE.md
+      - Expressions, Loops & Custom Functions: reference/EXPRESSIONS_REFERENCE.md
+      - Full Command Reference: reference/COMMANDS.md
+      - Frequently Asked Questions (FAQ): reference/FAQ.md
+  - Developers:
+      - Developer & Addon API (:api): reference/DEVELOPER_API_GUIDE.md
+      - Contributing Guidelines: reference/CONTRIBUTING_GUIDE.md

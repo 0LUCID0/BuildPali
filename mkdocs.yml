@@ -151,9 +151,17 @@ nav:
       - 로컬 LLM · Ollama 설정: guides/ai/LOCAL_LLM_GUIDE.md
   - 서버 운영:
       - 권한 · 제한 · 서버 관리: guides/user-guides/SERVER_ADMIN_GUIDE.md
+      - 서버 및 개인 설정 키 레퍼런스: guides/reference/SERVER_CONFIG_REFERENCE.md
       - 외부 모드 호환성: guides/MOD_COMPATIBILITY.md
-  - 레퍼런스:
+  - 레퍼런스 · FAQ:
+      - 패턴 문법 레퍼런스: guides/reference/PATTERNS_REFERENCE.md
+      - 마스크 문법 레퍼런스: guides/reference/MASKS_REFERENCE.md
+      - 수식 · 반복 · 사용자 정의 함수: guides/reference/EXPRESSIONS_REFERENCE.md
       - 명령어 종합 예시: guides/user-guides/COMMAND_GUIDE.md
       - 전체 명령어 트리 표: spec/COMMANDS.md
+      - 자주 묻는 질문 (FAQ): guides/reference/FAQ.md
       - 타 모드 기능 비교: FEATURE_COMPARISON.md
       - 성능 벤치마크: BENCHMARK.md
+  - 개발자 · 기여:
+      - 개발자 · 애드온 API (:api): guides/reference/DEVELOPER_API_GUIDE.md
+      - 기여자 가이드라인: guides/reference/CONTRIBUTING_GUIDE.md

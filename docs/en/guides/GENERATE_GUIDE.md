@@ -77,6 +77,11 @@ Every generated maze guarantees a valid connected path between every room (inclu
     - Select the **Maze** tool in the Left Dock to view a live, server-matched 3D ghost preview before clicking to commit.
     - Enabling preview locks the seed so clicking places the exact maze shown.
 
+<figure class="bp-shot" markdown>
+![BuildPali Editor Left Dock Maze tool options alongside a circular maze](../../assets/images/shot-maze-tool.png)
+<figcaption>Editor GUI Maze tool — configure shape (Square, Hexagon, Round, Triangle), dimensions, floor levels, and advanced options visually</figcaption>
+</figure>
+
 | Maze Option | Values | Description |
 |---|---|---|
 | `shape=` | `rect` (default), `circle`, `half`, `quarter` | Rectangular, circular, semicircular, or quarter-circle layout |

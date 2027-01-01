@@ -107,6 +107,11 @@ Target selectors (`@e[...]`) or UUIDs safely filter to displays, armor stands, a
     - **Right Object/Entity Panel**: Browse nearby displays and scanned objects with multi-select.
     - **3D Gizmos**: Center-pivot rotation axis highlighting, directional & 8-corner AABB scaling, one-sided & incremental adjustments, and visibility helpers for tiny displays.
 
+<figure class="bp-shot" markdown>
+![BuildPali Editor Left Entities workspace with nearby entity distance list and 3D exhibition podium](../../assets/images/shot-entity-gizmo.png)
+<figcaption>Editor GUI Entities workspace — place Block, Item, Text, and Armor Stand entities, adjust size/rotation sliders, and pick from the nearby entity list</figcaption>
+</figure>
+
 ---
 
 ## 3. Troubleshooting

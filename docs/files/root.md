@@ -9,6 +9,7 @@
 - `.gitignore` — Files and folders git does not track (build output, run dirs, logs, local tooling).
 - `AGENTS.md` — BuildPali agent rules
 - `CLAUDE.md` — CLAUDE.md
+- `CONTRIBUTING.md` — Contributing to BuildPali (빌드빨리)
 - `COPYING` — The GNU GPL v3.0 text the LGPL builds on, shipped beside LICENSE and packed into each mod jar.
 - `FILES.md` — Descriptions of files that cannot describe themselves (repo-wide patterns)
 - `LICENSE` — The GNU LGPL v3.0 text BuildPali is licensed under (every module except api); packed into each mod jar.

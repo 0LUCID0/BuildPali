@@ -33,7 +33,8 @@
 | **복사 · 설계도 · 객체 · 엔티티** | `clipboard` · `schematic` · `object` · `entity` | [클립보드](docs/guides/user-guides/CLIPBOARD_GUIDE.md) · [설계도·기록](docs/guides/user-guides/SCHEMATIC_AND_HISTORY_GUIDE.md) · [오브젝트·엔티티](docs/guides/user-guides/OBJECT_AND_ENTITY_GUIDE.md) |
 | **기록 · 자동화 · 월드 · 이동** | `history` · `custom` · `run` · `world` · `navigate` · `system` | [설계도·기록](docs/guides/user-guides/SCHEMATIC_AND_HISTORY_GUIDE.md) · [자동화·월드·이동·시스템](docs/guides/user-guides/AUTOMATION_AND_WORLD_GUIDE.md) |
 | **AI · MCP · 서버 운영** | `ai` · 서버 권한/제한 | [AI 에이전트](docs/guides/ai/AI_AGENT_GUIDE.md) · [로컬 LLM 설정](docs/guides/ai/LOCAL_LLM_GUIDE.md) · [서버 관리](docs/guides/user-guides/SERVER_ADMIN_GUIDE.md) |
-| **레퍼런스** | 전체 명령어 · 비교 · 벤치마크 | [명령어 종합 예시](docs/guides/user-guides/COMMAND_GUIDE.md) · [전체 명령어 표](docs/spec/COMMANDS.md) · [타 모드 기능 비교](docs/FEATURE_COMPARISON.md) · [성능 벤치마크](docs/BENCHMARK.md) |
+| **레퍼런스 · FAQ** | 패턴 · 마스크 · 수식 · 설정 · 명령표 | [패턴](docs/guides/reference/PATTERNS_REFERENCE.md) · [마스크](docs/guides/reference/MASKS_REFERENCE.md) · [수식·함수](docs/guides/reference/EXPRESSIONS_REFERENCE.md) · [서버 설정](docs/guides/reference/SERVER_CONFIG_REFERENCE.md) · [전체 명령표](docs/spec/COMMANDS.md) · [FAQ](docs/guides/reference/FAQ.md) |
+| **개발자 · 기여** | `:api` (MIT) · PR 규칙 | [개발자 API](docs/guides/reference/DEVELOPER_API_GUIDE.md) · [기여자 가이드라인](CONTRIBUTING.md) · [타 모드 기능 비교](docs/FEATURE_COMPARISON.md) · [벤치마크](docs/BENCHMARK.md) |
 
 ---
 
