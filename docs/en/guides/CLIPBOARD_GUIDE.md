@@ -42,8 +42,9 @@
 === "Editor GUI"
 
     - Press ++ctrl+c++ / ++ctrl+x++ / ++ctrl+v++ in the 3D viewport.
-    - Pasting displays a **real-time ghost-block preview** at your target coordinates before committing.
-    - Press ++ctrl+r++ to rotate, ++ctrl+f++ to flip, or browse earlier slots in the Right Dock **Clipboard** panel.
+    - ++ctrl+v++ shows a **ghost-block preview** under the cursor. Click to place it, click again to place another, ++esc++ to stop.
+    - **Left Dock**: with an area selected, choose which entities go with a copy or cut (off, decor, all). While pasting, it has rotate, flip, random rotate and random flip (++ctrl+r++ / ++ctrl+f++ also work).
+    - **Right Dock, Clipboard panel**: what you copied and what other players sent you. Click an entry to make it the clipboard; double-click it to start placing it right away.
 
 ---
 
@@ -70,6 +71,9 @@
 
 # Share your clipboard directly with another online player
 /bp clipboard share Alex
+
+# List what others sent you, then load the newest (it stays in the list)
+/bp clipboard received
 /bp clipboard received 1
 ```
 

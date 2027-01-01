@@ -98,7 +98,7 @@ final class ImGuiAssetModals {
                 + " (" + ce.width() + "x" + ce.height() + "x" + ce.depth() + ", "
                 + LargeNumberFormatter.format(ce.blockCount()) + ")";
             if (ImGui.selectable(txt(label), ce.current())) {
-                GuiEditorPackets.bpCommand("history clipboard use " + ce.slot());
+                ce.use();
                 closePopup.run();
                 break;
             }

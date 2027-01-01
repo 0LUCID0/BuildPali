@@ -131,23 +131,11 @@ public class EditorToolInteractionState extends EditorSelectionState {
         return ("decor".equals(entityMode) || "all".equals(entityMode)) ? entityMode : "off";
     }
 
-    /** True when clipboard/selection operations should carry entities ("decor" or "all"). */
-    public boolean includesEntities() {
-        return !"off".equals(effectiveEntityMode());
-    }
-
     public void setEntityMode(String mode) {
         this.entityMode = ("decor".equals(mode) || "all".equals(mode)) ? mode : "off";
     }
 
-    /** Toggles entity inclusion without creating a second independent boolean source of truth. */
-    public void setIncludeEntities(boolean include) {
-        if (!include) {
-            this.entityMode = "off";
-        } else if ("off".equals(effectiveEntityMode())) {
-            this.entityMode = "all";
-        }
-    }
+
     /** Mirrors the server's per-player physics setting (default off, Axiom-style). */
     public boolean physicsEnabled = false;
     public int clipboardW = 0, clipboardH = 0, clipboardD = 0;

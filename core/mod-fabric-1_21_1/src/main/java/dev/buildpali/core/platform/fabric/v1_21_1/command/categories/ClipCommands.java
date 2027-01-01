@@ -17,6 +17,7 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
+import java.util.Map;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardEngine;
 
 /**
@@ -40,9 +41,10 @@ public final class ClipCommands {
 
         // ========== BASIC CLIPBOARD OPERATIONS ==========
 
-        // /bp clipboard copy [entities=true|-e] [lazy=true]
+        // /bp clipboard copy [entities=off|decor|all|-e] [lazy=true]
         clip.then(OptionsArgument.attach(CommandManager.literal("copy"),
-            OptionsArgument.declare("entities", CommandOptions.Kind.BOOLEAN, "lazy", CommandOptions.Kind.BOOLEAN),
+            OptionsArgument.declare("entities", CommandOptions.Kind.VALUE, "lazy", CommandOptions.Kind.BOOLEAN),
+            Map.of("entities", new String[]{"off", "decor", "all"}),
             (ctx, o) -> {
                 if (o.flag("lazy")) {
                     var player = ctx.getSource().getPlayer();
@@ -59,13 +61,14 @@ public final class ClipCommands {
                     ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.clipboard.lazycopied", "count", String.valueOf(n)), false);
                     return 1;
                 }
-                return BasicClipboardActionHandler.executeCopy(ctx, o.flag("entities"));
+                return BasicClipboardActionHandler.executeCopy(ctx, o);
             }));
 
-        // /bp clipboard cut [entities=true|-e]
+        // /bp clipboard cut [entities=off|decor|all|-e]
         clip.then(OptionsArgument.attach(CommandManager.literal("cut"),
-            OptionsArgument.declare("entities", CommandOptions.Kind.BOOLEAN),
-            (ctx, o) -> BasicClipboardActionHandler.executeCut(ctx, o.flag("entities"))));
+            OptionsArgument.declare("entities", CommandOptions.Kind.VALUE),
+            Map.of("entities", new String[]{"off", "decor", "all"}),
+            BasicClipboardActionHandler::executeCut));
         // cut's -b and paste's -n were accepted and did nothing; they are refused until they work
 
         // /bp clipboard paste [skipair=true|-a] [origin=true|-o] [corner=true] [moveselection=true|-s] [at=]

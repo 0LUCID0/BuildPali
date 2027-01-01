@@ -34,6 +34,7 @@ import dev.buildpali.api.clipboard.ClipboardBlockEntry;
 import dev.buildpali.api.clipboard.ClipboardBounds;
 import dev.buildpali.api.clipboard.ClipboardMetadata;
 import dev.buildpali.api.region.Region;
+import dev.buildpali.core.logic.clipboard.EntityFilter;
 import dev.buildpali.core.logic.edit.mask.Mask;
 import dev.buildpali.core.logic.edit.mask.MaskBinding;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
@@ -67,10 +68,10 @@ public final class ClipboardEngine {
      * Reads the player's selection into their clipboard.
      *
      * @param cut when true, the source region is cleared to air afterwards
-     * @param entities when true, the entities standing in it go along: copied, or taken out of the world by a cut
+     * @param entities which of the entities standing in it go along: copied, or taken out of the world by a cut
      * @return blocks captured, or a negative {@code ERR_*} code
      */
-    public static int copy(ServerPlayerEntity player, boolean cut, boolean entities) {
+    public static int copy(ServerPlayerEntity player, boolean cut, EntityFilter entities) {
         if (player == null) return ERR_NO_SELECTION;
 
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
@@ -84,13 +85,13 @@ public final class ClipboardEngine {
         Mask keep = globalSourceMask(player);
         ServerWorld world = (ServerWorld) player.getWorld();
         BlockPos3i stood = standing(player);
-        if (!entities) return copyCells(player, cut, min, max, shape, keep, stood, List::of);
-        if (!cut) return copyCells(player, false, min, max, shape, keep, stood, () -> EntityCopies.read(world, min, max, shape));
+        if (entities == EntityFilter.OFF) return copyCells(player, cut, min, max, shape, keep, stood, List::of);
+        if (!cut) return copyCells(player, false, min, max, shape, keep, stood, () -> EntityCopies.read(world, min, max, shape, entities));
         List<ClipboardEntity> taken = new ArrayList<>();
         try (var edit = PlayerWorkQueue.getOrCreate(player.getUuidAsString()).oneEdit("Cut")) {
             // before the blocks: a painting whose wall has gone drops
             SessionEditRunner.inOrder(player, () -> {
-                taken.addAll(EntityCopies.asNew(EntityCopies.take(player, min, max, shape, "Cut entities")));
+                taken.addAll(EntityCopies.asNew(EntityCopies.take(player, min, max, shape, "Cut entities", entities)));
                 return null;
             });
             return copyCells(player, true, min, max, shape, keep, stood, () -> taken);
@@ -222,7 +223,7 @@ public final class ClipboardEngine {
      * Reads the box selected now, when it is asked: a save behind an edit reads what that edit wrote. Null without a
      * selection, or with one over the volume limit. The player's clipboard stays as it is.
      */
-    public static Supplier<Clipboard> selectionReader(ServerPlayerEntity player, boolean entities) {
+    public static Supplier<Clipboard> selectionReader(ServerPlayerEntity player, EntityFilter entities) {
         if (player == null) return null;
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
         if (sel == null || !sel.isComplete()) return null;
@@ -232,7 +233,7 @@ public final class ClipboardEngine {
         Region shape = sel.getActiveRegion();
         return () -> {
             ClipboardImpl captured = readRegion(world, min, max, shape, null);
-            if (entities) captured.setEntities(EntityCopies.read(world, min, max, shape));
+            captured.setEntities(EntityCopies.read(world, min, max, shape, entities));
             return captured;
         };
     }

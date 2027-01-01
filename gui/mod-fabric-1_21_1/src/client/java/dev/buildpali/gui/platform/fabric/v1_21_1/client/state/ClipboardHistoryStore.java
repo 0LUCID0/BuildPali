@@ -7,44 +7,65 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * The clipboard history as the server keeps it (core's clipboard-history receiver calls
- * {@link #set}): its last clipboards, which of them is the clipboard now, when each
- * was taken and how big. Choosing one is the server's {@code /bp clipboard history slot}, so the paste
- * and its preview are always what the server has; this client used to keep its own list of
- * previews, and "use as clipboard" only changed the preview.
+ * The clipboards the server keeps for this player: their own last ones and those other players sent. Each says when it
+ * came, how big it is and whether it is the clipboard now; choosing one is a command, so paste and preview are the server's.
  */
 public final class ClipboardHistoryStore {
 
-    /** One of the server's clipboards: {@code slot} is what {@code clip history slot} takes. */
+    /**
+     * One of the server's clipboards. {@code slot} is what {@code history clipboard use} takes for an own one, and
+     * {@code clipboard received} for one from {@code sender} (empty: an own one).
+     */
     public record ClipboardEntry(int slot, String formattedTime, int width, int height, int depth,
-                                 int blockCount, boolean current) {}
+                                 int blockCount, boolean current, String sender) {
+
+        /** Makes this the clipboard; its preview follows when the server answers. */
+        public void use() {
+            GuiEditorPackets.bpCommand(sender.isEmpty() ? "history clipboard use " + slot : "clipboard received " + slot);
+        }
+    }
 
     private static List<ClipboardEntry> entries = Collections.emptyList();
+    private static List<ClipboardEntry> received = Collections.emptyList();
     private static long version = 0;
 
     private ClipboardHistoryStore() {}
 
-    /** Rows "HH:mm:ss\twidth\theight\tdepth\tblocks", oldest first; {@code cursor} the current slot. */
-    public static synchronized void set(List<String> rows, int cursor) {
+    /**
+     * Rows "HH:mm:ss\twidth\theight\tdepth\tblocks": the own ones oldest first, {@code fromOthers} newest first with
+     * "\tsender" added. The cursors say which row is the clipboard now (-1: none).
+     */
+    public static synchronized void set(List<String> rows, int cursor, List<String> fromOthers, int receivedCursor) {
+        List<ClipboardEntry> own = read(rows, cursor, 0);
+        Collections.reverse(own);   // newest first, as the list shows them
+        entries = Collections.unmodifiableList(own);
+        received = Collections.unmodifiableList(read(fromOthers, receivedCursor, 1));
+        version++;
+    }
+
+    private static List<ClipboardEntry> read(List<String> rows, int cursor, int firstSlot) {
         List<ClipboardEntry> out = new ArrayList<>();
         if (rows != null) {
             for (int i = 0; i < rows.size(); i++) {
                 String[] f = rows.get(i) == null ? new String[0] : rows.get(i).split("\t", -1);
-                if (f.length < 5) continue;
+                if (f.length < 5 + firstSlot) continue;
                 try {
-                    out.add(new ClipboardEntry(i, f[0], Integer.parseInt(f[1]), Integer.parseInt(f[2]),
-                        Integer.parseInt(f[3]), Integer.parseInt(f[4]), i == cursor));
+                    out.add(new ClipboardEntry(i + firstSlot, f[0], Integer.parseInt(f[1]), Integer.parseInt(f[2]),
+                        Integer.parseInt(f[3]), Integer.parseInt(f[4]), i == cursor, f.length > 5 ? f[5] : ""));
                 } catch (NumberFormatException ignored) {
                     // a row this client can't read is left out
                 }
             }
         }
-        Collections.reverse(out);   // newest first, as the list shows them
-        entries = Collections.unmodifiableList(out);
-        version++;
+        return out;
     }
 
-    /** Newest first. */
+    /** What other players sent, newest first. */
+    public static synchronized List<ClipboardEntry> getReceived() {
+        return received;
+    }
+
+    /** The own ones, newest first. */
     public static synchronized List<ClipboardEntry> getEntries() {
         return entries;
     }

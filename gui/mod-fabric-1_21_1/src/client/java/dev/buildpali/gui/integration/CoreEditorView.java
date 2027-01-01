@@ -89,8 +89,8 @@ public final class CoreEditorView implements EditorView {
     }
 
     @Override
-    public void clipboardHistory(List<String> rows, int cursor) {
-        ClipboardHistoryStore.set(rows, cursor);
+    public void clipboardHistory(List<String> rows, int cursor, List<String> received, int receivedCursor) {
+        ClipboardHistoryStore.set(rows, cursor, received, receivedCursor);
     }
 
     @Override

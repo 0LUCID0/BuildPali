@@ -127,6 +127,8 @@ final class HarnessRegistry {
         "clipboard.apply_center",
         "clipboard.slots_rotate_axis_flip_paste_opts",
         "clipboard.paste_where_i_stood",
+        "clipboard.paste_needs_a_preview",
+        "clipboard.stored_panel",
         "gizmo.extrude_out",
         "gizmo.extrude_carve",
         "gizmo.drag_move_negative",

@@ -48,7 +48,7 @@ Fold or unfold the Left Dock (`«` / `»`), switch tools (`Maze`, `Sculpt`, `Sel
 | Orbit / Apply Tool | Left drag / Right click | Switch control schemes or swap mouse buttons under Settings › Camera |
 | Free Camera Move | ++w++ ++a++ ++s++ ++d++ · ++space++ · ++shift++ | Streams chunks around the editor camera automatically |
 | Undo / Redo | ++ctrl+z++ / ++ctrl+y++ | Shares the exact same `/bp history` timeline as chat commands |
-| Copy / Cut / Paste | ++ctrl+c++ / ++ctrl+x++ / ++ctrl+v++ | Shows a live ghost-block preview before committing |
+| Copy / Cut / Paste | ++ctrl+c++ / ++ctrl+x++ / ++ctrl+v++ | Paste shows a ghost-block preview; click to place it |
 | Rotate / Flip Clipboard | ++ctrl+r++ / ++ctrl+f++ | All shortcuts are customizable across six categories |
 
 !!! note "Permissions & Game Mode"

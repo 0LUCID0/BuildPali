@@ -1,6 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
 import dev.buildpali.api.clipboard.Clipboard;
+import dev.buildpali.core.logic.clipboard.EntityFilter;
 import java.util.function.Supplier;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardEngine;
 
@@ -29,7 +30,7 @@ final class EditorSchemActionHandler {
         var mgr = SchematicManagerState.getSchematicManager();
         if (mgr == null) return;
         Supplier<Clipboard> selected = "save_selection".equals(action)
-            ? ClipboardEngine.selectionReader(player, "entities".equals(p.mask())) : null;
+            ? ClipboardEngine.selectionReader(player, EntityFilter.parse(p.mask())) : null;
         ClipboardEngine.inTurn(player, () -> {
             handleNow(player, action, p, mgr, selected);
             return 1;

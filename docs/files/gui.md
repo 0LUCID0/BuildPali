@@ -324,6 +324,7 @@ The editor's Dear ImGui panels: toolset launcher, tool options, right dock, over
 - `BlockCatalogGrid.java` — Every block to pick from (search, filters, the ones used last, icons); what a pick does is the Host's.
 - `BlockField.java` — A box to type a block in, with the block's icon before it that opens the block list: every field that takes a block.
 - `BlockStateRows.java` — One row per state a block has (facing, half, waterlogged), under the names the game's commands use.
+- `ClipboardToolOptions.java` — The left dock's clipboard options: what goes with a copy or cut while an area is selected, and how a paste is placed.
 - `HotbarRow.java` — The player's real hotbar, drawn joined as in the game: what the hand and hotbar materials would place, changed by dragging a listed block onto a slot or one slot onto another.
 - `ImGuiAiPanel.java` — Unified Right Dock chat panel combining AI threads and Minecraft global, whisper, group, and command channels.
 - `ImGuiAiTranscript.java` — Renders AI conversation turns with aligned player-head and AI-badge avatars, progress, approval controls, and unified timeline feed.
@@ -337,7 +338,7 @@ The editor's Dear ImGui panels: toolset launcher, tool options, right dock, over
 - `ImGuiInspectorPanels.java` — Renders the Right Dock Inspector panels for aimed block properties/NBT and current selection bounds/distribution.
 - `ImGuiKeybindSheetPanel.java` — Renders the keybind cheat sheet / editor table and handles interactive key rebind capture.
 - `ImGuiLayoutBoard.java` — Interactive mobile-home-screen style workspace block board supporting live drag-and-drop between layout zones, animated sibling parting, insertion placeholder preview, and a Hidden tray.
-- `ImGuiLibraryPanels.java` — Renders the Right Dock Library panels for schematic I/O search and clipboard slot/entity options.
+- `ImGuiLibraryPanels.java` — Renders the Right Dock Library panels for schematic I/O search and the stored clipboards.
 - `ImGuiMaskBuilderModal.java` — Renders the visual mask builder modal for composing grouped brush or global mask recipes.
 - `ImGuiMaterialStudios.java` — Renders the Scatter Studio and Multi-Gradient Builder material studio windows.
 - `ImGuiMcChatView.java` — Renders Minecraft chat transcripts with player skin-head avatars, matching AI badge avatars, and the whisper/group room lobby.
@@ -689,7 +690,7 @@ Maintains editor selections, tools and synchronized client state.
 - `ClientPermissionStore.java` — Client-side cache of the connected server's BuildPali permission summary (§9.5), populated by permissions_summary S2C packets on join, handshake, and live permission/config changes.
 - `ClientProtectionStore.java` — Client-side cache for the current selection/preview box's protected-block bitset received from protection_preview S2C packets.
 - `ClipboardGhostStore.java` — Thread-safe store for the ghost-block maps the server sends.
-- `ClipboardHistoryStore.java` — The clipboard history as the server keeps it (core's clipboard-history receiver calls #set): its last clipboards, which of them is the clipboard now, when each was taken and how big.
+- `ClipboardHistoryStore.java` — The clipboards the server keeps for this player: their own last ones and those other players sent.
 - `ControlDensity.java` — How much the editor's tools and action tiles write beside their icon; the hover tooltip always has everything.
 - `CurrentMaterial.java` — The material: one pattern ("stone", "weight(3,stone),andesite") that every tool builds with.
 - `EditorSelectionState.java` — 에디터 선택 영역 및 다중 선택 상태.

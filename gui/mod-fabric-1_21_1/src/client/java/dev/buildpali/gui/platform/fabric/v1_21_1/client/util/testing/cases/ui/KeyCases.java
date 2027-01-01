@@ -85,6 +85,12 @@ public final class KeyCases {
         return isBlock(regionMin(C).add(x, y, z), "minecraft:gold_block");
     }
 
+    private static int goldCount() {
+        int n = 0;
+        for (int x = 0; x < REGION; x++) for (int y = 0; y <= 10; y++) for (int z = 0; z < REGION; z++) if (gold(x, y, z)) n++;
+        return n;
+    }
+
     public static EditorUiSurface editor() {
         return MC.currentScreen instanceof EditorUiSurface s ? s : null;
     }
@@ -108,7 +114,7 @@ public final class KeyCases {
         }, "set true ctrlZ false ctrlY true ctrlZ false ctrlShiftZ true");
 
         // Ctrl+C a 3-long gold line: the clipboard is 3x1x1; R turns it 1x1x3, Shift+R back; Ctrl+X empties the cells;
-        // Ctrl+V with the cursor on the floor puts 3 gold blocks there
+        // Ctrl+V with the cursor on the floor shows the preview only, twice as well; a click puts 3 gold blocks there
         keyCase(CASES, "row.keys.copy_rotate_cut_paste", () -> {
             set(C, 2, 2, 9, 4, 2, 9, "gold_block");
             BlockPos r = regionMin(C);
@@ -143,14 +149,12 @@ public final class KeyCases {
                     + (a == null ? "null" : a.subtract(regionMin(C)).toShortString());
             });
             key(GLFW.GLFW_KEY_V, CTRL);
-            step(20, () -> {
-                int n = 0;
-                BlockPos r = regionMin(C);
-                for (int x = 0; x < REGION; x++) for (int y = 0; y <= 10; y++) for (int z = 0; z < REGION; z++)
-                    if (isBlock(r.add(x, y, z), "minecraft:gold_block")) n++;
-                note("pasted " + n);
-            });
-        }, "copied 3x1x1 R 1x1x3 shiftR 3x1x1 cut true pasted 3");
+            step(20, () -> note("V " + EditorState.get().activeTool + " " + goldCount()));
+            key(GLFW.GLFW_KEY_V, CTRL);
+            step(20, () -> note("V " + EditorState.get().activeTool + " " + goldCount()));
+            MouseCases.click(tool(), floorTop(C, 7, 3));
+            step(20, () -> note("click " + goldCount()));
+        }, "copied 3x1x1 R 1x1x3 shiftR 3x1x1 cut true V paste_place 0 V paste_place 0 click 3");
 
         // Ctrl+F with the cursor on the +X arrow: the selection's blocks flip along X (gold west end, dirt east end swap)
         keyCase(CASES, "row.keys.ctrl_f_flips_on_arrow", () -> {
