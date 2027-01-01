@@ -276,9 +276,11 @@ def packed(x, y, z):
 
 
 def editor_dab(p, tool, block, at):
-    """One dab of the editor's brush: the packet its window sends (EditorActionPayload)."""
-    p.payload(base.WIRE + "editor_action", b"".join(map(pack_string, (tool, "apply", "sphere", block)))
-              + struct.pack(">ii", 3, 3) + packed(*at) + pack_string(""))
+    """One dab of the editor's brush or shape tool: the packets its window sends (EditorActionPayload)."""
+    for act in ("configure", "apply") if tool == "brush" else ("apply",):
+        p.payload(base.WIRE + "editor_action", b"".join(map(pack_string, (tool, act, "sphere", block)))
+                  + struct.pack(">ii", 3, 3) + packed(*at) + pack_string(""))
+        time.sleep(0.3)
 
 
 def sculpt_dab(p, at):
@@ -291,12 +293,21 @@ def more_ways(s, bea, name):
     """The other ways a block gets into the world, each over the border at x 32: hers stays, the free side changes."""
     there = lambda p, block: s.has(p, block)
 
-    def way(what, run, hers, free):   # (place, the block it must hold) on each side
-        told = run()
-        check(f"{name}.{what}_skips_it", all(there(*h) for h in hers) and all(there(*f) for f in free), told[-2:])
-        said(bea, "history undo", 1.5)
-        s.rc.cmd("fill 24 101 32 55 109 47 air")
+    def clean():   # higher than any of these builds: the sculpting brush takes the highest block as the ground
+        s.rc.cmd("fill 24 101 32 55 140 47 air")
         s.rc.cmd("fill 24 100 32 55 100 47 stone")
+
+    def stands(z):   # what is there when a check fails: written into the claim, or nothing done at all
+        letter = lambda p: next((b[0] for b in ("air", "stone", "gold_block", "emerald_block") if there(p, b)), "?")
+        return " ".join("".join(letter((x, y, z)) for x in range(27, 38)) for y in range(106, 98, -1))
+
+    def way(what, run, hers, free):   # (place, the block it must hold) on each side
+        clean()
+        told = run()
+        ok = all(there(*h) for h in hers) and all(there(*f) for f in free)
+        check(f"{name}.{what}_skips_it", ok, told[-2:] if ok else told[-6:] + ["x 27..37, y 106 down: " + stands(hers[0][0][2])])
+        said(bea, "history undo", 1.5)
+        clean()
 
     s.rc.cmd("execute in overworld run tp Bea 30.5 104 40.5")
     time.sleep(0.5)
@@ -324,7 +335,7 @@ def more_ways(s, bea, name):
     def moved():
         s.rc.cmd("fill 28 103 38 30 105 40 gold_block")
         select(bea, (28, 103, 38), (30, 105, 40))
-        return said(bea, "object create") + said(bea, "object move 3 0 0", 2)
+        return said(bea, "object scan", 3) + said(bea, "object use 1") + said(bea, "object move 3 0 0", 3)
     way("object", moved, [((33, 104, 39), "air"), ((32, 104, 39), "air")], [((31, 104, 39), "gold_block"), ((28, 104, 39), "air")])
 
     def outside_program():
