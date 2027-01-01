@@ -193,12 +193,12 @@ Controls the editor camera and synchronizes its position.
 The editor's unified chat: routes typed lines, sorts incoming chat into rooms, tracks unread state, completes commands.
 
 - `CommandAutoCompleteHelper.java` — 플레이어 권한 기반 실시간 명령어 및 수신자 자동완성 헬퍼 (CommandAutoCompleteHelper)
-- `OmniChatDispatcher.java` — Handles dispatching outgoing messages from the chat input box to appropriate handlers (Commands, AI session, whispers, group chat, or global chat).
-- `OmniChatManager.java` — 통합 옴니채팅 세션 및 1:1 귓속말 / 그룹 단톡방(길드, 파티, 마을) / 칭호 관리자 (OmniChatManager) Storage, Receiver, Dispatcher로 책임이 분리된 조율자 클래스입니다.
-- `OmniChatPatternParser.java` — 옴니채팅 메시지 텍스트 정규식 파싱 및 분류 전담 파서.
+- `OmniChatDispatcher.java` — Single outgoing entry point for the unified chat composer: dispatches slash commands, @ai prompts, whispers, group chats, and global chat.
+- `OmniChatManager.java` — Coordinates unified AI and Minecraft chat channels, whisper/group rooms, input history, and connection lifecycle.
+- `OmniChatPatternParser.java` — Single source of truth for stripping Minecraft color codes and classifying incoming player and game chat messages.
 - `OmniChatPrefixHelper.java` — 옴니채팅 그룹 채널 접두사 감지 및 메시지 발송 헬퍼.
-- `OmniChatReceiver.java` — Handles parsing and classification of incoming chat messages (player chat, system/game notices, whispers, group messages).
-- `OmniChatRoomStorage.java` — Storage and unread state tracker for global, whisper, and group chat rooms.
+- `OmniChatReceiver.java` — Routes incoming player and game chat events into bounded OmniChat rooms and updates unread counters.
+- `OmniChatRoomStorage.java` — Bounded storage and unread-counter tracker for global, whisper, group, and unified Minecraft chat rooms.
 - `VariableInput.java` — Reads and completes the /bp line typed in the editor's inputs with $names in it, as the game's chat does.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/config
@@ -325,7 +325,8 @@ The editor's Dear ImGui panels: toolset launcher, tool options, right dock, over
 - `BlockField.java` — A box to type a block in, with the block's icon before it that opens the block list: every field that takes a block.
 - `BlockStateRows.java` — One row per state a block has (facing, half, waterlogged), under the names the game's commands use.
 - `HotbarRow.java` — The player's real hotbar, drawn joined as in the game: what the hand and hotbar materials would place, changed by dragging a listed block onto a slot or one slot onto another.
-- `ImGuiAiPanel.java` — Renders the Right Dock AI chat transcript, copyable generated commands, and prompt composer.
+- `ImGuiAiPanel.java` — Unified Right Dock chat panel combining AI threads and Minecraft global, whisper, group, and command channels.
+- `ImGuiAiTranscript.java` — Renders AI conversation turns (bubbles, progress, approval controls, copyable/runnable commands) and the unified AI + Minecraft timeline feed.
 - `ImGuiAssetModals.java` — Renders the Schematic Browser, Clipboard History, and 3D/Blueprint Export overlay modals.
 - `ImGuiBiomeTextOptions.java` — Renders tool options for Biome Paint, Clentaminator, and 3D Block Text placement.
 - `ImGuiBrushOptions.java` — Renders brush tool options (sculpt, terrain, paint, scatter, fallback) and the inline brush mask editor.
@@ -339,6 +340,7 @@ The editor's Dear ImGui panels: toolset launcher, tool options, right dock, over
 - `ImGuiLibraryPanels.java` — Renders the Right Dock Library panels for schematic I/O search and clipboard slot/entity options.
 - `ImGuiMaskBuilderModal.java` — Renders the visual mask builder modal for composing grouped brush or global mask recipes.
 - `ImGuiMaterialStudios.java` — Renders the Scatter Studio and Multi-Gradient Builder material studio windows.
+- `ImGuiMcChatView.java` — Renders Minecraft chat transcripts (global, whisper, group, command input/output) and the whisper/group room lobby.
 - `ImGuiMonitoringPanel.java` — Renders the Right Dock Monitoring panel displaying server TPS and active edit job progress with pause/resume controls.
 - `ImGuiNbtEditorPanel.java` — Renders the Entity NBT and Block Entity (sign lines + pretty-printed SNBT) editor windows.
 - `ImGuiNumberInputs.java` — Provides directly typeable integer, float, 3-axis vector boxes, and labeled stepper sliders with limit clamping.
@@ -471,7 +473,6 @@ Connects editor controls to the game client and renderer.
 
 Maintains dockable panel content and state.
 
-- `AiPanelState.java` — AI Assistant chat and prompt editing state.
 - `BrushPanelState.java` — Brush tool configuration (type, radius, intensity, block) state.
 - `ComponentEditor.java` — 컴포넌트 편집기 - 아이템의 컴포넌트 데이터를 편집합니다
 - `DockablePanel.java` — 도킹 가능한 패널 - 탭에 부착되는 콘텐츠 컨테이너 퍼사드 패턴 및 SRP 준수를 위한 리팩토링 완료: - 패널의 위치, 크기, 도킹 상태 관리 및 레이아웃 배치 로직 담당 - 실제 콘텐츠 렌더링은 DockablePanelContentRenderer 로 위임 - 스크롤 오프셋 및 스크롤바 조작은 PanelScrollManager 로 위임 - 클릭/키보드 등 사용자 입력 처리는 Panel...
@@ -1257,6 +1258,10 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/autocomplete
 
 - `BiomeAutocompleteTest.java` — Checks biome name suggestions: empty, partial and unknown queries, short and grouped lists, known-biome checks and cache reset.
+
+## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/chat
+
+- `OmniChatTest.java` — Unit tests for OmniChat message parsing, bounded room storage, unread tracking, input history, and disconnect reset.
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/creative
 

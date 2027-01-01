@@ -1,21 +1,34 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.chat;
 
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.regex.Pattern;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiSessionManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.regex.Pattern;
+
 /**
- * 통합 옴니채팅 세션 및 1:1 귓속말 / 그룹 단톡방(길드, 파티, 마을) / 칭호 관리자 (OmniChatManager)
- * Storage, Receiver, Dispatcher로 책임이 분리된 조율자 클래스입니다.
+ * Coordinates unified AI and Minecraft chat channels, whisper/group rooms, input history, and connection lifecycle.
+ *
+ * <p>Parts:</p>
+ * <ul>
+ *   <li>channel, whisper/group selection, and composer prefill/focus state</li>
+ *   <li>composer input history navigation (up/down recall)</li>
+ *   <li>bounded room storage, incoming message routing, and command/chat dispatch</li>
+ * </ul>
  */
 public final class OmniChatManager {
 
     private static final Logger LOG = LoggerFactory.getLogger("buildpali-gui");
+    private static final int MAX_INPUT_HISTORY = 50;
+    private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
 
     private static final OmniChatManager INSTANCE = new OmniChatManager();
 
@@ -61,6 +74,7 @@ public final class OmniChatManager {
         public final boolean isSelf;
         public final String content;
         public final String timestamp;
+        public final long createdAtMs;
         public final String whisperTarget;
 
         public ChatMessage(Channel channel, MessageType type, String senderName, String playerTitle, boolean isSelf, String content, String whisperTarget) {
@@ -71,7 +85,8 @@ public final class OmniChatManager {
             this.isSelf = isSelf;
             this.content = content != null ? content : "";
             this.whisperTarget = whisperTarget;
-            this.timestamp = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"));
+            this.timestamp = LocalTime.now().format(TIME_FMT);
+            this.createdAtMs = System.currentTimeMillis();
         }
 
         public ChatMessage(Channel channel, MessageType type, String senderName, boolean isSelf, String content, String whisperTarget) {
@@ -93,6 +108,9 @@ public final class OmniChatManager {
     private final OmniChatDispatcher dispatcher = new OmniChatDispatcher(this, storage);
 
     private final Map<String, String> customGroupPrefixes = new ConcurrentHashMap<>();
+    private final List<String> inputHistory = new ArrayList<>();
+    private int historyCursor = -1;
+    private String historyDraft = "";
 
     private Channel activeChannel = Channel.AI;
     private String selectedWhisperPlayer = null;
@@ -114,6 +132,7 @@ public final class OmniChatManager {
     }
 
     public void setActiveChannel(Channel channel) {
+        if (channel == null) return;
         this.activeChannel = channel;
         notifyChanged();
     }
@@ -174,6 +193,69 @@ public final class OmniChatManager {
     public void requestFocus() {
         this.requestFocus = true;
         notifyChanged();
+    }
+
+    /** Clears transient Minecraft chat buffers, unread badges, and room selection when leaving a world or server. */
+    public synchronized void resetConnectionState() {
+        storage.clearEverything();
+        selectedWhisperPlayer = null;
+        selectedGroupId = null;
+        prefilledText = null;
+        requestFocus = false;
+        activeChannel = Channel.AI;
+        historyCursor = -1;
+        historyDraft = "";
+        notifyChanged();
+    }
+
+    /** Clears messages belonging to the currently active channel or room. */
+    public void clearActiveChannel() {
+        switch (activeChannel) {
+            case AI -> AiSessionManager.getInstance().clearHistory();
+            case GLOBAL -> storage.clearGlobal();
+            case ALL -> storage.clearAll();
+            case WHISPER -> {
+                if (selectedGroupId != null) storage.clearGroupRoom(selectedGroupId);
+                else if (selectedWhisperPlayer != null) storage.clearWhisperRoom(selectedWhisperPlayer);
+            }
+        }
+        notifyChanged();
+    }
+
+    // ========== Input History (Up / Down Recall) ==========
+
+    public synchronized void recordInputHistory(String text) {
+        if (text == null || text.isBlank()) return;
+        String trimmed = text.trim();
+        if (inputHistory.isEmpty() || !inputHistory.get(inputHistory.size() - 1).equals(trimmed)) {
+            if (inputHistory.size() >= MAX_INPUT_HISTORY) {
+                inputHistory.remove(0);
+            }
+            inputHistory.add(trimmed);
+        }
+        historyCursor = -1;
+        historyDraft = "";
+    }
+
+    public synchronized String recallPreviousInput(String currentDraft) {
+        if (inputHistory.isEmpty()) return null;
+        if (historyCursor == -1) {
+            historyDraft = currentDraft != null ? currentDraft : "";
+            historyCursor = inputHistory.size() - 1;
+        } else if (historyCursor > 0) {
+            historyCursor--;
+        }
+        return inputHistory.get(historyCursor);
+    }
+
+    public synchronized String recallNextInput() {
+        if (historyCursor == -1) return null;
+        if (historyCursor < inputHistory.size() - 1) {
+            historyCursor++;
+            return inputHistory.get(historyCursor);
+        }
+        historyCursor = -1;
+        return historyDraft;
     }
 
     public void addListener(Runnable listener) {
@@ -254,6 +336,10 @@ public final class OmniChatManager {
         dispatcher.sendMessage(text);
     }
 
+    public void runCommand(String rawCommand) {
+        dispatcher.runCommand(rawCommand);
+    }
+
     // ========== Group Prefix Helpers ==========
 
     public GroupChannelInfo getGroupInfo(String groupId) {
@@ -266,10 +352,11 @@ public final class OmniChatManager {
 
     public void setCustomGroupPrefix(String groupId, String prefix) {
         if (groupId == null) return;
+        String key = groupId.toLowerCase(Locale.ROOT);
         if (prefix == null || prefix.isBlank()) {
-            customGroupPrefixes.remove(groupId.toLowerCase());
+            customGroupPrefixes.remove(key);
         } else {
-            customGroupPrefixes.put(groupId.toLowerCase(), prefix.trim());
+            customGroupPrefixes.put(key, prefix.trim());
         }
         notifyChanged();
     }

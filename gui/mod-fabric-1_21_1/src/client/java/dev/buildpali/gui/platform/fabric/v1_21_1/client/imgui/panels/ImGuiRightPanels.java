@@ -56,7 +56,7 @@ public final class ImGuiRightPanels {
             case HISTORY -> history.draw(st, openScreen, openPaletteWithCommand);
             case WORLD -> world.draw(st, visibleControlIds);
             case MONITORING -> monitoring.draw(visibleControlIds, invokeAction);
-            case AI -> ai.draw();
+            case AI -> ai.draw(st, openScreen);
             default -> ImGuiWidgets.paragraph(txt(panel.id));
         }
     }

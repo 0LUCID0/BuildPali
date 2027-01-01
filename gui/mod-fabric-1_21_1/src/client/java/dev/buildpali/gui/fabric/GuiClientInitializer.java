@@ -60,6 +60,7 @@ public class GuiClientInitializer implements ClientModInitializer {
             dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.resetAll();
             dev.buildpali.gui.platform.fabric.v1_21_1.client.state.FirstPersonToolMode.resetConnectionState();
             dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiSessionManager.getInstance().resetConnectionState();
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager.getInstance().resetConnectionState();
         });
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(
             mc -> AnimatedRebuild.tick());

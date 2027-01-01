@@ -21,6 +21,7 @@ public class AiChatMessage {
     public final Role role;
     public final String content;
     public final String timestamp;
+    public final long createdAtMs;
     public final String styleTag;
     public final List<String> commands;
     public final boolean isThinking;
@@ -60,6 +61,7 @@ public class AiChatMessage {
         this.timestamp = (timestamp != null && !timestamp.isBlank())
                 ? timestamp
                 : LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"));
+        this.createdAtMs = System.currentTimeMillis();
         this.turnId = turnId;
         this.statusText = statusText;
         this.progressCurrent = Math.max(0, progressCurrent);

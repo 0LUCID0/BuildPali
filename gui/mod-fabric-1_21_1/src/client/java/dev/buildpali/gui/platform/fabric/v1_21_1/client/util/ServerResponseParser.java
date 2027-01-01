@@ -2,7 +2,9 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 
 import net.minecraft.util.math.BlockPos;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiSessionManager;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager;import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatPatternParser;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.text.Text;
 
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
@@ -30,8 +32,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.VlmCritiqueOverla
 public final class ServerResponseParser {
 
     // ── 정규식 패턴 ──────────────────────────────────────
-
-    private static final Pattern COLOR_CODE_PATTERN = Pattern.compile("§[0-9a-fklmnorA-FK-NOR]");
 
     /** "Set N blocks in X.Xs" / "Changed N blocks" */
     private static final Pattern BLOCKS_CHANGED = Pattern.compile(
@@ -132,8 +132,7 @@ public final class ServerResponseParser {
 
     private static void parseEditorStats(String raw, boolean isOverlay) {
         if (raw == null || raw.isBlank()) return;
-        // 색상 코드 제거
-        String text = COLOR_CODE_PATTERN.matcher(raw).replaceAll("").trim();
+        String text = OmniChatPatternParser.stripColorCodes(raw);
 
         EditorState f = EditorState.get();
 

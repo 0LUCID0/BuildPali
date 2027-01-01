@@ -5,8 +5,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
 
 /**
- * Handles dispatching outgoing messages from the chat input box to appropriate handlers
- * (Commands, AI session, whispers, group chat, or global chat).
+ * Single outgoing entry point for the unified chat composer: dispatches slash commands, @ai prompts, whispers, group chats, and global chat.
  */
 public class OmniChatDispatcher {
 
@@ -21,31 +20,25 @@ public class OmniChatDispatcher {
     public void sendMessage(String text) {
         if (text == null || text.isBlank()) return;
         text = text.trim();
+        manager.recordInputHistory(text);
 
-        MinecraftClient client = MinecraftClient.getInstance();
-
-        // 1. 명령어 직접 실행 (/...)
+        // 1. Direct slash command (/...)
         if (text.startsWith("/")) {
-            String cmd = text.substring(1).trim();
-            OmniChatManager.ChatMessage cmdMsg = new OmniChatManager.ChatMessage(
-                    OmniChatManager.Channel.GLOBAL, OmniChatManager.MessageType.COMMAND_INPUT, manager.getSelfName(), true, text, null);
-            storage.addGlobalMessage(cmdMsg);
-            manager.notifyChanged();
+            runCommand(text);
+            return;
+        }
 
-            if (client != null && client.player != null && client.player.networkHandler != null) {
-                client.player.networkHandler.sendChatCommand(cmd);
+        // 2. Inline @ai mention from any channel
+        if ((text.startsWith("@ai ") || text.startsWith("@AI ")) && text.length() > 4) {
+            String prompt = text.substring(4).trim();
+            if (!prompt.isEmpty()) {
+                AiSessionManager.getInstance().submitPrompt(prompt);
             }
             return;
         }
 
-        // 2. AI 멘션 프롬프트 (@ai ...)
-        if (text.startsWith("@ai ") || text.startsWith("@AI ")) {
-            String prompt = text.substring(4).trim();
-            AiSessionManager.getInstance().submitPrompt(prompt);
-            return;
-        }
-
-        // 3. 현재 활성화된 채널별 전송
+        // 3. Channel-scoped dispatch
+        MinecraftClient client = MinecraftClient.getInstance();
         switch (manager.getActiveChannel()) {
             case AI -> AiSessionManager.getInstance().submitPrompt(text);
             case WHISPER -> {
@@ -57,13 +50,36 @@ public class OmniChatDispatcher {
                     if (client != null && client.player != null && client.player.networkHandler != null) {
                         client.player.networkHandler.sendChatCommand("msg " + whisperPlayer + " " + text);
                     }
-                } else {
-                    if (client != null && client.player != null) {
-                        client.player.sendMessage(Text.translatable("gui.omni_chat.whisper.select_target_first"), true);
-                    }
+                } else if (client != null && client.player != null) {
+                    client.player.sendMessage(Text.translatable("gui.omni_chat.whisper.select_target_first"), true);
                 }
             }
             case GLOBAL, ALL -> OmniChatPrefixHelper.sendGlobalChat(text);
+        }
+    }
+
+    /**
+     * Records a slash command in the command log and dispatches it to the server.
+     */
+    public void runCommand(String rawCommand) {
+        if (rawCommand == null || rawCommand.isBlank()) return;
+        String trimmed = rawCommand.trim();
+        String withoutSlash = trimmed.startsWith("/") ? trimmed.substring(1).trim() : trimmed;
+        if (withoutSlash.isEmpty()) return;
+
+        OmniChatManager.ChatMessage cmdMsg = new OmniChatManager.ChatMessage(
+                OmniChatManager.Channel.GLOBAL,
+                OmniChatManager.MessageType.COMMAND_INPUT,
+                manager.getSelfName(),
+                true,
+                "/" + withoutSlash,
+                null);
+        storage.addGlobalMessage(cmdMsg);
+        manager.notifyChanged();
+
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client != null && client.player != null && client.player.networkHandler != null) {
+            client.player.networkHandler.sendChatCommand(withoutSlash);
         }
     }
 }

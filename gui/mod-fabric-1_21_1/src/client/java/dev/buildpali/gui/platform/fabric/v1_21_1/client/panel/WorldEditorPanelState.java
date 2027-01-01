@@ -5,7 +5,7 @@ import java.util.List;
 
 /**
  * Root aggregator for world editor panel states.
- * Decomposes state into dedicated domain components (Shape, Terrain, IO, AI, Ops, Gen, Mask/Biome, MeshDeform).
+ * Decomposes state into dedicated domain components (Shape, Terrain, IO, Ops, Gen, Mask/Biome, MeshDeform).
  */
 public class WorldEditorPanelState {
 
@@ -26,7 +26,6 @@ public class WorldEditorPanelState {
     public final ShapePanelState            shape            = ShapePanelState.get();
     public final TerrainPanelState          terrain          = TerrainPanelState.get();
     public final IoPanelState               io               = IoPanelState.get();
-    public final AiPanelState               ai               = AiPanelState.get();
     public final OperationsPanelState       ops              = OperationsPanelState.get();
     public final GeneratePanelState         gen              = GeneratePanelState.get();
     public final MaskPatternBiomePanelState maskPatternBiome = MaskPatternBiomePanelState.get();
@@ -80,12 +79,6 @@ public class WorldEditorPanelState {
 
     public static String[] getDynamicBiomeIds() {
         return MaskPatternBiomePanelState.getDynamicBiomeIds();
-    }
-
-    public static class AiChatMessage extends AiPanelState.AiChatMessage {
-        public AiChatMessage(String role, String text) {
-            super(role, text);
-        }
     }
 
     // ── Direct Field Delegations / Aliases ──────────────
