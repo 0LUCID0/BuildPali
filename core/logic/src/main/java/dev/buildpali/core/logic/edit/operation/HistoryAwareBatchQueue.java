@@ -10,6 +10,9 @@ import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.history.ChangeSetImpl;
+import dev.buildpali.core.logic.history.HistoryServiceImpl;
+import dev.buildpali.core.logic.history.OthersReach;
+import dev.buildpali.core.logic.pos.PackedPos;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -34,6 +37,8 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
     private final Map<String, SourceChangeTracker> sourceTrackers = new ConcurrentHashMap<>();
     private final Map<String, Integer> lastStoppedBlockCounts = new ConcurrentHashMap<>();
     private final boolean historyEnabled;
+    /** Where others could undo or redo; null: not known, so anywhere. */
+    private final OthersReach reach;
 
     public HistoryAwareBatchQueue(
             Scheduler scheduler,
@@ -44,6 +49,7 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
         this.worldAccess = worldAccess;
         this.historyService = Objects.requireNonNull(historyService, "historyService");
         this.historyEnabled = historyEnabled;
+        this.reach = historyService instanceof HistoryServiceImpl ? ((HistoryServiceImpl) historyService).reach() : null;
     }
 
     @Override
@@ -56,7 +62,8 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
         LOG.trace("Batch submitted: {} for {}", batch.getBatchId(), sourceId);
 
         SourceChangeTracker tracker = sourceTrackers.computeIfAbsent(sourceId, k -> {
-            SourceChangeTracker started = new SourceChangeTracker(sourceId, worldAccess == null ? null : worldAccess.getWorldName());
+            SourceChangeTracker started = new SourceChangeTracker(sourceId, worldAccess == null ? null : worldAccess.getWorldName(), reach);
+            if (reach != null) reach.opened(sourceId);
             EditEvents.started(sourceId, started.changeSet.getId());
             return started;
         });
@@ -148,6 +155,21 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
                     }
 
                     @Override
+                    public boolean wantsKept(int x0, int y0, int z0, int x1, int y1, int z1) {
+                        return tracker.othersMayReach(x0, y0, z0, x1, y1, z1);
+                    }
+
+                    @Override
+                    public void kept(long packedPos, Block block) {
+                        changes.recordKept(packedPos, block);
+                    }
+
+                    @Override
+                    public void keptBox(int x0, int y0, int z0, int x1, int y1, int z1, Block block) {
+                        changes.recordKeptBox(x0, y0, z0, x1, y1, z1, block);
+                    }
+
+                    @Override
                     public void sectionChanged(int sectionX, int sectionY, int sectionZ,
                                                Block[] beforePalette, short[] beforeIndicesOrNull,
                                                Block afterUniform, int changedCount) {
@@ -184,6 +206,7 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
                 LOG.error("Could not revert the cancelled edit {}", sourceId, e);
             }
         }
+        ended(sourceId);
     }
 
     private int saveAndRemoveTracker(String sourceId) {
@@ -192,16 +215,18 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
 
         ChangeSet changeSet = tracker.getChangeSet();
         int blocksChanged = changeSet.size();
-        if (blocksChanged == 0) {
+        boolean empty = tracker.changeSet.isEmpty();
+        if (empty) {
             EditEvents.finished(sourceId, changeSet.getId(), EditEvents.Status.EMPTY, 0);
         }
-        if (blocksChanged > 0) {
+        if (!empty) {
             try {
                 historyService.record(sourceId, changeSet);
             } catch (Exception e) {
                 LOG.error("Could not record the stopped edit {} ({} blocks) for undo", sourceId, blocksChanged, e);
             }
         }
+        ended(sourceId);
         return blocksChanged;
     }
 
@@ -216,7 +241,7 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
                 LOG.debug("Reverting the cancelled edit {}", sourceId);
                 EditEvents.finished(sourceId, changeSet.getId(), EditEvents.Status.REVERTED, 0);
                 changeSet.revert(worldAccess);
-            } else if (changeSet.size() > 0) {
+            } else if (!tracker.wasAnyCancelled() && !tracker.changeSet.isEmpty()) {   // one that only kept blocks is a step too: its cells are its own
                 LOG.trace("Recording {} blocks to history for {}", changeSet.size(), sourceId);
                 historyService.record(sourceId, changeSet);
             } else {
@@ -225,7 +250,13 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
             }
         } catch (Exception e) {
             LOG.error("Could not record or revert the edit {}", sourceId, e);
+        } finally {
+            ended(sourceId);
         }
+    }
+
+    private void ended(String sourceId) {
+        if (reach != null) reach.closed(sourceId);
     }
 
     // ==================== 내부 클래스 ====================
@@ -237,7 +268,10 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
         private volatile boolean anyCancelled = false;
         private volatile boolean registrationComplete = false;
 
-        SourceChangeTracker(String sourceId, String worldName) {
+        private final OthersReach.View others;
+
+        SourceChangeTracker(String sourceId, String worldName, OthersReach reach) {
+            this.others = reach == null ? null : reach.view(sourceId, worldName);
             this.changeSet = new ChangeSetImpl("Command by " + sourceId, sourceId).madeIn(worldName);
         }
 
@@ -268,8 +302,22 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
             return anyCancelled;
         }
 
-        synchronized void recordChange(BlockPos3i pos, Block before, Block after) {
-            changeSet.recordBlockChange(pos, before, after);
+        boolean othersMayReach(int x0, int y0, int z0, int x1, int y1, int z1) {
+            return others == null || others.mayReach(x0, y0, z0, x1, y1, z1);
+        }
+
+        void recordChange(BlockPos3i pos, Block before, Block after) {
+            record(PackedPos.pack(pos.getX(), pos.getY(), pos.getZ()), before, after);
+        }
+
+        /** One cell written alone: a change, or a cell kept when that can matter. */
+        synchronized void record(long packed, Block before, Block after) {
+            if (!BulkBlockWriter.sameBlock(before, after)) {
+                changeSet.recordPacked(packed, before, after);
+                return;
+            }
+            int x = PackedPos.unpackX(packed), y = PackedPos.unpackY(packed), z = PackedPos.unpackZ(packed);
+            if (othersMayReach(x, y, z, x, y, z)) changeSet.recordKept(packed, before);
         }
 
         ChangeSet getChangeSet() {

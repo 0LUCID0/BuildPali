@@ -28,6 +28,7 @@ public class ChangeSetImpl implements ChangeSet {
     /** Packed (see BlockChangeTable): a big edit's history was three objects and a hash-table insert per block. */
     private final BlockChangeTable blockChanges;
     private final List<EntityChange> entityChanges;
+    private final KeptCells kept = new KeptCells();
     /** The world it was made in; null: whichever it is undone in. */
     private volatile String worldName;
     /** Blocks an undo or redo hands a bulk writer at once, at most (runs end between sections: see PackedPos.runEnd). */
@@ -105,15 +106,15 @@ public class ChangeSetImpl implements ChangeSet {
     }
 
     long estimatedMemoryBytes() {
-        return blockChanges.estimatedMemoryBytes() + (long) entityChanges.size() * 128L + 128L;
+        return blockChanges.estimatedMemoryBytes() + kept.bytes() + (long) entityChanges.size() * 128L + 128L;
     }
 
     int[] computeBoundsOrNull() {
-        return blockChanges.bounds();
+        return kept.grow(blockChanges.bounds());
     }
 
     public boolean isEmpty() {
-        return blockChanges.isEmpty() && entityChanges.isEmpty();
+        return blockChanges.isEmpty() && entityChanges.isEmpty() && kept.isEmpty();
     }
 
     /** A block changed; a position changed before keeps its first before and takes the new after. */
@@ -124,6 +125,20 @@ public class ChangeSetImpl implements ChangeSet {
     /** As {@link #recordBlockChange}, at a PackedPos position (a bulk write's). */
     public void recordPacked(long packedPos, Block before, Block after) {
         blockChanges.record(packedPos, before, after);
+    }
+
+    /** A cell written with the block it held: no change, but this edit's from now on (see {@link KeptCells}). */
+    public void recordKept(long packedPos, Block block) {
+        kept.add(packedPos, block);
+    }
+
+    /** {@link #recordKept} for every cell of a box, its corners included. */
+    public void recordKeptBox(int x0, int y0, int z0, int x1, int y1, int z1, Block block) {
+        kept.addBox(x0, y0, z0, x1, y1, z1, block);
+    }
+
+    KeptCells kept() {
+        return kept;
     }
 
     /** Records a whole 16x16x16 section transition into compressed history when the edit replaced the section to one block. */

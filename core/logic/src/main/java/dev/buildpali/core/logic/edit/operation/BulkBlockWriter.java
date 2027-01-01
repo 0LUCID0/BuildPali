@@ -113,6 +113,22 @@ public interface BulkBlockWriter {
         void changed(long packedPos, Block before, Block after);
 
         /**
+         * Whether the cells of the box that already hold the block written there are wanted too ({@link #kept}): only
+         * when another player's undo or redo could come to them, so that an edit nobody else reaches pays for none.
+         */
+        default boolean wantsKept(int x0, int y0, int z0, int x1, int y1, int z1) {
+            return false;
+        }
+
+        /** The cell held {@code block}, as the world has it, before it was written there again. */
+        default void kept(long packedPos, Block block) {
+        }
+
+        /** {@link #kept} for every cell of a box, its corners included. */
+        default void keptBox(int x0, int y0, int z0, int x1, int y1, int z1, Block block) {
+        }
+
+        /**
          * Records a whole-section transition to {@code afterUniform}. Default expands changed cells to
          * {@link #changed(long, Block, Block)} so simple sinks keep working unchanged.
          */

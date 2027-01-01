@@ -70,6 +70,17 @@ class PlacementBatchTest {
             Collections.singletonList(bake(stone)), this::at).writes().size());
     }
 
+    /** The ground it steps on holds its block already: still written, or another player's undo there would take it. */
+    @Test
+    void newGroundThatHoldsItsBlockAlreadyIsWritten() {
+        VoxelObject stone = block(0, "minecraft:stone");
+        world.put(new BlockPos3i(0, 0, 0), SimpleBlock.of("minecraft:stone"));
+        world.put(new BlockPos3i(1, 0, 0), SimpleBlock.of("minecraft:stone"));
+        PlacementBatch on = PlacementBatch.of(Collections.singletonList(VoxelObjectPlacement.scanned(bake(stone))),
+            Collections.singletonList(bake(VoxelObjectModifier.translate(stone, 1, 0, 0))), this::at);
+        assertEquals(new java.util.HashSet<>(Arrays.asList(new BlockPos3i(0, 0, 0), new BlockPos3i(1, 0, 0))), on.writes().keySet());
+    }
+
     @Test
     void aBlockPutThereSinceStaysAndIsCountedAndAHoleIsNot() {
         VoxelObject stone = block(0, "minecraft:stone"), gold = block(1, "minecraft:gold_block"), brick = block(2, "minecraft:bricks");

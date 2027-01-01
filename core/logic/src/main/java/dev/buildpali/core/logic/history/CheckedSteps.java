@@ -4,6 +4,7 @@ import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.blockentity.BlockEntityWriteScope;
+import dev.buildpali.core.logic.pos.PackedPos;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -48,6 +49,7 @@ final class CheckedSteps {
         for (ChangeSetImpl whole : perWorld(leaves)) {
             CheckedSteps step = new CheckedSteps(whole.worldOf(world), back, beforeAt, theirs);
             step.cells(whole.tableInternal());
+            step.kept(whole);
             step.put();
             cells[0] += step.changed;
             cells[1] += step.left;
@@ -63,6 +65,7 @@ final class CheckedSteps {
             ChangeSetImpl to = whole.computeIfAbsent(String.valueOf(leaf.getWorldName()),
                 k -> new ChangeSetImpl("", "").madeIn(leaf.getWorldName()));
             leaf.getBlockChangesInternal().forEach((p, ch) -> to.recordBlockChange(p, ch.getBefore(), ch.getAfter()));
+            leaf.kept().forEach((p, b) -> to.recordKept(PackedPos.pack(p.getX(), p.getY(), p.getZ()), b));
         }
         return whole.values();
     }
@@ -89,6 +92,15 @@ final class CheckedSteps {
             cell(new BlockPos3i((sec.sectionX << 4) + (at & 15), (sec.sectionY << 4) + (at >> 8),
                 (sec.sectionZ << 4) + ((at >> 4) & 15)), before, after);
         }
+    }
+
+    /** The cells it wrote with the block there already: something to do only where what was there before is another now. */
+    private void kept(ChangeSetImpl whole) {
+        if (beforeAt == null || whole.kept().isEmpty()) return;
+        Map<BlockPos3i, ChangeSetImpl.BlockChange> changes = whole.getBlockChangesInternal();
+        whole.kept().forEach((p, b) -> {
+            if (beforeAt.containsKey(p) && !changes.containsKey(p)) cell(p, b, b);
+        });
     }
 
     private void cell(BlockPos3i p, Block recordedBefore, Block after) {
