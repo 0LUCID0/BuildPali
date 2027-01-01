@@ -205,10 +205,13 @@ fun readTsv(f: File): List<List<String>> =
 fun readEvidence(f: File): MutableMap<String, EvidenceRecord> =
     readTsv(f).filter { it.size >= 4 }.associate { it[0] to EvidenceRecord(it[1], it[2], it[3]) }.toMutableMap()
 
+/** A generated file as it was written: git checks text out with CRLF on Windows, which is no difference. */
+fun File.readLf() = readText().replace("\r\n", "\n")
+
 /** Writes a generated file, waiting out short locks (Google Drive, the IDE) and leaving it alone when nothing changed. */
 fun writeGenerated(f: File, text: String) {
     f.parentFile.mkdirs()
-    if (f.exists() && f.readText() == text) return
+    if (f.exists() && f.readLf() == text) return
     var last: java.io.IOException? = null
     repeat(120) {  // up to a minute: Drive holds a file it is uploading for longer than 10 s
         try { f.writeText(text); return } catch (e: java.io.IOException) { last = e; Thread.sleep(500) }
@@ -769,7 +772,7 @@ tasks.register("staticAudit") {
         val mapDir = File(root, "docs/files")
         buildFileMap(root).forEach { (name, text) ->
             val f = File(mapDir, name)
-            if (!f.exists() || f.readText() != text) problems += "docs/files/$name: out of date (run ./gradlew fileMap)"
+            if (!f.exists() || f.readLf() != text) problems += "docs/files/$name: out of date (run ./gradlew fileMap)"
         }
 
         // 10. class names in docs and package-info exist (or are known external names)
@@ -829,7 +832,7 @@ tasks.register("staticAudit") {
             listOf("docs/spec/COMMANDS.md" to false, "docs/en/reference/COMMANDS.md" to true).forEach { (path, english) ->
                 val f = File(root, path)
                 val text = commandReference(root, english)
-                if (text != null && (!f.exists() || f.readText() != text)) problems += "$path: out of date (run ./gradlew commandRef)"
+                if (text != null && (!f.exists() || f.readLf() != text)) problems += "$path: out of date (run ./gradlew commandRef)"
             }
         }
 
