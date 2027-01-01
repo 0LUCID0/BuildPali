@@ -13,13 +13,14 @@ import json
 import os
 import re
 import shutil
+import struct
 import sys
 import time
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import server_safety as base  # noqa: E402
-from server_safety import check, select, texts  # noqa: E402
+from server_safety import check, pack_string, select, texts  # noqa: E402
 
 JARS = {
     "luckperms": ["LuckPerms-*.jar"],
@@ -205,9 +206,9 @@ def every_edit(s):
         "schematic": "schematic paste limited",
         "stack": "clipboard stack 3 up",
         "near": "near replace dirt gold_block 12 at=12,99,12",
-        "forest": "edit forest oak 1 box=0,99,0,31,115,31",
+        "forest": "edit forest oak 1 box=0,99,0..31,115,31",
         "scatter": "near scatter stone 12 1 at=12,99,12",
-        "regenerate": "edit regenerate box=0,90,0,9,99,9",
+        "regenerate": "edit regenerate box=0,90,0..9,99,9",
         "shape": "generate sphere stone 6 at=12,108,12",
         "snapshot": "history snapshot restore limited",
     }
@@ -270,6 +271,136 @@ def every_edit(s):
     time.sleep(1)
 
 
+def packed(x, y, z):
+    return struct.pack(">Q", (x & 0x3FFFFFF) << 38 | (z & 0x3FFFFFF) << 12 | y & 0xFFF)
+
+
+def editor_dab(p, tool, block, at):
+    """One dab of the editor's brush: the packet its window sends (EditorActionPayload)."""
+    p.payload(base.WIRE + "editor_action", b"".join(map(pack_string, (tool, "apply", "sphere", block)))
+              + struct.pack(">ii", 3, 3) + packed(*at) + pack_string(""))
+
+
+def sculpt_dab(p, at):
+    """One dab of the sculpting brush (SculptActionPayload)."""
+    p.payload(base.WIRE + "sculpt_action", pack_string("RAISE") + pack_string("COSINE") + packed(*at)
+              + struct.pack(">if", 6, 4.0) + pack_string("gold_block") + pack_string("sphere") + pack_string(""))
+
+
+def more_ways(s, bea, name):
+    """The other ways a block gets into the world, each over the border at x 32: hers stays, the free side changes."""
+    there = lambda p, block: s.has(p, block)
+
+    def way(what, run, hers, free):   # (place, the block it must hold) on each side
+        told = run()
+        check(f"{name}.{what}_skips_it", all(there(*h) for h in hers) and all(there(*f) for f in free), told[-2:])
+        said(bea, "history undo", 1.5)
+        s.rc.cmd("fill 24 101 32 55 109 47 air")
+        s.rc.cmd("fill 24 100 32 55 100 47 stone")
+
+    s.rc.cmd("execute in overworld run tp Bea 30.5 104 40.5")
+    time.sleep(0.5)
+
+    def dab(send):
+        before = len(bea.messages())
+        send()
+        time.sleep(2)
+        return texts(bea)[before:]
+    for tool in ("brush", "shape"):
+        way(tool, lambda tool=tool: dab(lambda: editor_dab(bea, tool, "gold_block", (32, 100, 40))),
+            [((33, 100, 40), "stone")], [((30, 100, 40), "gold_block")])
+    way("sculpt", lambda: dab(lambda: sculpt_dab(bea, (32, 100, 40))), [((33, 101, 40), "air")], [((31, 101, 40), "gold_block")])
+
+    def schematic():
+        s.rc.cmd("fill 24 105 32 55 105 47 emerald_block")
+        select(bea, (24, 105, 32), (55, 105, 47))
+        said(bea, "clipboard copy")
+        said(bea, "schematic save " + name)
+        s.rc.cmd("fill 24 105 32 55 105 47 air")
+        return said(bea, f"schematic paste {name} -o", 3)
+    way("schematic", schematic, [((40, 105, 40), "air")], [((30, 105, 40), "emerald_block")])
+    way("regenerate", lambda: said(bea, "edit regenerate box=24,100,32..55,100,47", 5), [((40, 100, 40), "stone")], [((30, 100, 40), "air")])
+
+    def moved():
+        s.rc.cmd("fill 28 103 38 30 105 40 gold_block")
+        select(bea, (28, 103, 38), (30, 105, 40))
+        return said(bea, "object create") + said(bea, "object move 3 0 0", 2)
+    way("object", moved, [((33, 104, 39), "air"), ((32, 104, 39), "air")], [((31, 104, 39), "gold_block"), ((28, 104, 39), "air")])
+
+    def outside_program():
+        s.rc.cmd(f"bp ai mcp start {MCP_PORT}")
+        time.sleep(1)
+        key = re.search(r"bp_[0-9a-f]{16,}", " ".join(said(bea, "ai mcp key add helper owner")))
+        if not key:
+            return ["no key: " + str(texts(bea)[-3:])]
+        at = lambda x, y, z: {"x": x, "y": y, "z": z}
+        got = [call(key.group(0), "selection.set", {"pos1": at(24, 100, 32), "pos2": at(55, 100, 47)}),
+               call(key.group(0), "command.run", {"name": "bp edit set", "arguments": {"pattern": "gold_block"}})]
+        time.sleep(2)
+        said(bea, "ai mcp key remove helper")
+        return got
+    way("program", outside_program, [((40, 100, 40), "stone")], [((30, 100, 40), "gold_block")])
+    s.rc.cmd("bp ai mcp stop")
+    s.rc.cmd("fill 24 100 32 55 100 47 stone")
+
+
+def longest_tick(s):
+    """The longest of the last 100 ticks, in ms."""
+    got = re.search(r"P99:\s*([\d.]+)ms", s.rc.cmd("tick query"))
+    return float(got.group(1)) if got else -1.0
+
+
+def cost(s, name, claim=None):
+    """How long edits of 100,000 and 4 million blocks take, and the longest tick; then the editor's look at 64 cubed."""
+    s.rc.cmd("gamerule doMobSpawning false")
+    s.rc.cmd("gamerule randomTickSpeed 0")
+    s.rc.cmd("forceload add 0 0 207 207")
+    s.wait(60, lambda: "passed" in s.rc.cmd("execute if loaded 200 100 200").lower())
+    bea = s.player("Bea", op=True)
+    s.rc.cmd("gamemode creative Bea")
+    told_of_claim = ["no claim"]
+    if claim:
+        ann = s.player("Ann", op=True)
+        told_of_claim = claim(ann)
+    time.sleep(6)
+    print(f"     {name}: {told_of_claim[-2:]}, resting: longest tick {longest_tick(s)} ms", flush=True)
+    for blocks, hi in ((100_000, (49, 159, 49)), (4_000_000, (199, 219, 199))):
+        select(bea, (0, 120, 0), hi)
+        for block in ("stone", "dirt", "stone"):   # the first warms up
+            before, start, worst = len(bea.messages()), time.time(), 0.0
+            bea.bp("edit set " + block)
+            while time.time() - start < 60 and not any("blocks in" in m or "Skipped" in m for m in texts(bea)[before:]):
+                time.sleep(0.1)
+                if time.time() - start > 4:
+                    worst = max(worst, longest_tick(s))
+            took = time.time() - start
+            time.sleep(0.5)
+            worst = max(worst, longest_tick(s))
+            print(f"     {name}: {blocks} {block}: {took:.2f} s, longest tick {worst} ms, {texts(bea)[before:]}", flush=True)
+            time.sleep(6)
+    for look in range(3):
+        bea.payload(base.WIRE + "editor_action", b"".join(map(pack_string, ("protection", "query", "", "64,64,64")))
+                    + struct.pack(">ii", 3, 3) + packed(0, 130, 0) + pack_string(""))
+        time.sleep(1)
+        print(f"     {name}: look at 64x64x64: longest tick {longest_tick(s)} ms", flush=True)
+        time.sleep(5.5)
+    bea.close()
+    time.sleep(1)
+
+
+def cost_without(s):
+    cost(s, "cost_without")
+
+
+def cost_flan(s):   # Ann's land is far from the edit: every block is asked all the same
+    cost(s, "cost_flan_outside", lambda ann: typed(ann, "/flan add 224 64 224 239 64 239"))
+
+
+def cost_flan_inside(s):
+    s.rc.cmd("flan giveClaimBlocks Ann 100000")
+    cost(s, "cost_flan_inside", lambda ann: typed(ann, "/flan giveClaimBlocks Ann 100000") + typed(ann, "/flan add 0 64 0 199 64 199"))
+
+
 def claims(s, name, claim, unclaim):
     """Edits of Bea, an operator without the bypass, into the land of Ann: x 32..47, z 32..47, an edit over x 24..55."""
     s.rc.cmd("fill 24 100 32 55 104 47 air")
@@ -287,8 +418,14 @@ def claims(s, name, claim, unclaim):
     select(bea, lo, hi)
     said(bea, "edit set gold_block")
     before = all(s.has(p, "gold_block") for p in inside + outside)
+    said(bea, "edit set diamond_block")
+    said(bea, "history undo")
     claimed = claim(ann)
     print(f"     {name}: claimed: {claimed}", flush=True)
+    told = said(bea, "history redo", 2)
+    check(f"{name}.redo_over_a_later_claim", before and all(s.has(p, "gold_block") for p in inside)
+          and all(s.has(p, "diamond_block") for p in outside), told)
+    said(bea, "history undo")
     said(bea, "history undo", 2)
     check(f"{name}.undo_over_a_later_claim", before and all(s.has(p, "gold_block") for p in inside)
           and all(s.has(p, "stone") for p in outside), texts(bea)[-2:])
@@ -309,6 +446,7 @@ def claims(s, name, claim, unclaim):
     told = said(bea, "generate sphere gold_block 6 at=32,100,40", 2)
     check(f"{name}.shape_skips_it", s.has((34, 100, 40), "stone") and s.has((30, 100, 40), "gold_block"), told)
     said(bea, "history undo")
+    more_ways(s, bea, name)
     bea.bp("entity delete @e[tag=hers]")
     bea.bp("entity delete @e[tag=free]")
     time.sleep(1)
@@ -447,7 +585,8 @@ def main():
         f.write("op-permission-level=2\n")   # level 4 has buildpali.bypass.protection
     s = base.Server(args.work_dir, base.bench.resolve_java21(""))
     for part in args.only.split(","):
-        mods = {"together": list(JARS), "without": [], "program": ["luckperms", "ai"], "every_edit": ["luckperms"]}.get(part, [part])
+        mods = {"together": list(JARS), "flan": ["flan", "ai"], "opac": ["opac", "ai"], "cost_without": [],
+                "cost_flan": ["flan"], "cost_flan_inside": ["flan"], "without": [], "program": ["luckperms", "ai"], "every_edit": ["luckperms"]}.get(part, [part])
         put_mods(args.work_dir, args.mods_from, mods)
         config = os.path.join(args.work_dir, "config", "buildpali-core.json")
         os.makedirs(os.path.dirname(config), exist_ok=True)
@@ -475,7 +614,8 @@ def main():
     sys.exit(0 if all(base.RESULTS) else 1)
 
 
-PARTS = {"luckperms": luckperms, "every_edit": every_edit, "program": program, "flan": flan, "together": together, "opac": opac, "without": without}
+PARTS = {"luckperms": luckperms, "every_edit": every_edit, "program": program, "flan": flan, "together": together, "opac": opac, "without": without,
+         "cost_without": cost_without, "cost_flan": cost_flan, "cost_flan_inside": cost_flan_inside}
 
 if __name__ == "__main__":
     main()
