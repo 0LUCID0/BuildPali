@@ -235,8 +235,8 @@ def first_edit(c, s, name, there):
 def leave(c, s, name):
     still = "Tester" in s.rc.cmd("list")
     log = c.text()
-    check(f"{name}.stays_connected_without_errors", still and c.stop() == 0 and not bad_lines(log) and not bad_lines(s.text()),
-          bad_lines(log) + bad_lines(s.text()))
+    check(f"{name}.stays_connected", still and c.stop() == 0)
+    check(f"{name}.no_errors_logged", not bad_lines(log) and not bad_lines(s.text()), bad_lines(log) + bad_lines(s.text()))
 
 
 def types_sent(tap):
@@ -277,11 +277,11 @@ def words(c, s):
         c.chat("/bp selection pos1 " + ("5 100 5" if where == "pos1" else "0 100 0"))
         c.chat(f"/bp selection pos1 {where}", shot="typed_" + name)
         line(name + "_edit", "/bp edit set gold_block", gold)
-    line("mixed_pattern", "/bp edit set 50%gold_block,50%diamond_block",
+    line("mixed_pattern", "/bp edit set weight(50,gold_block),weight(50,diamond_block)",
          lambda _: s.has((9, 100, 9), "gold_block") or s.has((9, 100, 9), "diamond_block"))
     line("space_in_quotes", """/bp edit set chest{CustomName:'"a b"'}""", lambda _: s.has((9, 100, 9), """chest{CustomName:'"a b"'}"""))
     line("hash_first", "/bp edit replace #logs gold_block", lambda told: told != "", "fill 0 100 0 9 100 9 oak_log")
-    line("at_first", "/bp edit set @stone", lambda told: told != "")
+    line("at_first", "/bp edit set @stone", lambda told: "@stone" in told)   # no pattern begins with it: the server says so
     s.rc.cmd("fill 0 100 0 9 100 9 stone")
     said = c.chat("/bp edit set gold_blo", 3, shot="typed_completion", complete=True)
     check("vanilla.completes_a_pattern", s.has((9, 100, 9), "gold_block"), told(said))
