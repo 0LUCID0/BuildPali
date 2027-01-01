@@ -236,6 +236,6 @@ public final class Capabilities {
         PlatformBlock block = new PlatformBlock(Registries.BLOCK.getId(state.getBlock()).toString(),
             FabricBlockStates.propertiesOf(state), null);
         BlockPos3i at = BlockPos3i.of(pos.getX(), pos.getY(), pos.getZ());
-        SessionEditRunner.apply(player, session -> session.setBlock(at, block));
+        SessionEditRunner.click(() -> SessionEditRunner.apply(player, session -> session.setBlock(at, block)));
     }
 }

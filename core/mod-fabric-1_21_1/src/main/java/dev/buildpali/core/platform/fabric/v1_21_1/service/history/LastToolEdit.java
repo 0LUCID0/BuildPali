@@ -161,7 +161,7 @@ public final class LastToolEdit {
         int now = recorded.get();
         last = e;
         open = true;
-        SessionEditRunner.inOrder(player, () -> {
+        SessionEditRunner.uncounted(player, () -> {
             e.from = recorded.get();
             if (stroke && e.from != now) e.shared = true;   // an earlier edit ended after this stroke had opened its step
             return null;
@@ -172,7 +172,7 @@ public final class LastToolEdit {
         Edit e = last;
         if (!open || e == null || e.number != number) return;
         open = false;
-        SessionEditRunner.inOrder(player, () -> {
+        SessionEditRunner.uncounted(player, () -> {
             e.to = recorded.get();
             e.after = UnifiedHistoryService.snapshot(id);
             return null;
@@ -241,13 +241,16 @@ public final class LastToolEdit {
             issuing = true;
             // one step, closed as its last job ends: an undo asked for right after takes it back whole
             try (var step = PlayerWorkQueue.getOrCreate(id).oneEdit(e.stroke ? "Brush stroke" : "Tool edit")) {
-                for (EditorActionPayload p : kept) {
-                    if (e.stroke && "apply".equals(p.action())) {
-                        for (BlockPos at : e.dabs) ServerEditorActionHandler.handle(player, at(p, at));
-                    } else {
-                        ServerEditorActionHandler.handle(player, p);
+                // in place of the edit just undone, whose job may not have ended yet: no second one for the group's limit
+                SessionEditRunner.click(() -> {
+                    for (EditorActionPayload p : kept) {
+                        if (e.stroke && "apply".equals(p.action())) {
+                            for (BlockPos at : e.dabs) ServerEditorActionHandler.handle(player, at(p, at));
+                        } else {
+                            ServerEditorActionHandler.handle(player, p);
+                        }
                     }
-                }
+                });
             } finally {
                 issuing = false;
             }
@@ -303,7 +306,7 @@ public final class LastToolEdit {
     private <T> void job(ServerPlayerEntity player, Supplier<T> work, Consumer<T> then) {
         var server = player.getServer();
         boolean[] told = {false};
-        SessionEditRunner.inOrder(player, () -> CompletableFuture.supplyAsync(() -> {
+        SessionEditRunner.uncounted(player, () -> CompletableFuture.supplyAsync(() -> {
             try {
                 return work.get();
             } catch (InputException refused) {

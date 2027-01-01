@@ -30,6 +30,11 @@ BuildPali bundles `fabric-permissions-api` directly inside the mod jar—no extr
 | `buildpali.ai` | 2 | AI commands & MCP connections (cannot run `/op` or server config commands) |
 | `buildpali.blockentity.privileged` | 2 | Unrestricted block-entity/entity NBT (command blocks, command signs, TNT) |
 | `buildpali.preset.manage` | 2 | Manage server-wide preset packs |
+| `buildpali.custom` | 2 | All of `/bp custom`: your own aliases, macros, server-wide argument shortcuts (the two nodes below need it as well) |
+| `buildpali.alias.manage` | 2 | Remove and run the aliases of other players |
+| `buildpali.args.global` | 2 | Server-wide argument shortcuts |
+| `buildpali.region.read` | 2 | An outside program reading blocks (asked of its owner) |
+| `buildpali.command` | 2 | An outside program running `/bp` commands (asked of its owner; each command also asks for its own node) |
 | `buildpali.bypass.protection` | 4 | Bypass land-protection region checks |
 
 ### LuckPerms Examples
@@ -57,7 +62,7 @@ buildpali.history,server.region.undo
 
 - **Volume & Brush Caps**: Selection copy volume (`maxSelectionVolume`, default 10M blocks), brush radius cap (default 64), and confirmation thresholds prevent accidental server overload. Large pending edits pause until confirmed via `/bp system job confirm`.
 - **MSPT Budgeted Async Queue**: Large edits plan asynchronously and commit on the server thread within a configurable per-tick budget, keeping TPS steady while players keep building. Monitor or cancel jobs anytime with `/bp system job list` and `/bp system job cancel`.
-- **Land Protection Integration**: Respects land-claim mods automatically per player; operators can override only with `buildpali.bypass.protection`.
+- **Land Protection Integration**: Respects land-claim mods automatically per player; operators can override only with `buildpali.bypass.protection`. Tested on a real server with Flan 1.12.9 and Open Parties and Claims 0.34.1; FTB Chunks, ItsOurs and others were not checked.
 - **Diagnostics**: Generate a self-contained environment report via `/bp system report` or inspect active threads with `/bp system threads`.
 
 ---

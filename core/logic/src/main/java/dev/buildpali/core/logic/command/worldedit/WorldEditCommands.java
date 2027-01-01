@@ -15,6 +15,7 @@ import dev.buildpali.core.logic.edit.mask.Mask;
 import dev.buildpali.core.logic.edit.mask.MaskBinding;
 import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
+import dev.buildpali.core.logic.edit.operation.BlockLimitException;
 import dev.buildpali.core.logic.edit.operation.HeldWritesLimitException;
 import dev.buildpali.core.logic.edit.operation.WholeAreaException;
 import dev.buildpali.core.logic.edit.pattern.PositionRandom;
@@ -176,7 +177,7 @@ public class WorldEditCommands {
         }
         try {
             return dispatch(normalizedCmd, reads);
-        } catch (HeldWritesLimitException | WholeAreaException e) {
+        } catch (HeldWritesLimitException | WholeAreaException | BlockLimitException e) {
             return CompletableFuture.completedFuture(CommandResult.refused(e.getKey(), e.getArgs()));
         }
     }

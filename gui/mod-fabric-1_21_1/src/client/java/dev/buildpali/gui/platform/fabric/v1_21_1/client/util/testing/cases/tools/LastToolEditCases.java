@@ -1,6 +1,9 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools;
 
+import dev.buildpali.core.logic.permission.GroupLimits;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EditLimits;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
@@ -9,12 +12,15 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.GradientToolLogic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.LastToolEdit;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.SelectionCases;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.PermissionCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
+import net.fabricmc.fabric.api.util.TriState;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
@@ -121,41 +127,70 @@ public final class LastToolEditCases {
         return (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + saw;
     }
 
+    /** A sphere made smaller, then of another block, by the button; one undo takes it all back. */
+    private static void twice(int region) {
+        EditorState st = EditorState.get();
+        sphere(region);
+        step(1, () -> {
+            check("unchanged_on", on(), false);
+            check("shown", button().startsWith("off "), true);
+            st.shapePreviewRadius = 1;
+        });
+        stepUntil(5, 60, LastToolEditCases::on);
+        press();
+        until(region, "gold_block", SPHERE_1);
+        step(1, () -> {
+            check("smaller", count(region, "gold_block"), SPHERE_1);
+            check("applied_on", on(), false);
+            st.shapePreviewMaterial = "diamond_block";   // and a second time, on what the first made
+        });
+        stepUntil(5, 60, LastToolEditCases::on);
+        press();
+        until(region, "diamond_block", SPHERE_1);
+        step(1, () -> {
+            check("other_block", count(region, "diamond_block") + "+" + count(region, "gold_block"), SPHERE_1 + "+0");
+            runCommand("history undo block");
+        });
+        until(region, "diamond_block", 0);
+        step(1, () -> {
+            check("one_undo", count(region, "gold_block") + "+" + count(region, "diamond_block") + "+" + count(region, "stone"), "0+0+" + REGION * REGION);
+            st.shapePreviewRadius = 2;
+        });
+        step(60, () -> { });
+        step(1, () -> {
+            check("undone_on", on(), false);
+            check("end", "yes", "yes");
+        });
+    }
+
+    private static Map<String, GroupLimits.Entry> limitsBefore = Map.of();
+
     public static void add(List<Case> CASES) {
-        CASES.add(new Case("tools.last_edit", 456, () -> scene(456, STAND), () -> {
-            EditorState st = EditorState.get();
-            sphere(456);
+        CASES.add(new Case("tools.last_edit", 456, () -> scene(456, STAND), () -> twice(456),
+            () -> { }, MouseCases::run, LastToolEditCases::verdict, 0));
+
+        // the same for a player whose group may have one edit at a time: no part of it counts as a second one
+        CASES.add(new Case("tools.last_edit_one_at_a_time", 463, () -> scene(463, STAND), () -> {
+            PermissionCases.hook();
+            PermissionCases.ANSWERS.put("buildpali.limits.harness_one", TriState.TRUE);
+            limitsBefore = BuildPaliCoreFabricMod.getConfig().getGroupLimits();
+            BuildPaliCoreFabricMod.getConfig().setGroupLimits(Map.of("harness_one",
+                new GroupLimits.Entry(null, null, null, null, null, null, null, 1)));
+            PermissionCases.allowed("buildpali.limits.harness_one", 4);   // forgets the cached answers
+            twice(463);
             step(1, () -> {
-                check("unchanged_on", on(), false);
-                check("shown", button().startsWith("off "), true);
-                st.shapePreviewRadius = 1;
+                int[] max = {0};
+                MC.getServer().submitAndJoin(() -> max[0] = EditLimits.of(
+                    MC.getServer().getPlayerManager().getPlayer(MC.player.getUuid())).maxJobs());
+                check("most_at_once", max[0], 1);
+                check("told_of_the_limit", ToolSweepCases.chatTail().contains("maxJobs"), false);
             });
-            stepUntil(5, 60, LastToolEditCases::on);
-            press();
-            until(456, "gold_block", SPHERE_1);
-            step(1, () -> {
-                check("smaller", count(456, "gold_block"), SPHERE_1);
-                check("applied_on", on(), false);
-                st.shapePreviewMaterial = "diamond_block";   // and a second time, on what the first made
-            });
-            stepUntil(5, 60, LastToolEditCases::on);
-            press();
-            until(456, "diamond_block", SPHERE_1);
-            step(1, () -> {
-                check("other_block", count(456, "diamond_block") + "+" + count(456, "gold_block"), SPHERE_1 + "+0");
-                runCommand("history undo block");
-            });
-            until(456, "diamond_block", 0);
-            step(1, () -> {
-                check("one_undo", count(456, "gold_block") + "+" + count(456, "diamond_block") + "+" + count(456, "stone"), "0+0+" + REGION * REGION);
-                st.shapePreviewRadius = 2;
-            });
-            step(60, () -> { });
-            step(1, () -> {
-                check("undone_on", on(), false);
-                check("end", "yes", "yes");
-            });
-        }, () -> { }, MouseCases::run, LastToolEditCases::verdict, 0));
+        }, () -> { }, MouseCases::run, () -> {
+            BuildPaliCoreFabricMod.getConfig().setGroupLimits(limitsBefore);
+            PermissionCases.ANSWERS.clear();
+            PermissionCases.allowed("buildpali.limits.harness_one", 4);
+            return verdict();
+        }, 0));
 
         // refused before anything is undone, refused after it, and asked for while it is no longer the last
         CASES.add(new Case("tools.last_edit_refused", 457, () -> scene(457, STAND), () -> {

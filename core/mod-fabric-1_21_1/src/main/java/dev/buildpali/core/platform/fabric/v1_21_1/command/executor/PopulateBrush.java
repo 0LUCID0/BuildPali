@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
+import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.brush.BrushTool;
@@ -65,7 +66,16 @@ public final class PopulateBrush implements BrushTool {
             if (!near) at.add(ground);
         }
         String id = ctx.player().getUuidAsString();
-        for (BlockPos3i p : at) ClipboardEngine.pasteWithEntities(ctx.player(), ClipboardPool.forPaste(id), p, true);
+        List<Clipboard> picked = new ArrayList<>();
+        long blocks = 0;
+        for (int i = 0; i < at.size(); i++) {
+            Clipboard one = ClipboardPool.forPaste(id);
+            picked.add(one);
+            blocks += one == null ? 0 : one.getBlockCount();
+        }
+        // one dab is one edit for the group's limit, however many copies it puts down
+        if (!SessionEditRunner.allows(ctx.player(), (int) Math.min(blocks, Integer.MAX_VALUE))) return;
+        for (int i = 0; i < at.size(); i++) ClipboardEngine.pasteWithEntities(ctx.player(), picked.get(i), at.get(i), true);
     }
 
     @Override

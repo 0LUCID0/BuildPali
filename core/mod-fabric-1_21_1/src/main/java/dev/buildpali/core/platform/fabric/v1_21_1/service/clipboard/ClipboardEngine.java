@@ -62,6 +62,8 @@ public final class ClipboardEngine {
     /** Result of a copy/cut: block count, or a negative code for failure. */
     public static final int ERR_NO_SELECTION = -1;
     public static final int ERR_TOO_LARGE    = -2;
+    /** The limits of the player's group forbid it; they have been told which. */
+    public static final int REFUSED = -9;
 
     /**
      * Reads the player's selection into their clipboard.
@@ -345,6 +347,10 @@ public final class ClipboardEngine {
             report.accept(held, target, refused < 0 ? refused : pasteWithEntities(player, held, target, ignoreAir));
             return;
         }
+        if (!SessionEditRunner.allows(player, 0)) {
+            report.accept(null, null, REFUSED);
+            return;
+        }
         Clipboard[] taken = {null};
         BlockPos3i[] at = {null};
         try (var edit = queue.oneEdit("Paste")) {
@@ -355,9 +361,10 @@ public final class ClipboardEngine {
                     report.accept(held, null, refused);
                     return;
                 }
-                taken[0] = held;
                 at[0] = where.apply(held);
-                report.accept(held, at[0], fill(held, session, at[0], ignoreAir));
+                int blocks = fill(held, session, at[0], ignoreAir);
+                taken[0] = held;   // only now: over the block limit, fill has thrown and no entity may come either
+                report.accept(held, at[0], blocks);
             });
             // after the blocks: a painting needs its wall
             SessionEditRunner.inOrder(player, () -> {
@@ -389,11 +396,12 @@ public final class ClipboardEngine {
             return paste(player, clipboard, target, ignoreAir);
         }
         try (var edit = PlayerWorkQueue.getOrCreate(player.getUuidAsString()).oneEdit("Paste")) {
-            int n = paste(player, clipboard, target, ignoreAir);
+            int[] placed = {0};
+            int n = paste(player, clipboard, target, ignoreAir, placed);
             if (n < 0) return n;
             // after the blocks: a painting needs its wall
             SessionEditRunner.inOrder(player, () -> {
-                placeEntities(player, clipboard, target);
+                if (placed[0] >= 0) placeEntities(player, clipboard, target);
                 return null;
             });
             return n;
@@ -402,11 +410,19 @@ public final class ClipboardEngine {
 
     /** Pastes {@code clipboard} (not necessarily the player's current one) with its offsets from {@code target}. */
     public static int paste(ServerPlayerEntity player, Clipboard clipboard, BlockPos3i target, boolean ignoreAir) {
+        return paste(player, clipboard, target, ignoreAir, new int[1]);
+    }
+
+    /** {@code placed} gets the blocks written, or {@link #REFUSED}, once the paste's turn has come. */
+    private static int paste(ServerPlayerEntity player, Clipboard clipboard, BlockPos3i target, boolean ignoreAir, int[] placed) {
         if (player == null || target == null) return ERR_NO_SELECTION;
         int refused = refusal(clipboard);
         if (refused < 0) return refused;
-        int[] placed = {0};
-        SessionEditRunner.apply(player, session -> placed[0] = fill(clipboard, session, target, ignoreAir));
+        if (!SessionEditRunner.allows(player, 0)) return REFUSED;
+        SessionEditRunner.apply(player, session -> {
+            placed[0] = REFUSED;   // stays so when fill throws
+            placed[0] = fill(clipboard, session, target, ignoreAir);
+        });
         return placed[0];
     }
 

@@ -13,6 +13,7 @@ import dev.buildpali.core.logic.command.worldedit.CommandResult;
 import dev.buildpali.core.logic.command.worldedit.WorldEditCommands;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EditLimits;
 import dev.buildpali.core.logic.edit.operation.BatchQueueImpl;
 import dev.buildpali.core.logic.edit.operation.HistoryAwareBatchQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
@@ -228,7 +229,8 @@ public final class ShapeCommandExecutor {
                         isCancelled, isPaused, wasPausedRef, jobEstimator, tickBudgetInitial, fallbackBpsInit,
                         scheduler, player, workQueue, sessionId, jobName, totalBlocksRef));
 
-                AsyncEditSession session = new AsyncEditSession(playerId, batchQueue);
+                AsyncEditSession session = new AsyncEditSession(playerId, batchQueue)
+                    .setBlockLimit(EditLimits.of(source).maxBlocksPerEdit());
                 // FastAsyncWorldEdit's //gtransform: each write moved (about where the command places)
                 var gtransform = BrushExtras.globalTransform(playerId);
                 if (gtransform != null) {

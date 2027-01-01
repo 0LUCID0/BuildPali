@@ -11,6 +11,7 @@
     "LightingSideEffectMixin",
     "CommandLineMixin",
     "CommandContextAccessor",
+    "CommandTreeMixin",
     "ChunkWriteRecordMixin",
     "BlockDataRecordMixin",
     "BuilderSourceMixin",

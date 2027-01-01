@@ -60,6 +60,10 @@ public class AsyncEditSession {
     private final PreEditValues preEdit = new PreEditValues();
     private volatile WorldAccess preEditWorld;
     private boolean spilling;
+    // the most cells this edit may write (MAX_VALUE: any), how many it has, and its batches until commit
+    private int blockLimit = Integer.MAX_VALUE;
+    private long counted;
+    private final List<BatchOperation> kept = new ArrayList<>();
 
     public AsyncEditSession(String sourceId,
                            BatchQueue batchQueue) {
@@ -167,8 +171,8 @@ public class AsyncEditSession {
             }
             flushedAny = true;
             for (BatchOperation batch : batches) {
-                pendingBatches.add(batchQueue.submit(batch));
-                totalQueued.addAndGet(batch.getBlockCount());
+                count(batch.getBlockCount());
+                submit(batch);
             }
         }
     }
@@ -193,6 +197,7 @@ public class AsyncEditSession {
             return false;
         }
         synchronized (buffer) {
+            count(volume);
             flushInternal();
             flushedAny = true;
             if (batchQueue instanceof BatchQueueImpl) {
@@ -200,15 +205,11 @@ public class AsyncEditSession {
                     + "-" + ChunkBatcher.nextSequence();
                 BoxFillBatchOperation whole = new BoxFillBatchOperation(
                     id, sourceId, basePriority, minX, minY, minZ, maxX, maxY, maxZ, block);
-                pendingBatches.add(batchQueue.submit(whole));
-                totalQueued.addAndGet(whole.getBlockCount());
+                submit(whole);
             } else {
                 List<BoxFillBatchOperation> slices = BoxFillBatchOperation.sliceByChunkAndSections(
                     sourceId, basePriority, minX, minY, minZ, maxX, maxY, maxZ, block);
-                for (BoxFillBatchOperation slice : slices) {
-                    pendingBatches.add(batchQueue.submit(slice));
-                    totalQueued.addAndGet(slice.getBlockCount());
-                }
+                for (BoxFillBatchOperation slice : slices) submit(slice);
             }
         }
         return true;
@@ -235,14 +236,14 @@ public class AsyncEditSession {
             return false;
         }
         synchronized (buffer) {
+            count(volume);
             flushInternal();
             flushedAny = true;
             String id = sourceId + "-rbox-" + (minX >> 4) + "-" + (minY >> 4) + "-" + (minZ >> 4)
                 + "-" + ChunkBatcher.nextSequence();
             BoxFillBatchOperation whole = new BoxFillBatchOperation(
                 id, sourceId, basePriority, minX, minY, minZ, maxX, maxY, maxZ, toBlock, fromBlockId);
-            pendingBatches.add(batchQueue.submit(whole));
-            totalQueued.addAndGet(whole.getBlockCount());
+            submit(whole);
         }
         return true;
     }
@@ -253,6 +254,7 @@ public class AsyncEditSession {
         }
 
         synchronized (buffer) {
+            count(1);
             buffer.add(new EditSessionPendingChanges.PendingChange(pos, block));
             afterAdd(false);
         }
@@ -328,6 +330,38 @@ public class AsyncEditSession {
     }
 
     /**
+     * Refuses this edit when it writes more than {@code max} cells. Until then nothing may reach the world, so every
+     * batch is kept until {@link #commit}; the write that is one too many drops them all and throws
+     * {@link BlockLimitException}, as does any later one: an edit is done whole or not at all.
+     */
+    public AsyncEditSession setBlockLimit(int max) {
+        if (max <= 0) throw new IllegalArgumentException("max must be positive");
+        blockLimit = max;
+        return this;
+    }
+
+    /** Counts {@code cells} more writes against the limit. Holds the buffer lock. */
+    private void count(long cells) {
+        if (blockLimit == Integer.MAX_VALUE) return;
+        counted += cells;
+        if (counted <= blockLimit) return;
+        buffer.clear();
+        kept.clear();
+        wholeArea = null;
+        throw new BlockLimitException(blockLimit);
+    }
+
+    /** Hands a batch to the queue, or keeps it until commit while a block limit may still refuse the edit. */
+    private void submit(BatchOperation batch) {
+        if (blockLimit != Integer.MAX_VALUE) {
+            kept.add(batch);
+            return;
+        }
+        pendingBatches.add(batchQueue.submit(batch));
+        totalQueued.addAndGet(batch.getBlockCount());
+    }
+
+    /**
      * A full buffer's flush: all but the changes at its end that are in one section, which wait for the rest of that
      * section. Delegated to {@link EditSessionSectionFlusher}.
      */
@@ -351,6 +385,7 @@ public class AsyncEditSession {
             for (Map.Entry<BlockPos3i, Block> entry : changes.entrySet()) {
                 noteOverwritten(entry.getKey());
                 if (writeFilter != null && !writeFilter.test(entry.getKey())) continue;
+                count(1);
                 buffer.add(new EditSessionPendingChanges.PendingChange(entry.getKey(), entry.getValue()));
             }
             afterAdd(true);
@@ -465,6 +500,12 @@ public class AsyncEditSession {
         CompletableFuture<Void> flushed;
         synchronized (buffer) {
             flushed = flushInternal();
+            for (BatchOperation batch : kept) {   // within its limit: now it may write
+                pendingBatches.add(batchQueue.submit(batch));
+                totalQueued.addAndGet(batch.getBlockCount());
+            }
+            kept.clear();
+            counted = 0;
             // the next edit through this session starts over: it declares its own reads
             readDistance = 0;
             flushedAny = false;
@@ -518,6 +559,7 @@ public class AsyncEditSession {
     public int cancel() {
         synchronized (buffer) {
             buffer.clear();
+            kept.clear();
             wholeArea = null;
         }
         return batchQueue.cancelAllForSource(sourceId);
@@ -585,9 +627,7 @@ public class AsyncEditSession {
             basePriority,
             bufferSize,
             chunkBatching,
-            batchQueue,
-            pendingBatches,
-            totalQueued
+            this::submit
         );
 
         return CompletableFuture.completedFuture(null);

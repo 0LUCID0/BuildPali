@@ -1272,7 +1272,7 @@ public final class EntityCases {
         if (!want.equals(got)) problems.add(when + " " + type + " " + key + ": " + got + ", want " + want);
     }
 
-    /** The display's model turned {@code degrees} (east to south) at {@code scale}, its middle still over the entity. */
+    /** The display's model turned {@code degrees} (east to south) at {@code scale}, its middle still at the entity. */
     private static void expectModel(String when, double degrees, double scale) {
         String wrong = onServer(sv -> {
             if (!(sv.getOverworld().getEntity(display) instanceof DisplayEntity d)) return "gone";

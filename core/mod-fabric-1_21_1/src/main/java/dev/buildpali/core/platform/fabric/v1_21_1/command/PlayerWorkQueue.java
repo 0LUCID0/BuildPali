@@ -296,10 +296,15 @@ public class PlayerWorkQueue {
         return controlManager.end(jobId, keep, running);
     }
 
-    /** This player's jobs running or waiting; none for a further job of the edit this thread is issuing (it is one). */
+    /** This player's jobs running or waiting, without those of the edit this thread is issuing (it is one). */
     public int jobsAhead() {
         OneEdit issuing = ISSUING.get();
-        return issuing != null && issuing.owner() == this ? 0 : running.size() + waitingQueue.size();
+        if (issuing == null || issuing.owner() != this) return running.size() + waitingQueue.size();
+        long ahead = running.stream().filter(s -> s.edit != issuing).count();
+        synchronized (ADMISSION) {
+            ahead += WAITING.stream().filter(w -> w.queue == this && w.edit != issuing && waitingQueue.contains(w.marker)).count();
+        }
+        return (int) ahead;
     }
 
     // ========== Job Lifecycle ==========

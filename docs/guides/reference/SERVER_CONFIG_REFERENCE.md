@@ -52,7 +52,7 @@
 | `unknownMappingFallback` | string | `"minecraft:air"` | 매핑 실패 시 대체할 블록 ID |
 | `groupLimits` | object | `{}` | 권한 그룹(`buildpali.limits.<그룹>`)별 한도 표 |
 
-`groupLimits`의 한 줄은 그룹 이름과 그 그룹의 한도입니다. 적지 않은 한도는 서버 값을 그대로 씁니다.
+`groupLimits`의 한 줄은 그룹 이름과 그 그룹의 한도입니다. 적지 않은 한도는 서버 값을 그대로 씁니다. `maxBlocksPerEdit`은 붙여넣기, 설계도, 브러시, 숲, 재생성, 스냅샷 복원까지 모든 블록 편집에 걸리고, 넘는 편집은 아무것도 바꾸지 않습니다. 실행 취소와 다시 실행에는 걸리지 않습니다. `/bp run`, 조각 브러시, 빛·바이옴·엔티티 편집은 세지 않으므로, 막으려면 그 권한을 주지 마세요.
 ```json
 "groupLimits": {
   "builder": { "maxBlocksPerEdit": 2000000, "maxBrushRadius": 32, "maxUndoSteps": 50, "maxJobs": 4 }

@@ -504,6 +504,7 @@ final class EditCommandExecutors {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.too_large"));
                 return 0;
             }
+            if (n == RegenEngine.REFUSED) return 0;
             final int count = n;
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.count.result", "count", String.valueOf(count)), false);
             return 1;
