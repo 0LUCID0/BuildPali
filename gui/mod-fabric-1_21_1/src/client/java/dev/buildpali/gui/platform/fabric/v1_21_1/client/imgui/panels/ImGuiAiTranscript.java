@@ -30,7 +30,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGu
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.txt;
 
 /**
- * Renders AI conversation turns (bubbles, progress, approval controls, copyable/runnable commands) and the unified AI + Minecraft timeline feed.
+ * Renders AI conversation turns with aligned player-head and AI-badge avatars, progress, approval controls, and unified timeline feed.
  */
 final class ImGuiAiTranscript {
 
@@ -45,7 +45,7 @@ final class ImGuiAiTranscript {
             return;
         }
         for (int i = 0; i < messages.size(); i++) {
-            drawAiMessage(messages.get(i), chat, false, i);
+            drawAiMessage(messages.get(i), chat, i);
         }
     }
 
@@ -61,7 +61,6 @@ final class ImGuiAiTranscript {
         List<Entry> merged = new ArrayList<>(aiMsgs.size() + mcMsgs.size());
         int seq = 0;
         for (AiChatMessage m : aiMsgs) {
-            // Skip synthetic welcome-only system lines when Minecraft chat already has content
             if (m.role == AiChatMessage.Role.SYSTEM && aiMsgs.size() == 1 && !mcMsgs.isEmpty()) continue;
             merged.add(new Entry(m.createdAtMs, seq++, m, null));
         }
@@ -79,32 +78,39 @@ final class ImGuiAiTranscript {
         for (int i = 0; i < merged.size(); i++) {
             Entry e = merged.get(i);
             if (e.aiMsg != null) {
-                drawAiMessage(e.aiMsg, chat, true, i);
+                drawAiMessage(e.aiMsg, chat, i);
             } else {
                 mcView.drawSingleMessage(e.mcMsg, chat, i);
             }
         }
     }
 
-    void drawAiMessage(AiChatMessage msg, OmniChatManager chat, boolean showBadge, int idx) {
+    void drawAiMessage(AiChatMessage msg, OmniChatManager chat, int idx) {
         String said = msg.content == null ? "" : msg.content;
-        boolean asked = msg.role == AiChatMessage.Role.USER;
         String turnKey = msg.resolvedTurnKey() + "_" + idx;
 
-        if (asked) {
-            drawUserBubble(said, msg.timestamp);
-        } else if (msg.isError) {
-            if (showBadge) drawAiHeader(msg.timestamp);
+        if (msg.role == AiChatMessage.Role.USER) {
+            String selfName = chat.getSelfName();
+            ImGuiMcChatView.drawSelfBubble(selfName, said, selfName, msg.timestamp);
+            ImGui.dummy(0f, 4f);
+            return;
+        }
+
+        if (msg.role == AiChatMessage.Role.SYSTEM) {
+            if (!said.isEmpty()) note(txt(said));
+            ImGui.dummy(0f, 4f);
+            return;
+        }
+
+        drawAiHeader(msg.timestamp);
+        ImGui.indent(ImGuiMcChatView.AVATAR_INDENT);
+        if (msg.isError) {
             ImGui.pushStyleColor(ImGuiCol.Text, ImGuiThemeBridge.abgr(EditorStyle.semanticDangerText()));
             paragraph(txt(said));
             ImGui.popStyleColor();
-        } else if (msg.isThinking || msg.role == AiChatMessage.Role.SYSTEM) {
-            if (!said.isEmpty()) {
-                if (showBadge && msg.isThinking) drawAiHeader(msg.timestamp);
-                note(txt(said));
-            }
+        } else if (msg.isThinking) {
+            if (!said.isEmpty()) note(txt(said));
         } else if (!said.isEmpty()) {
-            if (showBadge) drawAiHeader(msg.timestamp);
             paragraph(txt(said));
         }
 
@@ -125,26 +131,18 @@ final class ImGuiAiTranscript {
         if (msg.hasCommands()) {
             drawCommandsBlock(msg, chat, turnKey);
         }
-
+        ImGui.unindent(ImGuiMcChatView.AVATAR_INDENT);
         ImGui.dummy(0f, 4f);
     }
 
-    private static void drawUserBubble(String said, String timestamp) {
-        float w = Math.max(40f, ImGui.getContentRegionAvailX());
-        String shown = ImGuiWidgets.wrapped(txt(said), w - 10f);
-        float h = ImGui.calcTextSize(shown).y + 6f;
-        ImVec2 p = ImGui.getCursorScreenPos();
-        ImGui.getWindowDrawList().addRectFilled(p.x, p.y, p.x + w, p.y + h,
-                ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.PILL_BG)), 3f);
-        ImGui.getWindowDrawList().addText(p.x + 5f, p.y + 3f, ImGui.getColorU32(ImGuiCol.Text), shown);
-        ImGui.dummy(w, h);
-        if (ImGui.isItemHovered() && timestamp != null && !timestamp.isBlank()) {
-            ImGuiWidgets.tooltip(tr("gui.panel.ai.user_prefix").replace(":", "").trim(), timestamp);
-        }
-    }
-
     private static void drawAiHeader(String timestamp) {
-        String header = tr("gui.ai.chat.ai_badge") + (timestamp != null && !timestamp.isBlank() ? "  " + timestamp : "");
+        ImVec2 p = ImGui.getCursorScreenPos();
+        float lineH = Math.max(ImGuiMcChatView.AVATAR_SIZE, ImGui.getTextLineHeight());
+        float iconY = p.y + (float) Math.floor((lineH - ImGuiMcChatView.AVATAR_SIZE) * 0.5f);
+        ImGuiMcChatView.drawAiAvatar(ImGui.getWindowDrawList(), p.x, iconY, ImGuiMcChatView.AVATAR_SIZE);
+
+        ImGui.setCursorPosX(ImGui.getCursorPosX() + ImGuiMcChatView.AVATAR_INDENT);
+        String header = tr("gui.omni_chat.tab.ai") + (timestamp != null && !timestamp.isBlank() ? "  " + timestamp : "");
         ImGui.pushStyleColor(ImGuiCol.Text, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.ACCENT)));
         ImGui.textUnformatted(txt(header));
         ImGui.popStyleColor();

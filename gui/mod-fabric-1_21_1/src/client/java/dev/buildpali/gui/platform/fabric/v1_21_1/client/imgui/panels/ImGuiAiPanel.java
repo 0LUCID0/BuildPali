@@ -14,6 +14,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import imgui.ImGui;
+import imgui.ImVec2;
 import imgui.flag.ImGuiInputTextFlags;
 import imgui.flag.ImGuiKey;
 import imgui.flag.ImGuiStyleVar;
@@ -228,6 +229,10 @@ final class ImGuiAiPanel {
             }
             mcChatView.drawGroupPrefixPopup(chat, groupId, groupPrefixInput);
         } else {
+            ImVec2 p = ImGui.getCursorScreenPos();
+            float headY = p.y + (float) Math.floor((Math.max(ImGuiMcChatView.AVATAR_SIZE, ImGui.getTextLineHeight()) - ImGuiMcChatView.AVATAR_SIZE) * 0.5f);
+            ImGuiMcChatView.drawPlayerHead(ImGui.getWindowDrawList(), player, p.x, headY, ImGuiMcChatView.AVATAR_SIZE);
+            ImGui.setCursorPosX(ImGui.getCursorPosX() + ImGuiMcChatView.AVATAR_INDENT);
             ImGui.textUnformatted(txt(player));
         }
     }

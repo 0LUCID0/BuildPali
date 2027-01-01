@@ -326,7 +326,7 @@ The editor's Dear ImGui panels: toolset launcher, tool options, right dock, over
 - `BlockStateRows.java` — One row per state a block has (facing, half, waterlogged), under the names the game's commands use.
 - `HotbarRow.java` — The player's real hotbar, drawn joined as in the game: what the hand and hotbar materials would place, changed by dragging a listed block onto a slot or one slot onto another.
 - `ImGuiAiPanel.java` — Unified Right Dock chat panel combining AI threads and Minecraft global, whisper, group, and command channels.
-- `ImGuiAiTranscript.java` — Renders AI conversation turns (bubbles, progress, approval controls, copyable/runnable commands) and the unified AI + Minecraft timeline feed.
+- `ImGuiAiTranscript.java` — Renders AI conversation turns with aligned player-head and AI-badge avatars, progress, approval controls, and unified timeline feed.
 - `ImGuiAssetModals.java` — Renders the Schematic Browser, Clipboard History, and 3D/Blueprint Export overlay modals.
 - `ImGuiBiomeTextOptions.java` — Renders tool options for Biome Paint, Clentaminator, and 3D Block Text placement.
 - `ImGuiBrushOptions.java` — Renders brush tool options (sculpt, terrain, paint, scatter, fallback) and the inline brush mask editor.
@@ -340,7 +340,7 @@ The editor's Dear ImGui panels: toolset launcher, tool options, right dock, over
 - `ImGuiLibraryPanels.java` — Renders the Right Dock Library panels for schematic I/O search and clipboard slot/entity options.
 - `ImGuiMaskBuilderModal.java` — Renders the visual mask builder modal for composing grouped brush or global mask recipes.
 - `ImGuiMaterialStudios.java` — Renders the Scatter Studio and Multi-Gradient Builder material studio windows.
-- `ImGuiMcChatView.java` — Renders Minecraft chat transcripts (global, whisper, group, command input/output) and the whisper/group room lobby.
+- `ImGuiMcChatView.java` — Renders Minecraft chat transcripts with player skin-head avatars, matching AI badge avatars, and the whisper/group room lobby.
 - `ImGuiMonitoringPanel.java` — Renders the Right Dock Monitoring panel displaying server TPS and active edit job progress with pause/resume controls.
 - `ImGuiNbtEditorPanel.java` — Renders the Entity NBT and Block Entity (sign lines + pretty-printed SNBT) editor windows.
 - `ImGuiNumberInputs.java` — Provides directly typeable integer, float, 3-axis vector boxes, and labeled stepper sliders with limit clamping.
