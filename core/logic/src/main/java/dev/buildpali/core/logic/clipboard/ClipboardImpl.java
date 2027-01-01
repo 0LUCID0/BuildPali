@@ -45,6 +45,7 @@ public class ClipboardImpl implements Clipboard {
     private final ClipboardMetadata metadata;
     private final Map<BlockPos3i, BlockEntry> blocks = new HashMap<>();
     private BlockPos3i origin = BlockPos3i.ORIGIN;
+    private BlockPos3i copyPoint;
 
     // the dense box: cells 0..w-1, 0..h-1, 0..d-1 relative, index (y * d + z) * w + x, -1 empty
     private final int w, h, d;
@@ -106,6 +107,7 @@ public class ClipboardImpl implements Clipboard {
         this.cellData = from.cellData == null ? null : new HashMap<>(from.cellData);
         this.denseCount = from.denseCount;
         this.entities = from.entities;
+        this.copyPoint = from.copyPoint;
         this.minX = from.minX; this.minY = from.minY; this.minZ = from.minZ;
         this.maxX = from.maxX; this.maxY = from.maxY; this.maxZ = from.maxZ;
     }
@@ -130,6 +132,22 @@ public class ClipboardImpl implements Clipboard {
     @Override
     public BlockPos3i getOrigin() {
         return origin;
+    }
+
+    @Override
+    public BlockPos3i getCopyPoint() {
+        return copyPoint;
+    }
+
+    public void setCopyPoint(BlockPos3i copyPoint) {
+        this.copyPoint = copyPoint;
+    }
+
+    /** Takes over what {@code from} holds beside its blocks: entities, origin and copy point (the same cells, edited). */
+    public void carryOver(Clipboard from) {
+        if (from.getOrigin() != null) origin = from.getOrigin();
+        copyPoint = from.getCopyPoint();
+        if (from instanceof ClipboardImpl) entities = ((ClipboardImpl) from).entities;
     }
 
     @Override

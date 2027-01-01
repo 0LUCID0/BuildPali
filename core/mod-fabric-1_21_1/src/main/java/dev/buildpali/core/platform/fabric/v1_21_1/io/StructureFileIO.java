@@ -123,6 +123,8 @@ public final class StructureFileIO implements ClipboardIO {
         NbtCompound ours = new NbtCompound();
         ours.putIntArray("min", new int[]{min[0], min[1], min[2]});
         ours.putIntArray("origin", new int[]{origin.getX(), origin.getY(), origin.getZ()});
+        BlockPos3i stood = clipboard.getCopyPoint();
+        if (stood != null) ours.putIntArray("copyPoint", new int[]{stood.getX(), stood.getY(), stood.getZ()});
         if (clipboard.getMetadata() != null && clipboard.getMetadata().getName() != null) {
             ours.putString("name", clipboard.getMetadata().getName());
         }
@@ -161,7 +163,7 @@ public final class StructureFileIO implements ClipboardIO {
         }
 
         int[] min = {0, 0, 0};
-        BlockPos3i origin = BlockPos3i.ORIGIN;
+        BlockPos3i origin = BlockPos3i.ORIGIN, copyPoint = null;
         ClipboardMetadataImpl meta = new ClipboardMetadataImpl();
         if (root.contains("BuildPali", NbtElement.COMPOUND_TYPE)) {
             NbtCompound ours = root.getCompound("BuildPali");
@@ -169,10 +171,13 @@ public final class StructureFileIO implements ClipboardIO {
             if (m.length == 3) min = m;
             int[] o = ours.getIntArray("origin");
             if (o.length == 3) origin = BlockPos3i.of(o[0], o[1], o[2]);
+            int[] stood = ours.getIntArray("copyPoint");
+            if (stood.length == 3) copyPoint = BlockPos3i.of(stood[0], stood[1], stood[2]);
             if (ours.contains("name", NbtElement.STRING_TYPE)) meta.setName(ours.getString("name"));
         }
 
         ClipboardImpl clipboard = new ClipboardImpl(meta);
+        clipboard.setCopyPoint(copyPoint);
         for (int i = 0; i < blocks.size(); i++) {
             NbtCompound b = blocks.getCompound(i);
             int s = b.getInt("state");

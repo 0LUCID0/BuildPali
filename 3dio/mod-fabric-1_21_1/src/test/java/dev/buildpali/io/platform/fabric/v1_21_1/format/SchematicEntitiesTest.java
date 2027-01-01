@@ -1,6 +1,7 @@
 package dev.buildpali.io.platform.fabric.v1_21_1.format;
 
 import dev.buildpali.api.clipboard.Clipboard;
+import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.clipboard.ClipboardEntity;
 import dev.buildpali.core.logic.clipboard.ClipboardImpl;
 import dev.buildpali.core.logic.clipboard.StoredClipboardData;
@@ -18,7 +19,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Pins where each schematic format counts its entities from, and that they lose their old identity on the way in. */
+/** Pins where each schematic format counts its entities and its copy point from, and that they lose their old identity on the way in. */
 class SchematicEntitiesTest {
 
     private static final String STAND = "id:\"minecraft:armor_stand\",UUID:[I;1,2,3,4],NoGravity:1b";
@@ -78,6 +79,22 @@ class SchematicEntitiesTest {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         new SpongeSchemIO().write(new StoredClipboardData("x", first), out);
         standsAt(1.5, 1, 0.5, only(new SpongeSchemIO().read(new ByteArrayInputStream(out.toByteArray())).getClipboard()));
+    }
+
+    @Test
+    void theCopyPointIsTheOffsetTurnedAround() throws Exception {
+        assertEquals(BlockPos3i.of(-5, -6, -7), SpongeSchemIO.read(sponge(3, "Offset:[I;5,6,7],", "")).getCopyPoint());
+        assertNull(SpongeSchemIO.read(sponge(2, "Offset:[I;100,64,-200],", "")).getCopyPoint(), "a world place");
+        assertEquals(BlockPos3i.of(1, 0, -2), SpongeSchemIO.read(sponge(2,
+            "Offset:[I;100,64,-200],Metadata:{WEOffsetX:-1,WEOffsetY:0,WEOffsetZ:2},", "")).getCopyPoint());
+    }
+
+    @Test
+    void theCopyPointSurvivesTheRoundTrip() throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        new SpongeSchemIO().write(new StoredClipboardData("x", SpongeSchemIO.read(sponge(3, "Offset:[I;5,6,7],", ""))), out);
+        assertEquals(BlockPos3i.of(-5, -6, -7),
+            new SpongeSchemIO().read(new ByteArrayInputStream(out.toByteArray())).getClipboard().getCopyPoint());
     }
 
     @Test

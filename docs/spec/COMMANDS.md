@@ -13,7 +13,7 @@
 | `/bp clipboard cut` | `<opts>` | 선택 영역 잘라내기 |
 | `/bp clipboard flip` | `<axis>` | 클립보드 뒤집기 |
 | `/bp clipboard info` |  | 클립보드 정보 |
-| `/bp clipboard paste` | `<opts>` | 클립보드 붙여넣기 |
+| `/bp clipboard paste` | `<opts>` | 복사할 때 서 있던 자리를 기준으로 붙여넣기 (corner=true: 가장 작은 모서리를 내 블록에, origin=true: 복사한 원래 자리에) |
 | `/bp clipboard received` | `<index>` | 다른 플레이어가 보낸 클립보드 목록 보기 또는 불러오기 |
 | `/bp clipboard rotate` | `<angle> <axis>` | 클립보드 회전 |
 | `/bp clipboard scale` | `<factor>` | 클립보드 크기 바꾸기 (0.25~4배) |
