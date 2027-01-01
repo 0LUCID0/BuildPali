@@ -1394,6 +1394,7 @@ Provides access to block data and lighting for edits.
 - `BoxReplaceHelper.java` — Replaces matching source blocks in a world box via whole-section swap, direct palette storage rewrite, or fallback.
 - `BulkSectionUtils.java` — Stateless section-level helpers shared by FabricBulkPlacementHelper: palette resolution, section equality, local index packing, dirty-bounds tracking, and heightmap/sky-surface bounds queries.
 - `ChunkCopy.java` — Snapshot copy of a chunk's block states, block entities, and section version stamps for off-thread reads and swaps.
+- `ChunkLightingDispatcher.java` — Dispatches accumulated chunk light checks and section-status updates to Starlight, Moonrise, or vanilla relighters.
 - `ChunkWait.java` — A queued write (off the server thread) that waits for its chunks to load before it is placed.
 - `FabricBulkPlacementHelper.java` — Low-level bulk block mutation, section filling, and fast placement engine.
 - `FabricChunkAccessHelper.java` — Handles off-thread chunk copying, prefetching, and chunk-ticket load management.
@@ -1410,6 +1411,7 @@ Provides access to block data and lighting for edits.
 - `SectionRunWriter.java` — Writes section-grouped runs of packed block positions via a lock-batched fast path or vanilla fallback.
 - `SectionVersioned.java` — Exposes a monotonic per-section mutation version on ChunkSection so off-thread section builds can detect concurrent world changes before swapping.
 - `StructureFileIO.java` — BuildPali's own blueprint format: Minecraft's structure file (.nbt), the one structure blocks save and /place template reads.
+- `WholeSectionWriter.java` — Handles whole-section uniform replacement, prepared mixed-section swapping, and live-section palette scanning.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/mixin
 
