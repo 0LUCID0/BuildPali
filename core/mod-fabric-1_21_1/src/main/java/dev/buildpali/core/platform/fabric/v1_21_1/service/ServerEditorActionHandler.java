@@ -2,6 +2,8 @@ package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.network.ProtectionPreviewLimit;
+import dev.buildpali.core.logic.network.RateLimiter;
 import dev.buildpali.core.logic.command.EditorOpLine;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.LastToolEdit;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
@@ -33,13 +35,13 @@ import net.minecraft.util.math.ChunkPos;
 public final class ServerEditorActionHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-editor-actions");
-    private static final java.util.Map<java.util.UUID, Long> LAST_PROTECTION_QUERY_MS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final RateLimiter PROTECTION_LOOKS = ProtectionPreviewLimit.limiter();
 
     private ServerEditorActionHandler() {}
 
-    /** Clears per-player protection query timestamp on disconnect. */
+    /** Forgets how many looks at protected land a player who left has taken. */
     public static void forgetPlayer(java.util.UUID id) {
-        if (id != null) LAST_PROTECTION_QUERY_MS.remove(id);
+        if (id != null) PROTECTION_LOOKS.forget(id);
     }
 
     /** How much of the sender's packet limit {@code p} takes: what reads many blocks or files at once takes more. */
@@ -96,17 +98,16 @@ public final class ServerEditorActionHandler {
                         && !PermissionService.hasPermission(player.getCommandSource(), "buildpali.selection", 2)) {
                     return;
                 }
-                long now = System.currentTimeMillis();
-                Long prev = LAST_PROTECTION_QUERY_MS.put(player.getUuid(), now);
-                if (prev != null && (now - prev) < 80L) return;
+                // no answer: the editor says the selection is not checked, and asks again
+                if (!PROTECTION_LOOKS.take(player.getUuid(), 1, System.nanoTime() / 1_000_000L)) return;
                 String raw = p.block() == null ? "" : p.block().trim();
                 String[] parts = raw.split(",");
                 int sx = 1, sy = 1, sz = 1;
                 if (parts.length == 3) {
                     try {
-                        sx = Math.clamp(Integer.parseInt(parts[0].trim()), 1, 64);
-                        sy = Math.clamp(Integer.parseInt(parts[1].trim()), 1, 64);
-                        sz = Math.clamp(Integer.parseInt(parts[2].trim()), 1, 64);
+                        sx = ProtectionPreviewLimit.side(Integer.parseInt(parts[0].trim()));
+                        sy = ProtectionPreviewLimit.side(Integer.parseInt(parts[1].trim()));
+                        sz = ProtectionPreviewLimit.side(Integer.parseInt(parts[2].trim()));
                     } catch (NumberFormatException ignored) {
                         return;
                     }

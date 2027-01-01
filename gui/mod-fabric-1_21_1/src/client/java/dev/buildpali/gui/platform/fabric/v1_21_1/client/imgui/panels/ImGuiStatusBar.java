@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels;
 
+import dev.buildpali.core.logic.network.ProtectionPreviewLimit;
 import dev.buildpali.gui.common.toast.ToastQueue;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.common.camera.ViewportBindings;
@@ -12,6 +13,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiThemeBridge;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostStats;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientProtectionStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore;
@@ -135,6 +137,7 @@ public final class ImGuiStatusBar {
             float rightStart = end - right + GAP;
 
             float curX = drawPath(dl, st, path, left, rightStart - GAP, iy, cy, texts);
+            curX = drawUnchecked(dl, r, st, curX, rightStart, cy, texts);
             curX = drawSimplified(dl, r, curX, rightStart, cy);
             curX = drawLastCommand(dl, r, st, curX, rightStart, cy);
             if (on(st, GUIDE)) drawGuide(dl, r, st, curX, rightStart, iy, cy);
@@ -463,6 +466,24 @@ public final class ImGuiStatusBar {
         ImGuiWidgets.drawIcon(dl, GuiIconResources.icon16("selection"), x, iy, ICON, ICON, EditorStyle.get(EditorStyle.Token.TEXT_MUTED));
         dl.addText(x + ICON + 2f, cy, text, size);
         return x + ICON + 2f + ImGui.calcTextSize(size).x + GAP;
+    }
+
+    /** That a part of the selection was not asked of the claim mod: without it, no hatching would read as free land. */
+    private static float drawUnchecked(ImDrawList dl, ImGuiLayoutState.Rect r, EditorState st, float x, float end, float cy,
+                                       Map<String, String> texts) {
+        if (!ClientProtectionStore.unchecked(st.selectionPos1, st.selectionPos2)) return x;
+        String whole = txt(tr("gui.status.land_unchecked"));
+        String text = ImGui.calcTextSize(whole).x + 12f + GAP <= end - x ? whole : "?";   // a narrow bar still says something
+        float width = ImGui.calcTextSize(text).x + 12f;
+        texts.put("status.land_unchecked", text);
+        ImGui.setCursorScreenPos(x, r.y() + 2f);
+        ImGui.invisibleButton("##sb_land_unchecked", width, Math.max(14f, r.height() - 4f));
+        if (ImGui.isItemHovered()) {
+            ImGuiWidgets.tooltip(whole, tr("gui.status.land_unchecked_tip", ProtectionPreviewLimit.MAX_SIDE));
+        }
+        dl.addRectFilled(x, r.y() + 2f, x + width, r.y() + r.height() - 2f, ImGuiThemeBridge.abgr(EditorFixedColors.Semantic.WARNING_BG), 2.5f);
+        dl.addText(x + 6f, cy, ImGuiThemeBridge.abgr(EditorFixedColors.Semantic.WARNING_TEXT), text);
+        return x + width + GAP;
     }
 
     /** One line while a large ghost is drawn as its outer surface only. */

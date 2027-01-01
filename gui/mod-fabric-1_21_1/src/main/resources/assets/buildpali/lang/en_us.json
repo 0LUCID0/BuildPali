@@ -2742,6 +2742,8 @@
   "gui.status.active_tool_tooltip": "Active viewport tool\nLMB drag to apply · RMB drag to look · Esc to cancel",
   "gui.status.cmd_copy_tip": "Last executed command (click to copy)",
   "gui.status.ghost_simplified": "Simplified ghost (%,d > %,d)",
+  "gui.status.land_unchecked": "Claims not checked",
+  "gui.status.land_unchecked_tip": "The preview checks up to %d blocks per side, from the lowest corner.\nOther people's land may lie in the rest. The edit itself checks every block.",
   "gui.status.guide.look": "Look",
   "gui.status.guide.move": "Move",
   "gui.status.guide.none": "None",
