@@ -21,10 +21,10 @@ import org.slf4j.LoggerFactory;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.function.Predicate;
 
 /**
- * Fabric adapter for Patbox's Common Protection API ({@code eu.pb4:common-protection-api}).
+ * Whose land an edit would write on: Patbox's Common Protection API ({@code eu.pb4:common-protection-api}), which most
+ * claim mods answer, and {@link OpacClaims} for the one that does not.
  * When a protection provider is present (and {@code landProtection} was not turned off), edits clip away blocks the
  * player cannot break/place instead of failing the entire command.
  */
@@ -46,7 +46,8 @@ public final class FabricLandProtectionService {
             } else {
                 LOG.info("Land protection check: {} provider(s) connected ({})", ids.size(), ids);
             }
-            String problem = problem(isConfigEnabled(), ids == null ? List.of() : ids, FabricLoader.getInstance()::isModLoaded);
+            if (OpacClaims.connected()) LOG.info("Land protection check: Open Parties and Claims connected");
+            String problem = problem();
             if (problem != null) LOG.warn(BuildPaliCoreFabricMod.getLocalizedString(problem));
         } catch (Throwable t) {
             LOG.info("Land protection check: no protection providers connected (땅 보호 검사: 연결된 곳 없음)", t);
@@ -57,18 +58,22 @@ public final class FabricLandProtectionService {
      * Why claims are open to edits although a protection mod is installed: the key of the message for whoever manages the
      * server, or null when nothing is wrong.
      */
-    static String problem(boolean enabled, Collection<Identifier> providers, Predicate<String> modLoaded) {
-        // Open Parties and Claims doesn't offer its claims to the Common Protection API itself (checked against 0.34.1)
-        boolean unconnected = modLoaded.test("openpartiesandclaims")
-            && providers.stream().noneMatch(id -> id.toString().contains("opac") || id.toString().contains("openpartiesandclaims"));
-        if (unconnected) return "msg.protection.opac_unconnected";
-        return !enabled && !providers.isEmpty() ? "msg.protection.turned_off" : null;
+    static String problem(boolean enabled, Collection<Identifier> providers, boolean opacInstalled, boolean opacConnected) {
+        boolean answers = providers.stream().anyMatch(id -> id.toString().contains("opac") || id.toString().contains("openpartiesandclaims"));
+        if (opacInstalled && !opacConnected && !answers) return "msg.protection.opac_unconnected";
+        return !enabled && (opacConnected || !providers.isEmpty()) ? "msg.protection.turned_off" : null;
+    }
+
+    private static String problem() {
+        Collection<Identifier> ids = CommonProtection.getProviderIds();
+        return problem(isConfigEnabled(), ids == null ? List.of() : ids,
+            FabricLoader.getInstance().isModLoaded("openpartiesandclaims"), OpacClaims.connected());
     }
 
     /** Tells a player who manages the server that claims are open to edits, when they are. */
     public static void warnManager(ServerPlayerEntity player) {
         if (!PermissionService.managesServer(player.getCommandSource())) return;
-        String problem = problem(isConfigEnabled(), CommonProtection.getProviderIds(), FabricLoader.getInstance()::isModLoaded);
+        String problem = problem();
         if (problem != null) player.sendMessage(BuildPaliCoreFabricMod.msg(problem), false);
     }
 
@@ -104,7 +109,7 @@ public final class FabricLandProtectionService {
     public static boolean hasProviders() {
         try {
             Collection<Identifier> ids = CommonProtection.getProviderIds();
-            return ids != null && !ids.isEmpty();
+            return OpacClaims.connected() || ids != null && !ids.isEmpty();
         } catch (Throwable t) {
             return false;
         }
@@ -132,18 +137,21 @@ public final class FabricLandProtectionService {
             return LandProtectionChecker.ALLOW_ALL;
         }
         final GameProfile profile = player.getGameProfile();
+        final OpacClaims.Claims opac = OpacClaims.of(world, player);
         return new LandProtectionChecker() {
             @Override
             public boolean canModify(int x, int y, int z) {
                 BlockPos.Mutable bp = POS.get().set(x, y, z);
                 return CommonProtection.canBreakBlock(world, bp, profile, player)
-                    && CommonProtection.canPlaceBlock(world, bp, profile, player);
+                    && CommonProtection.canPlaceBlock(world, bp, profile, player)
+                    && (opac == null || opac.canModify(bp));
             }
 
             @Override
             public boolean mayProtectBox(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
                 return CommonProtection.isAreaProtected(
-                    world, new Box(minX, minY, minZ, maxX + 1.0, maxY + 1.0, maxZ + 1.0));
+                    world, new Box(minX, minY, minZ, maxX + 1.0, maxY + 1.0, maxZ + 1.0))
+                    || opac != null && opac.mayProtect(minX, minZ, maxX, maxZ);
             }
         };
     }
