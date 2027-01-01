@@ -158,6 +158,7 @@
 - `DEVELOPER_PITFALLS.md` — BuildPali 개발자 함정 모음
 - `LIGHT_PLACEMENT_DESIGN.md` — 광원 배치 도구 설계 (제안)
 - `MOD_COMPATIBILITY.md` — BuildPali 모드 호환성
+- `MOD_COMPATIBILITY_INTERNALS.md` — BuildPali 모드 호환성: 개발자용
 - `MULTIPLATFORM_TOOLING.md` — 멀티버전·멀티로더 개발 도구 선택 가이드
 - `OBJECT_CLASSIFIER_DESIGN.md` — 오브젝트 분류기 계획
 - `OBJECT_TRANSFORM_DESIGN.md` — 오브젝트 변환 설계: 원본을 지키는 변환과 손실 없는 회전

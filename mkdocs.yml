@@ -133,6 +133,7 @@ exclude_docs: |
   guides/ai/MCP_SERVER_DESIGN.md
   guides/ARCHITECTURE_RUNTIME.md
   guides/DEVELOPER_PITFALLS.md
+  guides/MOD_COMPATIBILITY_INTERNALS.md
   guides/MULTIPLATFORM_TOOLING.md
   guides/TEXTURE_FEATURES.md
   guides/dev-environment.md

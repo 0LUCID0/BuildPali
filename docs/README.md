@@ -31,7 +31,8 @@
 | [멀티버전·멀티로더 도구 선택 가이드](guides/MULTIPLATFORM_TOOLING.md) | 대상별 빌드·검증·배포 도구의 필요성, 선택 기준과 권장 적용 순서 |
 | [`docs/guides/dev-environment.md`](guides/dev-environment.md) | JDK 21 / UTF-8 / Windows 클래스패스 설정, 멀티모드 실행 태스크, `-P`/`-D` 실행 옵션 및 GUI 하네스 플래그 |
 | [`docs/guides/DEVELOPER_PITFALLS.md`](guides/DEVELOPER_PITFALLS.md) | Mixin, Fabric 런타임에서 실제 발생했던 함정과 재발 방지 규칙 |
-| [`docs/guides/MOD_COMPATIBILITY.md`](guides/MOD_COMPATIBILITY.md) | 외부 모드(Sodium, ScalableLux, Moonrise, WorldEdit 등) 호환성 및 충돌 방지 지침 |
+| [`docs/guides/MOD_COMPATIBILITY.md`](guides/MOD_COMPATIBILITY.md) | 사용자용: 함께 쓸 수 있는 모드의 버전·상태 표, 권한 모드, WorldEdit와 함께 쓰기 |
+| [`docs/guides/MOD_COMPATIBILITY_INTERNALS.md`](guides/MOD_COMPATIBILITY_INTERNALS.md) | 개발자용: 다른 모드와 부딪히는 지점, 믹스인 고르기, 빛 엔진·Moonrise 청크 로딩의 처리, 새 모드 확인 순서 |
 | [`docs/CHANGELOG.md`](CHANGELOG.md) | 사용자에게 보이는 주요 변경 사항 |
 | [`docs/spec/FEATURES.md`](spec/FEATURES.md) | 기능 명세와 진행도(기준 제품 대비 구현·검증 상태와 증거). `staticAudit`이 증거를 확인 |
 | [`docs/ROADMAP.md`](ROADMAP.md) | 목표와 아직 남은 장기 방향(매크로, 결함, 에디터 화면, 오브젝트 분류기, 공개 전 검사, 학습, 코드 나누기, 다버전). 완료 현황은 FEATURES.md·CHANGELOG.md |
