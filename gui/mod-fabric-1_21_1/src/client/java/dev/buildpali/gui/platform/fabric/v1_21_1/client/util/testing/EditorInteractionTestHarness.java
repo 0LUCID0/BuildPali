@@ -1,147 +1,51 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.bench.EditSpeedBenchmark;
-
-import dev.buildpali.gui.integration.CommandBuilder;
-import dev.buildpali.gui.integration.SystemCommandHelper;
-import dev.buildpali.gui.integration.ShapeCommandHelper;
-import dev.buildpali.gui.integration.GenCommandHelper;
-import dev.buildpali.gui.integration.CommandContextHelper;
-import dev.buildpali.gui.integration.ClipboardCommandHelper;
-import dev.buildpali.gui.integration.BrushCommandHelper;
-import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
-import dev.buildpali.gui.testing.EditorTestPlan;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.util.ScreenshotRecorder;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.GameMode;
-import net.minecraft.world.biome.Biome;
-import net.minecraft.world.biome.BiomeKeys;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.io.File;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.util.Collections;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.Supplier;
-import com.mojang.brigadier.tree.ArgumentCommandNode;
-import com.mojang.brigadier.tree.CommandNode;
-import com.mojang.brigadier.tree.LiteralCommandNode;
-import dev.buildpali.gui.integration.SelectionCommandHelper;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.accessor.MinecraftClientAccessor;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostBlockRenderer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardHistoryStore;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.NbtViewStore;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.WorldRuleStore;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
-import net.minecraft.block.Block;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InputGate;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.bench.EditSpeedBenchmark;
+import dev.buildpali.gui.testing.EditorTestPlan;
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
-import net.minecraft.block.CropBlock;
-import net.minecraft.block.FenceBlock;
-import net.minecraft.block.MapColor;
-import net.minecraft.block.MushroomBlock;
-import net.minecraft.block.PlantBlock;
-import net.minecraft.block.RedstoneLampBlock;
-import net.minecraft.block.ScaffoldingBlock;
-import net.minecraft.block.SlabBlock;
-import net.minecraft.block.SnowBlock;
-import net.minecraft.block.StairsBlock;
-import net.minecraft.block.entity.SignBlockEntity;
-import net.minecraft.client.option.CloudRenderMode;
-import net.minecraft.client.resource.language.I18n;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.FallingBlockEntity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.MovementType;
-import net.minecraft.entity.decoration.DisplayEntity;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtIo;
-import net.minecraft.nbt.NbtSizeTracker;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.server.command.CommandOutput;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.state.property.BooleanProperty;
-import net.minecraft.state.property.Properties;
-import net.minecraft.text.HoverEvent;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.GameRules;
-import net.minecraft.world.Heightmap;
-import net.minecraft.world.LightType;
-
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessFiles.*;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessLight.*;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InputGate;
-import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.function.BooleanSupplier;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screen.DisconnectedScreen;
 import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.resource.DataConfiguration;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ChunkHolder;
 import net.minecraft.server.world.ServerChunkLoadingManager;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.GameMode;
+import net.minecraft.world.GameRules;
 import net.minecraft.world.gen.GeneratorOptions;
 import net.minecraft.world.gen.WorldPresets;
 import net.minecraft.world.level.LevelInfo;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
+
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessLight.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
 
 /**
- * In-game editor regression harness: drives tools through real C2S packets, checks the world changed and that undo
- * restores it.
+ * In-game editor regression harness: orchestrates world open, setup, tick phases, region queries, and shutdown.
  *
  * <p>{@code -Dbuildpali.editorTest=true} 로 활성화된다. Axiom 스타일 인터랙티브
  * 경로(도구 선택 → 뷰포트 좌표 → 실시간 적용)를 실제 C2S 패킷({@link GuiEditorPackets})
@@ -151,8 +55,8 @@ import net.minecraft.world.level.LevelInfo;
  * <p>각 케이스는 독립된 X 오프셋 영역에서 실행되므로 서로 간섭하지 않는다.
  * 모든 케이스 종료 후 결과 표를 로그와 {@code editor-test-report.txt} 로 출력하고
  * 스크린샷을 저장한 뒤 클라이언트를 종료한다.</p>
- * <p>Parts: phases and case registration · main tick loop (world open, setup, run, audit, report, quit) · Case/Result
- * records and region helpers · case runner with snapshot, diff and undo · command audit and report
+ * <p>Parts: phases and registration · main tick loop (world open, setup, run, audit, report, quit) · Case/Result
+ * records and region helpers · clean shutdown
  */
 public final class EditorInteractionTestHarness {
 
@@ -184,6 +88,14 @@ public final class EditorInteractionTestHarness {
     public static void caseError(String where, Throwable t) {
         LOGGER.warn("[EditorTest] {} threw", where, t);
         CASE_ERRORS.add(where + ": " + t);
+    }
+
+    static void clearCaseErrors() {
+        CASE_ERRORS.clear();
+    }
+
+    static List<String> snapshotCaseErrors() {
+        return List.copyOf(CASE_ERRORS).stream().distinct().limit(3).toList();
     }
 
     /** brush.transform_and_smask, util.gsmask_gtransform: the stepper. */
@@ -629,7 +541,7 @@ public final class EditorInteractionTestHarness {
                 if (client.world != null && client.world.getChunkManager().isChunkLoaded(cx, cz)) onClient++;
             }
         int voids = 0;
-        for (BlockState st : snapshot(client, idx)) if (st != null && st.isOf(net.minecraft.block.Blocks.VOID_AIR)) voids++;
+        for (BlockState st : HarnessCaseRunner.snapshot(client, idx)) if (st != null && st.isOf(Blocks.VOID_AIR)) voids++;
         String server = HarnessWorld.onServer(sv -> {
             var sp = MC.player == null ? null : sv.getPlayerManager().getPlayer(MC.player.getUuid());
             int n = 0;
@@ -702,257 +614,8 @@ public final class EditorInteractionTestHarness {
 
     // -------------------------------------------------------------- run cases
     public static void runCases(MinecraftClient client) {
-        if (caseIndex >= CASES.size()) {
-            phase = runAudit ? Phase.AUDIT : Phase.REPORT;
-            waitTicks = 20;
-            return;
-        }
-        Case c = CASES.get(caseIndex);
-
-        switch (step) {
-            case 0 -> {
-                // The baseline must see the real blocks: a chunk the client hasn't loaded yet reads
-                // as void_air and "changes" to air once it arrives (a filtered run's first case, far
-                // from the player, reported all 1728 cells as not restored).
-                if (chunkWaitSince == 0) chunkWaitSince = System.currentTimeMillis();
-                cameraBackToPlayer(client, c.name());
-                boolean chunkWaitOver = System.currentTimeMillis() - chunkWaitSince > CHUNK_WAIT_TIMEOUT_MS;
-                if (!regionLoaded(client, c.region()) && !chunkWaitOver) {
-                    // a far region never loads by waiting: in a full run earlier cases happen to walk
-                    // the player near it, a filtered run starting there doesn't. Go and stand by it,
-                    // above and in front, clear of the box.
-                    if (++chunkWaitTicks == 1) teleportLooking(regionMin(c.region()).add(REGION / 2, REGION + 2, -4), 0f, 30f);
-                    waitTicks = 5;
-                    return;
-                }
-                // "loaded" can come before the blocks do: a cell still reading void_air means the
-                // region isn't really there yet (roughen's first-case run still saw 1728 of them)
-                if (hasVoidAir(snapshot(client, c.region())) && !chunkWaitOver) {
-                    waitTicks = 5;
-                    return;
-                }
-                if (chunkWaitOver) {
-                    LOGGER.warn("[EditorTest]   {}: region chunks still not loaded — snapshotting anyway; {}", c.name(), chunkDiagnosis(client, c.region()));
-                }
-                chunkWaitTicks = 0;
-                chunkWaitSince = 0;
-                // Terrain never reaches the grid (every first run on a lane found all regions empty), so blocks in a
-                // region no case has used yet this run were left by an earlier run - an aborted case, or one whose
-                // undo missed cells - and they skew this case's baseline (light.fast_matches_vanilla built on its own
-                // leftovers and saw "0 changed"). Clear them first; a region used earlier this run is left alone
-                // (edit.section_fill_undo takes what edit.section_fill leaves).
-                if (USED_REGIONS.add(c.region())) {
-                    LEFTOVER_KINDS.clear();
-                    int cleared = clearLeftovers(client, c.region());
-                    if (cleared > 0) {
-                        LOGGER.warn("[EditorTest]   {}: cleared {} blocks an earlier run left in region {}: {}", c.name(), cleared, c.region(), LEFTOVER_KINDS);
-                        waitTicks = 10;   // let the client see it before the snapshot
-                        return;
-                    }
-                }
-                LOGGER.info("[EditorTest] === case {}/{}: {} ===", caseIndex + 1, CASES.size(), c.name());
-                CASE_ERRORS.clear();
-                pendingBaseline = solidCount(client, c.region());
-                pendingSnapshot = snapshot(client, c.region());
-                if (pendingBaseline > 0) {
-                    LOGGER.info("[EditorTest]   baseline: {} pre-existing solid blocks (terrain)", pendingBaseline);
-                }
-                safe(c.prep(), c.name() + ".prep");
-                step = 1;
-                waitTicks = 20;
-            }
-            case 1 -> {
-                safe(c.act(), c.name() + ".act");
-                if (c.act2() == null) startBarrier(client);
-                step = 2;
-                waitTicks = c.act2() != null ? 20 : 35;
-            }
-            case 2 -> {
-                // 비동기 워크큐를 기다려야 하는 2단계 동작 (예: copy 완료 후 save)
-                if (c.act2() != null) {
-                    if (c.act2Ready() != null && !safeReady(c)) {
-                        if (++gateTicks < act2GateTimeout) {
-                            waitTicks = 1;
-                            return;
-                        }
-                        LOGGER.warn("[EditorTest]   {}: act2 gate not ready after {} ticks — running anyway",
-                                c.name(), act2GateTimeout);
-                    }
-                    gateTicks = 0;
-                    act2GateTimeout = ACT2_GATE_TIMEOUT;
-                    safe(c.act2(), c.name() + ".act2");
-                    startBarrier(client);
-                    step = 3;
-                    waitTicks = 35;
-                    return;
-                }
-                step = 3;
-            }
-            case 3 -> {
-                // the commands the case sent have run on the server (a stalled server ran them after the fixed delay:
-                // shape.dir_and_scale was checked before either shape was made)
-                if (serverBarrier != null && !serverBarrier.isDone()
-                        && System.currentTimeMillis() - barrierSince < BARRIER_TIMEOUT_MS) {
-                    waitTicks = 1;
-                    return;
-                }
-                serverBarrier = null;
-                String detail;
-                boolean applied;
-                try {
-                    detail = c.verify().get();
-                } catch (Throwable t) {
-                    detail = "ERROR " + t;
-                }
-                if (!CASE_ERRORS.isEmpty()) {
-                    detail = "FAIL threw " + List.copyOf(CASE_ERRORS).stream().distinct().limit(3).toList() + "; " + detail;
-                }
-                applied = detail.startsWith("PASS") || detail.startsWith("SOFT");
-                LOGGER.info("[EditorTest]   apply  : {}", detail);
-                // undo
-                MinecraftServer server = client.getServer();
-                if (server != null && c.undoTimes() > 0) {
-                    server.execute(() -> runUndo(server, client, c.undoTimes()));
-                }
-                pendingDetail = detail;
-                pendingApplied = applied;
-                step = 4;
-                waitTicks = 35;
-            }
-            case 4 -> {
-                int solid = solidCount(client, c.region());
-                // Restored means every cell is back to the exact state it had before —
-                // not "same number of solid blocks" (regions overlap terrain, and a count
-                // can't see stone left where dirt was, or a stair put back facing north).
-                List<String> diffs = diffCells(client, c.region(), pendingSnapshot);
-                // Poll rather than trust the fixed delay: the first undo of a run is cold
-                // (class loading, JIT) and once took 1.98 s, landing after the check.
-                if (!diffs.isEmpty() && ++restoreWaitTicks < RESTORE_TIMEOUT_TICKS) {
-                    waitTicks = 2;
-                    return;
-                }
-                restoreWaitTicks = 0;
-                boolean restored = diffs.isEmpty();
-                LOGGER.info("[EditorTest]   undo   : region solid={} (baseline {}), {} cells differ -> {}",
-                        solid, pendingBaseline, diffs.size(), restored ? "restored" : "NOT restored");
-                for (int k = 0; k < Math.min(3, diffs.size()); k++) {
-                    LOGGER.info("[EditorTest]     diff {}", diffs.get(k));
-                }
-                RESULTS.add(new Result(c.name(), pendingApplied, restored, pendingDetail));
-                caseIndex++;
-                step = 0;
-                waitTicks = 10;
-            }
-        }
+        HarnessCaseRunner.runCases(client);
     }
-
-    /** A no-op queued on the server after the case's act: done once everything queued before it has run. */
-    public static java.util.concurrent.Future<?> serverBarrier;
-    public static long barrierSince;
-    public static final long BARRIER_TIMEOUT_MS = 60_000;
-
-    public static void startBarrier(MinecraftClient client) {
-        MinecraftServer server = client.getServer();
-        serverBarrier = server == null ? null : server.submit(() -> { });
-        barrierSince = System.currentTimeMillis();
-    }
-
-    /** Regions a case has run in during this run. */
-    public static final Set<Integer> USED_REGIONS = new HashSet<>();
-
-    /** What the last clearLeftovers found (block@y offset -> count), for its log line. */
-    public static final Map<String, Integer> LEFTOVER_KINDS = new TreeMap<>();
-
-    /** Sets every non-air cell of a region to air on the server (no drops, no neighbour updates); how many there were. */
-    public static int clearLeftovers(MinecraftClient client, int idx) {
-        BlockPos min = regionMin(idx);
-        return onServer(sv -> {
-            var w = sv.getOverworld();
-            int n = 0;
-            BlockPos.Mutable p = new BlockPos.Mutable();
-            for (int x = 0; x < REGION; x++)
-                for (int y = 0; y < REGION; y++)
-                    for (int z = 0; z < REGION; z++) {
-                        p.set(min.getX() + x, min.getY() + y, min.getZ() + z);
-                        if (!w.getBlockState(p).isAir()) {
-                            LEFTOVER_KINDS.merge(Registries.BLOCK.getId(w.getBlockState(p).getBlock()).getPath() + "@y" + y, 1, Integer::sum);
-                            w.setBlockState(p, Blocks.AIR.getDefaultState(),
-                                Block.NOTIFY_LISTENERS | Block.FORCE_STATE | Block.SKIP_DROPS);
-                            n++;
-                        }
-                    }
-            return n;
-        }, 0);
-    }
-
-    /** Solid blocks already present before a case ran (terrain, not our edits). */
-    public static int pendingBaseline = 0;
-    /** Every block state in the case's region before it ran — the exact-restore baseline. */
-    public static BlockState[] pendingSnapshot = null;
-
-    public static boolean hasVoidAir(BlockState[] cells) {
-        for (BlockState s : cells) {
-            if (s == null || s.isOf(Blocks.VOID_AIR)) return true;
-        }
-        return false;
-    }
-
-    public static BlockState[] snapshot(MinecraftClient client, int idx) {
-        BlockPos min = regionMin(idx);
-        BlockState[] out = new BlockState[REGION * REGION * REGION];
-        int i = 0;
-        for (int dx = 0; dx < REGION; dx++)
-            for (int dy = 0; dy < REGION; dy++)
-                for (int dz = 0; dz < REGION; dz++)
-                    out[i++] = client.world != null ? client.world.getBlockState(min.add(dx, dy, dz)) : null;
-        return out;
-    }
-
-    /** "x,y,z before -> after" for each cell whose state differs from {@code before}. */
-    public static List<String> diffCells(MinecraftClient client, int idx, BlockState[] before) {
-        List<String> out = new ArrayList<>();
-        if (before == null) return out;
-        BlockState[] now = snapshot(client, idx);
-        BlockPos min = regionMin(idx);
-        int i = 0;
-        for (int dx = 0; dx < REGION; dx++)
-            for (int dy = 0; dy < REGION; dy++)
-                for (int dz = 0; dz < REGION; dz++, i++)
-                    if (!Objects.equals(before[i], now[i])) {
-                        out.add("+(" + dx + "," + dy + "," + dz + ") " + before[i] + " -> " + now[i]
-                                + " @" + xyz(min.add(dx, dy, dz)));
-                    }
-        return out;
-    }
-    public static String pendingDetail = "";
-    public static boolean pendingApplied = false;
-
-    public static void runUndo(MinecraftServer server, MinecraftClient client, int times) {
-        try {
-            ServerPlayerEntity sp = server.getPlayerManager().getPlayer(client.player.getUuid());
-            var source = sp != null ? sp.getCommandSource() : server.getCommandSource();
-            server.getCommandManager().executeWithPrefix(source, "/bp history undo all " + Math.max(1, times + 2));
-        } catch (Throwable t) {
-            LOGGER.warn("[EditorTest] undo failed: {}", t.toString());
-        }
-    }
-
-    public static void safe(Runnable r, String label) {
-        try {
-            if (r != null) r.run();
-        } catch (Throwable t) {
-            caseError(label, t);
-        }
-    }
-
-    public static boolean safeReady(Case c) {
-        try {
-            return c.act2Ready().getAsBoolean();
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
 
     // ------------------------------------------------------- command audit
 

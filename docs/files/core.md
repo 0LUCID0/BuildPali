@@ -1136,7 +1136,8 @@ Initializes the module and connects it to the game.
 
 Opt-in dedicated-server benchmark probes active only when -Dbuildpali.serverBench=true, reporting tick timings, light/queue settle status, GC overhead, and full-box verification for apples-to-apples comparisons.
 
-- `DedicatedBenchProbe.java` — Opt-in dedicated-server `/bpbench` probe measuring nanosecond edit settle times, tick gaps, GC, and full-box accuracy.
+- `BenchBoxVerifier.java` — Captures baseline box snapshots and verifies full-box block, container, shell, and light accuracy for DedicatedBenchProbe.
+- `DedicatedBenchProbe.java` — Opt-in dedicated-server `/bpbench` probe measuring nanosecond edit settle times, tick gaps, GC, and heap allocation.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/client
 

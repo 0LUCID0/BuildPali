@@ -6,8 +6,6 @@ import java.util.List;
 import net.minecraft.text.Text;
 import java.util.Arrays;
 import java.util.Locale;
-import dev.buildpali.core.logic.edit.mask.MaskFunctions;
-import dev.buildpali.core.logic.edit.mask.MaskParser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -116,30 +114,30 @@ public class BlockPatternModel {
     /** After going to whole numbers: they only approximate the percent shares (no small ratio was close enough). */
     public boolean approx;
 
-    private final List<PatternEntry> entries = new ArrayList<>();
+    final List<PatternEntry> entries = new ArrayList<>();
     private DistributionMode distributionMode = DistributionMode.RANDOM_NOISE;
     private final List<Runnable> listeners = new ArrayList<>();
 
-    private PatternType patternType = PatternType.RANDOM;
-    private String gradientAxis = "y";
+    PatternType patternType = PatternType.RANDOM;
+    String gradientAxis = "y";
     /** The gradient's dither arguments as written, empty when off. */
-    private String gradientDither = "";
+    String gradientDither = "";
     private static final String BLUE_DITHER = ",dither=blue";
     /** The noise's {@code ,seed=} as written, empty without one. */
-    private String noiseSeed = "";
+    String noiseSeed = "";
     /** The gradient's {@code ,from=,to=} as written, empty without a range. */
-    private String gradientRange = "";
+    String gradientRange = "";
     private static final String SMOOTH_CURVE = ",curve=smooth";
     /** The gradient's {@code ,curve=} as written, empty when linear. */
-    private String gradientCurve = "";
+    String gradientCurve = "";
     /** The gradient's {@code ,cut=} as written, empty without one. */
-    private String gradientCut = "";
-    private double noiseScale = 12.0;
-    private double scatterDensity = 0.30;
-    private int surfaceDepth = 1;
-    private int linearDims = 1;
-    private int linearScale = 1;
-    private String rawSpecialPattern = null;
+    String gradientCut = "";
+    double noiseScale = 12.0;
+    double scatterDensity = 0.30;
+    int surfaceDepth = 1;
+    int linearDims = 1;
+    int linearScale = 1;
+    String rawSpecialPattern = null;
 
     public BlockPatternModel() {
         // 0(단일 블록)에서부터 시작
@@ -147,7 +145,7 @@ public class BlockPatternModel {
     }
 
     /** Re-initializes fields that may start null/0 after live SulfurFrame class redefinition. */
-    private void ensureDefaults() {
+    void ensureDefaults() {
         if (patternType == null) patternType = PatternType.RANDOM;
         if (gradientAxis == null || gradientAxis.isBlank()) gradientAxis = "y";
         if (noiseScale <= 0.0) noiseScale = 12.0;
@@ -681,76 +679,11 @@ public class BlockPatternModel {
         notifyChanged();
     }
 
-    private String serializeWeightedEntries() {
-        if (entries.isEmpty()) return "stone";
-        if (entries.size() == 1) return entries.get(0).getBlockId();
-
-        StringBuilder sb = new StringBuilder();
-        for (PatternEntry e : entries) {
-            if (e.getWeight() <= 0.0) continue;
-            if (!sb.isEmpty()) sb.append(",");
-            double w = e.getWeight();
-            if (Math.abs(w - 1.0) < 1e-6) {
-                sb.append(e.getBlockId());
-            } else {
-                String wStr = (Math.abs(w - Math.round(w)) < 0.05 && Math.round(w) > 0)
-                    ? Long.toString(Math.round(w))
-                    : String.format(Locale.ROOT, "%.1f", w);
-                sb.append("weight(").append(wStr).append(',').append(e.getBlockId()).append(')');
-            }
-        }
-        return sb.isEmpty() ? "stone" : sb.toString();
-    }
-
-    private String serializePlainBlockList() {
-        if (entries.isEmpty()) return "stone";
-        StringBuilder sb = new StringBuilder();
-        for (PatternEntry e : entries) {
-            String id = e.getBlockId();
-            if (id == null || id.isBlank()) continue;
-            if (!sb.isEmpty()) sb.append(",");
-            sb.append(id);
-        }
-        return sb.isEmpty() ? "stone" : sb.toString();
-    }
-
-    private static String fmtDec(double v) {
-        String s = String.format(Locale.ROOT, "%.3f", v);
-        int dot = s.indexOf('.');
-        if (dot < 0) return s;
-        int end = s.length();
-        while (end > dot + 2 && s.charAt(end - 1) == '0') end--;
-        return s.substring(0, end);
-    }
-
     /**
      * Native pattern serialization (single block, weighted list, gradient, noise, linear, scatter, surface layer, special call).
      */
     public String toPatternString() {
-        ensureDefaults();
-        if (rawSpecialPattern != null && !rawSpecialPattern.isBlank() && entries.size() <= 1) {
-            return rawSpecialPattern;
-        }
-        String weightedList = serializeWeightedEntries();
-        String plainList = serializePlainBlockList();
-        String wrappedWeighted = entries.size() > 1 ? "(" + weightedList + ")" : weightedList;
-        String sizeStr = MaskFunctions.formatNum(noiseScale);
-        return switch (patternType) {
-            case RANDOM -> weightedList;
-            case GRADIENT -> "gradient(" + gradientAxis + "," + plainList
-                + gradientRange + gradientDither + gradientCurve + gradientCut + ")";
-            case PERLIN -> "noise(perlin," + weightedList + ",size=" + sizeStr + noiseSeed + ")";
-            case SIMPLEX -> "noise(simplex," + weightedList + ",size=" + sizeStr + noiseSeed + ")";
-            case RIDGED -> "noise(ridged," + weightedList + ",size=" + sizeStr + noiseSeed + ")";
-            case VORONOI -> "noise(voronoi," + weightedList + ",size=" + sizeStr + noiseSeed + ")";
-            case LINEAR -> linearDims == 2
-                ? "linear2d(" + plainList + ",x=" + linearScale + ",z=" + linearScale + ")"
-                : linearDims == 3
-                    ? "linear3d(" + plainList + ",x=" + linearScale + ",y=" + linearScale + ",z=" + linearScale + ")"
-                    : "linear(" + plainList + ")";
-            case SCATTER -> "scatter(" + fmtDec(scatterDensity) + "," + wrappedWeighted + ")";
-            case SURFACE -> "surfacelayer(" + surfaceDepth + "," + wrappedWeighted + ")";
-        };
+        return BlockPatternCodec.toPatternString(this);
     }
 
     /**
@@ -759,248 +692,17 @@ public class BlockPatternModel {
      * window's controls cannot hold: writing the model back never changes what the pattern does.
      */
     public boolean loadFromPatternString(String str) {
-        ensureDefaults();
-        if (str == null || str.isBlank()) return false;
-        String canonical = str.trim();
-        String lower = canonical.toLowerCase(Locale.ROOT);
-
-        rawSpecialPattern = null;
-        patternType = PatternType.RANDOM;
-
-        if (isAtomicSpecialPattern(canonical, lower)) {
-            return loadAsWritten(canonical);
-        }
-
-        if (lower.startsWith("gradient(") && canonical.endsWith(")")) {
-            List<String> args = splitTopLevelCommas(canonical.substring("gradient(".length(), canonical.length() - 1));
-            if (args.size() >= 2) {
-                patternType = PatternType.GRADIENT;
-                setAxisQuiet(args.get(0));
-                gradientDither = "";
-                boolean mixed = true;
-                gradientRange = "";
-                gradientCurve = "";
-                gradientCut = "";
-                StringBuilder stops = new StringBuilder();
-                for (int i = 1; i < args.size(); i++) {
-                    String a = args.get(i).trim();
-                    String al = a.toLowerCase(Locale.ROOT);
-                    if (al.startsWith("dither=")) {
-                        mixed = !al.endsWith("=none");
-                        gradientDither = "," + al + gradientDither;
-                    } else if (al.startsWith("blend=")) {
-                        gradientDither += "," + al;
-                    } else if (al.startsWith("curve=")) {
-                        gradientCurve = al.endsWith("=linear") ? "" : "," + al;
-                    } else if (al.startsWith("from=") || al.startsWith("to=")) {
-                        gradientRange += "," + al;
-                    } else if (al.startsWith("cut=")) {
-                        gradientCut = al.endsWith("=false") ? "" : "," + al;
-                    } else {
-                        if (!stops.isEmpty()) stops.append(',');
-                        stops.append(a);
-                    }
-                }
-                if (!mixed) gradientDither = "";
-                if (!stops.isEmpty()) return loadEntryList(stops.toString());
-            }
-        }
-
-        if (lower.startsWith("noise(") && canonical.endsWith(")")) {
-            List<String> args = splitTopLevelCommas(canonical.substring("noise(".length(), canonical.length() - 1));
-            if (args.size() >= 2) {
-                String kind = args.get(0).trim().toLowerCase(Locale.ROOT);
-                PatternType target = switch (kind) {
-                    case "simplex" -> PatternType.SIMPLEX;
-                    case "perlin" -> PatternType.PERLIN;
-                    case "ridged" -> PatternType.RIDGED;
-                    case "voronoi" -> PatternType.VORONOI;
-                    default -> null;
-                };
-                if (target == null) return loadAsWritten(canonical);
-                noiseSeed = "";
-                noiseScale = MaskFunctions.DEFAULT_NOISE_SIZE;
-                StringBuilder list = new StringBuilder();
-                for (int i = 1; i < args.size(); i++) {
-                    String a = args.get(i).trim();
-                    String al = a.toLowerCase(Locale.ROOT);
-                    if (al.startsWith("seed=")) {
-                        noiseSeed = "," + al;
-                    } else if (al.startsWith("size=")) {
-                        try {
-                            noiseScale = Double.parseDouble(al.substring("size=".length()).trim());
-                        } catch (NumberFormatException notPlain) {
-                            return loadAsWritten(canonical);   // a sum, a constant
-                        }
-                    } else {
-                        if (!list.isEmpty()) list.append(',');
-                        list.append(a);
-                    }
-                }
-                if (!list.isEmpty()) {
-                    patternType = target;
-                    return loadEntryList(list.toString());
-                }
-            }
-        }
-
-        if ((lower.startsWith("linear(") || lower.startsWith("linear2d(") || lower.startsWith("linear3d("))
-                && canonical.endsWith(")")) {
-            int open = canonical.indexOf('(');
-            List<String> args = splitTopLevelCommas(canonical.substring(open + 1, canonical.length() - 1));
-            if (!args.isEmpty()) {
-                patternType = PatternType.LINEAR;
-                linearDims = lower.startsWith("linear3d(") ? 3 : lower.startsWith("linear2d(") ? 2 : 1;
-                List<Integer> scales = new ArrayList<>();
-                StringBuilder list = new StringBuilder();
-                for (String rawArg : args) {
-                    String a = rawArg.trim();
-                    String al = a.toLowerCase(Locale.ROOT);
-                    if (al.startsWith("x=") || al.startsWith("y=") || al.startsWith("z=")) {
-                        try {
-                            scales.add(Integer.parseInt(al.substring(2).trim()));
-                        } catch (NumberFormatException notPlain) {
-                            return loadAsWritten(canonical);
-                        }
-                    } else {
-                        if (!list.isEmpty()) list.append(',');
-                        list.append(a);
-                    }
-                }
-                // the window has one scale for every axis: an axis left out counts 1
-                while (scales.size() < linearDims) scales.add(1);
-                if (scales.stream().distinct().count() > 1 || scales.get(0) < 1) return loadAsWritten(canonical);
-                linearScale = scales.get(0);
-                if (!list.isEmpty()) return loadEntryList(list.toString());
-            }
-        }
-
-        if (lower.startsWith("scatter(") && canonical.endsWith(")")) {
-            List<String> args = splitTopLevelCommas(canonical.substring("scatter(".length(), canonical.length() - 1));
-            if (args.size() == 2) {
-                try {
-                    scatterDensity = MaskFunctions.num(args.get(0).trim(), MaskFunctions.Quantity.FRACTION, canonical);
-                    if (Math.abs(Double.parseDouble(fmtDec(scatterDensity)) - scatterDensity) > 1e-9 || scatterDensity <= 0) {
-                        return loadAsWritten(canonical);   // finer than the window writes
-                    }
-                } catch (RuntimeException notNumber) {
-                    return loadAsWritten(canonical);
-                }
-                String inner = stripOuterParens(args.get(1).trim());
-                if (!inner.isEmpty()) {
-                    patternType = PatternType.SCATTER;
-                    return loadEntryList(inner);
-                }
-            }
-        }
-
-        if (lower.startsWith("surfacelayer(") && canonical.endsWith(")")) {
-            List<String> args = splitTopLevelCommas(canonical.substring("surfacelayer(".length(), canonical.length() - 1));
-            if (args.size() == 2) {
-                try {
-                    surfaceDepth = Integer.parseInt(args.get(0).trim());
-                } catch (NumberFormatException notPlain) {
-                    return loadAsWritten(canonical);
-                }
-                String inner = stripOuterParens(args.get(1).trim());
-                if (!inner.isEmpty()) {
-                    patternType = PatternType.SURFACE;
-                    return loadEntryList(inner);
-                }
-            }
-        }
-
-        return loadEntryList(canonical);
-    }
-
-    private void setAxisQuiet(String axis) {
-        String written = axis.trim().toLowerCase(Locale.ROOT);
-        gradientAxis = written.equals("r") ? "radial" : written;   // -x, line(...) and sphere(...) have no button, yet stay
+        return BlockPatternCodec.loadFromPatternString(this, str);
     }
 
     /** Keeps the whole text as one entry, for what the window has no controls for. */
-    private boolean loadAsWritten(String text) {
+    boolean loadAsWritten(String text) {
         rawSpecialPattern = text;
         patternType = PatternType.RANDOM;
         entries.clear();
         entries.add(new PatternEntry(text, integerMode ? 1 : 100.0));
         notifyChanged();
         return true;
-    }
-
-    private static boolean isAtomicSpecialPattern(String trimmed, String lower) {
-        if (!splitTopLevelCommas(trimmed).isEmpty() && splitTopLevelCommas(trimmed).size() > 1) return false;
-        if (trimmed.startsWith("#") || trimmed.startsWith("$")) return true;
-        return lower.equals("existing()") || lower.equals("hand()") || lower.equals("hotbar()")
-            || lower.equals("biomesurface()") || lower.equals("darken()") || lower.equals("lighten()")
-            || lower.equals("anglecolor()")
-            || lower.startsWith("clipboard(") || lower.startsWith("biome(") || lower.startsWith("color(")
-            || lower.startsWith("desaturate(") || lower.startsWith("saturate(") || lower.startsWith("averagecolor(")
-            || lower.startsWith("if(") || lower.startsWith("offset(") || lower.startsWith("relative(")
-            || lower.startsWith("typeswap(") || lower.startsWith("spread(") || lower.startsWith("spaced(") || lower.startsWith("spaced2d(") || lower.startsWith("solidspread(")
-            || lower.startsWith("surfacespread(") || lower.startsWith("buffer(") || lower.startsWith("buffer2d(")
-            || lower.startsWith("noaxis(") || lower.startsWith("keep(") || lower.startsWith("anystate(");
-    }
-
-    private static String stripOuterParens(String s) {
-        String cur = s;
-        while (cur.length() >= 2 && cur.startsWith("(") && cur.endsWith(")")) {
-            int depth = 0;
-            boolean wrapped = true;
-            for (int i = 0; i < cur.length(); i++) {
-                char c = cur.charAt(i);
-                if (c == '(' || c == '[') depth++;
-                else if (c == ')' || c == ']') {
-                    depth--;
-                    if (depth == 0 && i < cur.length() - 1) {
-                        wrapped = false;
-                        break;
-                    }
-                }
-            }
-            if (!wrapped || depth != 0) break;
-            cur = cur.substring(1, cur.length() - 1).trim();
-        }
-        return cur;
-    }
-
-    private boolean loadEntryList(String spec) {
-        List<String> tokens = splitTopLevelCommas(stripOuterParens(spec.trim()));
-        List<PatternEntry> parsed = new ArrayList<>();
-
-        for (String rawToken : tokens) {
-            String token = rawToken.trim();
-            if (token.isEmpty()) continue;
-            double weight = 1.0;
-            String blockId = token;
-            if (token.toLowerCase(Locale.ROOT).startsWith("weight(") && token.endsWith(")")) {
-                List<String> wArgs = splitTopLevelCommas(token.substring("weight(".length(), token.length() - 1));
-                if (wArgs.size() == 2) {
-                    try {
-                        weight = MaskFunctions.num(wArgs.get(0).trim(), MaskFunctions.Quantity.FRACTION, token);
-                        String inner = stripOuterParens(wArgs.get(1).trim());
-                        blockId = splitTopLevelCommas(inner).size() > 1 ? "(" + inner + ")" : inner;
-                    } catch (RuntimeException ignored) {}
-                }
-            }
-            // anything else is one block or pattern as written; old spellings (60%stone, stone:3) are refused when run
-            parsed.add(new PatternEntry(blockId, weight));
-        }
-
-        if (!parsed.isEmpty()) {
-            entries.clear();
-            entries.addAll(parsed);
-            if (!integerMode && Math.abs(getTotalWeight() - 100.0) > 1.0) {
-                normalize();
-            }
-            notifyChanged();
-            return true;
-        }
-        return false;
-    }
-
-    private static List<String> splitTopLevelCommas(String s) {
-        return s == null || s.isEmpty() ? List.of() : MaskParser.splitTop(s, ',', false);
     }
 
     public void addListener(Runnable listener) {

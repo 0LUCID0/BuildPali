@@ -493,6 +493,7 @@ Edits item properties and synchronizes their values.
 Client-side pattern editing data: the creative block catalog to pick from and the weighted pattern model behind it.
 
 - `BlockCatalogRegistry.java` — 크리에이티브 인벤토리 블록 카탈로그 레지스트리 (BlockCatalogRegistry) 마인크래프트의 Registries#BLOCK에 등록된 모든 배치 가능한 블록을 카테고리별(건축, 자연, 색상, 기능, 전체)로 분류하고, 핵심 건축 자재(Stone, Planks, Concrete, Dirt 등)를 최우선 순위로 정렬하여 인덱싱한다.
+- `BlockPatternCodec.java` — Serializes and parses BuildPali native pattern syntax to and from BlockPatternModel.
 - `BlockPatternModel.java` — BE(베드락 에디터) 스타일 블록 패턴 데이터 모델.
 - `BlockStateText.java` — Reads and changes the [name=value] part of one block written as text, leaving the rest as it was typed.
 
@@ -775,7 +776,8 @@ Resolves key combinations and editor input preferences.
 
 Runs editor regression cases and diagnostics inside the Fabric development client.
 
-- `EditorInteractionTestHarness.java` — In-game editor regression harness: drives tools through real C2S packets, checks the world changed and that undo restores it.
+- `EditorInteractionTestHarness.java` — In-game editor regression harness: orchestrates world open, setup, tick phases, region queries, and shutdown.
+- `HarnessCaseRunner.java` — Steps through queued editor harness cases with chunk readiness checks, snapshots, server barriers, diffs, and undo.
 - `HarnessChunks.java` — Generates and holds the chunks of every queued case region before the first case, so a slow machine's world generation does not happen inside a case (on a CI runner a region still generating read as void_air and its e...
 - `HarnessCommandAudit.java` — Runs every /bp command family once in an isolated spot west of the case grid and clears its blocks afterwards.
 - `HarnessFiles.java` — Editor harness helpers.
