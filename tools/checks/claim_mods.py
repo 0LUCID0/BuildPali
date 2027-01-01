@@ -85,8 +85,9 @@ def said(p, line, seconds=1.0):
 
 
 def refused(answers):
-    """The game hides a command its player may not use: it is unknown to them, in survival with the reason."""
-    return any("command.unknown" in a or "buildpali.survival" in a or "Unknown or incomplete command" in a for a in answers)
+    """The game hides a command its player may not use: it is unknown to them, in survival with the reason. Somebody else's
+    alias is no alias to a player without the right over it."""
+    return any("command.unknown" in a or "buildpali.survival" in a or "No alias named" in a or "Unknown or incomplete command" in a for a in answers)
 
 
 def lp(s, line):
@@ -102,6 +103,7 @@ def luckperms(s):
         if theirs:
             said(ann, "custom alias add anns edit set stone")
         lp(s, f"user Nora permission set buildpali.custom {str(node in INSIDE_CUSTOM).lower()}")
+        time.sleep(2.2)
         if not refused(said(p, line)):
             wrong.append(f"{node} open to anyone: {texts(p)[-3:]}")
         lp(s, f"user Nora permission set {node} true")
