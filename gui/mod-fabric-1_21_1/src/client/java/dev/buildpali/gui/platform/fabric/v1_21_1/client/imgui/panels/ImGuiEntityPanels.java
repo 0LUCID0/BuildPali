@@ -92,6 +92,11 @@ public final class ImGuiEntityPanels {
     private boolean fullBright;
     private boolean stepsOpen;
     private boolean relativeOpen;
+    private int workspaceTab = 0; // 0 = edit/place, 1 = nearby list
+    private UUID lastAutoFocusedId;
+    private boolean flagsOpen;
+    private boolean allJointsOpen;
+    private boolean posesOpen;
     private final float[] relPos = new float[3];
     private final float[] relRot = new float[3];
     private final float[] relScale = {1f, 1f, 1f};
@@ -110,47 +115,79 @@ public final class ImGuiEntityPanels {
     }
 
     public void drawWorkspace(EditorState st, Consumer<String> openScreen) {
-        sectionAccentHeader(tr("gui.entity.workspace.create"));
-        float gap = 4f;
-        float availW = Math.max(80f, ImGui.getContentRegionAvail().x);
-        float maxLabelW = 0f;
-        for (String kind : KINDS) maxLabelW = Math.max(maxLabelW, ImGui.calcTextSize(txt(kindName(kind))).x);
-        boolean twoCol = (availW - gap) * 0.5f >= maxLabelW + 10f;
-        float cardW = twoCol ? (availW - gap) * 0.5f : availW;
-        for (int i = 0; i < KINDS.size(); i++) {
-            String kind = KINDS.get(i);
-            if (twoCol) {
-                if (i % 2 == 1) ImGui.sameLine(0, gap);
-                if (iconCardButton("##ew_" + kind, GuiIconResources.icon16(icon(kind)), kindName(kind), cardW, 44f, placing(st, kind))) {
-                    toggleKind(st, kind);
-                }
-            } else {
-                if (actionTile("##ew_" + kind, GuiIconResources.icon16(icon(kind)), kindName(kind), null, placing(st, kind))) {
-                    toggleKind(st, kind);
-                }
-            }
-        }
+        readNear();
         Entity sel = EntityGizmoController.getSelectedEntity();
-        paragraph(tr(st.entityPlacing ? "gui.entity.workspace.place_hint" : "gui.entity.workspace.pick_hint"));
-        if (st.entityPlacing || sel == null) {
+        UUID selId = sel != null ? sel.getUuid() : null;
+        if (selId != null && !selId.equals(lastAutoFocusedId)) {
+            lastAutoFocusedId = selId;
+            workspaceTab = 0;
+        } else if (selId == null) {
+            lastAutoFocusedId = null;
+        }
+
+        // 1. Compact single-row 4-icon spawn strip (matches Tools Workspace visual rhythm)
+        drawMakeStrip(st);
+
+        // 2. Clean 2-tab switcher: [Edit | Nearby (N)]
+        if (textTab(tr("gui.entity.workspace.tab_edit") + "##ew_tab_edit", workspaceTab == 0, false, null)) {
+            workspaceTab = 0;
+        }
+        ImGui.sameLine(0, 10f);
+        if (textTab(tr("gui.entity.workspace.tab_nearby", near.size()) + "##ew_tab_near", workspaceTab == 1, false, null)) {
+            workspaceTab = 1;
+        }
+        ImGui.separator();
+
+        if (workspaceTab == 1) {
+            drawNearbyTab();
+            return;
+        }
+
+        if (st.entityPlacing) {
+            paragraph(tr("gui.entity.workspace.place_hint"));
             if ("armor_stand".equals(st.displayKind)) drawNewStand(st);
             else drawNewDisplay(st);
+            return;
         }
 
         if (sel != null) {
-            ImGui.separator();
             drawSelectedEditor(sel, st, openScreen);
+        } else {
+            paragraph(tr("gui.entity.workspace.pick_hint"));
+            if ("armor_stand".equals(st.displayKind)) drawNewStand(st);
+            else drawNewDisplay(st);
         }
+    }
 
-        ImGui.separator();
-        readNear();
-        sectionAccentHeader(tr("gui.panel.entity.nearby_count", near.size()));
+    private void drawMakeStrip(EditorState st) {
+        float availW = Math.max(100f, ImGui.getContentRegionAvail().x);
+        float gap = 4f;
+        float tileW = Math.min(46f, Math.max(24f, (availW - gap * (KINDS.size() - 1)) / KINDS.size()));
+        float tileH = 26f;
+        for (int i = 0; i < KINDS.size(); i++) {
+            String kind = KINDS.get(i);
+            if (i > 0) ImGui.sameLine(0, gap);
+            boolean active = placing(st, kind);
+            if (iconCardButton("##ew_" + kind, GuiIconResources.icon16(icon(kind)), "", tileW, tileH, active)) {
+                toggleKind(st, kind);
+                workspaceTab = 0;
+            }
+            if (ImGui.isItemHovered()) {
+                tooltip(tr("gui.entity.workspace.create") + ": " + kindName(kind),
+                    tr(active ? "gui.entity.workspace.place_hint" : "gui.entity.workspace.pick_hint"));
+            }
+        }
+    }
+
+    private void drawNearbyTab() {
         Set<UUID> picked = new HashSet<>();
         for (Entity e : EntityGizmoController.getSelected()) picked.add(e.getUuid());
         for (int i = 0; i < near.size(); i++) {
             Near n = near.get(i);
             if (listRow(n.label(), n.away(), "##near_" + i, picked.contains(n.id()))) {
-                EntityGizmoController.pick(n.id(), Screen.hasShiftDown());
+                boolean shift = Screen.hasShiftDown();
+                EntityGizmoController.pick(n.id(), shift);
+                if (!shift) workspaceTab = 0;
             }
         }
         if (near.isEmpty()) note(tr("gui.entity.workspace.none_near"));
@@ -358,14 +395,15 @@ public final class ImGuiEntityPanels {
     private void drawSelectedEditor(Entity e, EditorState st, Consumer<String> openScreen) {
         read(e);
         int count = EntityGizmoController.getSelected().size();
-        sectionAccentHeader(tr("gui.entity.workspace.selected"));
-        ImGui.textUnformatted(count > 1 ? tr("gui.entity.gizmo.several", count) : txt(e.getName().getString()));
-        drawActions(e, st, count);
-        drawSteps(st);
+        String title = count > 1 ? tr("gui.entity.gizmo.several", count) : txt(e.getName().getString());
+        activeToolBanner(GuiIconResources.icon16(icon(kindOf(e))), title);
+        drawActions(e, st, count, openScreen);
         if (count > 1) {
+            drawSteps(st);
             paragraph(tr("gui.entity.gizmo.several_hint"));
             return;
         }
+        ImGui.separator();
         if (e instanceof DisplayEntity) {
             int picked = choice("gsp", tr("gui.entity.gizmo.space"), "gui.entity.gizmo.space.", GIZMO_SPACES, st.gizmoWorldSpace ? 1 : 0);
             st.gizmoWorldSpace = picked == 1;
@@ -391,6 +429,7 @@ public final class ImGuiEntityPanels {
             }
         }
         drawRelativeTransform(e);
+        drawSteps(st);
         if (e instanceof DisplayEntity) {
             ImGui.separator();
             drawDisplay(e, st);
@@ -398,8 +437,6 @@ public final class ImGuiEntityPanels {
             ImGui.separator();
             drawStand(e, st);
         }
-        ImGui.separator();
-        if (secondaryButton(tr("gui.entity.panel.nbt") + "##ent_nbt")) openScreen.accept(EditorScreenId.ENTITY_EDITOR.id);
     }
 
     private void drawRelativeTransform(Entity e) {
@@ -430,21 +467,33 @@ public final class ImGuiEntityPanels {
         }
     }
 
-    private void drawActions(Entity e, EditorState st, int count) {
-        if (smallButton(tr("gui.entity.gizmo.duplicate") + "##ent_dup")) {
+    /** Single-row compact icon action bar: Duplicate · Delete · Copy /summon · Edit NBT · Deselect. */
+    private void drawActions(Entity e, EditorState st, int count, Consumer<String> openScreen) {
+        float btnSz = 24f;
+        if (iconTile("##ent_dup", GuiIconResources.icon16("copy"), btnSz, tr("gui.entity.gizmo.duplicate"), null, false)) {
             EntityGizmoController.duplicateSelected();
             st.showToast(tr("gui.entity.gizmo.duplicated"), false);
         }
         ImGui.sameLine(0, 4f);
-        if (smallButton(tr("gui.common.delete") + "##ent_del")) EntityGizmoController.deleteSelected();
-        if (count == 1) ImGui.sameLine(0, 4f);
-        if (count == 1 && smallButton(tr("gui.entity.gizmo.copy_summon") + "##ent_sum")) {
-            MinecraftClient.getInstance().keyboard.setClipboard(String.format(Locale.ROOT, "/summon %s %.3f %.3f %.3f",
-                Registries.ENTITY_TYPE.getId(e.getType()), e.getX(), e.getY(), e.getZ()));
-            st.showToast(tr("gui.entity.gizmo.copied_summon"), false);
+        if (iconTile("##ent_del", GuiIconResources.icon16("trash"), btnSz, tr("gui.common.delete"), null, false)) {
+            EntityGizmoController.deleteSelected();
+        }
+        if (count == 1) {
+            ImGui.sameLine(0, 4f);
+            if (iconTile("##ent_sum", GuiIconResources.icon16("code"), btnSz, tr("gui.entity.gizmo.copy_summon"), null, false)) {
+                MinecraftClient.getInstance().keyboard.setClipboard(String.format(Locale.ROOT, "/summon %s %.3f %.3f %.3f",
+                    Registries.ENTITY_TYPE.getId(e.getType()), e.getX(), e.getY(), e.getZ()));
+                st.showToast(tr("gui.entity.gizmo.copied_summon"), false);
+            }
+            ImGui.sameLine(0, 4f);
+            if (iconTile("##ent_nbt", GuiIconResources.icon16("edit"), btnSz, tr("gui.entity.panel.nbt"), null, false)) {
+                openScreen.accept(EditorScreenId.ENTITY_EDITOR.id);
+            }
         }
         ImGui.sameLine(0, 4f);
-        if (smallButton(tr("gui.entity.gizmo.deselect") + "##ent_desel")) EntityGizmoController.deselect();
+        if (iconTile("##ent_desel", GuiIconResources.icon16("deselect"), btnSz, tr("gui.entity.gizmo.deselect"), null, false)) {
+            EntityGizmoController.deselect();
+        }
     }
 
     /** Whether the gizmo snaps, and to what. */
@@ -512,48 +561,84 @@ public final class ImGuiEntityPanels {
     }
 
     private void drawStand(Entity e, EditorState st) {
-        if (e instanceof ArmorStandEntity stand) {
-            int curJoint = EntityGizmoController.getSelectedJoint();
+        int curJoint = EntityGizmoController.getSelectedJoint();
+        if (e instanceof ArmorStandEntity) {
             if (textTab(tr("gui.entity.kind.armor_stand") + "##asj_none", curJoint < 0, false, null)) {
                 EntityGizmoController.setSelectedJoint(-1);
+                curJoint = -1;
             }
             for (int j = 0; j < JOINTS.length; j++) {
                 if (j % 2 != 0) ImGui.sameLine(0, 6f);
                 if (textTab(tr("gui.panel.entity.joint." + JOINTS[j]) + "##asj_" + j, curJoint == j, false, null)) {
                     EntityGizmoController.setSelectedJoint(j);
+                    curJoint = j;
                 }
             }
-            ImGui.separator();
         }
-        if (toggleSwitchRow("##as_arms", tr("gui.entity_pose_modal.toggle.arms"), arms)) arms = !arms;
-        if (toggleSwitchRow("##as_nbp", tr("gui.entity_pose_modal.toggle.no_plate"), noPlate)) noPlate = !noPlate;
-        if (toggleSwitchRow("##as_sml", tr("gui.entity_pose_modal.toggle.small"), small)) small = !small;
-        if (toggleSwitchRow("##as_inv", tr("gui.entity_pose_modal.toggle.invisible"), invisible)) invisible = !invisible;
-        if (toggleSwitchRow("##as_ngr", tr("gui.entity_pose_modal.toggle.no_gravity"), noGravity)) noGravity = !noGravity;
-        for (int j = 0; j < JOINTS.length; j++) {
-            note(tr("gui.entity.pose.joint_axes", tr("gui.panel.entity.joint." + JOINTS[j])));
-            float[] joint = {pose[j * 3], pose[j * 3 + 1], pose[j * 3 + 2]};
-            if (editableFloat3("jp_" + j, joint, -180f, 180f, "%.0f")) System.arraycopy(joint, 0, pose, j * 3, 3);
-        }
-        if (primaryButton(tr("gui.entity.gizmo.apply_pose") + "##as_apply_sel")) {
-            GuiEditorPackets.entityPose(e.getUuid(), standNbt(arms, noPlate, small, invisible, noGravity, pose));
-        }
-        ImGui.sameLine(0, 8f);
-        if (smallButton(tr("gui.entity.pose.reset") + "##as_reset")) pose = new float[18];
 
-        note(tr("gui.slots.user_saved"));
-        ImGui.setNextItemWidth(Math.max(80f, ImGui.getContentRegionAvail().x - 24f));
-        ImGui.inputTextWithHint("##ps_name", tr("gui.slots.save_name_hint"), poseName);
-        ImGui.sameLine(0, 4f);
-        if (iconButtonSized("##ps_save", GuiIconResources.icon16("plus"), 14f, tr("gui.common.save"), null, false)) {
-            st.poseSlots.put(ImGuiOverlayPanels.slotName(poseName.get().trim(), "gui.entity.pose.default_slot_name", st.poseSlots.keySet()), pose.clone());
-            EditorConfigPersistenceManager.saveSettings();
-            poseName.set("");
+        // Focused live joint editor: editing immediately applies to the armor stand
+        if (curJoint >= 0 && curJoint < JOINTS.length) {
+            note(tr("gui.entity.pose.joint_axes", tr("gui.panel.entity.joint." + JOINTS[curJoint])));
+            float[] joint = {pose[curJoint * 3], pose[curJoint * 3 + 1], pose[curJoint * 3 + 2]};
+            if (editableFloat3("jp_cur_" + curJoint, joint, -180f, 180f, "%.0f")) {
+                System.arraycopy(joint, 0, pose, curJoint * 3, 3);
+                applyStandPose(e);
+            }
         }
-        Map<String, float[]> poses = st.poseSlots;
-        if (poses.isEmpty()) note(tr("gui.entity.pose.empty_slots"));
-        String picked = ImGuiOverlayPanels.drawSlots("psl", poses);
-        if (picked != null && poses.get(picked).length == 18) pose = poses.get(picked).clone();
+
+        // Collapsible all-joints matrix (keeps the dock compact while preserving full batch editing)
+        if (disclosure("##as_allj", tr("gui.entity.pose.all_joints"), allJointsOpen)) allJointsOpen = !allJointsOpen;
+        if (allJointsOpen) {
+            for (int j = 0; j < JOINTS.length; j++) {
+                note(tr("gui.entity.pose.joint_axes", tr("gui.panel.entity.joint." + JOINTS[j])));
+                float[] joint = {pose[j * 3], pose[j * 3 + 1], pose[j * 3 + 2]};
+                if (editableFloat3("jp_" + j, joint, -180f, 180f, "%.0f")) {
+                    System.arraycopy(joint, 0, pose, j * 3, 3);
+                    applyStandPose(e);
+                }
+            }
+        }
+
+        // Collapsible stand flags (every toggle applies immediately)
+        if (disclosure("##as_flags", tr("gui.entity.pose.flags"), flagsOpen)) flagsOpen = !flagsOpen;
+        if (flagsOpen) {
+            boolean flagChanged = false;
+            if (toggleSwitchRow("##as_arms", tr("gui.entity_pose_modal.toggle.arms"), arms)) { arms = !arms; flagChanged = true; }
+            if (toggleSwitchRow("##as_nbp", tr("gui.entity_pose_modal.toggle.no_plate"), noPlate)) { noPlate = !noPlate; flagChanged = true; }
+            if (toggleSwitchRow("##as_sml", tr("gui.entity_pose_modal.toggle.small"), small)) { small = !small; flagChanged = true; }
+            if (toggleSwitchRow("##as_inv", tr("gui.entity_pose_modal.toggle.invisible"), invisible)) { invisible = !invisible; flagChanged = true; }
+            if (toggleSwitchRow("##as_ngr", tr("gui.entity_pose_modal.toggle.no_gravity"), noGravity)) { noGravity = !noGravity; flagChanged = true; }
+            if (flagChanged) applyStandPose(e);
+        }
+
+        if (smallButton(tr("gui.entity.pose.reset") + "##as_reset")) {
+            pose = new float[18];
+            applyStandPose(e);
+        }
+
+        // Collapsible saved pose slots
+        if (disclosure("##as_poses", tr("gui.slots.user_saved"), posesOpen)) posesOpen = !posesOpen;
+        if (posesOpen) {
+            ImGui.setNextItemWidth(Math.max(80f, ImGui.getContentRegionAvail().x - 24f));
+            ImGui.inputTextWithHint("##ps_name", tr("gui.slots.save_name_hint"), poseName);
+            ImGui.sameLine(0, 4f);
+            if (iconButtonSized("##ps_save", GuiIconResources.icon16("plus"), 14f, tr("gui.common.save"), null, false)) {
+                st.poseSlots.put(ImGuiOverlayPanels.slotName(poseName.get().trim(), "gui.entity.pose.default_slot_name", st.poseSlots.keySet()), pose.clone());
+                EditorConfigPersistenceManager.saveSettings();
+                poseName.set("");
+            }
+            Map<String, float[]> poses = st.poseSlots;
+            if (poses.isEmpty()) note(tr("gui.entity.pose.empty_slots"));
+            String picked = ImGuiOverlayPanels.drawSlots("psl", poses);
+            if (picked != null && poses.get(picked).length == 18) {
+                pose = poses.get(picked).clone();
+                applyStandPose(e);
+            }
+        }
+    }
+
+    private void applyStandPose(Entity e) {
+        GuiEditorPackets.entityPose(e.getUuid(), standNbt(arms, noPlate, small, invisible, noGravity, pose));
     }
 
     /** Reads the entity again when it changed in the world: the gizmo, an undo, another player. */
