@@ -370,10 +370,17 @@ def more_ways(s, bea, name):
     s.rc.cmd("fill 24 100 32 55 100 47 stone")
 
 
-def longest_tick(s):
-    """The longest of the last 100 ticks, in ms."""
-    got = re.search(r"P99:\s*([\d.]+)ms", s.rc.cmd("tick query"))
-    return float(got.group(1)) if got else -1.0
+def longest_wait(s, done, seconds):
+    """The longest the server thread left a command waiting, in ms, until {@code done}. The game's own tick times leave
+    out what runs between two ticks, and edits and packets run there."""
+    worst, end = 0.0, time.time() + seconds
+    while time.time() < end:
+        start = time.perf_counter()
+        s.rc.cmd("list")
+        worst = max(worst, (time.perf_counter() - start) * 1000)
+        if done():
+            break
+    return round(worst, 1)
 
 
 def cost(s, name, claim=None):
@@ -389,27 +396,27 @@ def cost(s, name, claim=None):
         ann = s.player("Ann", op=True)
         told_of_claim = claim(ann)
     time.sleep(6)
-    print(f"     {name}: {told_of_claim[-2:]}, resting: longest tick {longest_tick(s)} ms", flush=True)
+    print(f"     {name}: {told_of_claim[-2:]}, resting: longest wait {longest_wait(s, lambda: False, 5)} ms", flush=True)
     for blocks, hi in ((100_000, (49, 159, 49)), (4_000_000, (199, 219, 199))):
         select(bea, (0, 120, 0), hi)
         for block in ("stone", "dirt", "stone"):   # the first warms up
-            before, start, worst = len(bea.messages()), time.time(), 0.0
+            before, start = len(bea.messages()), time.time()
             bea.bp("edit set " + block)
-            while time.time() - start < 60 and not any("blocks in" in m or "Skipped" in m for m in texts(bea)[before:]):
-                time.sleep(0.1)
-                if time.time() - start > 4:
-                    worst = max(worst, longest_tick(s))
+            worst = longest_wait(s, lambda: any("blocks in" in m for m in texts(bea)[before:]), 60)
             took = time.time() - start
             time.sleep(0.5)
-            worst = max(worst, longest_tick(s))
-            print(f"     {name}: {blocks} {block}: {took:.2f} s, longest tick {worst} ms, {texts(bea)[before:]}", flush=True)
-            time.sleep(6)
-    for look in range(3):
-        bea.payload(base.WIRE + "editor_action", b"".join(map(pack_string, ("protection", "query", "", "64,64,64")))
-                    + struct.pack(">ii", 3, 3) + packed(0, 130, 0) + pack_string(""))
-        time.sleep(1)
-        print(f"     {name}: look at 64x64x64: longest tick {longest_tick(s)} ms", flush=True)
-        time.sleep(5.5)
+            skipped = any("Skipped" in m for m in texts(bea)[before:])
+            print(f"     {name}: {blocks} {block}: {took:.2f} s, longest wait {worst} ms{', skipped' if skipped else ''}", flush=True)
+            time.sleep(1)
+    for side in (16, 32, 64):
+        for look in range(4):   # the first warms up
+            before = len(bea.mod_messages)
+            bea.payload(base.WIRE + "editor_action", b"".join(map(pack_string, ("protection", "query", "", f"{side},{side},{side}")))
+                        + struct.pack(">ii", 3, 3) + packed(0, 130, 0) + pack_string(""))
+            worst = longest_wait(s, lambda: len(bea.mod_messages) > before, 5)
+            answer = [size for name_, size in bea.mod_messages[before:] if name_.endswith("protection_preview")]
+            print(f"     {name}: look at {side} cubed: longest wait {worst} ms, answer {answer} bytes", flush=True)
+            time.sleep(0.3)
     bea.close()
     time.sleep(1)
 
