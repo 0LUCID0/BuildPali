@@ -2,13 +2,10 @@ package dev.buildpali.core.platform.fabric.v1_21_1.network;
 import java.util.UUID;
 
 
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import dev.buildpali.api.region.Region;
@@ -22,14 +19,7 @@ import java.util.List;
 public final class VisualizerNetworkHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-network");
 
-    // Track which players completed handshake (handshake must be registered elsewhere by platform receiver)
-    private static final Set<UUID> modUsers = ConcurrentHashMap.newKeySet();
-
     private VisualizerNetworkHandler() {}
-
-    public static void markPlayerAsMod(UUID playerUuid) {
-        modUsers.add(playerUuid);
-    }
 
     public static void sendSelectionToPlayer(String playerUuidStr, BlockPos p1, BlockPos p2, SelectionPackets.RegionType type) {
         try {
@@ -40,10 +30,8 @@ public final class VisualizerNetworkHandler {
             ServerPlayerEntity player = server.getPlayerManager().getPlayer(uuid);
             if (player == null) return;
 
-            if (!modUsers.contains(uuid)) return;
-
             SelectionCustomPayloads.SelectionPacketPayload payload = new SelectionCustomPayloads.SelectionPacketPayload(p1, p2, type);
-            ServerPlayNetworking.send(player, payload);
+            ModClients.send(player, payload);
         } catch (Exception e) {
             LOGGER.warn("Failed to send selection packet", e);
         }
@@ -60,7 +48,7 @@ public final class VisualizerNetworkHandler {
             UUID uuid = playerUuid(playerUuidStr);
             if (uuid == null) return;   // not a player (the selection store's own "__storage__" entry): no client to send to
             ServerPlayerEntity player = server.getPlayerManager().getPlayer(uuid);
-            if (player == null || !modUsers.contains(uuid)) return;
+            if (!ModClients.takes(player, SelectionCustomPayloads.SELECTION_SHAPE_ID)) return;
             // a shape that writes as a line (sphere, cylinder, box, their set operations...) goes as that line only: the
             // editor works its blocks out at any size. Any other (a set of blocks: lasso, magic, freehand, or a set
             // operation with one) goes as its blocks, in parts; past all the parts, none (its box shows)
@@ -81,9 +69,9 @@ public final class VisualizerNetworkHandler {
             int parts = Math.max(1, (packed.length + per - 1) / per);
             for (int i = 0; i < parts; i++) {
                 long[] part = java.util.Arrays.copyOfRange(packed, Math.min(packed.length, i * per), Math.min(packed.length, (i + 1) * per));
-                ServerPlayNetworking.send(player, new SelectionCustomPayloads.SelectionShapePayload(part, i, parts));
+                ModClients.send(player, new SelectionCustomPayloads.SelectionShapePayload(part, i, parts));
             }
-            ServerPlayNetworking.send(player, new SelectionCustomPayloads.RegistryIdsPayload("sel_shape",
+            ModClients.send(player, new SelectionCustomPayloads.RegistryIdsPayload("sel_shape",
                 described == null ? List.of() : List.of(described)));
         } catch (Exception e) {
             LOGGER.warn("Failed to send selection shape", e);
@@ -99,7 +87,7 @@ public final class VisualizerNetworkHandler {
         try {
             if (player == null) return;
             SelectionCustomPayloads.GhostPacketPayload payload = new SelectionCustomPayloads.GhostPacketPayload(map, clipboard);
-            ServerPlayNetworking.send(player, payload);
+            ModClients.send(player, payload);
         } catch (Exception e) {
             LOGGER.warn("Failed to send ghost packet", e);
         }
@@ -117,7 +105,7 @@ public final class VisualizerNetworkHandler {
                                            Map<BlockPos, Integer> blocks) {
         try {
             if (player == null) return;
-            ServerPlayNetworking.send(player,
+            ModClients.send(player,
                 new SelectionCustomPayloads.VerifyPayload(anchor, blocks, false));
         } catch (Exception e) {
             LOGGER.warn("Failed to send verification packet", e);
@@ -130,7 +118,7 @@ public final class VisualizerNetworkHandler {
     public static void clearVerification(ServerPlayerEntity player) {
         try {
             if (player == null) return;
-            ServerPlayNetworking.send(player,
+            ModClients.send(player,
                 new SelectionCustomPayloads.VerifyPayload(null, null, true));
         } catch (Exception e) {
             LOGGER.warn("Failed to send verification-clear packet", e);

@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.network.ModClients;
 import dev.buildpali.core.logic.clipboard.ClipboardHistory;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionWarps;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Capabilities;
@@ -338,7 +339,7 @@ final class EditorOpActionDispatcher {
             rows.add(when + "\t" + w + "\t" + h + "\t" + d + "\t" + cb.getBlockCount());
         }
         try {
-            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+            ModClients.send(player,
                 new SelectionCustomPayloads.ClipHistoryPayload(rows, ClipboardHistory.cursor(id)));
         } catch (Exception e) {
             LOGGER.warn("clipboard history send failed", e);
@@ -368,7 +369,7 @@ final class EditorOpActionDispatcher {
         var server = player.getServer();
         int mspt = server == null ? 0 : Math.round(server.getAverageTickTime() * 100f);
         try {
-            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+            ModClients.send(player,
                 new SelectionCustomPayloads.JobsPayload(rows, queue.getQueuedCount(), mspt, queued));
         } catch (Exception e) {
             LOGGER.warn("job list send failed", e);
@@ -386,7 +387,7 @@ final class EditorOpActionDispatcher {
             } catch (RuntimeException ignored) { }
         }
         try {
-            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+            ModClients.send(player,
                 new SelectionCustomPayloads.WorldRulesPayload(out));
         } catch (Exception e) {
             LOGGER.warn("world rules send failed", e);
@@ -410,7 +411,7 @@ final class EditorOpActionDispatcher {
             }
         }
         try {
-            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+            ModClients.send(player,
                 new SelectionCustomPayloads.HistoryListPayload(rows, undo.size()));
         } catch (Exception e) {
             LOGGER.warn("history list send failed", e);

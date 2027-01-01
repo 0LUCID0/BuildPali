@@ -56,7 +56,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.StructureBrus
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SweepBrush;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.EditorActionPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.ModClients;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
 
@@ -132,7 +132,7 @@ public final class EditorBrushActionDispatcher {
 
     private static void sendImagePreview(ServerPlayerEntity player, ImageBrush brush) {
         List<String> rows = brush == null ? List.of() : brush.preview(player.getUuidAsString(), IMAGE_PREVIEW_SIDE);
-        ServerPlayNetworking.send(player, new SelectionCustomPayloads.RegistryIdsPayload("image_brush", rows));
+        ModClients.send(player, new SelectionCustomPayloads.RegistryIdsPayload("image_brush", rows));
     }
 
     /** Whether the brush can be made or the shape's pattern read; a brush that cannot says why. */

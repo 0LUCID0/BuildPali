@@ -14,7 +14,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRu
 import dev.buildpali.core.platform.fabric.v1_21_1.io.BlueprintThumbnail;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.ObjectThumbRequestPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.ModClients;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.SharedConstants;
 import net.minecraft.block.BlockRenderType;
@@ -157,7 +157,7 @@ public final class VoxelObjectArchiveService {
             return false;
         }
         try {
-            if (!ServerPlayNetworking.canSend(player, ObjectThumbRequestPayload.ID)) {
+            if (!ModClients.takes(player, ObjectThumbRequestPayload.ID)) {
                 return false;
             }
             String cleanName = sanitizeName(rawName);
@@ -166,7 +166,7 @@ public final class VoxelObjectArchiveService {
                 return false;
             }
             registerPendingClientThumbnail(player.getUuidAsString(), cleanName);
-            ServerPlayNetworking.send(
+            ModClients.send(
                 player,
                 new ObjectThumbRequestPayload(cleanName, DEFAULT_THUMBNAIL_SIZE, packedBlocks)
             );

@@ -1117,6 +1117,13 @@ tasks.register("staticAudit") {
             }
         }
 
+        // 29. Our messages go out through ModClients, which asks whether the client takes them. Otherwise a game without
+        // the mod is sent what it cannot read.
+        fileTree(root) { include("*/mod-fabric-*/src/main/java/**/*.java") }.filter { it.name != "ModClients.java" }.forEach { f ->
+            if (Regex("""\bServerPlayNetworking\.(send|canSend)\(""").containsMatchIn(f.readText()))
+                problems += "${f.relativeTo(root).path.replace('\\', '/')}: sends to a client past ModClients"
+        }
+
         if (problems.isNotEmpty()) {
             problems.sorted().forEach { logger.error(it) }
             run {

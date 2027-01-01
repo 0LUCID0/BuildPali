@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.network.ModClients;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.network.ProtectionPreviewLimit;
@@ -115,7 +116,7 @@ public final class ServerEditorActionHandler {
                 BlockPos origin = p.center() != null ? p.center() : BlockPos.ORIGIN;
                 byte[] bits = dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService
                     .sampleBlockedBitset(player.getServerWorld(), player, origin, sx, sy, sz);
-                net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                ModClients.send(player,
                     new SelectionCustomPayloads.ProtectionPreviewPayload(origin, sx, sy, sz, bits));
                 return;
             }
@@ -153,7 +154,7 @@ public final class ServerEditorActionHandler {
                 }
                 if ("limits".equals(kind)) {
                     // the editor's sliders and Ctrl+wheel stop where this server does (EditLimits)
-                    net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                    ModClients.send(player,
                         new SelectionCustomPayloads.RegistryIdsPayload(kind, EditLimits.lines(player)));
                     return;
                 }
@@ -165,7 +166,7 @@ public final class ServerEditorActionHandler {
                     // the mask builder opens on the mask in force, whoever set it: the builder, a command or a macro
                     var sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
                     String mask = sel == null ? null : sel.getGlobalMaskExpression();
-                    net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                    ModClients.send(player,
                         new SelectionCustomPayloads.RegistryIdsPayload(kind, mask == null || mask.isBlank() ? List.of() : List.of(mask)));
                     return;
                 }
@@ -174,7 +175,7 @@ public final class ServerEditorActionHandler {
                     // the structure tool's preview box: the size its pieces take, laid out (not placed) at the player
                     String size = VanillaGeneration.structureSize(player.getServerWorld(),
                         Identifier.tryParse(kind.substring("structure_size:".length())), player.getBlockPos());
-                    net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                    ModClients.send(player,
                         new SelectionCustomPayloads.RegistryIdsPayload(kind, size == null ? List.of() : List.of(size)));
                     return;
                 }
@@ -186,7 +187,7 @@ public final class ServerEditorActionHandler {
                 List<String> ids = new ArrayList<>();
                 for (var id : reg) ids.add(id.toString());
                 Collections.sort(ids);
-                net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                ModClients.send(player,
                     new SelectionCustomPayloads.RegistryIdsPayload(kind, ids));
                 return;
             }

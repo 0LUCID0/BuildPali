@@ -2,7 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.service.system;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Capabilities;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.ModClients;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -59,7 +59,7 @@ public final class PermissionSyncService {
     public static void sendTo(ServerPlayerEntity player, boolean force) {
         if (player == null) return;
         try {
-            if (!ServerPlayNetworking.canSend(player, SelectionCustomPayloads.PERMISSIONS_SUMMARY_ID)) return;
+            if (!ModClients.takes(player, SelectionCustomPayloads.PERMISSIONS_SUMMARY_ID)) return;
             ServerCommandSource src = player.getCommandSource();
             Map<String, Boolean> map = new LinkedHashMap<>(NODES.length);
             StringBuilder sig = new StringBuilder();
@@ -76,7 +76,7 @@ public final class PermissionSyncService {
                 return;
             }
             LAST_SNAPSHOT.put(player.getUuid(), snapshot);
-            ServerPlayNetworking.send(player, new SelectionCustomPayloads.PermissionSummaryPayload(
+            ModClients.send(player, new SelectionCustomPayloads.PermissionSummaryPayload(
                 Collections.unmodifiableMap(map), landProtection, spHost));
         } catch (Exception e) {
             LOG.debug("Could not send permission summary to {}", player.getName().getString(), e);

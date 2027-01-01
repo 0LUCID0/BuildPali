@@ -224,7 +224,6 @@ public class SchematicCommands {
             } catch (Exception ex) { /* skip */ }
         }
 
-        VisualizerNetworkHandler.markPlayerAsMod(player.getUuid());
         VisualizerNetworkHandler.sendVerificationMap(player, anchor, rawMap);
 
         final int total = rawMap.size();
