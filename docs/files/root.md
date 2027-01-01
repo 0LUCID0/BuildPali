@@ -18,6 +18,7 @@
 - `gradle.properties` — Gradle Properties Gradle itself runs on the JDK in gradle/gradle-daemon-jvm.properties (25); the mods compile with their own toolchains
 - `gradlew` — Gradle wrapper launcher for Unix shells; runs the Gradle version pinned in gradle/wrapper.
 - `gradlew.bat` — Gradle wrapper launcher for Windows; runs the Gradle version pinned in gradle/wrapper.
+- `mkdocs.en.yml` — MkDocs Material site configuration for BuildPali's English GitHub Pages documentation (/en/).
 - `mkdocs.yml` — MkDocs Material site configuration for BuildPali's GitHub Pages user documentation.
 - `settings.gradle.kts` — Declares the Gradle projects (api, the logic and platform modules per Minecraft version and loader) and plugin repositories.
 - `skills-lock.json` — Pins the agent skills installed by `npx skills` (source and version), so updates are reproducible.

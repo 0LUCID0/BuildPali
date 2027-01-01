@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 430" fill="none">
+  <defs>
+    <style>
+      .h  { font: 700 14px 'Noto Sans KR', system-ui, sans-serif; }
+      .t  { font: 600 12.5px 'Noto Sans KR', system-ui, sans-serif; fill: #E2E8F0; }
+      .s  { font: 400 11.5px 'Noto Sans KR', system-ui, sans-serif; fill: #94A3B8; }
+      .nb { font: 800 12px system-ui, sans-serif; fill: #0F172A; }
+    </style>
+  </defs>
+  <rect width="920" height="430" rx="16" fill="#0B1120"/>
+  <rect x="1" y="1" width="918" height="428" rx="15" stroke="#334155" stroke-width="1.5"/>
+
+  <!-- 1. Top bar -->
+  <rect x="18" y="18" width="884" height="46" rx="10" fill="#1E293B" stroke="#38BDF8" stroke-width="1.8"/>
+  <circle cx="40" cy="41" r="11" fill="#38BDF8"/>
+  <text x="40" y="45" class="nb" text-anchor="middle">1</text>
+  <text x="60" y="46" class="h" fill="#7DD3FC">상단바</text>
+  <text x="128" y="45" class="s">도크 접기 · 주 메뉴 · Undo/Redo</text>
+  <rect x="360" y="28" width="210" height="26" rx="6" fill="#0F172A" stroke="#475569"/>
+  <text x="465" y="45" class="s" text-anchor="middle">명령 팔레트 검색 (/bp 실행)</text>
+  <text x="600" y="45" class="s">저장한 시점 · 패턴 창 · 도움말 · 설정</text>
+
+  <!-- 2. Left dock -->
+  <rect x="18" y="76" width="208" height="278" rx="10" fill="#1E293B" stroke="#818CF8" stroke-width="1.8"/>
+  <circle cx="40" cy="100" r="11" fill="#818CF8"/>
+  <text x="40" y="104" class="nb" text-anchor="middle">2</text>
+  <text x="60" y="105" class="h" fill="#C7D2FE">좌측 도크</text>
+  <text x="34" y="128" class="s">"다음에 무엇으로 무엇을 할까"</text>
+  <rect x="32" y="142" width="180" height="40" rx="7" fill="#0F172A" stroke="#475569"/>
+  <text x="44" y="166" class="t">재료 (패턴 · $프리셋)</text>
+  <rect x="32" y="192" width="180" height="48" rx="7" fill="#0F172A" stroke="#475569"/>
+  <text x="44" y="213" class="t">도구 목록 (선택·도형·조각…)</text>
+  <text x="44" y="230" class="s">기본 3옵션 + 고급 펼치기</text>
+  <rect x="32" y="250" width="180" height="40" rx="7" fill="#0F172A" stroke="#475569"/>
+  <text x="44" y="274" class="t">대칭 · 전역 마스크</text>
+  <rect x="32" y="300" width="180" height="40" rx="7" fill="#0F172A" stroke="#475569"/>
+  <text x="44" y="324" class="t">엔티티 절대/상대 입력</text>
+
+  <!-- 3. Viewport & Selection Bar -->
+  <rect x="238" y="76" width="444" height="278" rx="10" fill="#111827" stroke="#34D399" stroke-width="1.8"/>
+  <rect x="252" y="88" width="416" height="36" rx="8" fill="#064E3B" stroke="#34D399" stroke-width="1.4"/>
+  <circle cx="272" cy="106" r="10" fill="#34D399"/>
+  <text x="272" y="110" class="nb" text-anchor="middle">3</text>
+  <text x="290" y="110" class="t">뷰포트 선택 바: 채우기 · 비우기 · 벽 · 속 비우기 · 복사 · 붙여넣기</text>
+  <!-- 3D Gizmo diagram inside viewport -->
+  <g transform="translate(360, 150)">
+    <polygon points="95,12 165,46 95,80 25,46" fill="#34D399" fill-opacity="0.16" stroke="#34D399" stroke-width="2"/>
+    <polygon points="25,46 95,80 95,146 25,112" fill="#34D399" fill-opacity="0.10" stroke="#34D399" stroke-width="2"/>
+    <polygon points="165,46 95,80 95,146 165,112" fill="#34D399" fill-opacity="0.22" stroke="#34D399" stroke-width="2"/>
+    <!-- Gizmo axes -->
+    <line x1="95" y1="80" x2="95" y2="20" stroke="#22C55E" stroke-width="3"/>
+    <polygon points="95,14 90,24 100,24" fill="#22C55E"/>
+    <line x1="95" y1="80" x2="152" y2="108" stroke="#EF4444" stroke-width="3"/>
+    <polygon points="158,111 147,111 151,102" fill="#EF4444"/>
+    <line x1="95" y1="80" x2="38" y2="108" stroke="#3B82F6" stroke-width="3"/>
+    <polygon points="32,111 43,111 39,102" fill="#3B82F6"/>
+  </g>
+  <text x="460" y="334" class="s" text-anchor="middle">3D 월드 뷰포트 — 직접 선택 · 3축/8점 기즈모 · 유령 미리보기 · 단면 보기</text>
+
+  <!-- 4. Right dock -->
+  <rect x="694" y="76" width="208" height="278" rx="10" fill="#1E293B" stroke="#FBBF24" stroke-width="1.8"/>
+  <circle cx="716" cy="100" r="11" fill="#FBBF24"/>
+  <text x="716" y="104" class="nb" text-anchor="middle">4</text>
+  <text x="736" y="105" class="h" fill="#FDE68A">우측 도크</text>
+  <text x="710" y="128" class="s">"무엇이 있고 무엇이 일어나나"</text>
+  <rect x="708" y="142" width="180" height="36" rx="7" fill="#0F172A" stroke="#475569"/>
+  <text x="720" y="164" class="t">기록 · 분기 · 스냅샷</text>
+  <rect x="708" y="186" width="180" height="36" rx="7" fill="#0F172A" stroke="#475569"/>
+  <text x="720" y="208" class="t">클립보드 · 설계도 브라우저</text>
+  <rect x="708" y="230" width="180" height="36" rx="7" fill="#0F172A" stroke="#475569"/>
+  <text x="720" y="252" class="t">오브젝트 · 엔티티 · NBT</text>
+  <rect x="708" y="274" width="180" height="36" rx="7" fill="#0F172A" stroke="#475569"/>
+  <text x="720" y="296" class="t">작업 큐 · 매크로 · 메모</text>
+  <text x="710" y="334" class="s">도크 3분할 · 탭 · 독립 창 가능</text>
+
+  <!-- 5. Bottom status bar -->
+  <rect x="18" y="366" width="884" height="46" rx="10" fill="#1E293B" stroke="#F472B6" stroke-width="1.8"/>
+  <circle cx="40" cy="389" r="11" fill="#F472B6"/>
+  <text x="40" y="393" class="nb" text-anchor="middle">5</text>
+  <text x="60" y="394" class="h" fill="#FBCFE8">하단 상태바</text>
+  <text x="164" y="393" class="s">현재 도구 · 마지막 /bp 명령(클릭 복사)</text>
+  <text x="478" y="393" class="t" text-anchor="middle">마우스 조작 안내</text>
+  <text x="742" y="393" class="s" text-anchor="middle">대칭 · 마스크 · 작업 · 재료 · 좌표 · 알림</text>
+</svg>

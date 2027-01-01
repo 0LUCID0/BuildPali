@@ -2,11 +2,21 @@
 
 `/bp near`는 **선택 영역(`pos1`/`pos2`)을 잡지 않고** 지금 서 있는 자리(또는 `at=x,y,z` · `at=aim`) 주변 반경에 곧바로 작업을 적용하는 카테고리입니다.
 
+<figure class="bp-shot" markdown>
+![near sculpt, near layer, near dress로 만든 언덕과 꽃밭](../../assets/images/shot-near-sculpt.png)
+<figcaption>실제 실행 결과 — 선택 영역 없이 <code>near sculpt raise</code>·<code>smooth</code>·<code>near layer</code>·<code>near dress decorations</code>만으로 만든 자연 언덕</figcaption>
+</figure>
+
 ---
 
 ## 1. 언제 `near`를 쓰나요?
 
 빌드빨리는 작업 방식에 따라 세 카테고리를 분명하게 나눕니다.
+
+<figure class="bp-shot" markdown>
+![edit, near, tool brush 3자 비교 다이어그램](../../assets/images/edit-near-brush.svg)
+<figcaption>선택 영역은 edit, 선택 없이 반경 즉시 실행은 near, 연속 마우스 붓질은 tool brush로 역할이 분리됩니다</figcaption>
+</figure>
 
 | 상황 | 쓸 카테고리 | 특징 |
 |---|---|---|
@@ -67,6 +77,24 @@
 ## 3. 주변 지형 조형 (`/bp near sculpt`와 지형 연산)
 
 브러시를 들지 않고도 채팅 한 줄로 지형을 올리고, 깎고, 다듬고, 층을 깔 수 있습니다.
+
+=== "명령어 (/bp)"
+
+    ```bash
+    # 반경 16으로 완만한 언덕 올리기 → 부드럽게 다듬기 → 잔디·흙·돌 지층 입히기
+    /bp near sculpt raise 16 9.0 cosine stone at=aim  # (1)!
+    /bp near sculpt smooth 18 1.5 at=aim
+    /bp near layer grass_block 22 mid=dirt base=stone at=aim  # (2)!
+    /bp near dress decorations 22 at=aim
+    ```
+
+    1. `cosine` 감쇠 곡선으로 가장자리가 자연스럽게 이어지는 언덕을 만듭니다.
+    2. `mid=`와 `base=`로 겉면·중간층·기반암 지층을 한 번에 덮습니다.
+
+=== "에디터 GUI"
+
+    - 좌측 도크의 **조각** 도구에서 프리셋(`올리기`·`내리기`·`부드럽게`·`평평하게`·`침식`)과 반경을 고른 뒤 월드를 클릭해 바로 조형합니다.
+    - 식생 꾸미기는 좌측 **바이옴 / 정화** 도구에서 `정화` 모드를 선택합니다.
 
 ### 10가지 조각 모드 (`/bp near sculpt`)
 
@@ -146,14 +174,7 @@
 /bp near fix water 24
 ```
 
-### 레시피 2: 바라보는 언덕에 잔디-흙-돌 지층 입히고 꽃 뿌리기
-
-```bash
-/bp near layer grass_block 14 mid=dirt base=stone at=aim
-/bp near dress decorations 14 at=aim
-```
-
-### 레시피 3: 건축 현장 주변에 떨어진 아이템과 횃불만 치우기
+### 레시피 2: 건축 현장 주변에 떨어진 아이템과 횃불만 치우기
 
 ```bash
 /bp near remove entity item 40

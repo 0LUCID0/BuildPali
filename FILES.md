@@ -25,8 +25,13 @@ Globs are relative to this folder. A `FILES.md` in a deeper folder is checked fi
 - `.github/workflows/ci.yml` — CI on pull requests: static audit, unit tests and the release jars.
 - `.github/workflows/docs.yml` — Builds and deploys the MkDocs Material user documentation site to GitHub Pages.
 - `.github/workflows/harness.yml` — Headless in-game editor interaction harness CI (PR smoke and nightly 4-shard full run).
-- `mkdocs.yml` — MkDocs Material configuration for BuildPali's GitHub Pages user documentation site.
-- `docs/stylesheets/extra.css` — Custom CSS tweaks (hero panel, category badges, table header spacing) for the MkDocs Material docs site.
+- `mkdocs.yml` — MkDocs Material configuration for BuildPali's Korean GitHub Pages user documentation site (root `/`).
+- `mkdocs.en.yml` — MkDocs Material configuration for BuildPali's English GitHub Pages user documentation site (`/en/`).
+- `docs/stylesheets/extra.css` — Custom CSS tweaks (hero banner, showcase frames, category badges, grid cards) for the MkDocs Material docs site.
+- `docs/assets/logo.svg` — Vector BuildPali cube logo and favicon for the MkDocs Material documentation header.
+- `docs/assets/images/*.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
+- `docs/assets/images/en/*.svg` — English architectural and workflow diagrams embedded in the English user guides.
+- `docs/assets/images/*.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `.vscode/settings.json` — Workspace settings for VS Code users (Java build-configuration updates and null analysis).
 - `.codex/hooks.json` — Hook configuration for the Codex agent: which scripts run before commands and after edits.
 - `.codex/hooks/*.js` — Codex agent hooks: guard risky commands, check edits, refresh the graphify graph.

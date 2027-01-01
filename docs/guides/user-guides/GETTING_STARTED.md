@@ -26,45 +26,38 @@
 
 ## 2. 첫 5분 튜토리얼
 
-크리에이티브 월드에 들어왔다면 아래 네 단계를 그대로 따라 해 보세요.
+크리에이티브 월드에 들어왔다면 아래 네 단계를 **명령어** 또는 **에디터 GUI** 중 편한 방식으로 따라 해 보세요.
 
-### 1단계: 선택 완드로 영역 잡기
+=== "명령어 (/bp)"
 
-```bash
-/bp tool give selection
-```
+    ```bash
+    # 1. 선택 완드(나무 도끼) 받기 — 좌클릭 pos1, 우클릭 pos2
+    /bp tool give selection
 
-받은 나무 도끼를 들고:
+    # 2. 선택한 영역의 벽면만 가중치 패턴으로 세우기
+    /bp edit walls weight(3,stone_bricks),mossy_stone_bricks,cracked_stone_bricks seed=42  # (1)!
 
-1. 첫 번째 모서리 블록을 **왼쪽 클릭** → `pos1` 지정
-2. 대각선 반대 모서리 블록을 **오른쪽 클릭** → `pos2` 지정
-3. 먼 블록을 찍고 싶다면 **웅크린 채(Shift)** 허공에서 왼쪽·오른쪽 클릭 (기본 256블록)
+    # 3. 실수했다면 즉시 되돌리기
+    /bp history undo  # (2)!
 
-### 2단계: 블록 채우고 꾸미기
+    # 4. 3D 에디터 GUI 열기 (또는 키보드 Right Shift)
+    /bp system gui open
+    ```
 
-```bash
-# 선택한 영역을 돌 벽돌로 채우기
-/bp edit set stone_bricks
+    1. `weight(3,stone_bricks)`는 돌 벽돌 비율을 3배로 높이고, `seed=42`는 같은 자리에서 같은 무늬를 재현합니다.
+    2. 선택 영역 변경만 되돌리려면 `/bp history undo selection`, 블록 편집만 되돌리려면 `/bp history undo block`을 씁니다.
 
-# 벽면만 세우고 위아래는 비우기
-/bp edit walls weight(3,stone_bricks),mossy_stone_bricks,cracked_stone_bricks
-```
+=== "에디터 GUI"
 
-### 3단계: 실수했다면 바로 되돌리기
+    1. 키보드의 ++rshift++를 눌러 에디터 GUI를 엽니다(Axiom과 함께 설치했다면 ++b++).
+    2. 좌측 도크에서 **선택** 도구를 고르고 월드에서 드래그해 상자 영역을 잡습니다.
+    3. 좌측 **재료** 칸에 원하는 블록(또는 혼합 패턴)을 고른 뒤 뷰포트 하단 선택 바에서 **벽** 버튼을 누릅니다.
+    4. ++ctrl+z++로 되돌리거나, 하단 상태바 왼쪽에 뜬 `/bp` 명령을 클릭해 복사할 수 있습니다.
 
-```bash
-/bp history undo
-```
-
-선택 영역 변경만 되돌리고 싶다면 `/bp history undo selection`, 블록 편집만 되돌리려면 `/bp history undo block`을 씁니다.
-
-### 4단계: 에디터 GUI 열기
-
-키보드의 **오른쪽 Shift**(`Right Shift`)를 누르면 3D 뷰포트를 보면서 도구·재료·기즈모를 다루는 에디터가 열립니다.
-
-- Axiom과 함께 설치한 경우 기본 단축키는 `B`로 자동 전환됩니다.
-- 채팅 명령으로도 열 수 있습니다: `/bp system gui open`
-- 에디터 사용법 전체는 [에디터 GUI 가이드](EDITOR_GUI_GUIDE.md)에서 확인하세요.
+<figure class="bp-shot" markdown>
+![빌드빨리 에디터 GUI 첫 화면](../../assets/images/shot-editor-hero.png)
+<figcaption>Right Shift로 여는 에디터 GUI — 좌측 도구·재료, 중앙 선택 상자와 3D 기즈모, 하단 상태바에 방금 실행된 /bp 명령이 그대로 표시됩니다</figcaption>
+</figure>
 
 ---
 
@@ -72,11 +65,10 @@
 
 다른 건축 모드에서 수백 개의 명령 이름을 따로 외워야 했던 불편을 없애기 위해, 빌드빨리는 모든 기능을 **하나의 문법 규칙**으로 통일했습니다.
 
-```text
-/bp  <카테고리>  <동작>  <인자...>  [공통 옵션...]
- │        │         │         │            │
-접두사   대상·분야  수행 작업  패턴·크기   mask= / box= / at= / seed= / for=
-```
+<figure class="bp-shot" markdown>
+![빌드빨리 통합 명령 구조 해부도](../../assets/images/command-anatomy.svg)
+<figcaption>앞 단어(카테고리)가 대상을, 두 번째 단어가 동작을 결정하며 뒤쪽 공통 옵션은 모든 카테고리에서 동일하게 동작합니다</figcaption>
+</figure>
 
 카테고리 이름만 보면 **어디에 작용하는 명령인지** 즉시 구분됩니다.
 
@@ -89,16 +81,19 @@
 | 바이옴 변경 | `/bp edit biome set forest` | `/bp near biome forest 16` |
 | 미로 생성 | `/bp edit maze stone 3 1` | `/bp generate maze stone 31 31 3 1` |
 
+<figure class="bp-shot" markdown>
+![edit, near, tool brush 3자 비교](../../assets/images/edit-near-brush.svg)
+<figcaption>선택 영역 대량 편집은 edit, 선택 없는 주변 즉시 작업은 near, 마우스 연속 붓질은 tool brush로 깔끔하게 나뉩니다</figcaption>
+</figure>
+
 !!! tip "탭 자동완성과 게임 안 도움말"
-    `/bp ` 뒤에 `Tab` 키를 누르면 모든 카테고리가 나옵니다. 궁금한 명령은 `/bp help <카테고리>` 또는 `/bp help edit set`처럼 바로 조회할 수 있으며, 오타가 나면 비슷한 명령을 클릭 가능한 링크로 제안해 줍니다.
+    `/bp ` 뒤에 ++tab++ 키를 누르면 모든 카테고리가 나옵니다. 궁금한 명령은 `/bp help <카테고리>` 또는 `/bp help edit set`처럼 바로 조회할 수 있으며, 오타가 나면 비슷한 명령을 클릭 가능한 링크로 제안해 줍니다.
 
 ---
 
-## 4. 어디서나 통하는 공통 옵션과 문법
+## 4. 어디서나 통하는 공통 옵션과 `$변수`
 
-한 번 익혀 두면 거의 모든 카테고리에서 똑같이 쓸 수 있는 핵심 도구들입니다.
-
-### 공통 옵션 7가지
+한 번 익혀 두면 거의 모든 카테고리에서 똑같이 쓸 수 있는 핵심 옵션 7가지입니다.
 
 | 옵션 | 역할 | 예시 |
 |---|---|---|
@@ -121,16 +116,42 @@
 /bp generate cylinder $wall 5 12 -h
 ```
 
-### GUI와 CLI는 완전히 같은 명령을 씁니다
-
-에디터 GUI에서 버튼을 누르거나 기즈모를 움직이면 하단 상태바 왼쪽에 **방금 실행된 `/bp` 명령**이 표시됩니다. 이 줄을 클릭해 복사한 뒤 채팅, 별칭(`/bp custom alias`), 매크로(`/bp custom macro`)에 그대로 붙여넣어 자동화할 수 있습니다.
-
 ---
 
 ## 5. 다음으로 읽을 문서
 
-- **화면으로 직관적으로 작업하기**: [에디터 GUI 가이드](EDITOR_GUI_GUIDE.md)
-- **선택 영역 마스터하기**: [선택 영역 가이드](SELECTION_GUIDE.md)
-- **패턴·마스크·선택 편집 배우기**: [편집·패턴·마스크 가이드](EDIT_GUIDE.md)
-- **WorldEdit·FAWE 명령 그대로 쓰기**: [WorldEdit·FAWE에서 오기](FROM_WORLDEDIT.md)
-- **Axiom에서 옮겨 오기**: [Axiom에서 오기](FROM_AXIOM.md)
+<div class="grid cards" markdown>
+
+-   :material-monitor-dashboard:{ .lg .middle } **에디터 GUI 가이드**
+
+    ---
+
+    5영역 화면 구성, 3D 기즈모, 단면 보기, 명령 팔레트와 단축키를 자세히 알아봅니다.
+
+    [:octicons-arrow-right-24: 보러 가기](EDITOR_GUI_GUIDE.md)
+
+-   :material-selection-drag:{ .lg .middle } **선택 영역 가이드 (`selection`)**
+
+    ---
+
+    완드 단축키, 구·원기둥·올가미·마술봉 선택, 합/교/차 연산과 물리 검사를 익힙니다.
+
+    [:octicons-arrow-right-24: 보러 가기](SELECTION_GUIDE.md)
+
+-   :material-wall:{ .lg .middle } **편집 · 패턴 · 마스크 가이드 (`edit` · `mask`)**
+
+    ---
+
+    가중치·노이즈·그라디언트 패턴, 마스크 함수, 최소 광원 배치와 실전 레시피를 배웁니다.
+
+    [:octicons-arrow-right-24: 보러 가기](EDIT_GUIDE.md)
+
+-   :material-swap-horizontal:{ .lg .middle } **WorldEdit · Axiom에서 오기**
+
+    ---
+
+    기존에 쓰던 명령(`//set`, `/br`)이나 에디터 화면에 대응하는 기능을 빠르게 찾습니다.
+
+    [:octicons-arrow-right-24: WorldEdit 안내](FROM_WORLDEDIT.md) · [Axiom 안내](FROM_AXIOM.md)
+
+</div>

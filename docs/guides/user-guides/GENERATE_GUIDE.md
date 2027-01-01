@@ -2,6 +2,11 @@
 
 `/bp generate`는 선택 영역 없이도 **한 기준점(`at=`, 생략 시 배치 위치)**에 도형, 미로, 곡선·곡면, 이미지 픽셀아트, 높이맵, 나무, 바닐라 지형지물·구조물, 3D 글자, 절차적 지형을 새로 만들어 내는 카테고리입니다.
 
+<figure class="bp-shot" markdown>
+![generate 명령으로 생성한 원형 미로, 토러스, 피라미드, 구리 원뿔, 유리 돔](../../assets/images/shot-generate-shapes.png)
+<figcaption>실제 실행 결과 — 원형 미로(정답 카펫·금 목표), 서 있는 석영 토러스, 사암 피라미드, 구리 원뿔, 속 빈 하늘색 유리 돔</figcaption>
+</figure>
+
 ---
 
 ## 1. 기본 3D 도형 9종 + 덩어리
@@ -36,14 +41,14 @@
 
 ```bash
 # 1. 도형 오브젝트 생성 (단일 블록 지정)
-/bp generate cylinder stone_bricks 4 14 object=true
+/bp generate cylinder stone_bricks 4 14 object=true  # (1)!
 
 # 2. 자유 각도로 기울이고 크기를 바꿔도 깨짐 없이 매끈하게 재계산
 /bp object rotate 25 x
 /bp object scale 1.2 1 1.2
 ```
 
-기존 블록을 옮겨 회전하는 방식과 달리 도형 자체를 새 각도로 다시 샘플링하므로, 여러 번 회전해도 계단 깨짐이나 구멍이 누적되지 않습니다. 확정하고 싶다면 `/bp object bake`를 실행합니다.
+1. 블록을 옮겨 회전하는 방식과 달리 도형 자체를 새 각도로 다시 샘플링하므로, 여러 번 회전해도 계단 깨짐이나 구멍이 누적되지 않습니다. 확정하려면 `/bp object bake`를 실행합니다.
 
 ---
 
@@ -51,16 +56,23 @@
 
 선택 영역 없이 바로 만들 때는 `/bp generate maze`, 선택 영역(원기둥·다각형 포함) 모양에 맞춰 채울 때는 `/bp edit maze`를 씁니다.
 
-```bash
-# 선택 없이 31×31 원형 미로 (북·남 입구)
-/bp generate maze stone_bricks 31 31 3 1 shape=circle entrances=n,s
+=== "명령어 (/bp)"
 
-# 동쪽을 향한 반원 미로
-/bp generate maze stone 25 25 3 1 shape=half dir=east at=100,64,100
+    ```bash
+    # 선택 없이 25×25 원형 미로 + 북/남 입구 + 목표 블록 + 정답 카펫
+    /bp generate maze stone_bricks,mossy_stone_bricks 25 25 3 1 shape=circle entrances=n,s goal=gold_block path=red_carpet seed=42
 
-# 선택 영역에 3층 입체 미로 + 사다리 + 목표 지점 + 정답 카펫 + 층별 재질
-/bp edit maze stone_bricks 2 1 levels=3 difficulty=hard climb=ladder goal=gold_block path=red_carpet entrances=s,top:n materials=stone_bricks/mossy_stone_bricks/cracked_stone_bricks
-```
+    # 동쪽을 향한 반원 미로
+    /bp generate maze stone 25 25 3 1 shape=half dir=east at=100,64,100
+
+    # 선택 영역에 3층 입체 미로 + 사다리 + 층별 재질
+    /bp edit maze stone_bricks 2 1 levels=3 difficulty=hard climb=ladder goal=gold_block path=red_carpet entrances=s,top:n materials=stone_bricks/mossy_stone_bricks/cracked_stone_bricks
+    ```
+
+=== "에디터 GUI"
+
+    - 좌측 도크의 **미로** 도구를 선택하면 서버와 동일한 계산으로 **실시간 미로 미리보기**가 월드에 표시됩니다.
+    - 모양(`사각형·원형·반원·사분원`), 층 수, 알고리즘·입구·정답 길, 시드를 조정한 뒤 클릭 한 번으로 배치합니다.
 
 | 주요 옵션 | 값과 설명 |
 |---|---|
@@ -72,14 +84,11 @@
 | `loops=` · `goal=` · `path=` | 순환 길 비율(`0..1`), 가장 먼 방 목표 블록, 출구까지 정답 경로 블록 |
 | `seed=` | 같은 시드면 동일한 미로 재현 |
 
-!!! tip "에디터 GUI 실시간 미로 미리보기"
-    에디터 좌측 **미로** 도구를 쓰면 서버와 같은 계산으로 미로 미리보기를 띄운 뒤 클릭 한 번으로 배치할 수 있습니다.
-
 ---
 
 ## 4. 곡선과 곡면 (`generate path`)
 
-여러 경유점(Waypoint)을 찍어 부드러운 다리, 성벽 곡선, 현수선 지붕이나 3D 곡면을 만듭니다.
+여러 경유점을 찍어 부드러운 다리, 성벽 곡선, 현수선 지붕이나 3D 곡면을 만듭니다.
 
 ```bash
 # 1. 경유점 추가 (현재 위치 또는 좌표 지정)
@@ -140,7 +149,7 @@
 # 나무 한 그루 (oak, birch, spruce, jungle, acacia, dark_oak, cherry, mangrove, bamboo, azalea, big_oak, mega_spruce, mega_jungle)
 /bp generate tree cherry at=aim seed=42
 
-# 바닐라 지형지물(ConfiguredFeature) 및 구조물(Structure) 배치
+# 바닐라 지형지물 및 구조물 배치
 /bp generate feature minecraft:fancy_oak at=aim
 /bp generate structure minecraft:village_plains at=aim
 

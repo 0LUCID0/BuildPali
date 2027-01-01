@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 220" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="920" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <style>
+      .h1 { font: 700 15px 'Noto Sans KR', system-ui, sans-serif; fill: #F8FAFC; }
+      .b  { font: 700 14px 'Noto Sans KR', system-ui, sans-serif; }
+      .s  { font: 400 12px 'Noto Sans KR', system-ui, sans-serif; fill: #94A3B8; }
+      .c  { font: 600 11.5px 'JetBrains Mono', Consolas, monospace; fill: #E2E8F0; }
+    </style>
+  </defs>
+  <rect width="920" height="220" rx="16" fill="url(#bg)"/>
+  <rect x="1" y="1" width="918" height="218" rx="15" stroke="#334155" stroke-width="1.5"/>
+  <text x="28" y="34" class="h1">월드 객체화 (/bp object) 비파괴 편집 흐름</text>
+
+  <rect x="28" y="56" width="194" height="136" rx="12" fill="#0F172A" stroke="#38BDF8" stroke-width="1.8"/>
+  <text x="44" y="82" class="b" fill="#38BDF8">1. 자동 스캔</text>
+  <text x="44" y="104" class="s">땅(지형)을 자동으로 빼고</text>
+  <text x="44" y="122" class="s">나무·건물·장식을 분리</text>
+  <rect x="40" y="142" width="170" height="34" rx="6" fill="#1E293B"/>
+  <text x="48" y="163" class="c">/bp object scan 24</text>
+
+  <path d="M226 124 L250 124 M244 118 L250 124 L244 130" stroke="#64748B" stroke-width="2" stroke-linecap="round"/>
+
+  <rect x="256" y="56" width="194" height="136" rx="12" fill="#0F172A" stroke="#34D399" stroke-width="1.8"/>
+  <text x="272" y="82" class="b" fill="#6EE7B7">2. 개체 · 종류 선택</text>
+  <text x="272" y="104" class="s">시선(target) 또는 종류로</text>
+  <text x="272" y="122" class="s">한 그루나 숲 전체 선택</text>
+  <rect x="268" y="142" width="170" height="34" rx="6" fill="#1E293B"/>
+  <text x="276" y="163" class="c">/bp object use tree</text>
+
+  <path d="M454 124 L478 124 M472 118 L478 124 L472 130" stroke="#64748B" stroke-width="2" stroke-linecap="round"/>
+
+  <rect x="484" y="56" width="194" height="136" rx="12" fill="#0F172A" stroke="#A78BFA" stroke-width="1.8"/>
+  <text x="500" y="82" class="b" fill="#C4B5FD">3. 비파괴 변환</text>
+  <text x="500" y="104" class="s">원본 블록을 기억한 채</text>
+  <text x="500" y="122" class="s">자유 회전·크기·수종 변경</text>
+  <rect x="496" y="142" width="170" height="34" rx="6" fill="#1E293B"/>
+  <text x="504" y="163" class="c">/bp object rotate 22.5</text>
+
+  <path d="M682 124 L706 124 M700 118 L706 124 L700 130" stroke="#64748B" stroke-width="2" stroke-linecap="round"/>
+
+  <rect x="712" y="56" width="180" height="136" rx="12" fill="#0F172A" stroke="#FBBF24" stroke-width="1.8"/>
+  <text x="728" y="82" class="b" fill="#FDE68A">4. 복원 · 확정 · 저장</text>
+  <text x="728" y="104" class="s">reset 복원 · bake 확정</text>
+  <text x="728" y="122" class="s">.bpobj 파일로 영구 보관</text>
+  <rect x="724" y="142" width="156" height="34" rx="6" fill="#1E293B"/>
+  <text x="732" y="163" class="c">save ... from=object</text>
+</svg>

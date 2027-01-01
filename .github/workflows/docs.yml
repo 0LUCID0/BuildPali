@@ -1,4 +1,4 @@
-# GitHub Actions workflow that builds and deploys the MkDocs Material documentation site to GitHub Pages.
+# GitHub Actions workflow that builds and deploys the bilingual (Korean + English) MkDocs Material documentation site to GitHub Pages.
 name: Docs (GitHub Pages)
 
 on:
@@ -9,6 +9,7 @@ on:
     paths:
       - "docs/**"
       - "mkdocs.yml"
+      - "mkdocs.en.yml"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 
@@ -41,8 +42,15 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
-      - name: Build documentation site
-        run: mkdocs build --clean --site-dir site
+      - name: Build Korean site (root)
+        run: mkdocs build -f mkdocs.yml --clean --site-dir site
+
+      - name: Build English site (/en/)
+        run: |
+          cp -r docs/assets docs/en/assets
+          cp -r docs/stylesheets docs/en/stylesheets
+          mkdocs build -f mkdocs.en.yml --clean --site-dir site/en
+          rm -rf docs/en/assets docs/en/stylesheets
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

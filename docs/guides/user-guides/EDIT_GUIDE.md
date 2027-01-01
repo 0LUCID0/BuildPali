@@ -2,6 +2,16 @@
 
 `/bp edit`은 **선택 영역(또는 `box=`/`at=` 지정 범위)** 안의 블록을 채우고, 바꾸고, 깎고, 옮기고, 밝히는 빌드빨리의 핵심 편집 카테고리입니다. 이 문서에서는 `edit` 명령 전체, **패턴 문법**, 그리고 **마스크 문법(`/bp mask`)**을 함께 다룹니다.
 
+<figure class="bp-shot" markdown>
+![Perlin 노이즈 석조 벽과 수직 블루 디더 그라디언트 탑](../../assets/images/shot-edit-patterns.png)
+<figcaption>실제 실행 결과 — Perlin 노이즈로 풍화 처리한 성벽과 <code>gradient(y,deepslate_bricks,stone_bricks,andesite,calcite,dither=blue)</code>로 칠한 쌍둥이 탑</figcaption>
+</figure>
+
+<figure class="bp-shot" markdown>
+![편집 파이프라인: 대상 범위 -> 마스크 -> 패턴과 시드 -> 비동기 적용과 기록](../../assets/images/mask-pattern-pipeline.svg)
+<figcaption>마스크가 "어디를 바꿀지" 거르고, 패턴이 "무엇으로 채울지" 계산하며, 모든 결과는 분기형 기록에 안전하게 저장됩니다</figcaption>
+</figure>
+
 ---
 
 ## 1. 선택 편집의 다섯 갈래 (`/bp edit`)
@@ -74,7 +84,7 @@
 /bp edit light relight
 ```
 
-### 1.5 수학식 생성 · 광석 · 동굴 · 미로
+### 1.5 수학식 생성 · 광석 · 동굴
 
 ```bash
 # 수학식 (x, y, z는 선택 영역 중심 기준 상대 좌표, 공백이 있으면 따옴표)
@@ -182,31 +192,45 @@
 
 매 명령마다 `mask=`를 반복해 붙이기 번거로울 때 세션 전역 필터를 켜 둡니다.
 
-```bash
-# 모든 편집과 브러시에 적용되는 대상 마스크 (맞는 칸만 바뀜)
-/bp mask set !air&surface()
-/bp mask set none                    # 해제
+=== "명령어 (/bp)"
 
-# 브러시가 읽는 소스 마스크 (맞지 않는 블록은 공기로 취급)
-/bp mask source solid()
-/bp mask source none
+    ```bash
+    # 모든 편집과 브러시에 적용되는 대상 마스크 (맞는 칸만 바뀜)
+    /bp mask set !air&surface()
+    /bp mask set none                    # 해제
 
-# 모든 편집과 브러시의 쓰기 좌표 변환
-/bp mask transform none
+    # 브러시가 읽는 소스 마스크 (맞지 않는 블록은 공기로 취급)
+    /bp mask source solid()
+    /bp mask source none
 
-# 색 기반 패턴이 고를 수 있는 블록 제한
-/bp mask texture #wool|#terracotta
-```
+    # 모든 편집과 브러시의 쓰기 좌표 변환
+    /bp mask transform none
+
+    # 색 기반 패턴이 고를 수 있는 블록 제한
+    /bp mask texture #wool|#terracotta
+    ```
+
+=== "에디터 GUI"
+
+    - 좌측 도크 하단의 **전역 마스크** 또는 하단 상태바의 **마스크 위젯**을 클릭해 설정합니다.
+    - 기본 화면에서는 블록을 칩으로 고르고 `고른 것만 / 고른 것 빼고`를 선택하며, 고급 칸에서는 `!air&surface()` 같은 마스크 식을 직접 입력할 수 있습니다.
 
 ---
 
 ## 5. 실전 건축 레시피
 
-### 레시피 1: 자연스러운 낡은 석조 벽 한 번에 칠하기
+### 레시피 1: 상단 이미지의 풍화 성벽 + 블루 디더 그라디언트 탑 만들기
 
 ```bash
-/bp edit set "noise(perlin,stone_bricks,mossy_stone_bricks,cracked_stone_bricks,cobblestone,size=6)" mask=stone_bricks seed=108
+# 풍화된 석조 성벽 (Perlin 노이즈 + 시드 고정)
+/bp edit set "noise(perlin,stone_bricks,mossy_stone_bricks,cracked_stone_bricks,cobblestone,size=5)" seed=108  # (1)!
+
+# 아래는 어둡고 위로 갈수록 밝아지는 블루 디더 그라디언트 탑
+/bp edit set "gradient(y,deepslate_bricks,stone_bricks,andesite,calcite,dither=blue)" seed=12  # (2)!
 ```
+
+1. `size=5`는 약 5블록 폭의 자연스러운 덩어리 무늬를 만들고, `seed=108`은 동일한 결과를 재현합니다.
+2. `dither=blue`는 경계선이 인위적이지 않게 블루 노이즈로 자연스럽게 섞어 줍니다.
 
 ### 레시피 2: 건물 전체를 참나무에서 가문비나무로(계단·반 블록·문 모양 유지)
 
@@ -214,7 +238,7 @@
 /bp edit remap material oak spruce
 ```
 
-### 레시피 3: 동굴 바닥만 어두운 곳을 찾아 최소 횃불로 밝히기
+### 레시피 3: 동굴 바닥만 어두운 곳을 찾아 최소 광원으로 밝히기
 
 ```bash
 /bp edit light dark

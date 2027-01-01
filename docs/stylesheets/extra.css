@@ -1,28 +1,171 @@
-/* Custom styling for BuildPali's MkDocs Material documentation site (category grid and readable tables). */
+/* Commercial-grade styling for BuildPali's MkDocs Material documentation site (hero banner, showcase frames, grid cards, figures). */
 
+:root {
+  --bp-accent-cyan: #38bdf8;
+  --bp-accent-indigo: #6366f1;
+  --bp-accent-amber: #f59e0b;
+  --bp-card-radius: 0.85rem;
+}
+
+/* Full-bleed hero section on the landing page */
 .bp-hero {
-  padding: 1.5rem 1.75rem;
-  border-radius: 0.75rem;
+  position: relative;
+  padding: 2.5rem 2.25rem 2.25rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(99, 102, 241, 0.25);
+  background:
+    radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.16), transparent 46%),
+    radial-gradient(circle at 88% 82%, rgba(99, 102, 241, 0.18), transparent 50%),
+    var(--md-code-bg-color);
+  margin-bottom: 2.25rem;
+  overflow: hidden;
+}
+
+.bp-hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--bp-accent-cyan);
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  margin-bottom: 0.9rem;
+}
+
+.bp-hero h1 {
+  font-size: clamp(1.9rem, 3.4vw, 2.65rem);
+  font-weight: 800;
+  line-height: 1.22;
+  margin: 0 0 0.75rem;
+  letter-spacing: -0.02em;
+}
+
+.bp-hero-lead {
+  font-size: 1.02rem;
+  line-height: 1.65;
+  color: var(--md-default-fg-color--light);
+  max-width: 48rem;
+  margin: 0 0 1.4rem;
+}
+
+.bp-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1.75rem;
+}
+
+.bp-hero-actions .md-button {
+  border-radius: 0.6rem;
+  font-weight: 700;
+  padding: 0.55rem 1.2rem;
+}
+
+/* Framed screenshots & diagrams */
+.bp-shot {
+  margin: 1.25rem 0 1.75rem;
+  text-align: center;
+}
+
+.bp-shot img {
+  display: block;
+  width: 100%;
+  border-radius: var(--bp-card-radius);
   border: 1px solid var(--md-default-fg-color--lightest);
-  background: linear-gradient(135deg, rgba(63, 81, 181, 0.08), rgba(255, 193, 7, 0.07));
-  margin-bottom: 1.5rem;
+  box-shadow: 0 16px 40px -14px rgba(15, 23, 42, 0.45);
 }
 
-.bp-hero h2 {
-  margin-top: 0;
+.bp-shot figcaption {
+  margin-top: 0.6rem;
+  font-size: 0.82rem;
+  color: var(--md-default-fg-color--light);
 }
 
-.bp-cat-badge {
+/* Two-column media gallery */
+.bp-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.1rem;
+  margin: 1.25rem 0 1.75rem;
+}
+
+.bp-gallery figure {
+  margin: 0;
+}
+
+.bp-gallery img {
+  width: 100%;
+  border-radius: 0.7rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  box-shadow: 0 10px 26px -12px rgba(15, 23, 42, 0.35);
+}
+
+.bp-gallery figcaption {
+  margin-top: 0.45rem;
+  font-size: 0.8rem;
+  color: var(--md-default-fg-color--light);
+  text-align: center;
+}
+
+/* Category badge pill */
+.bp-cat {
   display: inline-block;
   padding: 0.1rem 0.5rem;
-  border-radius: 0.35rem;
+  border-radius: 0.4rem;
   font-family: var(--md-code-font-family);
-  font-size: 0.8rem;
-  font-weight: 600;
-  background: rgba(63, 81, 181, 0.14);
-  color: var(--md-primary-fg-color);
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: rgba(56, 189, 248, 0.14);
+  color: var(--bp-accent-cyan);
+  border: 1px solid rgba(56, 189, 248, 0.25);
 }
 
+/* Material Grid Cards refinement */
+.md-typeset .grid.cards > ul > li,
+.md-typeset .grid.cards > ol > li {
+  border-radius: var(--bp-card-radius);
+  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.md-typeset .grid.cards > ul > li:hover,
+.md-typeset .grid.cards > ol > li:hover {
+  transform: translateY(-2px);
+  border-color: var(--bp-accent-cyan);
+  box-shadow: 0 10px 28px -14px rgba(56, 189, 248, 0.35);
+}
+
+/* Clean table header wrapping */
 .md-typeset table:not([class]) th {
   white-space: nowrap;
+}
+
+/* Compact stat strip */
+.bp-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.85rem;
+  margin: 1.5rem 0 2rem;
+}
+
+.bp-stat {
+  padding: 0.9rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--md-code-bg-color);
+  border: 1px solid var(--md-default-fg-color--lightest);
+}
+
+.bp-stat strong {
+  display: block;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--bp-accent-cyan);
+}
+
+.bp-stat span {
+  font-size: 0.8rem;
+  color: var(--md-default-fg-color--light);
 }

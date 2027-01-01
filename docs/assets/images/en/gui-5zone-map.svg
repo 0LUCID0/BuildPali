@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 430" fill="none">
+  <defs>
+    <style>
+      .h  { font: 700 14px system-ui, -apple-system, sans-serif; }
+      .t  { font: 600 12.5px system-ui, -apple-system, sans-serif; fill: #E2E8F0; }
+      .s  { font: 400 11.5px system-ui, -apple-system, sans-serif; fill: #94A3B8; }
+      .nb { font: 800 12px system-ui, sans-serif; fill: #0F172A; }
+    </style>
+  </defs>
+  <rect width="920" height="430" rx="16" fill="#0B1120"/>
+  <rect x="1" y="1" width="918" height="428" rx="15" stroke="#334155" stroke-width="1.5"/>
+
+  <rect x="18" y="18" width="884" height="46" rx="10" fill="#1E293B" stroke="#38BDF8" stroke-width="1.8"/>
+  <circle cx="40" cy="41" r="11" fill="#38BDF8"/>
+  <text x="40" y="45" class="nb" text-anchor="middle">1</text>
+  <text x="60" y="46" class="h" fill="#7DD3FC">Top Bar</text>
+  <text x="128" y="45" class="s">Dock toggles · Menu · Undo/Redo</text>
+  <rect x="350" y="28" width="225" height="26" rx="6" fill="#0F172A" stroke="#475569"/>
+  <text x="462" y="45" class="s" text-anchor="middle">Command Palette (Ctrl+P / /bp)</text>
+  <text x="602" y="45" class="s">Saved Views · Patterns · Help · Settings</text>
+
+  <rect x="18" y="76" width="208" height="278" rx="10" fill="#1E293B" stroke="#818CF8" stroke-width="1.8"/>
+  <circle cx="40" cy="100" r="11" fill="#818CF8"/>
+  <text x="40" y="104" class="nb" text-anchor="middle">2</text>
+  <text x="60" y="105" class="h" fill="#C7D2FE">Left Dock</text>
+  <text x="34" y="128" class="s">"What tool &amp; material next?"</text>
+  <rect x="32" y="142" width="180" height="40" rx="7" fill="#0F172A" stroke="#475569"/>
+  <text x="44" y="166" class="t">Material &amp; $Pattern Presets</text>
+  <rect x="32" y="192" width="180" height="48" rx="7" fill="#0F172A" stroke="#475569"/>
+  <text x="44" y="213" class="t">Tools (Select · Shape · Sculpt)</text>
+  <text x="44" y="230" class="s">3 Core Options + Advanced fold</text>
+  <rect x="32" y="250" width="180" height="40" rx="7" fill="#0F172A" stroke="#475569"/>
+  <text x="44" y="274" class="t">Symmetry &amp; Global Mask</text>
+  <rect x="32" y="300" width="180" height="40" rx="7" fill="#0F172A" stroke="#475569"/>
+  <text x="44" y="324" class="t">Entity Absolute / Relative Edit</text>
+
+  <rect x="238" y="76" width="444" height="278" rx="10" fill="#111827" stroke="#34D399" stroke-width="1.8"/>
+  <rect x="252" y="88" width="416" height="36" rx="8" fill="#064E3B" stroke="#34D399" stroke-width="1.4"/>
+  <circle cx="272" cy="106" r="10" fill="#34D399"/>
+  <text x="272" y="110" class="nb" text-anchor="middle">3</text>
+  <text x="290" y="110" class="t">Selection Bar: Fill · Clear · Walls · Hollow · Copy · Paste</text>
+  <g transform="translate(360, 150)">
+    <polygon points="95,12 165,46 95,80 25,46" fill="#34D399" fill-opacity="0.16" stroke="#34D399" stroke-width="2"/>
+    <polygon points="25,46 95,80 95,146 25,112" fill="#34D399" fill-opacity="0.10" stroke="#34D399" stroke-width="2"/>
+    <polygon points="165,46 95,80 95,146 165,112" fill="#34D399" fill-opacity="0.22" stroke="#34D399" stroke-width="2"/>
+    <line x1="95" y1="80" x2="95" y2="20" stroke="#22C55E" stroke-width="3"/>
+    <polygon points="95,14 90,24 100,24" fill="#22C55E"/>
+    <line x1="95" y1="80" x2="152" y2="108" stroke="#EF4444" stroke-width="3"/>
+    <polygon points="158,111 147,111 151,102" fill="#EF4444"/>
+    <line x1="95" y1="80" x2="38" y2="108" stroke="#3B82F6" stroke-width="3"/>
+    <polygon points="32,111 43,111 39,102" fill="#3B82F6"/>
+  </g>
+  <text x="460" y="334" class="s" text-anchor="middle">3D Viewport — Direct Select · 3-Axis &amp; 8-Point Gizmos · Ghost Preview · Slice</text>
+
+  <rect x="694" y="76" width="208" height="278" rx="10" fill="#1E293B" stroke="#FBBF24" stroke-width="1.8"/>
+  <circle cx="716" cy="100" r="11" fill="#FBBF24"/>
+  <text x="716" y="104" class="nb" text-anchor="middle">4</text>
+  <text x="736" y="105" class="h" fill="#FDE68A">Right Dock</text>
+  <text x="710" y="128" class="s">"What exists &amp; what is running?"</text>
+  <rect x="708" y="142" width="180" height="36" rx="7" fill="#0F172A" stroke="#475569"/>
+  <text x="720" y="164" class="t">History · Branches · Snapshots</text>
+  <rect x="708" y="186" width="180" height="36" rx="7" fill="#0F172A" stroke="#475569"/>
+  <text x="720" y="208" class="t">Clipboard · Blueprint Browser</text>
+  <rect x="708" y="230" width="180" height="36" rx="7" fill="#0F172A" stroke="#475569"/>
+  <text x="720" y="252" class="t">Objects · Entities · NBT</text>
+  <rect x="708" y="274" width="180" height="36" rx="7" fill="#0F172A" stroke="#475569"/>
+  <text x="720" y="296" class="t">Jobs · World · Macros · Notes</text>
+  <text x="710" y="334" class="s">3-split docks · Tabs · Floating</text>
+
+  <rect x="18" y="366" width="884" height="46" rx="10" fill="#1E293B" stroke="#F472B6" stroke-width="1.8"/>
+  <circle cx="40" cy="389" r="11" fill="#F472B6"/>
+  <text x="40" y="393" class="nb" text-anchor="middle">5</text>
+  <text x="60" y="394" class="h" fill="#FBCFE8">Status Bar</text>
+  <text x="158" y="393" class="s">Active path · Last /bp command (click to copy)</text>
+  <text x="492" y="393" class="t" text-anchor="middle">Mouse hints</text>
+  <text x="742" y="393" class="s" text-anchor="middle">Symmetry · Mask · Jobs · Material · Pos · Alerts</text>
+</svg>

@@ -1,0 +1,126 @@
+# MkDocs Material site configuration for BuildPali's English GitHub Pages documentation (/en/).
+site_name: BuildPali Docs
+site_description: Category-organized official user documentation for BuildPali — Fabric Minecraft world editing, sculpting, objects, schematics, and AI mod.
+site_url: https://0lucid0.github.io/BuildPali/en/
+repo_url: https://github.com/0LUCID0/BuildPali
+repo_name: 0LUCID0/BuildPali
+edit_uri: edit/develop/docs/en/
+docs_dir: docs/en
+
+theme:
+  name: material
+  language: en
+  logo: assets/logo.svg
+  favicon: assets/logo.svg
+  font:
+    text: Inter
+    code: JetBrains Mono
+  palette:
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: light blue
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: light blue
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+  features:
+    - navigation.instant
+    - navigation.instant.progress
+    - navigation.tracking
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - search.suggest
+    - search.highlight
+    - search.share
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+    - toc.follow
+
+extra_css:
+  - stylesheets/extra.css
+
+plugins:
+  - search:
+      lang: en
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      toc_depth: 3
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.mark
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+extra:
+  alternate:
+    - name: 한국어
+      link: /BuildPali/
+      lang: ko
+    - name: English
+      link: /BuildPali/en/
+      lang: en
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/0LUCID0/BuildPali
+      name: GitHub Repository
+
+nav:
+  - Getting Started:
+      - index.md
+      - Installation & 5-Minute Quickstart: guides/GETTING_STARTED.md
+      - Editor GUI Guide: guides/EDITOR_GUI_GUIDE.md
+      - Coming from WorldEdit & Axiom: guides/MIGRATION_GUIDE.md
+  - Category Guides:
+      - Regions & Editing:
+          - selection (Selections): guides/SELECTION_GUIDE.md
+          - edit & mask (Editing, Patterns, Masks): guides/EDIT_GUIDE.md
+          - near (Instant Radius Editing): guides/NEAR_GUIDE.md
+      - Generation & Tools:
+          - generate (Shapes, Mazes, Images, Paths): guides/GENERATE_GUIDE.md
+          - tool (Brushes, Wands, Symmetry): guides/BRUSH_GUIDE.md
+      - Copy, Schematics, Objects & Entities:
+          - clipboard (Clipboard & Sharing): guides/CLIPBOARD_GUIDE.md
+          - schematic & history (Schematics & Undo): guides/SCHEMATIC_AND_HISTORY_GUIDE.md
+          - object & entity (Objects & Displays): guides/OBJECT_AND_ENTITY_GUIDE.md
+      - Automation, World & System:
+          - custom, run, world, navigate, system: guides/AUTOMATION_AND_WORLD_GUIDE.md
+  - AI & MCP:
+      - AI Agent, Local LLM & MCP Server: guides/AI_AND_MCP_GUIDE.md
+  - Server Admin:
+      - Permissions, Limits & Administration: guides/SERVER_ADMIN_GUIDE.md

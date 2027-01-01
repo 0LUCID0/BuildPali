@@ -5,9 +5,11 @@
 **Fabric 기반 Minecraft 건축·지형·객체·AI 통합 모드.**  
 모든 기능을 **`/bp <카테고리> <동작>`** 한 가지 문법으로 정리하고, `Right Shift` 에디터 GUI의 버튼·기즈모·브러시까지 똑같은 서버 권위 명령으로 통합합니다.
 
-- **공식 사용자 문서 웹페이지 (GitHub Pages)**: https://0lucid0.github.io/BuildPali/
-- **저장소 안 사용자 문서 홈**: [`docs/index.md`](docs/index.md)
+- **공식 사용자 문서 웹페이지 (GitHub Pages)**: [한국어](https://0lucid0.github.io/BuildPali/) · [English](https://0lucid0.github.io/BuildPali/en/)
+- **저장소 안 사용자 문서 홈**: [`docs/index.md`](docs/index.md) · [`docs/en/index.md`](docs/en/index.md)
 - **개발자·명세 전체 색인**: [`docs/README.md`](docs/README.md)
+
+![빌드빨리 통합 에디터 GUI — 선택 상자, 3D 기즈모, 도구 작업 공간, 명령 팔레트](docs/assets/images/shot-editor-hero.png)
 
 ---
 

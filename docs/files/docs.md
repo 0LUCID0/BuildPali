@@ -13,7 +13,53 @@
 - `ROADMAP.md` — 빌드빨리 (BuildPali) 로드맵
 - `STRUCTURE.md` — BuildPali 모듈 경계와 코드 배치 원칙
 - `external-names.txt` — Class names from Minecraft and libraries that docs may mention; staticAudit check 10 allows them.
-- `index.md` — 빌드빨리 (BuildPali) 공식 사용자 문서
+- `index.md` — 빌드빨리 (BuildPali)
+
+## docs/assets
+
+- `logo.svg` — Vector BuildPali cube logo and favicon for the MkDocs Material documentation header.
+
+## docs/assets/images
+
+- `command-anatomy.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
+- `edit-near-brush.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
+- `gui-5zone-map.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
+- `mask-pattern-pipeline.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
+- `object-entity-flow.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
+- `shot-edit-patterns.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
+- `shot-editor-hero.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
+- `shot-generate-shapes.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
+- `shot-near-sculpt.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
+- `shot-object-entity.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
+
+## docs/assets/images/en
+
+- `command-anatomy.svg` — English architectural and workflow diagrams embedded in the English user guides.
+- `edit-near-brush.svg` — English architectural and workflow diagrams embedded in the English user guides.
+- `gui-5zone-map.svg` — English architectural and workflow diagrams embedded in the English user guides.
+- `mask-pattern-pipeline.svg` — English architectural and workflow diagrams embedded in the English user guides.
+- `object-entity-flow.svg` — English architectural and workflow diagrams embedded in the English user guides.
+
+## docs/en
+
+- `index.md` — BuildPali
+
+## docs/en/guides
+
+- `AI_AND_MCP_GUIDE.md` — AI Agent, Local LLM & MCP Server Guide (`ai`)
+- `AUTOMATION_AND_WORLD_GUIDE.md` — Automation, World, Navigation & System Guide (`custom` · `run` · `world` · `navigate` · `system`)
+- `BRUSH_GUIDE.md` — Brushes & Tools Guide (`tool`)
+- `CLIPBOARD_GUIDE.md` — Clipboard Copy, Paste & Sharing Guide (`clipboard`)
+- `EDITOR_GUI_GUIDE.md` — Integrated 3D Editor GUI Guide
+- `EDIT_GUIDE.md` — Editing, Patterns & Masks Guide (`edit` · `mask`)
+- `GENERATE_GUIDE.md` — Generation Guide (`generate`)
+- `GETTING_STARTED.md` — Installation & 5-Minute Quickstart
+- `MIGRATION_GUIDE.md` — Coming from WorldEdit, FAWE & Axiom
+- `NEAR_GUIDE.md` — Instant Radius Editing Guide (`near`)
+- `OBJECT_AND_ENTITY_GUIDE.md` — World Objects & Entities Guide (`object` · `entity`)
+- `SCHEMATIC_AND_HISTORY_GUIDE.md` — Schematics & History Guide (`schematic` · `history`)
+- `SELECTION_GUIDE.md` — Region Selection & Physics Check Guide (`selection`)
+- `SERVER_ADMIN_GUIDE.md` — Server Administration Guide
 
 ## docs/guides
 
@@ -79,4 +125,4 @@
 
 ## docs/stylesheets
 
-- `extra.css` — Custom CSS tweaks (hero panel, category badges, table header spacing) for the MkDocs Material docs site.
+- `extra.css` — Custom CSS tweaks (hero banner, showcase frames, category badges, grid cards) for the MkDocs Material docs site.

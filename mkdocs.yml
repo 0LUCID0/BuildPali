@@ -1,6 +1,6 @@
 # MkDocs Material site configuration for BuildPali's GitHub Pages user documentation.
-site_name: 빌드빨리 (BuildPali) 문서
-site_description: Fabric 기반 Minecraft 건축·지형·객체·AI 통합 모드 빌드빨리(BuildPali)의 카테고리 중심 공식 사용자 가이드
+site_name: 빌드빨리 (BuildPali)
+site_description: Fabric 기반 Minecraft 건축·지형·객체·AI 통합 모드 빌드빨리(BuildPali)의 카테고리 중심 공식 사용자 문서
 site_url: https://0lucid0.github.io/BuildPali/
 repo_url: https://github.com/0LUCID0/BuildPali
 repo_name: 0LUCID0/BuildPali
@@ -10,25 +10,30 @@ docs_dir: docs
 theme:
   name: material
   language: ko
+  logo: assets/logo.svg
+  favicon: assets/logo.svg
   font:
     text: Noto Sans KR
     code: JetBrains Mono
   palette:
-    - media: "(prefers-color-scheme: light)"
-      scheme: default
-      primary: indigo
-      accent: amber
-      toggle:
-        icon: material/brightness-7
-        name: 다크 모드로 전환
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
       primary: indigo
-      accent: amber
+      accent: light blue
       toggle:
         icon: material/brightness-4
         name: 라이트 모드로 전환
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: light blue
+      toggle:
+        icon: material/brightness-7
+        name: 다크 모드로 전환
   features:
+    - navigation.instant
+    - navigation.instant.progress
+    - navigation.tracking
     - navigation.tabs
     - navigation.tabs.sticky
     - navigation.sections
@@ -38,6 +43,7 @@ theme:
     - navigation.indexes
     - search.suggest
     - search.highlight
+    - search.share
     - content.code.copy
     - content.code.annotate
     - content.tabs.link
@@ -63,8 +69,13 @@ markdown_extensions:
       permalink: true
       toc_depth: 3
   - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
   - pymdownx.highlight:
       anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
   - pymdownx.inlinehilite
   - pymdownx.keys
   - pymdownx.mark
@@ -79,6 +90,13 @@ markdown_extensions:
       custom_checkbox: true
 
 extra:
+  alternate:
+    - name: 한국어
+      link: /BuildPali/
+      lang: ko
+    - name: English
+      link: /BuildPali/en/
+      lang: en
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/0LUCID0/BuildPali
@@ -86,6 +104,7 @@ extra:
 
 exclude_patterns:
   - README.md
+  - en/**
   - files/**
   - spec/STATUS.md
   - spec/evidence.tsv

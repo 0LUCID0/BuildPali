@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 270" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="920" y2="270" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E1B4B"/>
+    </linearGradient>
+    <style>
+      .t-title { font: 700 15px 'Noto Sans KR', system-ui, sans-serif; fill: #E2E8F0; }
+      .t-code  { font: 700 18px 'JetBrains Mono', Consolas, monospace; }
+      .t-lbl   { font: 700 13px 'Noto Sans KR', system-ui, sans-serif; }
+      .t-sub   { font: 400 12px 'Noto Sans KR', system-ui, sans-serif; fill: #94A3B8; }
+    </style>
+  </defs>
+  <rect width="920" height="270" rx="16" fill="url(#bg)"/>
+  <rect x="1" y="1" width="918" height="268" rx="15" stroke="#334155" stroke-width="1.5"/>
+
+  <text x="28" y="34" class="t-title">BuildPali 통합 명령 문법 — 앞 단어(카테고리)만 보면 대상과 범위가 분명합니다</text>
+
+  <!-- Command pills -->
+  <rect x="28" y="56" width="66" height="46" rx="10" fill="#1E293B" stroke="#64748B" stroke-width="1.5"/>
+  <text x="61" y="85" class="t-code" fill="#CBD5E1" text-anchor="middle">/bp</text>
+
+  <rect x="106" y="56" width="128" height="46" rx="10" fill="#172554" stroke="#38BDF8" stroke-width="2"/>
+  <text x="170" y="85" class="t-code" fill="#38BDF8" text-anchor="middle">edit</text>
+
+  <rect x="246" y="56" width="118" height="46" rx="10" fill="#312E81" stroke="#818CF8" stroke-width="2"/>
+  <text x="305" y="85" class="t-code" fill="#C7D2FE" text-anchor="middle">set</text>
+
+  <rect x="376" y="56" width="236" height="46" rx="10" fill="#064E3B" stroke="#34D399" stroke-width="2"/>
+  <text x="494" y="85" class="t-code" fill="#6EE7B7" text-anchor="middle">weight(3,stone),dirt</text>
+
+  <rect x="624" y="56" width="268" height="46" rx="10" fill="#451A03" stroke="#FBBF24" stroke-width="2"/>
+  <text x="758" y="85" class="t-code" fill="#FDE68A" text-anchor="middle">mask=!air seed=42</text>
+
+  <!-- Connectors -->
+  <line x1="61"  y1="102" x2="61"  y2="132" stroke="#64748B" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <line x1="170" y1="102" x2="170" y2="132" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <line x1="305" y1="102" x2="305" y2="132" stroke="#818CF8" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <line x1="494" y1="102" x2="494" y2="132" stroke="#34D399" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <line x1="758" y1="102" x2="758" y2="132" stroke="#FBBF24" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+  <!-- Explanation cards -->
+  <rect x="28" y="132" width="66" height="110" rx="10" fill="#1E293B" fill-opacity="0.7" stroke="#334155"/>
+  <text x="61" y="158" class="t-lbl" fill="#CBD5E1" text-anchor="middle">접두사</text>
+  <text x="61" y="180" class="t-sub" text-anchor="middle">단일</text>
+  <text x="61" y="198" class="t-sub" text-anchor="middle">진입점</text>
+
+  <rect x="106" y="132" width="128" height="110" rx="10" fill="#0F172A" stroke="#0284C7"/>
+  <text x="170" y="158" class="t-lbl" fill="#38BDF8" text-anchor="middle">1. 카테고리</text>
+  <text x="170" y="180" class="t-sub" text-anchor="middle">18개 분야 구분</text>
+  <text x="170" y="198" class="t-sub" text-anchor="middle">selection · edit</text>
+  <text x="170" y="216" class="t-sub" text-anchor="middle">near · generate…</text>
+
+  <rect x="246" y="132" width="118" height="110" rx="10" fill="#0F172A" stroke="#6366F1"/>
+  <text x="305" y="158" class="t-lbl" fill="#A5B4FC" text-anchor="middle">2. 동작</text>
+  <text x="305" y="180" class="t-sub" text-anchor="middle">일관된 동사</text>
+  <text x="305" y="198" class="t-sub" text-anchor="middle">set · replace</text>
+  <text x="305" y="216" class="t-sub" text-anchor="middle">rotate · list…</text>
+
+  <rect x="376" y="132" width="236" height="110" rx="10" fill="#0F172A" stroke="#10B981"/>
+  <text x="494" y="158" class="t-lbl" fill="#6EE7B7" text-anchor="middle">3. 패턴 · 인자 · $변수</text>
+  <text x="494" y="180" class="t-sub" text-anchor="middle">블록, 가중치, 함수, $변수</text>
+  <text x="494" y="198" class="t-sub" text-anchor="middle">GUI 프리셋도 $이름으로 공유</text>
+  <text x="494" y="216" class="t-sub" text-anchor="middle">Tab 자동완성 100% 지원</text>
+
+  <rect x="624" y="132" width="268" height="110" rx="10" fill="#0F172A" stroke="#F59E0B"/>
+  <text x="758" y="158" class="t-lbl" fill="#FDE68A" text-anchor="middle">4. 공통 옵션 (어디서나 동일)</text>
+  <text x="758" y="180" class="t-sub" text-anchor="middle">mask= · box= · at= · dir= · scale=</text>
+  <text x="758" y="198" class="t-sub" text-anchor="middle">seed= 재현 · for=(i=1..N) 반복</text>
+  <text x="758" y="216" class="t-sub" text-anchor="middle">GUI 동작도 동일한 명령으로 기록</text>
+</svg>

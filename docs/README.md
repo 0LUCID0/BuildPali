@@ -65,7 +65,8 @@
 
 | 문서 | 책임 범위 (Responsibility) |
 |------|---------------------------|
-| [`docs/index.md`](index.md) | GitHub Pages 공식 사용자 문서 홈: 빌드빨리 정체성과 18개 카테고리 전체 지도 |
+| [`docs/index.md`](index.md) | GitHub Pages 공식 사용자 문서 홈 (한국어): 빌드빨리 정체성, 실제 스크린샷 갤러리, 18개 카테고리 전체 지도 |
+| [`docs/en/index.md`](en/index.md) | GitHub Pages 영문 공식 사용자 문서 홈(`/en/`) 및 카테고리별 영문 가이드 모음(`docs/en/guides/`) |
 | [`docs/guides/user-guides/GETTING_STARTED.md`](guides/user-guides/GETTING_STARTED.md) | 설치, 모듈 구성, 첫 5분 튜토리얼, `/bp <카테고리>` 문법 및 공통 옵션(`mask=`·`box=`·`at=`·`seed=`·`for=`) |
 | [`docs/guides/user-guides/EDITOR_GUI_GUIDE.md`](guides/user-guides/EDITOR_GUI_GUIDE.md) | 에디터 GUI 사용법: 5영역 화면 구성, 단계 노출, 3D 기즈모, 명령 팔레트, 단면 보기, 단축키 |
 | [`docs/guides/user-guides/COMMAND_GUIDE.md`](guides/user-guides/COMMAND_GUIDE.md) | `/bp` 명령어 종합 예시 레퍼런스 |
