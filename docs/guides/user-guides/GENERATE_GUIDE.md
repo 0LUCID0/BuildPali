@@ -1,108 +1,125 @@
 # 생성 가이드 (`generate`)
 
-`/bp generate`는 선택 영역 없이도 **한 기준점(`at=`, 생략 시 배치 위치)**에 도형, 미로, 곡선·곡면, 이미지 픽셀아트, 높이맵, 나무, 바닐라 지형지물·구조물, 3D 글자, 절차적 지형을 새로 만들어 내는 카테고리입니다.
+`/bp generate`는 선택 영역 없이도 **한 기준점(`at=`, 생략 시 배치 위치)**에 3D 도형 9종과 노이즈 덩어리, 단층·다층·원형 미로, 3D 곡선·곡면, 사진·지도 픽셀아트, 높이맵, 나무, 바닐라 지형지물·구조물, 3D 블록 글자, 절차적 지형을 만들어 내는 카테고리입니다.
 
 <figure class="bp-shot" markdown>
-![generate 명령으로 생성한 원형 미로, 토러스, 피라미드, 구리 원뿔, 유리 돔](../../assets/images/shot-generate-shapes.png)
-<figcaption>실제 실행 결과 — 원형 미로(정답 카펫·금 목표), 서 있는 석영 토러스, 사암 피라미드, 구리 원뿔, 속 빈 하늘색 유리 돔</figcaption>
+![generate 명령으로 만든 원형 미로, 석영 토러스, 사암 피라미드, 구리 원뿔, 유리 돔](../../assets/images/shot-generate-shapes.png)
+<figcaption>실제 실행 결과 — 원형 미로(정답 카펫·금 블록 목표), 서 있는 석영 토러스, 사암 피라미드, 구리 원뿔, 속 빈 하늘색 유리 돔</figcaption>
 </figure>
 
 ---
 
-## 1. 기본 3D 도형 9종 + 덩어리
+## 1. 기본 3D 도형 9종 + 노이즈 덩어리
 
-모든 도형은 첫 인자로 단일 블록뿐 아니라 패턴(`weight(3,stone),andesite`)과 `$변수`를 받으며, 다음 공통 옵션을 함께 쓸 수 있습니다.
+모든 도형 명령은 첫 인자로 단일 블록, 패턴(`weight(3,stone),andesite`), `$변수`를 받으며, 아래 공통 옵션을 조합해 자유롭게 배치·기울기·비율을 조절할 수 있습니다.
 
-- **`-h` / `hollow=true`**: 속이 빈 껍질 도형 생성
-- **`at=x,y,z` / `at=aim` / `at=pos1` / `at=pos2`**: 생성 중심 지정
-- **`dir=<방향>`**: 윗면이나 법선 방향 지정(`up`, `down`, `north`, `south`, `east`, `west`, `me`)
-- **`scale=<배율>`**: 전체(`scale=2`) 또는 축별(`scale=1,2,1`, 각 0.1~8) 확대·축소
-- **`seed=<정수>`**: 무작위 패턴 재현
-- **`object=true`**: 둥근 도형을 **비파괴 도형 오브젝트**로 생성 (아래 2절 참고)
+### 공통 도형 옵션
 
-| 도형 | 명령 | 범위 | 예시 |
+| 옵션 | 형식 | 기본값 | 설명 |
 |---|---|---|---|
-| 구 | `/bp generate sphere <패턴> <반지름>` | 반지름 0.1~1000 | `/bp generate sphere glass 12 -h` |
-| 원기둥 | `/bp generate cylinder <패턴> <반지름> <높이>` | 반지름 0.1~1000, 높이 1~1000 | `/bp generate cylinder oak_log 3 16 dir=east` |
-| 원뿔 | `/bp generate cone <패턴> <반지름> <높이>` | 반지름 0.1~1000, 높이 1~1000 | `/bp generate cone stone_bricks 8 14 -h` |
-| 피라미드 | `/bp generate pyramid <패턴> <밑변> [height=<높이>]` | 1~500 | `/bp generate pyramid sandstone 21 height=8` |
-| 토러스 | `/bp generate torus <패턴> <주반경> <부반경>` | 1~500, 0.1~100 | `/bp generate torus quartz_block 16 3 dir=north` |
-| 반구(돔) | `/bp generate dome <패턴> <반지름>` | 반지름 0.1~1000 | `/bp generate dome glass 10 -h` |
-| 원 | `/bp generate circle <패턴> <반지름> [축]` | 반지름 0.1~1000 | `/bp generate circle stone 10 -h` |
-| 타원체 | `/bp generate ellipsoid <패턴> <rx> <ry> <rz>` | 각 0.1~500 | `/bp generate ellipsoid calcite 12 6 8 -h` |
-| 직육면체 | `/bp generate cuboid <패턴> <너비> <높이> <깊이>` | 각 1~256 | `/bp generate cuboid oak_planks 10 8 12 -h` |
-| 덩어리 | `/bp generate blob <패턴> <반지름> [주파수] [진폭]` | 노이즈 울퉁불퉁 덩어리 | `/bp generate blob stone,andesite 8 0.25 0.4` |
+| `-h` / `hollow=true` | 플래그 / 불리언 | `false` | 안쪽을 비운 껍질 도형 생성 (`scale=`로 늘려도 껍질에 구멍이 생기지 않음) |
+| `at=` | `x,y,z` \| `aim` \| `pos1` \| `pos2` | 배치 기준점 | 도형의 기준 좌표 (`/bp system configuration placement`로 기본 위치 변경 가능) |
+| `dir=` | `up` `down` `north` `south` `east` `west` `me` | `up` | 도형의 윗면·법선 방향. 원기둥·원뿔·피라미드·반구는 그쪽으로 자라고, 원·토러스는 그 방향을 법선으로 섬 |
+| `scale=` | `<수>` 또는 `<x,y,z>` (각 `0.1..8`) | `1` | 도형 고유 축 기준 확대·축소(`y`는 항상 도형 높이 축). 늘인 뒤 `dir=` 회전을 적용 |
+| `seed=` | `<정수>` | 매번 무작위 | 패턴 무작위 분포 재현 |
+| `mask=` | `<마스크>` | 없음 | 조건에 맞는 칸에만 블록 배치 |
+| `object=true` | 불리언 | `false` | 둥근 도형 7종을 비파괴 도형 오브젝트로 생성 (단일 블록, `mask=`/`dir=`/`scale=`와 동시 사용 불가) |
+
+### 도형 명령 전체 표
+
+| 도형 | 명령 형식 | 허용 범위 | 속 비우기 | 대표 예시 |
+|---|---|---|---|---|
+| **구** | `/bp generate sphere <패턴> <반지름>` | 반지름 `0.1..1000` | 속 빔 | `/bp generate sphere glass 12 -h` |
+| **원기둥** | `/bp generate cylinder <패턴> <반지름> <높이>` | 반지름 `0.1..1000`, 높이 `1..1000` | 속 빔 | `/bp generate cylinder oak_log 3 16 dir=east` |
+| **원뿔** | `/bp generate cone <패턴> <반지름> <높이>` | 반지름 `0.1..1000`, 높이 `1..1000` | 속 빔 | `/bp generate cone copper_block,exposed_copper 5 11` |
+| **피라미드** | `/bp generate pyramid <패턴> <밑변> [height=<높이>]` | `1..500` (높이 생략 시 밑변과 동일) | 속 빔 | `/bp generate pyramid sandstone 21 height=8` |
+| **토러스** | `/bp generate torus <패턴> <주반경> <부반경>` | 주 `1..500`, 부 `0.1..100` | 속 빔 | `/bp generate torus quartz_block 12 2 dir=south` |
+| **반구(돔)** | `/bp generate dome <패턴> <반지름>` | 반지름 `0.1..1000` | 속 빔 | `/bp generate dome light_blue_stained_glass 10 -h` |
+| **원** | `/bp generate circle <패턴> <반지름> [축]` | 반지름 `0.1..1000` | 테두리 | `/bp generate circle stone 10 dir=north -h` |
+| **타원체** | `/bp generate ellipsoid <패턴> <rx> <ry> <rz>` | 각 `0.1..500` | 속 빔 | `/bp generate ellipsoid calcite 12 6 8 -h` |
+| **직육면체** | `/bp generate cuboid <패턴> <너비> <높이> <깊이>` | 각 `1..256` | 속 빔 | `/bp generate cuboid oak_planks 10 8 12 -h` |
+| **덩어리** | `/bp generate blob <패턴> <반지름> [주파수] [진폭]` | 노이즈 울퉁불퉁 암석·구름 | — | `/bp generate blob stone,andesite 8 0.25 0.4` |
 
 ---
 
 ## 2. 비파괴 도형 오브젝트 (`object=true`)
 
-둥근 도형(구·원기둥·원뿔·토러스·반구·타원체·원) 뒤에 `object=true`를 붙이면 일반 블록이 아니라 **원본 수식을 유지하는 도형 오브젝트**로 만들어지고 즉시 선택됩니다.
+둥근 도형(구·원기둥·원뿔·토러스·반구·타원체·원)에 `object=true`를 붙이면 일반 블록이 아니라 **원본 기하 수식을 기억하는 도형 오브젝트**로 생성되고 즉시 선택됩니다.
 
 ```bash
-# 1. 도형 오브젝트 생성 (단일 블록 지정)
-/bp generate cylinder stone_bricks 4 14 object=true  # (1)!
+# 1. 비파괴 원기둥 생성
+/bp generate cylinder quartz_pillar 3 14 object=true  # (1)!
 
-# 2. 자유 각도로 기울이고 크기를 바꿔도 깨짐 없이 매끈하게 재계산
+# 2. 임의 각도로 기울이고 비율을 바꿔도 블록 계단 깨짐 없이 매끈하게 재샘플링
 /bp object rotate 25 x
 /bp object scale 1.2 1 1.2
+
+# 3. 위치가 마음에 들면 원본에 확정 (또는 reset으로 복원)
+/bp object bake
 ```
 
-1. 블록을 옮겨 회전하는 방식과 달리 도형 자체를 새 각도로 다시 샘플링하므로, 여러 번 회전해도 계단 깨짐이나 구멍이 누적되지 않습니다. 확정하려면 `/bp object bake`를 실행합니다.
+1. 일반 블록 회전을 여러 번 반복하면 복셀 손실과 구멍이 누적되지만, `object=true` 도형은 변환 때마다 원본 수식에서 직접 다시 그리므로 몇 번을 돌려도 매끈한 곡면이 유지됩니다.
 
 ---
 
 ## 3. 미로 생성 (`generate maze` · `edit maze`)
 
-선택 영역 없이 바로 만들 때는 `/bp generate maze`, 선택 영역(원기둥·다각형 포함) 모양에 맞춰 채울 때는 `/bp edit maze`를 씁니다.
+모든 미로는 입구에서 모든 방이 정확히 이어지도록 보장됩니다(다층 미로 포함). 선택 영역 없이 바로 세울 때는 `/bp generate maze`, 원기둥·다각형 선택이나 마스크 윤곽에 맞춰 채울 때는 `/bp edit maze`를 씁니다.
 
 === "명령어 (/bp)"
 
     ```bash
-    # 선택 없이 25×25 원형 미로 + 북/남 입구 + 목표 블록 + 정답 카펫
+    # 선택 없이 25×25 원형 미로 + 북/남 입구 + 금 목표 + 빨간 카펫 정답 길
     /bp generate maze stone_bricks,mossy_stone_bricks 25 25 3 1 shape=circle entrances=n,s goal=gold_block path=red_carpet seed=42
 
     # 동쪽을 향한 반원 미로
     /bp generate maze stone 25 25 3 1 shape=half dir=east at=100,64,100
 
-    # 선택 영역에 3층 입체 미로 + 사다리 + 층별 재질
+    # 선택 영역에 3층 입체 미로 + 사다리 + 난이도 hard + 층별 재질
     /bp edit maze stone_bricks 2 1 levels=3 difficulty=hard climb=ladder goal=gold_block path=red_carpet entrances=s,top:n materials=stone_bricks/mossy_stone_bricks/cracked_stone_bricks
     ```
 
 === "에디터 GUI"
 
-    - 좌측 도크의 **미로** 도구를 선택하면 서버와 동일한 계산으로 **실시간 미로 미리보기**가 월드에 표시됩니다.
-    - 모양(`사각형·원형·반원·사분원`), 층 수, 알고리즘·입구·정답 길, 시드를 조정한 뒤 클릭 한 번으로 배치합니다.
+    - 좌측 도크의 **미로** 도구를 선택하면 서버와 같은 계산으로 **실시간 미로 미리보기**가 표시됩니다.
+    - 미리보기를 켜면 시드가 고정되므로, 그대로 클릭해 생성하면 미리보기와 100% 동일한 미로가 지어집니다.
 
-| 주요 옵션 | 값과 설명 |
-|---|---|
-| `shape=` | `rect`(기본), `circle`, `half`, `quarter` |
-| `algo=` | `dfs`(기본), `prim`, `kruskal`, `grow`, `division`, `eller`, `bsp` |
-| `difficulty=` | `easy`, `normal`, `hard` (알고리즘·순환 비율·위층 연결 자동 추천) |
-| `levels=` · `up=` · `climb=` | 입체 다층 미로(층마다 높이 3 이상), 위층 연결 비율, `scaffolding` 또는 `ladder` |
-| `entrances=` | 개수(`3`, `0`은 닫힘) 또는 방위(`n,s`, `45d`, `top:n`, `in`) |
-| `loops=` · `goal=` · `path=` | 순환 길 비율(`0..1`), 가장 먼 방 목표 블록, 출구까지 정답 경로 블록 |
-| `seed=` | 같은 시드면 동일한 미로 재현 |
+### 미로 옵션 전체 표
+
+| 옵션 | 가능한 값 | 설명 |
+|---|---|---|
+| `shape=` | `rect`(기본), `circle`, `half`, `quarter` | 사각형·원형·반원·사분원 미로 |
+| `algo=` | `dfs`(기본), `prim`, `kruskal`, `grow`, `division`, `eller`, `bsp` | 생성 알고리즘 (`division`·`eller`는 꽉 찬 직육면체 전용, 원형·다층에서는 `dfs`로 자동 전환) |
+| `difficulty=` | `easy`, `normal`, `hard` | 알고리즘·순환 길·위층 비율 자동 추천(직접 쓴 옵션이 우선) |
+| `levels=` / `up=` / `climb=` | 층 수 / `0..1`(기본 `0.02`) / `scaffolding` \| `ladder` | 입체 다층 미로(층마다 높이 3 이상). 원형 미로는 비계(`scaffolding`) 사용 |
+| `width=` | 정수 (기본 `2`) | 문·통로 너비(곡선 미로는 2 이상) |
+| `entrances=` | 개수(`3`, `0`은 닫힘) 또는 방위(`n,s`, `45d`, `top:n`, `in`, `X/Z`) | 입구 위치와 층 지정 |
+| `loops=` | `0..1` (기본 `0`) | 막다른 곳을 옆 방과 뚫어 순환 길 비율 생성 |
+| `goal=` / `path=` | `<블록>` / `<블록>[,first]` | 입구에서 가장 먼 방에 목표 블록 배치, 출구까지 정답 경로에 카펫 등 깔기 |
+| `materials=` | `패턴1/패턴2/패턴3` | 아래층부터 층마다 다른 벽 재질 지정 |
+| `height=` | 정수 (기본 `4`, `generate maze` 전용) | 미로 1층 벽 높이 |
+| `seed=` | 정수 | 같은 시드면 동일한 미로 재현 |
 
 ---
 
 ## 4. 곡선과 곡면 (`generate path`)
 
-여러 경유점을 찍어 부드러운 다리, 성벽 곡선, 현수선 지붕이나 3D 곡면을 만듭니다.
+여러 경유점(Waypoint)을 순서대로 찍어 아치 다리, 구불구불한 성벽, 지붕 곡면을 생성합니다.
 
 ```bash
-# 1. 경유점 추가 (현재 위치 또는 좌표 지정)
+# 1. 경유점 찍기 (인자 생략 시 현재 서 있는 위치)
 /bp generate path point
-/bp generate path point 100 70 200
+/bp generate path point 110 72 200
+/bp generate path point 125 68 215
 /bp generate path list
 
-# 2. 점들을 잇는 곡선 생성 (장력, 두께 지정 가능)
+# 2. 점들을 잇는 스플라인 곡선 생성 (장력 0..1, 두께 1..)
 /bp generate path line stone_bricks 0.5 2
 
-# 3. 점들을 지나는 곡면 생성
+# 3. 점들을 지나는 3D 곡면(loft 등) 생성
 /bp generate path surface loft oak_planks 1
 
-# 4. 경유점 초기화
+# 4. 경유점 비우기
 /bp generate path clear
 ```
 
@@ -110,72 +127,85 @@
 
 ## 5. 이미지 픽셀아트 · 지도 아트 · 높이맵
 
-게임 폴더 아래 `buildpali/heightmaps/`에 PNG, JPG, BMP, GIF 이미지를 넣으면 확장자를 생략하고 바로 불러올 수 있습니다.
+게임 폴더 아래 `buildpali/heightmaps/`에 PNG, JPG, BMP, GIF 파일을 넣으면 확장자를 생략하고 바로 호출할 수 있습니다.
 
-### 이미지와 지도 아트 (`/bp generate image`)
+### 5.1 이미지 & 지도 아트 (`/bp generate image`)
 
 ```bash
-# 벽에 세워 사진 그리기 (부드러운 오차 확산 디더링)
+# 세로 벽화 (사진·풍경처럼 부드러운 색 변화는 dither=diffuse)
 /bp generate image sunset 128 wall=true dither=diffuse
 
-# 특정 블록 팔레트만 사용해 픽셀아트 생성
+# 양털·판자 팔레트로만 픽셀아트 생성
 /bp generate image portrait 64 palette=#wool,#planks dither=bayer
 
-# 지도 1장(128×128)에 꼭 맞는 계단 명암 지도 아트
+# 128×128 지도 한 장에 꼭 맞는 계단 명암 지도 아트 (북서쪽 모서리를 at=으로 지정)
 /bp generate image sunset 128 map=steps dither=diffuse at=-64,70,-64
 ```
 
-| 옵션 | 설명 |
+| 옵션 | 값과 용도 |
 |---|---|
-| `wall=true` | 바닥에 눕히지 않고 수직 벽면으로 세워 생성 |
-| `dither=` | `none`(픽셀아트), `bayer`(규칙 무늬), `blue`(블루 노이즈), `diffuse`(사진·하늘) |
-| `palette=` | 사용할 블록 마스크(생략 시 콘크리트·양털·테라코타) |
-| `map=` | `flat`(평면 지도 색), `steps`(높낮이 명암까지 반영한 지도 아트) |
+| `폭` | `1..256`칸 (생략 시 이미지 픽셀 1:1) |
+| `wall=true` | 바닥에 눕히지 않고 수직 벽면으로 세움 |
+| `dither=` | `none`(픽셀아트), `bayer`(규칙 패턴), `blue`(자연 블루 노이즈), `diffuse`(사진·그라디언트 오차 확산) |
+| `palette=` | 사용할 블록 마스크 (생략 시 콘크리트·양털·테라코타) |
+| `map=` | `flat`(평평한 지도 색), `steps`(높낮이 단차로 지도 명암 3단계까지 구현) |
 
-### 높이맵 지형 (`/bp generate heightmap`)
+### 5.2 높이맵 지형 (`/bp generate heightmap`)
 
 ```bash
-# 명암에 따라 최대 높이 100의 산악 지형 생성
+# 회색조 밝기에 따라 최대 높이 100의 산악 지형 생성
 /bp generate heightmap mountain.png stone,andesite 100
 ```
 
-선택 영역이 있고 `at=`을 생략하면 선택 영역 바닥에 맞춰 늘려 생성하고, 선택 영역이 없으면 이미지 원본 크기로 기준점에 생성합니다.
+- 선택 영역이 있고 `at=`을 생략하면 **선택 영역 바닥 크기에 맞춰 이미지를 늘려 생성**합니다.
+- 선택 영역이 없으면 이미지 원본 픽셀 크기로 기준점(`at=`) 중심에 생성합니다.
 
 ---
 
 ## 6. 나무 · 바닐라 지형지물 · 구조물 · 3D 글자 · 지형
 
 ```bash
-# 나무 한 그루 (oak, birch, spruce, jungle, acacia, dark_oak, cherry, mangrove, bamboo, azalea, big_oak, mega_spruce, mega_jungle)
+# 나무 한 그루
+# 지원 수종: oak, birch, spruce, jungle, acacia, dark_oak, cherry, mangrove, bamboo, azalea, big_oak, mega_spruce, mega_jungle
 /bp generate tree cherry at=aim seed=42
 
-# 바닐라 지형지물 및 구조물 배치
+# 바닐라 지형지물 및 구조물 (Tab 자동완성 지원)
 /bp generate feature minecraft:fancy_oak at=aim
 /bp generate structure minecraft:village_plains at=aim
 
 # 3D 블록 글자
 /bp generate text gold_block "BUILDPALI"
 
-# 절차적 지형 생성 (Terrain 모듈 설치 시: perlin / simplex / flat, 반경 기본 32 최대 128)
+# 절차적 지형 생성 (Terrain 모듈 설치 시: perlin | simplex | flat, 반경 기본 32 최대 128)
 /bp generate terrain perlin 48 12345
 ```
 
 ---
 
-## 7. 실전 레시피
-
-### 레시피 1: 유리 천장 돔과 기둥 열 한 번에 세우기
+## 7. 실전 워크플로: 돔 온실과 정원 미로 복합 단지
 
 ```bash
-/bp generate dome glass 14 -h at=100,72,100
-/bp generate cylinder quartz_pillar 1 8 at=100+$i*6,64,100 for=(i=-2..2)
+# 1. 석영 기둥 4개와 하늘색 유리 돔 온실
+/bp generate cylinder quartz_pillar 1 8 at=100+$dx,64,100+$dz for=(dx=-8..8,dz=-8..8,where=abs($dx)==8&&abs($dz)==8)
+/bp generate dome light_blue_stained_glass 10 -h at=100,72,100
+/bp generate torus quartz_block 10 1 at=100,72,100
+
+# 2. 남쪽 앞마당에 생울타리 반원 미로 추가
+/bp generate maze oak_leaves 29 29 3 1 shape=half dir=south entrances=s,in goal=lantern at=100,64,122 seed=99
 ```
 
-### 레시피 2: 반원형 생울타리 정원 미로 만들기
+---
 
-```bash
-/bp generate maze oak_leaves 29 29 3 1 shape=half dir=south entrances=s,in goal=lantern
-```
+## 8. 자주 겪는 문제 해결
+
+??? warning "이미지를 넣었는데 파일을 찾을 수 없다고 나와요"
+    이미지는 `.minecraft/buildpali/heightmaps/`(서버라면 서버 폴더의 `buildpali/heightmaps/`)에 두어야 합니다. PNG, JPG, BMP, GIF를 지원합니다.
+
+??? warning "`object=true`와 `dir=` 또는 `mask=`를 함께 썼더니 거절돼요"
+    `object=true`는 단일 블록과 기본 축으로 오브젝트를 먼저 생성한 뒤, `/bp object rotate`·`/bp object scale`로 자유롭게 기울이고 키우는 방식입니다.
+
+??? warning "원형 미로에서 `algo=division`이나 `climb=ladder`가 바뀌어 적용됐어요"
+    `division`·`eller` 알고리즘은 직육면체 전용이며, 곡선 벽에는 사다리를 붙일 수 없어 자동으로 `dfs`와 비계(`scaffolding`)로 전환됩니다. 결과 메시지에 변경 이유가 안내됩니다.
 
 ---
 

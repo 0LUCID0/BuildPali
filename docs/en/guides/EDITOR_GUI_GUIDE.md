@@ -112,10 +112,34 @@ New builders see a clean interface without wall-to-wall sliders:
 
 ## 6. Productivity Extras
 
+### Command Palette (++ctrl+p++)
+
+Open the Command Palette from the Top Bar search box or by pressing ++ctrl+p++. Search any tool, panel, operation, or custom alias, or start typing `/` to run any `/bp` command on the spot.
+
+<figure class="bp-shot" markdown>
+![BuildPali Editor Command Palette opened with Ctrl+P](../../assets/images/shot-editor-palette.png)
+<figcaption>Command Palette (Ctrl+P) — search tools, panels, filters, and aliases or execute canonical <code>/bp</code> commands directly</figcaption>
+</figure>
+
 - **Slice View**: Cut away X/Y/Z cross-sections visually to edit building interiors without breaking roofs or walls.
 - **Saved Views**: Bookmark camera angles in the Top Bar and jump back with one click.
 - **Themes & Scale**: Choose between `dark`, `cyber`, `minimal`, and `light` themes plus custom UI scale.
 - **Preset Packs (`$name`)**: Patterns, deform expressions, and armor stand poses saved in the GUI export to `config/buildpali/presets/` JSON packs and are callable from chat via `$name`.
+
+---
+
+## 7. Troubleshooting
+
+??? warning "Pressing `Right Shift` does not open the Editor GUI"
+    1. **Game mode**: BuildPali tools require Creative or Spectator mode by default (`buildpali.survival` is required for Survival).
+    2. **Axiom installed alongside BuildPali**: BuildPali automatically rebinds the editor toggle to `B` so it does not conflict with Axiom's `Right Shift`.
+    3. **Multiplayer permission**: Verify you have `buildpali.editor` (default OP level 2).
+
+??? warning "Where are the mask expression field and advanced sliders?"
+    Basic view intentionally shows only 3 core options per tool. Click **Advanced** under a tool's options—or enable **Always Show All** in Settings—to reveal every parameter and mask expression input.
+
+??? warning "I accidentally closed or moved a dock panel"
+    Use the dock collapse toggles at both ends of the Top Bar, the Main Menu panel list, or press ++ctrl+p++ and type the panel name to reopen it immediately.
 
 ---
 

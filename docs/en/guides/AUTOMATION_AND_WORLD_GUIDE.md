@@ -1,22 +1,21 @@
 # Automation, World, Navigation & System Guide (`custom` · `run` · `world` · `navigate` · `system`)
 
-Automate repetitive workflows with typed aliases, variables, macros, and preset packs (`custom`), bridge vanilla or modded commands into BuildPali's undo stack (`run`), maintain chunks and lighting (`world`), move rapidly across builds (`navigate`), and manage async jobs (`system`).
+Build reusable workflows with typed aliases, `$variables`, macros, and shareable preset packs (`custom`), integrate vanilla or third-party mod commands into BuildPali's undo stack (`run`), maintain chunks and lighting (`world`), move rapidly across builds (`navigate`), and supervise async edit jobs (`system`).
 
 ---
 
 ## 1. Customization & Automation (`/bp custom`)
 
-### Typed Aliases (`/bp custom alias`)
+### 1.1 Typed Aliases (`/bp custom alias`)
+
+Declare parameter types, value bounds, default values, direction helpers, and inline math:
 
 ```bash
-# Simple alias
 /bp custom alias add wall bp edit walls stone_bricks
+/bp custom alias add glassball "bp generate sphere glass $radius -h" radius=integer(1..64,default=8)
+/bp custom alias explain glassball 12     # Dry-run expansion preview
 
-# Typed parameters with bounds & default values
-/bp custom alias add glassball "bp generate sphere glass $radius -h" radius=integer(default=8)
-/bp custom alias explain glassball 12     # Preview expanded command without running
-
-# Root commands (/wall, //wall), global publishing & sharing
+# Register as root /wall & //wall, publish globally, or share with teammates
 /bp custom alias root add wall
 /bp custom alias root list
 /bp custom alias global add wall
@@ -25,58 +24,71 @@ Automate repetitive workflows with typed aliases, variables, macros, and preset 
 /bp custom alias delete glassball
 ```
 
-Supported parameter types: `integer`, `number`, `boolean`, `word`, `string`, `pattern`, `mask`, `player`, `direction`, plus built-ins `$pos`, `$pos1`, `$pos2`, `$facing`, `$hand`, `$player`, and `$calc(...)`.
+| Placeholder Syntax | Meaning |
+|---|---|
+| `n=integer(1..64,default=8)` | Typed parameter (`integer`, `number`, `boolean`, `word`, `string`, `pattern`, `mask`, `player`, `direction`) |
+| `$seed?` | Emits `seed=<value>` only when provided |
+| `b=list(pattern)` | Joins multiple words with commas (`stone dirt` → `stone,dirt`) |
+| `$d.opposite` / `$d.axis` | Opposite direction or axis of a `direction` arg or `$facing` |
+| `$calc($n*2)` | Inline arithmetic evaluation |
+| `$pos` `$pos1` `$pos2` `$facing` `$hand` `$player` | Built-in caller context variables |
+| `$$var` | Expands the caller's `/bp custom arguments` variable |
 
-### Named Variables (`/bp custom arguments`)
+### 1.2 Named Variables (`/bp custom arguments`)
 
 ```bash
 /bp custom arguments add roof weight(3,deepslate_tiles),deepslate_tile_slab
+/bp custom arguments add wood spruce
 /bp custom arguments add r 8
+
 /bp edit set $roof
+/bp edit set $roof.2                              # Second item of the list
+/bp edit set "$(wood)_stairs"                     # Parentheses join suffix text cleanly
 /bp generate sphere stone $r*2+1 at=100+$r,64,0
 /bp custom arguments list
 ```
 
-### Recorded Macros (`/bp custom macro`)
+### 1.3 Recorded Macros (`/bp custom macro`)
 
-Record multi-step sequences—including vanilla commands—and replay the entire macro as **one undo step**:
+Record multi-step sequences—including vanilla commands—and replay the entire macro as **one undo entry** (up to 256 steps per macro, 256 macros per player):
 
 ```bash
 /bp custom macro record tower
 /bp edit walls stone_bricks
 /bp edit overlay mossy_stone_bricks
-/bp custom macro stop                  # Or /bp custom macro cancel
+/setblock ~ ~3 ~ lantern                # Automatically stored as run setblock ...
+/bp custom macro stop                   # Or /bp custom macro cancel
 
-/bp custom macro play tower            # Replay all enabled steps (or a single step number)
+/bp custom macro play tower             # Replay all enabled steps (or a single step index)
 /bp custom macro info tower
 /bp custom macro step add tower edit smooth 2
 /bp custom macro step insert tower 2 edit hollow 1
 /bp custom macro step move tower 3 1
-/bp custom macro step off tower 2      # Skip step 2 (re-enable with on)
+/bp custom macro step off tower 2       # Skip step 2 without deleting (re-enable with on)
 /bp custom macro step delete tower 2
+/bp custom macro root add tower         # Register /tower and //tower
 ```
 
-### Custom Flags, Saved Brushes & Preset Packs
+### 1.4 Custom Flags, Saved Brushes & Preset Packs
 
 ```bash
 /bp custom flag set k mask=!air
 /bp custom brush save cliff_tool
 /bp custom brush load cliff_tool
 
-# Share aliases, macros, patterns, masks, deform presets, poses & tools as one JSON pack
+# Export/import aliases, macros, patterns, masks, deform expressions, poses & tools as one JSON pack
 /bp custom preset list
 /bp custom preset info we_compat
 /bp custom preset on we_compat
 /bp custom preset off we_compat
 /bp custom preset export my_pack all
 /bp custom preset import my_pack
+/bp custom preset import overwrite my_pack
 ```
 
 ---
 
 ## 2. Undoable Vanilla & Modded Commands (`/bp run`)
-
-Wrap any vanilla or third-party mod command with `/bp run` so it executes after queued BuildPali edits and captures all block, container, and entity changes into `/bp history undo`:
 
 ```bash
 /bp run fill $pos1 $pos2 dirt replace stone
@@ -84,55 +96,55 @@ Wrap any vanilla or third-party mod command with `/bp run` so it executes after 
 /bp run kill @e[type=item,distance=..20]
 ```
 
+`/bp run` waits for queued BuildPali edits to finish, runs the command with the caller's normal permissions, and captures changed blocks, container contents, and entities into `/bp history undo`. (Global state such as weather, time, scoreboards, player inventory, and cross-dimension changes are not undone.)
+
 ---
 
-## 3. World Management (`/bp world`)
+## 3. World Management (`/bp world`) & Rapid Navigation (`/bp navigate`)
 
 ```bash
-/bp world relight                      # Recompute lighting across all loaded chunks
-/bp world chunk info                   # Inspect current chunk coordinates & region file
-/bp world chunk pregenerate 16         # Pregenerate chunks in selection or radius
+# World utilities
+/bp world relight                       # Relight all currently loaded chunks in this dimension
+/bp world chunk info                    # Current chunk coordinates & region file (.mca)
+/bp world chunk pregenerate 16          # Pregenerate chunks in selection or radius
 /bp world chunk pregenerate status
 /bp world chunk pregenerate stop
 /bp world biome info
 /bp world biome list 1
+
+# Rapid navigation (Compass: Left-click jumpto, Right-click through)
+/bp navigate jumpto
+/bp navigate through
+/bp navigate ascend 1
+/bp navigate descend 1
+/bp navigate ceil 2
+/bp navigate up 10
+/bp navigate unstuck
 ```
 
 ---
 
-## 4. Rapid Navigation (`/bp navigate`)
-
-| Command | Action |
-|---|---|
-| `/bp navigate jumpto` | Teleport atop aimed block (Compass left-click) |
-| `/bp navigate through` | Pass through aimed wall (Compass right-click) |
-| `/bp navigate ascend [levels]` / `descend [levels]` | Move up or down floors |
-| `/bp navigate ceil [clearance]` | Ascend beneath the ceiling and place glass underfoot |
-| `/bp navigate up <distance>` | Move upward and place a glass platform |
-| `/bp navigate unstuck` | Escape to the nearest open space above |
-
----
-
-## 5. Async Jobs & System Controls (`/bp system`)
+## 4. Async Jobs & System Controls (`/bp system`)
 
 ```bash
-# Control background edit jobs without freezing the server
+# Supervise background edits without freezing server TPS
 /bp system job status
 /bp system job list
 /bp system job pause all
 /bp system job resume all
-/bp system job stop all                # Stop and keep blocks placed so far
-/bp system job cancel all              # Stop and roll back placed blocks
-/bp system job confirm                 # Confirm an edit exceeding the confirmation threshold
+/bp system job stop all                 # Halt & keep blocks placed so far
+/bp system job cancel all               # Halt & roll back all placed blocks
+/bp system job confirm                  # Confirm an edit exceeding the safety threshold
 
-# Flight/walk speed (0.1x–10x), fast mode & output preferences
+# Movement speed (0.1x..10x), fast mode & personal output preferences
 /bp system speed 3
 /bp system speed reset
 /bp system configuration fast on
 /bp system configuration output.alias_expand always
+/bp system configuration output.result verbose
 /bp system configuration output.progress actionbar
 
-# Utilities & diagnostics
+# Calculator, block/item lookup & diagnostics
 /bp system calculate "sin(deg(30)) * 20"
 /bp system searchitem deepslate 1
 /bp system info
@@ -143,7 +155,17 @@ Wrap any vanilla or third-party mod command with `/bp run` so it executes after 
 
 ---
 
+## 5. Troubleshooting
+
+??? warning "My root alias (`/wall`) ran a different mod's command instead"
+    BuildPali never overwrites root `/name` commands already claimed by vanilla Minecraft or another mod. Check `/bp custom alias root list` for conflicts, or call your alias via `/bp <alias>`.
+
+??? warning "Brush strokes did not appear in my recorded macro"
+    Macros record commands (`/bp ...` and vanilla commands), not raw mouse brush strokes or drag selections. Use `/bp near` or `/bp edit` commands inside macros for repeatable terrain or building steps.
+
+---
+
 ## Related Guides
 
-- [Migration Guide](MIGRATION_GUIDE.md) — `we_compat` built-in preset & aliases
+- [Coming from WorldEdit, FAWE & Axiom](MIGRATION_GUIDE.md)
 - [Server Admin Guide](SERVER_ADMIN_GUIDE.md)

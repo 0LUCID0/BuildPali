@@ -1,90 +1,96 @@
 # World Objects & Entities Guide (`object` · `entity`)
 
-BuildPali goes beyond raw cuboid editing with two specialized categories: **`/bp object`** for separating trees and buildings from terrain for non-destructive transforms, and **`/bp entity`** for precise block/item/text display and armor stand control.
+BuildPali goes beyond raw box selection with two dedicated categories: **`/bp object`** for separating trees, buildings, and props off terrain for non-destructive transforms, and **`/bp entity`** for precise block/item/text display and armor stand control.
 
 <figure class="bp-shot" markdown>
-![Non-destructive tilted quartz cylinder object, gold and diamond block displays, and posed armor stands](../../assets/images/shot-object-entity.png)
-<figcaption>In-game result — non-destructive tilted quartz cylinder (<code>object=true</code>), scaled/rotated block displays, and posed armor stands</figcaption>
+![Non-destructive tilted quartz cylinder object, gold and diamond block displays, floating sword item display, text display, and posed armor stands](../../assets/images/shot-object-entity.png)
+<figcaption>In-game result — non-destructive tilted quartz cylinder (<code>object=true</code>), scaled/rotated block &amp; item displays, floating text display, and posed armor stands</figcaption>
 </figure>
 
 ---
 
 ## 1. World Objectification (`/bp object`)
 
-Moving a single tree in a dense forest or rotating a house by 22.5° normally rips holes into the ground or corrupts blocks over repeated rotations. `/bp object` **automatically separates terrain from trees, buildings, and props** and keeps their original voxel state intact while you move, rotate, or scale them.
+In traditional editors, moving a single tree out of a forest or rotating a building by 22.5° rips holes into the ground and degrades block geometry with every rotation. `/bp object` solves both problems:
+
+1. **Automatic Ground Separation & Tree Splitting**: `/bp object scan` strips away terrain automatically and traces trunks and canopies so even interlocking forest trees separate cleanly—moving or deleting a tree never leaves a crater in the ground.
+2. **Non-Destructive Original Preservation**: Every object remembers its original scanned voxels. Rotating or scaling repeatedly always recomputes from the original blocks, and `/bp object reset` restores the exact starting state anytime.
 
 <figure class="bp-shot" markdown>
 ![World objectification non-destructive workflow](../../assets/images/en/object-entity-flow.svg)
-<figcaption>Scan region → pick an object or species group → rotate, scale, or swap species non-destructively → reset, bake, or save as .bpobj</figcaption>
+<figcaption>Auto-scan (terrain excluded) → pick by crosshair or species group → rotate/scale/re-species non-destructively → reset, bake, or save as .bpobj</figcaption>
 </figure>
 
-### 1.1 Scanning & Selecting Objects
+### 1.1 Scanning & Selection Commands
 
-| Command | Purpose | Example |
+| Command | Arguments | Behavior |
 |---|---|---|
-| `/bp object scan [radius]` | Scan active selection (or 15-block radius) and separate trees/structures from terrain | `/bp object scan 24` |
-| `/bp object list` | List detected objects with IDs, categories, and sizes | `/bp object list` |
-| `/bp object target` | Select the object under your crosshair | `/bp object target` |
-| `/bp object use <id\|type>` | Select by ID or group (e.g. `tree kind=oak`) | `/bp object use tree kind=oak` |
-| `/bp object next` / `prev` | Cycle through scanned objects | `/bp object next` |
-| `/bp object info` / `analyze` | Inspect dimensions, block counts, and connectivity | `/bp object info` |
-| `/bp object clear` | Deselect current object | `/bp object clear` |
+| `/bp object scan` | `[radius] [at=x,y,z]` | Scan active selection (or 15-block radius) and separate trees/structures from ground |
+| `/bp object list` | — | List detected object IDs, types, and dimensions |
+| `/bp object target` | — | Select the object directly under your crosshair |
+| `/bp object use` | `<id\|type> [kind=<subkind>]` | Pick one object by ID or select all matching objects (e.g. `tree kind=oak`) |
+| `/bp object next` / `prev` | — | Cycle forward or backward through scanned objects |
+| `/bp object info` / `analyze` | — | Inspect bounding box, voxel count, and structural connectivity |
+| `/bp object clear` | — | Clear active object selection |
 
-### 1.2 Non-Destructive Transforms & Bulk Actions
+### 1.2 Non-Destructive Transforms & Bulk Management
 
 ```bash
-# Move relative (-c or copy=true duplicates instead of moving)
+# Relative move (-c or copy=true duplicates while keeping original)
 /bp object move 10 0 -5
 /bp object move 8 0 0 -c
 
-# Arbitrary-angle rotation (axis x|y|z, default y; optional mode=shear|smooth)
-/bp object rotate 22.5 y
-/bp object rotate 15 x mode=smooth
+# Arbitrary-angle rotation (-360..360°; axis x|y|z default y; mode=shear|smooth)
+/bp object rotate 22.5 y                # 3-pass shear rotation preserves volume cleanly
+/bp object rotate 15 x mode=smooth     # Smooth interpolated rotation
 
-# Scale (0.25x to 4x; optional per-axis x y z)
+# Scale (0.25x..4x; uniform or per-axis x y z)
 /bp object scale 1.5
 /bp object scale 1.2 1.8 1.2
 
-# Flip, clone, repeat pattern, replace blocks, or swap tree species
+# Flip, clone, repeat pattern (1..100x), replace blocks, or swap tree species
 /bp object flip me
 /bp object clone 6 0 0
 /bp object repeat 4
 /bp object replace oak_planks spruce_planks
-/bp object species birch
+/bp object species cherry
 
-# Filter scanned objects by category (ground always remains intact)
-/bp object delete tree               # Remove natural trees only
-/bp object delete tree made=all      # Remove natural and player-built trees
-/bp object keep tree                 # Keep trees & terrain; clear buildings/props
+# Bulk filter scanned objects (terrain stays untouched)
+/bp object delete tree                  # Delete natural trees only
+/bp object delete tree made=all         # Delete natural and player-built trees
+/bp object keep tree                    # Keep trees & terrain; remove buildings/props
 
-# Restore original blocks, bake transform permanently, or archive to .bpobj
+# Restore original, permanently bake transform, or save as .bpobj
 /bp object reset
 /bp object bake
-/bp schematic save giant_oak from=object
+/bp schematic save giant_cherry from=object
 ```
 
 ---
 
 ## 2. Entities: Displays & Armor Stands (`/bp entity`)
 
-Build detailed props, signage, tilted trim, and posed figures without writing raw SNBT. Every `/bp entity` action is undoable in one `/bp history undo`.
+Place and transform **block displays, item displays, text displays, and posed armor stands** with zero raw SNBT. Every command records as one undoable `/bp history undo` step.
+
+### 2.1 Placement Commands (`/bp entity place`)
+
+| Command | Key Options | Example |
+|---|---|---|
+| `/bp entity place block <block>` | `at=`, `scale=`, `yaw=`, `billboard=`, `brightness=`, `seed=` | `/bp entity place block oak_stairs[facing=east] scale=0.5 yaw=45` |
+| `/bp entity place item <item>` | `at=`, `scale=`, `yaw=`, `billboard=`, `brightness=` | `/bp entity place item diamond_sword scale=1.6 yaw=25` |
+| `/bp entity place text "<1>" ...` | Up to 4 lines, `alignment=`, `background=`, `brightness=`, `shadow=`, `see_through=` | `/bp entity place text "Royal Library" "Reading Room" alignment=center` |
+| `/bp entity place armorstand` | `at=`, `arms=true`, `head=x,y,z`, `body=`, `left_arm=`, `right_arm=`, `left_leg=`, `right_leg=` | `/bp entity place armorstand arms=true head=0,30,0` |
+
+### 2.2 Inspection, Fractional Move, Group Rotation & Editing
+
+Target selectors (`@e[...]`) or UUIDs safely filter to displays, armor stands, and markers—living mobs and players are always skipped.
 
 === "Commands (/bp)"
 
     ```bash
-    # Place block, item, text displays, and posed armor stands
-    /bp entity place block oak_stairs[facing=east] scale=0.5 yaw=45
-    /bp entity place block stone scale=pick(0.5,1,2) yaw=pick(0..359) seed=7
-    /bp entity place item diamond_sword yaw=45
-    /bp entity place text "Royal Library" "Reading Room" alignment=center
-    /bp entity place armorstand arms=true head=0,30,0
-
-    # List nearby entities (clickable rows pre-fill edit commands)
     /bp entity list 16
-
-    # Fractional move, group center rotation, scaling, cloning, editing
     /bp entity move @e[type=block_display,distance=..5] 0 0.25 0
-    /bp entity rotate @e[type=block_display,distance=..5] 22.5 y
+    /bp entity rotate @e[type=block_display,distance=..5] 22.5 y    # Rotates group around shared center
     /bp entity scale @e[type=block_display,limit=1,sort=nearest] 1.5
     /bp entity clone @e[type=armor_stand,limit=1,sort=nearest] 2 0 0
     /bp entity set block @e[type=block_display,limit=1,sort=nearest] spruce_stairs[facing=east]
@@ -97,16 +103,27 @@ Build detailed props, signage, tilted trim, and posed figures without writing ra
 
 === "Editor GUI"
 
-    - **Left Entity Panel**: Absolute & relative translate/rotate/scale controls, display properties, armor stand joint sliders, and saved pose presets.
+    - **Left Entity Panel**: Absolute & relative translate/rotate/scale inputs, display properties, armor stand joint sliders, and saved pose presets.
     - **Right Object/Entity Panel**: Browse nearby displays and scanned objects with multi-select.
-    - **3D Gizmos**: Center-pivot rotation axis highlighting, directional & 8-corner AABB scaling, one-sided and incremental adjustments, and visibility helpers for tiny block displays.
+    - **3D Gizmos**: Center-pivot rotation axis highlighting, directional & 8-corner AABB scaling, one-sided & incremental adjustments, and visibility helpers for tiny displays.
 
-Target selectors (`@e[...]`) or UUIDs safely filter to displays, armor stands, and markers—mobs and players are never affected.
+---
+
+## 3. Troubleshooting
+
+??? warning "`/bp object reset` did not revert to the original scan"
+    Running `/bp object bake` commits the current transformed blocks as the new baseline and discards the previous original. Use `/bp history undo` instead to step back.
+
+??? warning "Tiny block displays (`scale=0.2`) are hard to click in the 3D viewport"
+    Select them from the Right Dock **Entity** list, then fine-tune their position, rotation, and scale with the Left Dock **relative increment** controls.
+
+??? warning "`/bp entity` is rejected from command blocks or non-player `/execute`"
+    Entity editing requires a player execution context. For datapacks or command blocks, use `/bp edit` or `/bp generate`.
 
 ---
 
 ## Related Guides
 
-- [Editor GUI Guide](EDITOR_GUI_GUIDE.md)
-- [Generate Guide](GENERATE_GUIDE.md) — Create non-destructive primitive objects with `object=true`
-- [Schematic & History Guide](SCHEMATIC_AND_HISTORY_GUIDE.md)
+- [Integrated 3D Editor GUI Guide](EDITOR_GUI_GUIDE.md)
+- [Generation Guide](GENERATE_GUIDE.md) — Create non-destructive primitive objects with `object=true`
+- [Schematics & History Guide](SCHEMATIC_AND_HISTORY_GUIDE.md)

@@ -1,51 +1,47 @@
 # Schematics & History Guide (`schematic` · `history`)
 
-`/bp schematic` saves, loads, exports, shares, and verifies builds across standard Minecraft formats, while `/bp history` provides typed, branching, multiplayer-safe undo/redo, snapshots, and player rollbacks.
+`/bp schematic` manages persistent blueprint files, multi-format interoperability, one-line share codes, and build verification, while `/bp history` delivers typed, branching, multiplayer-safe undo/redo, region snapshots, and player edit rollbacks.
 
 ---
 
 ## 1. Schematics (`/bp schematic`)
 
-### 1.1 Supported Formats
+### 1.1 Supported Formats & Modules
 
-Core supports vanilla `.nbt` structures and `.bpobj` objects out of the box. Installing the optional **3DIO module (`buildpali-3dio`)** adds WorldEdit, FAWE, Axiom, Litematica, and MCEdit compatibility:
+| Format | Origin / Compatibility | Read | Write | Module | Notes |
+|---|---|---|---|---|---|
+| `.nbt` | Vanilla Structure Block & `/place template` | Yes | Yes (`/bp schematic save`) | Core | **Default save format**; preserves non-cuboid selection shapes cleanly |
+| `.bpobj` | BuildPali Object | Yes | Yes (`save <name> from=object`) | Core | Preserves non-destructive object baseline & transform |
+| `.schem` | WorldEdit / FAWE / Axiom (Sponge v1–v3) | Yes | Yes (v3 via `/bp schematic export`) | 3DIO | Cuboid format; WorldEdit folder files also appear read-only in `/bp schematic list` |
+| `.litematic` | Litematica | Yes | No | 3DIO | Reads all regions while skipping air |
+| `.schematic` | Legacy MCEdit | Yes | No | 3DIO | Automatically maps legacy numeric block IDs to modern block states |
 
-| Format | Origin / Purpose | Read | Write | Module |
-|---|---|---|---|---|
-| `.nbt` | Vanilla Structure Block & `/place template` (default save format) | Yes | Yes (`/bp schematic save`) | Core |
-| `.bpobj` | BuildPali Object (preserves original blocks & transform) | Yes | Yes (`/bp schematic save <name> from=object`) | Core |
-| `.schem` | WorldEdit / FAWE / Axiom (Sponge v1–v3) | Yes | Yes (v3 via `/bp schematic export`) | 3DIO |
-| `.litematic` | Litematica (reads all regions, excludes air) | Yes | No | 3DIO |
-| `.schematic` | Legacy MCEdit schematics (auto-mapped to modern block states) | Yes | No | 3DIO |
+Run `/bp schematic formats` in-game to inspect the exact formats active on your server.
 
-### 1.2 Save, Load, Export & Organize
+### 1.2 Save, Load, Export, Pools & Verification
 
 ```bash
-/bp schematic save watchtower                 # Save clipboard to config/buildpali/schematics/watchtower.nbt
-/bp schematic load watchtower                 # Load into clipboard + refresh GUI preview
-/bp schematic paste watchtower -a             # Load and paste directly (skip air)
-/bp schematic list                            # List saved schematics (also reads WorldEdit folder)
-/bp schematic info watchtower                 # Dimensions & block count
-/bp schematic materials watchtower            # Full bill of materials
-/bp schematic move watchtower medieval/towers # Move into subfolder
-/bp schematic export watchtower overwrite=true # Export .schem v3 to WorldEdit folder (3DIO)
-/bp schematic formats                         # List formats supported by this server
+# Core file management (saved under config/buildpali/schematics/)
+/bp schematic save watchtower
+/bp schematic load watchtower
+/bp schematic paste watchtower -a
+/bp schematic list
+/bp schematic info watchtower
+/bp schematic materials watchtower
+/bp schematic move watchtower medieval/towers
+/bp schematic export watchtower overwrite=true    # .schem v3 to WorldEdit folder (3DIO)
 /bp schematic delete watchtower
-```
 
-### 1.3 Folder Random Pools (`loadall`), Share Codes & Build Verification
-
-```bash
-# Load an entire folder so each paste or clipboard brush picks a random variant
+# Random variant pool — paste or brush a folder of trees/houses with random variety
 /bp schematic loadall pine_trees
 /bp schematic unload pine_trees/tree_01
 /bp schematic clear
 
-# Generate a one-line share code (bpstruct1:...) — paste into Discord/chat
-# Opening BuildPali's Editor detects codes on your OS clipboard for one-click import
+# One-line clipboard share code (bpstruct1:...) — paste into Discord or chat
+# Opening BuildPali's Editor auto-detects codes on your OS clipboard for one-click import
 /bp schematic code watchtower
 
-# Verify manual Survival/team construction against a blueprint (3DIO)
+# Live build verification against a schematic (3DIO)
 /bp schematic verify start watchtower at=100,64,200
 /bp schematic verify status
 /bp schematic verify stop
@@ -53,44 +49,46 @@ Core supports vanilla `.nbt` structures and `.bpobj` objects out of the box. Ins
 
 ---
 
-## 2. History, Branching Undo & Rollback (`/bp history`)
+## 2. Typed Branching History, Snapshots & Rollback (`/bp history`)
 
-### 2.1 Typed & Branching Undo/Redo
+### 2.1 Four Independent History Tracks
+
+BuildPali separates **block edits (`block`)**, **selection changes (`selection`)**, **clipboard changes (`clipboard`)**, and **tool/brush changes (`tool`)**:
 
 ```bash
-# Undo or redo the latest action (auto-detects block, selection, clipboard, or tool)
-/bp history undo
+/bp history undo                     # Auto-detect latest track
 /bp history redo
-
-# Filter by history type and count (1–1000)
-/bp history undo block 3
-/bp history undo selection
-/bp history undo clipboard
-/bp history undo tool
-/bp history undo all 5
-
-# Inspect history or switch preserved undo branches (never lose undone work)
+/bp history undo block 3             # Undo last 3 block edits only (1..1000)
+/bp history undo selection           # Revert an accidental selection click
+/bp history undo clipboard           # Restore overwritten clipboard
+/bp history undo tool                # Revert brush tweak
+/bp history undo all 5               # Undo 5 entries across all tracks
 /bp history list
 /bp history info
-/bp history distribution
-/bp history branch list
-/bp history branch use 2
-/bp history clear block
+/bp history distribution             # Block diff breakdown of the last edit
+/bp history clear block              # Clear track (all|block|selection|clipboard|tool)
 ```
 
-!!! tip "Multiplayer-Safe Undo"
-    If another player modifies blocks inside an area you previously edited, `/bp history undo` restores **only your blocks** and leaves the other player's newer edits untouched (reporting the count of protected blocks).
+### 2.2 Multiplayer-Safe Undo & Preserved Branches
 
-### 2.2 Compound Edits & Region Snapshots
+- **Ownership-Aware Undo**: When multiple builders edit overlapping areas, `/bp history undo` reverts **only your blocks** and skips blocks modified more recently by another player (reporting how many blocks were preserved). When that other player later undoes their edit, the original pre-both-edits block returns cleanly.
+- **Branching Timeline**: Undoing several steps and making a new edit never erases your undone work—previous branches remain accessible:
 
 ```bash
-# Group multiple commands into one undo entry
+/bp history branch list
+/bp history branch use 2
+```
+
+### 2.3 Compound Edits & Region Snapshots
+
+```bash
+# Bundle multiple commands into one undo entry
 /bp history compound start gate_frame
 /bp edit walls stone_bricks
 /bp edit overlay mossy_stone_bricks
 /bp history compound end
 
-# Capture and restore named or timestamped snapshots of your selection
+# Save and restore named or timestamped region snapshots (same dimension only)
 /bp history snapshot save before_roof
 /bp history snapshot list
 /bp history snapshot use before_roof
@@ -100,28 +98,34 @@ Core supports vanilla `.nbt` structures and `.bpobj` objects out of the box. Ins
 /bp history snapshot delete before_roof
 ```
 
-### 2.3 Investigating & Rolling Back Edits (`find` · `rollback` · `rerun`)
+### 2.4 Investigating & Rolling Back Edits (`find` · `rollback` · `rerun`)
 
-Moderators and builders (OP level 3 or `buildpali.history.*.others` for other players) can inspect nearby changes and cleanly roll them back or replay them:
+Moderators and leads (OP level 3 or `buildpali.history.*.others` for other players) can inspect nearby edits and roll them back cleanly:
 
 ```bash
-# Find edits near you (last 30 minutes, radius 20)
-/bp history find 30 20
-
-# Roll back a player's edits from the last 15 minutes within radius 30 (or inselection=true)
-/bp history rollback Steve 15 30
-
-# Roll back a specific async job ID
-/bp history rollback job 12
-
-# Reapply rolled-back edits
-/bp history rerun Steve 15 30
+/bp history find 30 20               # Edits within last 30 min & 20-block radius (clickable rollback)
+/bp history rollback Steve 15 30     # Roll back Steve's last 15 min within radius 30 (or inselection=true)
+/bp history rollback job 12          # Roll back a specific async job ID
+/bp history rerun Steve 15 30        # Reapply edits reversed by a rollback
 ```
+
+---
+
+## 3. Troubleshooting
+
+??? warning "`.schem` or `.litematic` files do not appear or fail to load"
+    Install the optional **`buildpali-3dio`** module on the server (and client for local singleplayer), then verify with `/bp schematic formats`.
+
+??? warning "Command blocks or TNT minecarts were stripped when pasting a schematic"
+    For server security, privileged block-entity and entity payloads from schematic files require `buildpali.blockentity.privileged`.
+
+??? warning "Snapshot restore says I am in the wrong dimension"
+    Snapshots record their dimension ID to prevent accidentally overwriting Overworld coordinates inside the Nether or End. Return to the original dimension before restoring.
 
 ---
 
 ## Related Guides
 
-- [Clipboard Guide](CLIPBOARD_GUIDE.md)
+- [Clipboard Copy, Paste & Sharing Guide](CLIPBOARD_GUIDE.md)
 - [Object & Entity Guide](OBJECT_AND_ENTITY_GUIDE.md)
 - [Server Admin Guide](SERVER_ADMIN_GUIDE.md)

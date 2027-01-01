@@ -10,6 +10,11 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 
 클립보드는 선택한 영역을 임시 저장하여 다른 위치에 붙여넣을 수 있는 기능입니다.
 
+<figure class="bp-shot" markdown>
+![선택 영역을 복사해 90도 회전한 뒤 옆에 붙여넣은 실제 결과](../../assets/images/shot-clipboard-paste.png)
+<figcaption>실제 실행 결과 — 왼쪽 선택 영역(정면 랜턴)을 <code>/bp clipboard copy</code> → <code>rotate 90</code> → <code>paste -a</code>로 옆에 회전 복제한 모습</figcaption>
+</figure>
+
 ```
 선택 영역 → 복사 → 클립보드 → 붙여넣기
 ```

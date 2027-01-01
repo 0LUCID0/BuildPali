@@ -26,8 +26,10 @@
 - `gui-5zone-map.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
 - `mask-pattern-pipeline.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
 - `object-entity-flow.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
+- `shot-clipboard-paste.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `shot-edit-patterns.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `shot-editor-hero.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
+- `shot-editor-palette.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `shot-generate-shapes.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `shot-near-sculpt.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `shot-object-entity.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.

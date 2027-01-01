@@ -1,84 +1,93 @@
 # Clipboard Copy, Paste & Sharing Guide (`clipboard`)
 
-`/bp clipboard` stores a copied selection per player so you can rotate, flip, scale, preview with ghost blocks, paste anywhere, or share directly with another player on the server.
+`/bp clipboard` stores a per-player copied region in memory so you can rotate, flip, scale, preview with translucent ghost blocks, paste anywhere, or transfer directly to another player on the same server.
+
+<figure class="bp-shot" markdown>
+![Original pavilion inside selection gizmo alongside its 90-degree rotated pasted copy](../../assets/images/shot-clipboard-paste.png)
+<figcaption>In-game result — original pavilion (front lantern) copied with <code>/bp clipboard copy</code>, rotated with <code>rotate 90</code>, and pasted cleanly beside it via <code>paste -a</code></figcaption>
+</figure>
 
 ---
 
-## 1. Copy, Cut & Paste
+## 1. How Clipboard Coordinates Work
+
+- By default, `/bp clipboard paste` anchors the **minimum corner (west · bottom · north)** of the clipboard at your standing block.
+- Pass `-o` (`origin=true`) to paste back at the exact world coordinates where the structure was originally copied.
+- Copying a **sphere, cylinder, or lasso** selection captures only the blocks inside that shape—pasting leaves surrounding world blocks outside the shape untouched.
+- Maximum copy volume obeys the server's `maxSelectionVolume` limit (default 10 million blocks).
+
+---
+
+## 2. Copy, Cut & Paste Reference
+
+| Command | Flags & Options | Behavior |
+|---|---|---|
+| `/bp clipboard copy` | `-e` (`entities=true`), `lazy=true` | Copy active selection. `-e` captures armor stands, item frames, paintings, and displays (with poses, names, and gear). `lazy=true` defers reading source blocks until paste time |
+| `/bp clipboard cut` | `-e` (`entities=true`) | Copy and replace source blocks with air (fully undoable via `/bp history undo`). Without `-e`, entities remain in place |
+| `/bp clipboard paste` | `-a` (`skipair=true`), `-o` (`origin=true`), `-s` (`moveselection=true`) | Paste clipboard. `-a` skips air blocks; `-o` pastes at original origin; `-s` moves your selection box onto the pasted bounds |
+| `/bp clipboard info` | — | Print clipboard dimensions, block count, and entity count |
+| `/bp clipboard clear` | — | Free the active clipboard |
 
 === "Commands (/bp)"
 
     ```bash
-    # Copy selection (-e includes entities; lazy=true reads source at paste time)
-    /bp clipboard copy
+    # Copy with entities, rotate 90° around Y, and paste skipping air
     /bp clipboard copy -e
-    /bp clipboard copy lazy=true
-
-    # Cut selection (replaces source with air; undoable via /bp history undo)
-    /bp clipboard cut -e
-
-    # Paste at current position
-    /bp clipboard paste               # Paste including air
-    /bp clipboard paste -a            # Skip air blocks
-    /bp clipboard paste -o            # Paste at original copy coordinates
-    /bp clipboard paste -s            # Move selection box to pasted area
+    /bp clipboard rotate 90
+    /bp clipboard paste -a -s
     ```
 
 === "Editor GUI"
 
-    - Press ++ctrl+c++ / ++ctrl+x++ / ++ctrl+v++ directly in the viewport.
-    - When pasting, a **live ghost-block preview** shows the exact placement before you confirm.
-    - Press ++ctrl+r++ to rotate or ++ctrl+f++ to flip, or browse previous clipboard entries in the Right Dock **Clipboard** panel.
-
-!!! note "Entities & Non-Cuboid Shapes"
-    Copying a sphere, cylinder, or lasso selection captures only the blocks inside that shape. Including `-e` (`entities=true`) captures armor stands, item frames, paintings, and displays—preserving poses, names, and gear across rotations, flips, schematic saves, and clipboard brush strokes.
+    - Press ++ctrl+c++ / ++ctrl+x++ / ++ctrl+v++ in the 3D viewport.
+    - Pasting displays a **real-time ghost-block preview** at your target coordinates before committing.
+    - Press ++ctrl+r++ to rotate, ++ctrl+f++ to flip, or browse earlier slots in the Right Dock **Clipboard** panel.
 
 ---
 
-## 2. Transforming & Modifying the Clipboard
+## 3. Transforms, In-Place Modifiers & Player Sharing
 
 ```bash
-# Rotate (-360 to 360 degrees; axis x|y|z, default y)
+# Rotate (-360..360°; axis x|y|z, default y; directional block states & displays rotate automatically)
 /bp clipboard rotate 90
-/bp clipboard rotate 180 y
+/bp clipboard rotate -90
 
 # Flip along an axis or facing direction
 /bp clipboard flip x
 
-# Scale clipboard (0.25x to 4x)
+# Scale clipboard (0.25x..4x)
 /bp clipboard scale 2
 
-# Modify clipboard contents directly
+# Modify clipboard contents before pasting
 /bp clipboard apply hollow 1
-/bp clipboard apply center glowstone
+/bp clipboard apply center sea_lantern
 
-# Inspect or clear
-/bp clipboard info
-/bp clipboard clear
-```
-
----
-
-## 3. Clipboard History & Player Sharing
-
-Switch back to earlier copies or send your clipboard directly to a teammate:
-
-```bash
-# Switch between recent clipboard slots
+# Switch between previous clipboard history entries
 /bp history clipboard list
 /bp history clipboard use 2
 
-# Share your clipboard with another online player
+# Share your clipboard directly with another online player
 /bp clipboard share Alex
-
-# Receive and load shared clipboards
 /bp clipboard received 1
 ```
 
 ---
 
+## 4. Troubleshooting
+
+??? warning "My clipboard vanished after a server restart"
+    Clipboards are held in session memory per player. To keep builds permanently across restarts, save them with `/bp schematic save <name>`.
+
+??? warning "Paintings or item frames dropped when I ran `/bp clipboard cut`"
+    Add `-e` (`/bp clipboard cut -e`) so entities are captured and removed cleanly alongside the wall blocks behind them.
+
+??? warning "Why did `/bp clipboard paste -b` fail?"
+    Biome copying (`-b`) is not part of clipboard paste; unknown flags are rejected immediately rather than silently ignored. Use `/bp edit biome set` or `/bp near biome` to paint biomes.
+
+---
+
 ## Related Guides
 
-- [Schematic & History Guide](SCHEMATIC_AND_HISTORY_GUIDE.md) — Save clipboards permanently to `.nbt`/`.schem` or share via code strings
+- [Schematics & History Guide](SCHEMATIC_AND_HISTORY_GUIDE.md) — Permanent `.nbt`/`.schem` saves and share codes
 - [Brush & Tool Guide](BRUSH_GUIDE.md) — Stamp your clipboard rapidly with `/bp tool brush clipboard`
-- [Selection Guide](SELECTION_GUIDE.md)
+- [Region Selection & Physics Check Guide](SELECTION_GUIDE.md)
