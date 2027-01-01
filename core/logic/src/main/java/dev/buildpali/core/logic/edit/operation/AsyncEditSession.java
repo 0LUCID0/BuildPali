@@ -373,6 +373,15 @@ public class AsyncEditSession {
         patternApplier.apply(pos, pattern, writeFilter, this::setBlock);
     }
 
+    /**
+     * The block {@code pattern} would place at {@code pos}, without placing it: null when it keeps what is there, or can
+     * only tell once every cell of the edit is known.
+     */
+    public Block patternBlock(BlockPos3i pos, Pattern pattern) {
+        declareReads(pattern.readDistance());
+        return pattern.needsAllCells() ? null : patternApplier.blockAt(pos, pattern);
+    }
+
     /** Keeps the cell for {@link #commit}: its pattern can only place it once it knows every cell of the edit. */
     private void waitForAllCells(BlockPos3i pos, Pattern pattern, Block current) {
         Objects.requireNonNull(pos, "pos");

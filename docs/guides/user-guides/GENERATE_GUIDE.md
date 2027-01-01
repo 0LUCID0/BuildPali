@@ -143,12 +143,38 @@
 # 2. 점들을 잇는 스플라인 곡선 생성 (장력 0..1, 두께 1..)
 /bp generate path line stone_bricks 0.5 2
 
-# 3. 점들을 지나는 3D 곡면(loft 등) 생성
-/bp generate path surface loft oak_planks 1
+# 3. 점들을 지나는 3D 곡면 생성 (smart, flat, bezier, catmull)
+/bp generate path surface smart oak_planks 1
 
 # 4. 경유점 비우기
 /bp generate path clear
 ```
+
+### 4.1 비탈 (`generate slope`)
+
+높이가 다른 두 땅을 비탈로 잇습니다. 낮은 곳은 메우고 높은 곳은 깎습니다. 선택의 첫 점과 둘째 점으로 양 끝의 땅 블록을 고른 뒤 너비를 적습니다.
+
+```bash
+# 너비 5칸. 표면과 속은 그 땅의 잔디·흙·돌을 그대로 씁니다
+/bp generate slope 5
+
+# 표면만 돌벽돌로 하고, 반 블록과 계단으로 매끈하게
+/bp generate slope 5 stone_bricks smooth=true
+
+# 깎지 않고 메우기만, 옆면은 수직으로
+/bp generate slope 3 cut=false sides=0
+```
+
+| 옵션 | 값 | 뜻 |
+|------|----|----|
+| `sides=` | `0`~`8` (기본 `1`) | 옆면이 높이 1칸마다 밖으로 나가는 칸 수. `0`은 수직, `2`는 완만함 |
+| `fill=false` | | 낮은 곳을 메우지 않음 |
+| `cut=false` | | 높은 곳을 깎지 않음 |
+| `smooth=true` | | 같은 재료의 반 블록과 계단이 있으면 표면에 씀 |
+| `points=` | `x,y,z;x,y,z` | 선택 대신 쓸 두 점 |
+| `mask=` | 마스크 | 바꿀 블록을 제한 |
+
+에디터에서는 선 도구의 **비탈**을 고르고 양 끝의 땅을 차례로 클릭합니다. 둘째 점을 고르는 동안 놓일 블록과 사라질 블록(빨간색)이 미리 보입니다.
 
 ---
 

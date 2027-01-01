@@ -89,7 +89,9 @@ final class ImGuiShapeLineOptions {
         String activeMode = ("left_brush".equals(active) && "sweep".equals(st.brushType)) ? "sweep" : active;
 
         if (horizontal) {
-            if ("gradient".equals(activeMode)) {
+            if ("slope".equals(activeMode)) {
+                ImGuiSlopeOptions.drawWidth(st, true);
+            } else if ("gradient".equals(activeMode)) {
                 ImInt steps = new ImInt(Math.max(2, st.gradientSteps));
                 if (iconDragInt("ln_grd_h", GuiIconResources.icon16("gradient"), tr("gui.panel.gradient.steps"), steps, 2, 16, 46f)) {
                     st.gradientSteps = steps.get();
@@ -121,7 +123,9 @@ final class ImGuiShapeLineOptions {
             return;
         }
 
-        if ("catenary".equals(activeMode)) {
+        if ("slope".equals(activeMode)) {
+            ImGuiSlopeOptions.draw(st);
+        } else if ("catenary".equals(activeMode)) {
             ImInt th = new ImInt(Math.max(0, st.catenaryThickness));
             if (stepperSliderInt("ln_thk_c", tr("gui.line.thickness"), th, 0, 12)) st.catenaryThickness = th.get();
         } else if ("sweep".equals(activeMode)) {
@@ -183,5 +187,6 @@ final class ImGuiShapeLineOptions {
         st.catenaryStart = null;
         st.gradientA = null;
         st.pathPoints.clear();
+        st.slopeStart = null;
     }
 }

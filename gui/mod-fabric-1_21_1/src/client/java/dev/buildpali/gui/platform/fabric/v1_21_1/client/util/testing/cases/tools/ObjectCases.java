@@ -32,7 +32,13 @@ public final class ObjectCases {
     private static final List<String> problems = new ArrayList<>();
     private static final StringBuilder checks = new StringBuilder();
 
-    private static void check(String label, Object got, Object want) {
+    /** Forgets the checks of the case before. */
+    static void start() {
+        problems.clear();
+        checks.setLength(0);
+    }
+
+    static void check(String label, Object got, Object want) {
         checks.append(' ').append(label).append('=').append(got);
         if (!want.equals(got)) problems.add(label + " is " + got + ", not " + want);
     }
@@ -50,6 +56,11 @@ public final class ObjectCases {
         }, "?");
     }
 
+    /** A strip of the same land out past what a scan reads round its selection: land that ends there is no ground. */
+    private static Iterable<BlockPos> strip(BlockPos r) {
+        return BlockPos.iterate(r.add(-10, 0, 11), r.add(-1, 1, 11));
+    }
+
     /** Grass with a grown oak (5 logs, 26 leaves) and eight bricks beside it. */
     private static void build(BlockPos r) {
         onServer(sv -> {
@@ -57,6 +68,7 @@ public final class ObjectCases {
             for (BlockPos p : BlockPos.iterate(r, r.add(11, 1, 11))) {
                 w.setBlockState(p, (p.getY() == r.getY() ? Blocks.DIRT : Blocks.GRASS_BLOCK).getDefaultState());
             }
+            for (BlockPos p : strip(r)) w.setBlockState(p, (p.getY() == r.getY() ? Blocks.DIRT : Blocks.GRASS_BLOCK).getDefaultState());
             BlockState leaves = Blocks.OAK_LEAVES.getDefaultState().with(LeavesBlock.DISTANCE, 1);
             for (int y = 2; y < 7; y++) w.setBlockState(r.add(3, y, 3), Blocks.OAK_LOG.getDefaultState());
             for (BlockPos p : BlockPos.iterate(r.add(2, 5, 2), r.add(4, 7, 4))) if (w.isAir(p)) w.setBlockState(p, leaves);
@@ -68,20 +80,21 @@ public final class ObjectCases {
         GuiEditorPackets.selectPos(2, r.add(11, 11, 11));
     }
 
-    private static void command(String line) {
+    static void command(String line) {
         step(12, () -> runCommand(line));
         stepUntil(3, 200, () -> bpJobs() == 0);
         step(6, () -> { });   // the client hears of it
     }
 
-    private static void clear(BlockPos r) {
+    static void clear(BlockPos r) {
         onServer(sv -> {
             for (BlockPos p : BlockPos.iterate(r, r.add(11, 11, 11))) sv.getOverworld().setBlockState(p, Blocks.AIR.getDefaultState());
+            for (BlockPos p : strip(r)) sv.getOverworld().setBlockState(p, Blocks.AIR.getDefaultState());
             return true;
         }, false);
     }
 
-    private static String result() {
+    static String result() {
         String steps = MouseCases.seen.toString();
         if (steps.contains("threw")) problems.add("a step threw:" + steps);
         if (!checks.toString().contains("end=")) problems.add("the checks did not all run");
@@ -95,7 +108,7 @@ public final class ObjectCases {
             () -> {
                 BlockPos r = regionMin(452), foot = r.add(3, 2, 3);
                 String in = "execute in minecraft:the_nether run ";
-                String column = foot.getX() + " " + foot.getY() + " " + foot.getZ() + " " + foot.getX() + " " + (foot.getY() + 4) + " " + foot.getZ();
+                String column = foot.getX() + " " + foot.getY() + " " + foot.getZ() + " " + foot.getX() + " " + (foot.getY() + 3) + " " + foot.getZ();
                 begin();
                 step(10, () -> {
                     problems.clear();
@@ -105,20 +118,20 @@ public final class ObjectCases {
                 });
                 stepUntil(5, 200, () -> {
                     runRaw(in + "fill " + column + " minecraft:obsidian");
-                    return count(World.NETHER, r, "obsidian").equals("{obsidian=5}");
+                    return count(World.NETHER, r, "obsidian").equals("{obsidian=4}");
                 });
                 command("object scan");
                 step(5, () -> runRaw(in + "tp @s " + r.getX() + " 120 " + r.getZ()));
                 stepUntil(5, 400, () -> MC.world != null && MC.world.getRegistryKey() == World.NETHER);
                 command("object delete tree");
                 step(2, () -> {
-                    check("nether_after_delete", count(World.NETHER, r, "obsidian"), "{obsidian=5}");
+                    check("nether_after_delete", count(World.NETHER, r, "obsidian"), "{obsidian=4}");
                     check("overworld_after_delete", count(World.OVERWORLD, r, "oak_log"), "{oak_log=5}");
                 });
                 command("object use obj-1");
                 command("object move 0 1 0");
                 step(2, () -> {
-                    check("nether_after_move", count(World.NETHER, r, "obsidian", "oak_log", "bricks"), "{bricks=0, oak_log=0, obsidian=5}");
+                    check("nether_after_move", count(World.NETHER, r, "obsidian", "oak_log", "bricks"), "{bricks=0, oak_log=0, obsidian=4}");
                     runRaw(in + "fill " + column + " minecraft:air");
                     runRaw(in + "forceload remove " + r.getX() + " " + r.getZ() + " " + (r.getX() + 11) + " " + (r.getZ() + 11));
                     runRaw("execute in minecraft:overworld run tp @s " + r.getX() + " " + (r.getY() + 4) + " " + r.getZ());

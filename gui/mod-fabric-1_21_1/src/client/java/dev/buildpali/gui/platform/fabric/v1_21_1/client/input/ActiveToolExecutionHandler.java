@@ -15,6 +15,7 @@ import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.FeatureToolLogic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.GradientToolLogic;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.SlopeToolLogic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.StructureToolLogic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.TextToolLogic;
 import java.util.concurrent.ThreadLocalRandom;
@@ -71,6 +72,21 @@ public final class ActiveToolExecutionHandler {
                 if (state.pathPoints.size() < 16) state.pathPoints.add(bhr.getBlockPos().offset(bhr.getSide()));
                 state.showToast(Text.translatable("gui.tool_state.path_points",
                     state.pathPoints.size()).getString(), false);
+                return true;
+            }
+
+            case "slope": {
+                // the first click is one end, the second the other: the slope the preview shows is made
+                BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
+                BlockPos at = SlopeToolLogic.point(client.world, bhr.getBlockPos());
+                if (state.slopeStart == null) {
+                    state.slopeStart = at;
+                    state.showToast(Text.translatable("gui.tool_state.slope_end").getString(), false);
+                } else {
+                    GuiEditorPackets.bpCommand(SlopeToolLogic.command(state, state.slopeStart, at));
+                    state.slopeStart = null;
+                }
                 return true;
             }
 

@@ -358,6 +358,8 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-GEN-CURVE-01 | `generate path point [점]`은 플레이어별 점을 더하고(`list`·`clear`), `generate path line <패턴> [장력 0~1] [두께]`는 점들을 잇는 곡선을, `generate path surface <smart·flat·bezier·catmull> <패턴> [두께]`는 점들을 지나는 면을 만든다. 둘 다 `points=x,y,z;...`(32개까지)로 저장된 점 대신 준 점을 쓰며, GUI 경로·면 도구는 자기 점을 이렇게 넘긴다 | `GenPathPointsTest`, `EditorOpCommandTest` | `CurveCommandHandler`, `GenPathCommandHandler`, `EditorOpActionDispatcher` |
+| CMD-GEN-SLOPE-01 | `generate slope <너비> [패턴]`은 선택의 두 점(또는 `points=x,y,z;x,y,z`)의 땅을 잇는 비탈을 만든다. 표면보다 낮은 땅은 메우고 높은 땅은 깎으며, `fill=false`와 `cut=false`로 하나씩 끈다. 옆면은 높이 1칸마다 `sides=`칸(0~8, 기본 1, 0은 수직) 밖으로 나가다 원래 땅과 만나면 끝난다. 패턴이 없으면 그 땅의 층(잔디·흙·돌)을 그대로 쓰고, 패턴은 비탈의 표면에만 쓴다. `smooth=true`는 같은 재료의 반 블록과 계단이 있을 때 그것으로 표면을 다듬는다. 전체가 되돌리기 한 번이고, 한 번에 바꿀 수 있는 수를 넘으면 아무것도 바꾸지 않고 그 수를 알린다 | `TerrainSlopeTest`, `SmoothTopTest`, `gen.slope_fills_and_cuts` | `TerrainSlope`, `SlopePlane`, `SmoothTop`, `GenSlopeCommandHandler` |
+| CMD-GEN-SLOPE-02 | 땅을 찾을 때 식물, 나무, 물, 공기는 땅이 아니다. 이 기준은 한곳에 있고 땅을 따라가는 명령이 함께 쓴다 | `GroundColumnTest`, `TerrainSlopeTest` | `GroundColumn`, `TerrainSlope` |
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|

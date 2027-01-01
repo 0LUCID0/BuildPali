@@ -332,6 +332,12 @@ public final class GhostBlockRenderer {
             } catch (Throwable t) {
             }
 
+            // 7b. the slope tool picking its second point: the blocks it would put in and take away
+            try {
+                SlopePreview.render(matrices, cam, f);
+            } catch (Throwable t) {
+            }
+
             // 8. the maze panel's preview: the maze its Generate button would make
             try {
                 MazePreview.render(matrices, cam, f);
