@@ -481,8 +481,8 @@ def claims(s, name, claim, unclaim):
     s.rc.cmd("execute in overworld run tp Bea 40.5 101 40.5")
     time.sleep(0.5)
     told = said(bea, "navigate up 10")
-    check(f"{name}.navigate_up_leaves_no_glass", s.has((40, 110, 40), "emerald_block") and all(
-        s.has((40, y, 40), "air") for y in (109, 111, 112)), told)
+    check(f"{name}.navigate_up_leaves_no_glass", any("protected" in m for m in told) and all(
+        s.has((40, y, 40), "air") for y in range(109, 113)), told)
     # its owner builds there
     select(ann, (32, 100, 32), (47, 100, 47))
     told = said(ann, "edit set bricks", 2)
