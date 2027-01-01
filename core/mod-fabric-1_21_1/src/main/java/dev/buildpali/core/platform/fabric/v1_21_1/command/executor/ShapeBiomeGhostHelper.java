@@ -2,6 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
 import dev.buildpali.api.concurrency.Scheduler;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.selection.LoadedCells;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerNetworkHandler;
@@ -13,6 +14,8 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.chunk.WorldChunk;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -25,6 +28,7 @@ import org.slf4j.LoggerFactory;
 import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.BiomeEdits;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EditorCameraChunks;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
 import net.minecraft.block.Block;
 import net.minecraft.registry.Registries;
@@ -67,27 +71,40 @@ public final class ShapeBiomeGhostHelper {
             if (min == null || max == null) return;
 
             Map<BlockPos, Integer> ghostMap = new LinkedHashMap<>();
-            int originX = min.getX(), originY = min.getY(), originZ = min.getZ();
-            BlockPos.Mutable wp = new BlockPos.Mutable();
-            outer:
-            for (int x = min.getX(); x <= max.getX(); x++) {
-                for (int y = min.getY(); y <= max.getY(); y++) {
-                    for (int z = min.getZ(); z <= max.getZ(); z++) {
-                        wp.set(x, y, z);
-                        BlockState state = world.getBlockState(wp);
-                        if (state.isAir()) continue;
-                        BlockPos rel = new BlockPos(
-                            x - originX, y - originY, z - originZ);
-                        int rawId = Block.STATE_IDS.getRawId(state);
-                        ghostMap.put(rel, rawId);
-                        if (ghostMap.size() >= MAX_GHOST_BLOCKS) break outer;
-                    }
-                }
-            }
-            VisualizerNetworkHandler.sendGhostBlockMap(player, ghostMap, clipboard);
+            ChunkPos near = EditorCameraChunks.cameraChunk(player);
+            if (near == null) near = player.getChunkPos();
+            boolean whole = LoadedCells.each(new int[]{min.getX(), min.getY(), min.getZ()},
+                new int[]{max.getX(), max.getY(), max.getZ()}, near.x, near.z, LoadedCells.MAX_READ, loadedChunks(world),
+                (x, y, z, state) -> {
+                    if (state.isAir()) return true;
+                    if (ghostMap.size() >= MAX_GHOST_BLOCKS) return false;
+                    ghostMap.put(new BlockPos(x - min.getX(), y - min.getY(), z - min.getZ()), Block.STATE_IDS.getRawId(state));
+                    return true;
+                });
+            VisualizerNetworkHandler.sendGhostBlockMap(player, ghostMap, clipboard, whole);
         } catch (Exception e) {
             LOGGER.warn("sendClipboardGhostMap failed", e);
         }
+    }
+
+    /** The chunks of {@code world} that are loaded now; asking for another neither loads nor makes it. */
+    private static LoadedCells.Chunks<BlockState> loadedChunks(ServerWorld world) {
+        return (cx, cz) -> {
+            WorldChunk chunk = world.getChunkManager().getWorldChunk(cx, cz);
+            if (chunk == null) return null;
+            return new LoadedCells.Chunk<>() {
+                @Override
+                public boolean isEmpty(int sectionY) {
+                    int index = chunk.sectionCoordToIndex(sectionY);
+                    return index < 0 || index >= chunk.countVerticalSections() || chunk.getSection(index).isEmpty();
+                }
+
+                @Override
+                public BlockState at(int x, int y, int z) {
+                    return chunk.getSection(chunk.getSectionIndex(y)).getBlockState(x & 15, y & 15, z & 15);
+                }
+            };
+        };
     }
 
     /**

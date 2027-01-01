@@ -5,6 +5,7 @@ import dev.buildpali.gui.common.toast.ToastQueue;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.common.camera.ViewportBindings;
 import dev.buildpali.gui.common.camera.ViewportBindings.Action;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiFit;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiLayoutState;
@@ -14,6 +15,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostStats;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientProtectionStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore;
@@ -486,10 +488,12 @@ public final class ImGuiStatusBar {
         return x + width + GAP;
     }
 
-    /** One line while a large ghost is drawn as its outer surface only. */
+    /** One line while a large ghost is drawn as its outer surface only, or a dragged one lacks blocks. */
     private static float drawSimplified(ImDrawList dl, ImGuiLayoutState.Rect r, float x, float end, float cy) {
-        if (!GhostStats.isSimplifiedActive() || end - x < 110f) return x;
-        String text = txt(tr("gui.status.ghost_simplified", GhostStats.simplifiedBlocks(), GhostStats.simplifiedThreshold()));
+        boolean partial = ClipboardGhostStore.isDragPartial() && SelectionGrabHandler.isGrabbing();
+        if (!partial && !GhostStats.isSimplifiedActive() || end - x < 110f) return x;
+        String text = txt(partial ? tr("gui.status.ghost_partial")
+            : tr("gui.status.ghost_simplified", GhostStats.simplifiedBlocks(), GhostStats.simplifiedThreshold()));
         float width = Math.min(200f, ImGui.calcTextSize(text).x + 12f);
         if (end - x < width + GAP) return x;
         dl.addRectFilled(x, r.y() + 2f, x + width, r.y() + r.height() - 2f, ImGuiThemeBridge.abgr(EditorFixedColors.Semantic.WARNING_BG), 2.5f);
