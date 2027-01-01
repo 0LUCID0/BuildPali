@@ -504,7 +504,8 @@ Tracks changes for undo, redo and branching, and keeps them with the world over 
 - `CompressedSection.java` — Adaptive compressed snapshot of one 16x16x16 world section in Y-Z-X order for section-level edit history.
 - `DiskBackedChangeSet.java` — Metadata-only handle for an edit ChangeSet spilled to compressed binary disk storage until needed.
 - `EditSessionImpl.java` — Records the block and entity changes of one edit into a change set so it can be committed or rolled back.
-- `HistoryServiceImpl.java` — Tree-based undo/redo history supporting branching and configurable MEMORY, HYBRID, or DISK persistence.
+- `HistoryPersistence.java` — Manages MEMORY, HYBRID, and DISK persistence, eviction limits, and background file I/O for HistoryServiceImpl.
+- `HistoryServiceImpl.java` — Tree-based undo/redo history supporting branching, cross-source rollback, and delegated persistence.
 - `HistoryStorageMode.java` — Selects where committed edit history steps live between in-memory speed and disk persistence.
 - `HistoryStore.java` — The folder a world's undo steps are kept in: one folder per source with a file per step and the list that ties them together, so that a restart or a sudden stop finds either a whole step or none.
 - `HistorySummary.java` — One line saying what a change set did, for the history view: "placed gold_block ×28", "removed 12 blocks", "changed 40 blocks (3 kinds)".
@@ -532,6 +533,7 @@ Exchanges editor messages across the platform boundary.
 
 Represents voxel objects, metadata and spatial transformations.
 
+- `BpoArchivePayloadCodec.java` — Serializes and materializes entities, procedural recipes, and deduplicated block keys for .bpobj archives.
 - `ObjectFilter.java` — Which of a player's objects a command means: a type, a species or material, and who made it.
 - `ObjectHierarchyTree.java` — Hierarchical user-authored object group tree (nested folders + assigned object IDs), persisted per world as JSON.
 - `PlacementBatch.java` — Moves several objects, or takes them away, at once: all are lifted out of the world first, then set down, so none leaves a hole in another or takes a neighbour's old block for ground.
@@ -711,6 +713,7 @@ Provides supporting operations shared across this module.
 - `InputDepth.java` — Refuses typed text nested so deep that reading it would run out of stack: the parsers call themselves for each level, and a stack overflow on the server thread stops the server, not only the command.
 - `Lz4BlockCodec.java` — Compresses internal runtime data (undo batches, clipboard swap) with a dependency-free LZ4, plus fast byte buffers.
 - `ThumbnailRaytracer.java` — Renders the preview thumbnails of blueprints and voxel objects by tracing parallel rays through their block grid.
+- `ThumbnailShading.java` — Computes voxel ambient occlusion, face UVs, translucent boundary culling, and premultiplied ABGR blending for thumbnails.
 
 ## core/logic/src/main/resources/META-INF/services
 
