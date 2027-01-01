@@ -80,7 +80,7 @@
 | REG-06 | 재생성 | `//regen` | 완료 | 통합 | `edit.regen_restores_terrain` | `RegenEngine`, `EditCommandExecutors` |
 | REG-07 | 식으로 변형 | `//deform` | 완료 | 통합 | `edit.deform_moves_blocks`, `DeformExpressionTest` | `DeformSelectionCommand`, `DeformExpression`, `ExpressionParser`, `CompiledExpression`, `EditCommandExecutors` |
 | REG-08 | 속 비우기 | `//hollow` | 완료 | 통합 | `clipboard.apply_hollow` | `HollowSelectionCommand`, `ClipboardEngine`, `BasicClipboardActionHandler` |
-| REG-09 | 선·곡선 | `//line` `//curve` | 완료 | 통합 | `tool.path_curve` | `LineSelectionCommand`, `CurveCommandHandler`, `CurveGenerator`, `GenPathCommandHandler` |
+| REG-09 | 선·곡선 | `//line` `//curve` | 완료 | 통합 | `tool.path_curve`, `gen.path_flat_on_ground` | `LineSelectionCommand`, `CurveCommandHandler`, `CurveGenerator`, `GenPathCommandHandler`, `PathLineBuilder` |
 | REG-10 | 숲·식물 | `//forest` `//flora` | 완료 | 통합 | `gen.flora_and_forest`, `FloraSelectionCommandTest` | `FloraSelectionCommand`, `FeatureScatter`, `EditCommandExecutors` |
 | REG-11 | 큰 편집의 섹션 단위 쓰기 | (BP) 속도 | 완료 | 통합 | `edit.section_fill`, `edit.section_fill_undo`, `SectionRunsTest`, `BoxFillFastPathTest`, `SectionHistoryTest`, `SectionLightAndNotifyTest`, `OffThreadSectionPrepareTest`, `MixedSectionPlanTest`, `SectionHaloEditTest`, `ChunkUpdatePacerTest` | `WorldAccess`, `BoxFillBatchOperation`, `BatchQueueImpl`, `BatchQueuePumpController`, `EditSessionSectionFlusher`, `BulkBlockWriter`, `BatchBlockWriter`, `AsyncEditSession`, `SectionHaloReader`, `SectionHaloExecutor`, `FabricBulkPlacementHelper`, `FabricMixedSectionBuilder`, `FabricWorldAccess`, `FabricChunkAccessHelper`, `ChunkUpdatePacer`, `FabricChunkUpdatePacer`, `FullSectionShortSet`, `SectionVersioned`, `EditEvents` |
 | REG-12 | 편집 작업 순서와 대기 | (BP) 비동기 작업 | 완료 | 단위 | `BatchQueuePackedTest`, `HistoryAwareBatchQueueSplitTest` | `BatchQueueImpl`, `HistoryAwareBatchQueue`, `PlayerWorkQueue` |
@@ -223,7 +223,7 @@ SC-03의 옵션 검사와 탭 완성은 `CommandOptionsTest`와 `OptionsSiblingO
 | GUI-06 | 저장한 시점 | Axiom Views | 완료 | 통합 | `views.saved_view_round_trip`, `SavedViewStoreTest` | `SavedViewStore`, `EditorCameraManager` |
 | GUI-07 | 조각 모드·클릭 바꾸기 | Axiom Sculpt / Replace | 완료 | 통합 | `tools.sculpt_mode`, `tools.sculpt_keeps_states`, `tools.click_replace` | `SculptModeHandler`, `ServerSculptHandler`, `ClickInteractionHandler` |
 | GUI-08 | 대칭 | Axiom Symmetry | 완료 | 통합 | `tool.symmetry_mirrors_shape`, `tool.symmetry_rotate4` | `SymmetryState`, `EditorOpActionDispatcher` |
-| GUI-09 | 경로 도구 | Axiom Path Tool | 완료 | 통합 | `tool.path_curve` | `CurveCommandHandler`, `CurveGenerator`, `EditorOpActionDispatcher` |
+| GUI-09 | 경로 도구 | Axiom Path Tool | 완료 | 통합 | `tool.path_curve`, `row.path`, `row.path_flat` | `PathLineBuilder`, `CurveCommandHandler`, `CurveGenerator`, `GuiEditorPackets` |
 | GUI-10 | 글자 도구 | Axiom Text Tool | 완료 | 통합 | `tool.text_places_letters`, `ui.text_tool` | `BlockText`, `EditorBrushActionDispatcher`, `TextToolLogic`, `ActiveToolExecutionHandler` |
 | GUI-11 | 바이옴 칠하기 | Axiom Biome Painting | 완료 | 통합 | `tool.biome_paint_undo`, `biome.panel_picks_biome`, `BiomeAutocompleteTest` | `BiomeEdits`, `ShapeBiomeGhostHelper`, `BiomeAutocomplete` |
 | GUI-12 | 월드 속성(시간·게임 규칙) | Axiom World Properties | 완료 | 통합 | `world.properties_panel`, `world.time_field`, `world.block_rules`, `world.all_rules_covered` | `EditorOpActionDispatcher`, `WorldRuleStore` |

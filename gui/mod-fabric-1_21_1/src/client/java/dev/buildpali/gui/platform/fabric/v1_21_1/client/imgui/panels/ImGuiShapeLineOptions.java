@@ -8,6 +8,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerLimits;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.BrushToolLogic;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.SlopeToolLogic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.ToolIcons;
 import imgui.ImGui;
 import imgui.type.ImFloat;
@@ -136,7 +137,9 @@ final class ImGuiShapeLineOptions {
             if (stepperSliderInt("ln_grad_steps", tr("gui.panel.gradient.steps"), steps, 2, 16)) st.gradientSteps = steps.get();
         } else {
             ImInt th = new ImInt(Math.max(0, st.pathThickness));
-            if (stepperSliderInt("ln_thk_p", tr("gui.line.thickness"), th, 0, 16)) st.pathThickness = th.get();
+            boolean flat = "path".equals(activeMode) && st.pathFlat;
+            if (stepperSliderInt("ln_thk_p", tr(flat ? "gui.panel.path.depth" : "gui.line.thickness"), th, 0, 16)) st.pathThickness = th.get();
+            if ("path".equals(activeMode)) drawFlatPath(st);
         }
 
         if (smallButton(tr("gui.line.reset_points") + "##ln_rst_v")) {
@@ -176,6 +179,21 @@ final class ImGuiShapeLineOptions {
             }
         }
         drawSymmetry.run();
+    }
+
+    private static void drawFlatPath(EditorState st) {
+        if (toggleSwitchRow("##path_flat", tr("gui.panel.path.flat"), st.pathFlat)) st.pathFlat = !st.pathFlat;
+        if (!st.pathFlat) return;
+        ImInt start = new ImInt(st.pathWidth), end = new ImInt(st.pathEndWidth);
+        if (stepperSliderInt("path_w0", tr("gui.panel.path.width_start"), start, 1, SlopeToolLogic.MAX_WIDTH)) {
+            // both ends go together until the end has a width of its own
+            if (st.pathEndWidth == st.pathWidth) st.pathEndWidth = Math.clamp(start.get(), 1, SlopeToolLogic.MAX_WIDTH);
+            st.pathWidth = Math.clamp(start.get(), 1, SlopeToolLogic.MAX_WIDTH);
+        } else if (stepperSliderInt("path_w1", tr("gui.panel.path.width_end"), end, 1, SlopeToolLogic.MAX_WIDTH)) {
+            st.pathEndWidth = Math.clamp(end.get(), 1, SlopeToolLogic.MAX_WIDTH);
+        }
+        if (toggleSwitchRow("##path_ground", tr("gui.panel.path.ground"), st.pathGround)) st.pathGround = !st.pathGround;
+        if (toggleSwitchRow("##path_smooth", tr("gui.panel.path.smooth"), st.pathSmooth)) st.pathSmooth = !st.pathSmooth;
     }
 
     private static void resetLinePoints(EditorState st) {

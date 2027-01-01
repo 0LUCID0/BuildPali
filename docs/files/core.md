@@ -454,6 +454,8 @@ Terrain operations written once over an area (which columns, how strongly): a br
 
 - `BlockForms.java` — The slab and the stairs made of a full block's material, when the game has them.
 - `GroundColumn.java` — The ground under a place: what counts as ground (plants, trees and water do not) and where it is in a column.
+- `PathRibbon.java` — The columns a flat path covers: across a curve at every place, as wide as asked there, with the height, steepness and place along the path each one has.
+- `PathSurface.java` — Lays a flat path: on the heights of its curve, or on the ground it runs over, in full blocks or smoothed with the material's slabs and stairs.
 - `SlopePlane.java` — The shape of a slope between two points: which columns lie on it, how high its surface is there, and how far a column beside it is.
 - `SmoothTop.java` — The block that ends one column of a sloping surface: a full block, a bottom slab or stairs, whichever lies closest to the height wanted in the column's four quarters.
 - `SmoothingField.java` — The numbers behind surface smoothing, kept apart from the block rules in SurfaceSmoothing: a signed distance field from occupancy, a Taubin low-pass that leaves planes and broad curves alone, and the cut level that ke...
@@ -940,6 +942,7 @@ Regression tests for core logic edit remap behavior.
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/terrain
 
 - `GroundColumnTest.java` — What counts as ground and where a column's ground is found.
+- `PathSurfaceTest.java` — The flat path: how wide it is along a curve, what it does on the ground, and the curve it is laid along.
 - `SmoothTopTest.java` — Which block ends a column of a sloping surface.
 - `SmoothingFieldParallelTest.java` — Checks that the smoothing field's sweeps give bit-identical results on one core and on all cores, so spreading them out never changes which blocks a smooth moves.
 - `SurfaceSmoothingTest.java` — Checks surface smoothing on the defects it is for (lone bumps and pits, rough slopes) and on what it must keep: flat ground, round shapes, box edges, thin walls and pillars, volume, block entities, fluids and ground l...
@@ -1268,6 +1271,8 @@ Runs procedural geometry generation commands.
 - `GenVanillaStructureCommandHandler.java` — Command registrations and handlers for vanilla structure/feature generation and image placement.
 - `MeshDeformCommandHandler.java` — Handles smooth falloff-weighted mesh deformation commands.
 - `NearSculptCommandHandler.java` — Registers /bp near sculpt: the mesh deform engine's ops (raise, pinch, carve ...) on the ground around a point.
+- `PathLineBuilder.java` — Lays /bp generate path line: round along the curve, or flat with a width of its own, on the ground and smoothed when asked.
+- `PlannedEdit.java` — Runs an edit whose changes are worked out from the ground first (the slope, the path): reads the world after the edits issued before it, keeps to the player's masks and block limit, and reports.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/history
 
@@ -1715,7 +1720,7 @@ Checks the availability of localized core messages.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/gen
 
-- `GenPathPointsTest.java` — Checks the points= list of /bp generate path line|surface: absolute x,y,z triples split by ';', at most 32, and anything else refused rather than half read.
+- `GenPathPointsTest.java` — Checks the points= list of /bp generate path line|surface: absolute x,y,z triples split by ';', at most 32, and anything else refused rather than half read; and its width= (one number, or start..end).
 - `GenerateMazeTest.java` — Verifies point-based maze box sizing, half/quarter aim coordinates, option formatting, and trailing coordinate placement.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/executor

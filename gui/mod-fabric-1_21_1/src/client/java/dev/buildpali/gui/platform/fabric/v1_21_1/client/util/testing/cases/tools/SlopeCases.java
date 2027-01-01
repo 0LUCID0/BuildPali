@@ -31,7 +31,7 @@ public final class SlopeCases {
     private static int drawn;
 
     /** Grass floor at y 1, a grass plateau at y 4 from x 9 on, a stone post up to y 6 at x 5 and a fern at x 3. */
-    private static void ground(BlockPos r) {
+    static void ground(BlockPos r) {
         onServer(sv -> {
             ServerWorld w = sv.getOverworld();
             for (BlockPos p : BlockPos.iterate(r, r.add(11, 11, 11))) {
@@ -48,7 +48,7 @@ public final class SlopeCases {
     }
 
     /** The blocks of a column, y 1 to 6. */
-    private static String column(BlockPos r, int x, int z) {
+    static String column(BlockPos r, int x, int z) {
         return onServer(sv -> {
             List<String> ids = new ArrayList<>();
             for (int y = 1; y <= 6; y++) ids.add(Registries.BLOCK.getId(sv.getOverworld().getBlockState(r.add(x, y, z)).getBlock()).getPath());

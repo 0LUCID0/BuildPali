@@ -138,7 +138,7 @@ final class EditorActionDispatcher {
         }
         if ("panel.path.build".equals(actionId)) {
             if (!st.pathPoints.isEmpty()) {
-                GuiEditorPackets.path(new ArrayList<>(st.pathPoints), CurrentMaterial.get(), st.pathThickness, st.pathTension);
+                GuiEditorPackets.path(new ArrayList<>(st.pathPoints), CurrentMaterial.get(), st.pathThickness, st.pathTension, st.pathOptions());
             }
             return true;
         }

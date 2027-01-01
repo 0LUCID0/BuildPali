@@ -59,7 +59,7 @@ public final class TerrainSlope {
         /** Whether the surface's own pattern decides this cell instead of {@link #block}. */
         public final boolean surface;
 
-        private Write(BlockPos3i pos, Block block, boolean surface) {
+        public Write(BlockPos3i pos, Block block, boolean surface) {
             this.pos = pos;
             this.block = block;
             this.surface = surface;
@@ -162,7 +162,7 @@ public final class TerrainSlope {
         else clearPlants(x, z, top);
         if (ground != top && (own || ground < top)) relayer(x, z, top, ground, layers, own ? 0 : 1);
         if (own) return;
-        if (end != null) set(x, top, z, wet(x, top, z) ? end.withProperty("waterlogged", "true") : end);
+        if (end != null) set(x, top, z, BlockForms.inPlaceOf(end, world.at(x, top, z)));
         else writes.add(new Write(BlockPos3i.of(x, top, z), null, true));
     }
 
@@ -262,11 +262,6 @@ public final class TerrainSlope {
         Block[] out = new Block[LAYERS];
         Arrays.fill(out, b);
         return out;
-    }
-
-    private boolean wet(int x, int y, int z) {
-        Block b = world.at(x, y, z);
-        return b != null && (b.getId().endsWith(":water") || "true".equals(b.getProperties().get("waterlogged")));
     }
 
     private void set(int x, int y, int z, Block block) {

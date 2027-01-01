@@ -6,6 +6,7 @@ import dev.buildpali.core.logic.edit.UserFunctions;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.Block;
+import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.paint.PaintPhysics;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
@@ -332,5 +333,11 @@ public class PatternParser {
          * @throws IllegalArgumentException if the block name is invalid
          */
         Block resolve(String blockName);
+    }
+
+    /** A resolver for a pattern laid along a path: {@code gradient(path,...)} reads from it where a place lies. */
+    public interface PathResolver extends BlockResolver {
+        /** From 0 at the start of the path to 1 at its end; NaN off the path. */
+        double along(BlockPos3i pos);
     }
 }

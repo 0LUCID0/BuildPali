@@ -8,7 +8,6 @@ import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 
@@ -135,35 +134,7 @@ public final class CurveCommandHandler {
         }
 
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        return buildPath(player, waypoints, pattern, tension, thickness) >= 0 ? 1 : 0;
-    }
-
-    /**
-     * Lays a Catmull-Rom path through {@code waypoints} in {@code pattern}, {@code thickness}
-     * blocks around the curve. Through an edit session: it undoes, and physics follows the
-     * player's setting (this wrote straight to the world before — no undo, sand fell).
-     *
-     * @return blocks queued, or -1 when the pattern doesn't parse
-     */
-    public static int buildPath(ServerPlayerEntity player, List<BlockPos3i> waypoints, String pattern,
-                                double tension, int thickness) {
-        final Pattern pat;
-        try {
-            pat = PatternParser.parse(pattern,
-                ShapeBlockResolver::resolveBlock);
-        } catch (IllegalArgumentException e) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_pattern", "detail", e)), false);
-            return -1;
-        }
-        ServerWorld world = player.getServerWorld();
-        int bottom = world.getBottomY(), top = world.getTopY();
-        List<BlockPos3i> inside = CurveGenerator.catmullRom(waypoints, tension, thickness).stream()
-            .filter(q -> q.getY() >= bottom && q.getY() < top).toList();
-        SessionEditRunner.apply(player,
-            session -> inside.forEach(q -> session.setBlockWithPattern(q, pat)));
-        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.curve.completed",
-            "count", inside.size(), "waypoints", waypoints.size(), "tension", tension, "thickness", thickness), false);
-        return inside.size();
+        return PathLineBuilder.build(ctx.getSource(), player, waypoints, pattern, tension, thickness, options);
     }
 
     public static int executeCurveClear(CommandContext<ServerCommandSource> ctx) {

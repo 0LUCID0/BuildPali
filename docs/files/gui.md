@@ -874,6 +874,7 @@ Brush, tool, tool-sweep, generator/maze, schematic, clipboard, and format regres
 - `GenCases.java` — Editor harness cases: Generators (vanilla features, ores, recipes, terrain) and the biome panel.
 - `GenMazeCases.java` — Editor harness cases: maze generation in shapes, levels and masks, a preview that is the real maze, solution paths and materials.
 - `ObjectCases.java` — Editor harness cases: what an object command must leave alone, in another dimension and where the world changed.
+- `PathCases.java` — Editor harness cases: the flat path, on the ground, smoothed and with a gradient along it.
 - `SchemCases.java` — Editor harness cases: schematics and their browser, WorldEdit interop, block entities, NBT, objects and display entities.
 - `SlopeCases.java` — Editor harness cases: the slope between two points, by its command and with the mouse.
 - `ToolCases.java` — Editor harness cases: Bound tools, far clicks, wand and the tool panel.

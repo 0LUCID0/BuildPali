@@ -1,9 +1,12 @@
 package dev.buildpali.core.logic.shape;
 import dev.buildpali.api.msg.InputException;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 
 import dev.buildpali.api.world.BlockPos3i;
@@ -56,6 +59,13 @@ public final class CurveGenerator {
             double tension,
             int thickness) {
 
+        Set<BlockPos3i> visited = new LinkedHashSet<>();
+        for (double[] p : curve(waypoints, tension).samples) addWithThickness(visited::add, round(p), thickness);
+        return new ArrayList<>(visited);
+    }
+
+    /** The curve {@link #catmullRom} rounds to blocks: where it runs, and which of its samples are the points given. */
+    public static Curve curve(List<BlockPos3i> waypoints, double tension) {
         if (waypoints == null || waypoints.size() < 2) {
             throw new InputException("msg.parse.shape.at_least_waypoints_are_required", "At least 2 waypoints are required");
         }
@@ -68,7 +78,8 @@ public final class CurveGenerator {
         pts.addAll(waypoints);
         pts.add(waypoints.get(waypoints.size() - 1));       // phantom end
 
-        Set<BlockPos3i> visited = new LinkedHashSet<>();
+        List<double[]> samples = new ArrayList<>();
+        Set<Integer> points = new HashSet<>();
 
         // For each segment between consecutive real waypoints
         for (int i = 1; i < pts.size() - 2; i++) {
@@ -102,16 +113,64 @@ public final class CurveGenerator {
                 double h01 = -2 * t3 + 3 * t2;
                 double h11 =      t3 -     t2;
 
-                int bx = (int) Math.round(h00 * p1x + h10 * m1x + h01 * p2x + h11 * m2x);
-                int by = (int) Math.round(h00 * p1y + h10 * m1y + h01 * p2y + h11 * m2y);
-                int bz = (int) Math.round(h00 * p1z + h10 * m1z + h01 * p2z + h11 * m2z);
-
-                BlockPos3i bp = new BlockPos3i(bx, by, bz);
-                addWithThickness(visited, bp, thickness);
+                if (s == 0 || s == steps) points.add(samples.size());
+                samples.add(new double[] {
+                    h00 * p1x + h10 * m1x + h01 * p2x + h11 * m2x,
+                    h00 * p1y + h10 * m1y + h01 * p2y + h11 * m2y,
+                    h00 * p1z + h10 * m1z + h01 * p2z + h11 * m2z});
             }
         }
 
-        return new ArrayList<>(visited);
+        return new Curve(samples, points);
+    }
+
+    /** A curve as samples less than about half a block apart. */
+    public static final class Curve {
+        /** Block coordinates x, y, z, not rounded. */
+        public final List<double[]> samples;
+        /** The samples that are the points the curve was made through. */
+        public final Set<Integer> points;
+
+        private Curve(List<double[]> samples, Set<Integer> points) {
+            this.samples = samples;
+            this.points = points;
+        }
+
+        /** How far along the curve each sample is, 0 at its start to 1 at its end. */
+        public double[] along() {
+            double[] out = new double[samples.size()];
+            for (int i = 1; i < out.length; i++) out[i] = out[i - 1] + distance(samples.get(i - 1), samples.get(i));
+            double length = out[out.length - 1];
+            for (int i = 0; i < out.length && length > 0; i++) out[i] /= length;
+            return out;
+        }
+    }
+
+    /** {@link #catmullRom}'s blocks, each with how far along the curve (0 to 1) the part of it nearest to the block is. */
+    public static Map<BlockPos3i, Double> placesAlong(Curve curve, int thickness) {
+        Map<BlockPos3i, double[]> nearest = new LinkedHashMap<>();
+        double[] along = curve.along();
+        for (int i = 0; i < along.length; i++) {
+            double[] p = curve.samples.get(i);
+            double t = along[i];
+            addWithThickness(at -> {
+                double d = distance(p, new double[] {at.getX(), at.getY(), at.getZ()});
+                double[] had = nearest.get(at);
+                if (had == null || d < had[0]) nearest.put(at, new double[] {d, t});
+            }, round(p), thickness);
+        }
+        Map<BlockPos3i, Double> out = new LinkedHashMap<>();
+        for (Map.Entry<BlockPos3i, double[]> e : nearest.entrySet()) out.put(e.getKey(), e.getValue()[1]);
+        return out;
+    }
+
+    private static BlockPos3i round(double[] p) {
+        return new BlockPos3i((int) Math.round(p[0]), (int) Math.round(p[1]), (int) Math.round(p[2]));
+    }
+
+    private static double distance(double[] a, double[] b) {
+        double dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
     // -------------------------------------------------------------------------
@@ -120,10 +179,10 @@ public final class CurveGenerator {
 
     /** Adds the center block plus a disc cross-section of radius {@code r}. */
     private static void addWithThickness(
-            Set<BlockPos3i> out, BlockPos3i center, int r) {
+            Consumer<BlockPos3i> out, BlockPos3i center, int r) {
 
         if (r <= 0) {
-            out.add(center);
+            out.accept(center);
             return;
         }
         int cx = center.getX(), cy = center.getY(), cz = center.getZ();
@@ -132,9 +191,9 @@ public final class CurveGenerator {
             long dy2 = (long) dy * dy;
             int maxDx = (int) Math.sqrt(r2 - dy2);
             for (int dx = -maxDx; dx <= maxDx; dx++) {
-                out.add(new BlockPos3i(cx + dx, cy + dy, cz));
-                out.add(new BlockPos3i(cx + dx, cy, cz + dy));
-                out.add(new BlockPos3i(cx, cy + dx, cz + dy));
+                out.accept(new BlockPos3i(cx + dx, cy + dy, cz));
+                out.accept(new BlockPos3i(cx + dx, cy, cz + dy));
+                out.accept(new BlockPos3i(cx, cy + dx, cz + dy));
             }
         }
     }
