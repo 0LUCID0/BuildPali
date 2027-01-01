@@ -1,5 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels;
 
+import net.minecraft.util.math.BlockPos;
+import java.util.List;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.LastToolEdit;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.integration.ShapeCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
@@ -167,8 +170,9 @@ final class ImGuiShapeLineOptions {
             String surface = ImGuiWidgets.choice("st", new String[]{"smart", "flat", "bezier", "catmull"}, st.surfaceType, v -> tr("gui.line.surface." + v));
             if (surface != null) st.surfaceType = surface;
             if (!st.pathPoints.isEmpty() && smallButton(tr("gui.line.surface_fill") + "##surf_go")) {
-                GuiEditorPackets.surface(new ArrayList<>(st.pathPoints), CurrentMaterial.get(),
-                    Math.max(1, st.pathThickness), st.surfaceType);
+                List<BlockPos> points = new ArrayList<>(st.pathPoints);
+                LastToolEdit.run(() -> GuiEditorPackets.surface(points, CurrentMaterial.get(),
+                    Math.max(1, st.pathThickness), st.surfaceType));
             }
         }
         drawSymmetry.run();

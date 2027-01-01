@@ -731,6 +731,7 @@ Pure UI-framework-independent tool logic extracted from editor panels and modals
 - `BrushToolLogic.java` — Pure brush configuration and command-dispatch logic independent of UI toolkit widgets.
 - `FeatureToolLogic.java` — Pure command formatting for the feature placement tool.
 - `GradientToolLogic.java` — Pure gradient ladder computation and command dispatch logic independent of UI widgets.
+- `LastToolEdit.java` — The editor's last edit with a tool, so that a value changed in the tool's options can be applied to it ("apply to the last edit").
 - `LeftToolCatalog.java` — Shallow depth-bounded (max depth <= 2) left command categories reinterpreting /bp command trees for textless icon-first GUI interaction while preserving canonical tool/action IDs.
 - `MultiGradientLogic.java` — Pure multi-stop gradient ordering logic.
 - `PaletteReplaceLogic.java` — Pure selection palette-counting, analogy/color-shift suggestion, and replacement execution logic.
@@ -870,6 +871,7 @@ Brush, tool, tool-sweep, generator/maze, schematic, clipboard, and format regres
 - `FormatCases.java` — Blueprint formats (regions 249-252): core's vanilla structure .nbt keeps a copy's shape and is the game's own format both ways, and the 3D I/O module reads Litematica's bit array, a value split over two longs included.
 - `GenCases.java` — Editor harness cases: Generators (vanilla features, ores, recipes, terrain) and the biome panel.
 - `GenMazeCases.java` — Editor harness cases: maze generation in shapes, levels and masks, a preview that is the real maze, solution paths and materials.
+- `LastToolEditCases.java` — Editor harness cases: a changed tool value applied to the last edit, and when that is refused or not offered.
 - `ObjectCases.java` — Editor harness cases: what an object command must leave alone, in another dimension and where the world changed.
 - `SchemCases.java` — Editor harness cases: schematics and their browser, WorldEdit interop, block entities, NBT, objects and display entities.
 - `ToolCases.java` — Editor harness cases: Bound tools, far clicks, wand and the tool panel.

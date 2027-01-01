@@ -225,7 +225,7 @@ public final class UiToolsPaletteCases {
                 st.textToolFloor = false;
                 // the text tool places the material slot's material (the shared CurrentMaterial)
                 CurrentMaterial.set("gold_block");
-                TextToolLogic.place(regionMin(217).add(2, 1, 6));
+                TextToolLogic.place(regionMin(217).add(2, 1, 6), TextToolLogic.facing());
             },
             () -> {
                 int gold = serverCount(217, "minecraft:gold_block");

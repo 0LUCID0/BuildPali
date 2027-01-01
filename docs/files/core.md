@@ -1572,6 +1572,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.history .
 - `HistoryCompoundSession.java` — Manages atomic compound history recording for multi-step edits, macros, or AI jobs.
 - `HistoryRollback.java` — FastAsyncWorldEdit's //history rollback: another player's recent edits, taken back.
 - `KeptSteps.java` — What the undo steps kept over a restart need of Minecraft: the steps that are not blocks, and whether a block's data is still what the edit put there.
+- `LastToolEdit.java` — Runs the player's last edit with an editor tool again with other values: undone first, one step in the history, and put back when it cannot run.
 - `ToolHistoryService.java` — Per-player undo/redo stack for tool and brush changes: bound brushes and their attributes, tool bindings, target/range/tracemask settings, symmetry planes, and pinned seeds.
 - `UnifiedHistoryService.java` — Unified history service that tracks both block edits and selection changes.
 

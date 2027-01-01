@@ -46,11 +46,46 @@ public final class GuiEditorPackets {
                 len(brushType), len(block), len(mask));
             return;
         }
+        if (unsent != null) {
+            unsent.add(String.join("|", tool, action, String.valueOf(brushType), String.valueOf(block), String.valueOf(radius),
+                String.valueOf(amount), String.valueOf(center), String.valueOf(mask)));
+            return;
+        }
         EditorActionPacketSender.send(tool, action, brushType, block, radius, amount, center, mask);
         // shown as the server runs it: both read the same table
         if ("op".equals(tool)) {
             recordExecutedCommand(EditorOpLine.of(action, block, brushType, mask, amount, radius, center == null ? null : at(center)));
         }
+    }
+
+    private static List<String> unsent;
+
+    /** What {@code actions} would send, as text and without sending it. */
+    public static List<String> unsent(Runnable actions) {
+        List<String> out = new ArrayList<>();
+        unsent = out;
+        try {
+            actions.run();
+        } finally {
+            unsent = null;
+        }
+        return out;
+    }
+
+    /** Marks where the edit {@code number} of a tool begins, for {@link #toolEditAgain}. */
+    public static void toolEditBegins(int number, boolean stroke) {
+        send("again", "begin", "", "", stroke ? 1 : 0, number, BlockPos.ORIGIN, "");
+    }
+
+    public static void toolEditEnds(int number) {
+        send("again", "end", "", "", 0, number, BlockPos.ORIGIN, "");
+    }
+
+    /** The edit {@code number} undone and made again with what {@code actions} sends; a stroke at all its places. */
+    public static void toolEditAgain(int number, Runnable actions) {
+        send("again", "start", "", "", 0, number, BlockPos.ORIGIN, "");
+        actions.run();
+        send("again", "run", "", "", 0, number, BlockPos.ORIGIN, "");
     }
 
     /** Longest block / pattern text one action carries (the core payload's limit). */
@@ -168,7 +203,7 @@ public final class GuiEditorPackets {
 
     /** {@code clean}: the whole line as it would be typed in chat. */
     private static synchronized void recordTyped(String clean) {
-        if (auditTap != null) return;
+        if (auditTap != null || unsent != null) return;
         long now = System.currentTimeMillis();
         lastExecutedCommand = clean;
         lastExecutedCommandMs = now;

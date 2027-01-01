@@ -379,7 +379,7 @@ public final class SessionEditRunner {
      *
      * <p>An edit the player's group may not have at once with those running or waiting is refused here, and one that
      * changes too many blocks when it writes (see {@link AsyncEditSession#setBlockLimit}): the player is told, nothing
-     * is written. Work that edits nothing goes through {@link #reading}.</p>
+     * is written. Work that is no edit of theirs goes through {@link #uncounted}.</p>
      *
      * @return whether {@code edit} already ran (nothing was ahead of it in the queue)
      */
@@ -393,8 +393,11 @@ public final class SessionEditRunner {
         return start(player, objectEdit, edit);
     }
 
-    /** Runs {@code job}, which only reads the world, as the player's next job: after the edits issued before it. */
-    public static void reading(ServerPlayerEntity player, Supplier<CompletableFuture<?>> job) {
+    /**
+     * Runs {@code job} as the player's next one, after the edits issued before it, whatever number of edits their group
+     * may have at once: it changes nothing, or it takes an edit back.
+     */
+    public static void uncounted(ServerPlayerEntity player, Supplier<CompletableFuture<?>> job) {
         if (player != null && job != null) start(player, false, job);
     }
 

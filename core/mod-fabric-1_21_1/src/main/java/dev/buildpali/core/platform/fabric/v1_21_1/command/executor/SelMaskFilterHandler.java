@@ -56,7 +56,7 @@ public final class SelMaskFilterHandler {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.sel.trim.too_big", "volume", volume, "max", TRIM_MAX_VOLUME)), false);
             return 0;
         }
-        SessionEditRunner.reading(player, () -> {
+        SessionEditRunner.uncounted(player, () -> {
             ServerWorld serverWorld = player.getServerWorld();
             var bound = MaskBinding.bind(mask,
                 new FabricWorldAccess(serverWorld, false), min, max, min,

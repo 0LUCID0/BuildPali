@@ -85,7 +85,7 @@ public final class SelectionWarps {
      * so it counts after the edits before it; read only.
      */
     public static void paletteCount(ServerPlayerEntity player) {
-        SessionEditRunner.reading(player, () -> {
+        SessionEditRunner.uncounted(player, () -> {
             var sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
             if (sel == null || !sel.isComplete()) {
                 player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.no_selection")), false);
