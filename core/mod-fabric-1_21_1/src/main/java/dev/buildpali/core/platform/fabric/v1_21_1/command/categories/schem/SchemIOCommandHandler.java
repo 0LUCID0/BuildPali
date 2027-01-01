@@ -9,11 +9,11 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.buildpali.api.clipboard.Clipboard;
-import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.SchematicManagerState;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.BasicClipboardActionHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object.ObjectArchiveCommandHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBiomeGhostHelper;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.BlueprintInstallPayload;
@@ -76,13 +76,14 @@ public final class SchemIOCommandHandler {
                 .executes(ctx -> executeLoadOrObject(ctx, StringArgumentType.getString(ctx, "name")))));
 
         var pasteOpts = OptionsArgument.declare("hidden", CommandOptions.Kind.BOOLEAN);
+        pasteOpts.putAll(BasicClipboardActionHandler.PASTE_OPTIONS);
         schem.then(CommandManager.literal("paste")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schematic", "paste"))
             .then(OptionsArgument.attach(
                 CommandManager.argument("name", PatternArgumentType.pattern())
                     .suggests(SchemIOCommandHandler::suggestNames),
                 pasteOpts, (ctx, o) -> executePasteOrObject(ctx,
-                    StringArgumentType.getString(ctx, "name"), o.flag("hidden")))));
+                    StringArgumentType.getString(ctx, "name"), o))));
 
         schem.then(CommandManager.literal("info")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schematic", "info"))
@@ -161,11 +162,17 @@ public final class SchemIOCommandHandler {
         return inTurn(ctx, c -> load(ctx, name) == null ? 0 : 1);
     }
 
-    private static int executePasteOrObject(CommandContext<ServerCommandSource> ctx, String name, boolean hidden) {
+    private static int executePasteOrObject(CommandContext<ServerCommandSource> ctx, String name, CommandOptions options) {
+        boolean hidden = options.flag("hidden");
         if (hidden || (hasArchive(name) && !hasSchematic(name))) {
+            for (String word : BasicClipboardActionHandler.PASTE_OPTIONS.keySet()) {
+                if (!options.has(word)) continue;
+                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.schem.object_no_option", "word", word));
+                return 0;
+            }
             return ObjectArchiveCommandHandler.executePaste(ctx, name, hidden);
         }
-        return executePaste(ctx, name);
+        return executePaste(ctx, name, options);
     }
 
     private static boolean hasSchematic(String name) {
@@ -296,25 +303,16 @@ public final class SchemIOCommandHandler {
         return null;
     }
 
-    /** Loads {@code name} and pastes it where the player stands now. */
-    private static int executePaste(CommandContext<ServerCommandSource> ctx, String name) {
+    /** Loads {@code name} and pastes it as {@code /bp clipboard paste} would. */
+    private static int executePaste(CommandContext<ServerCommandSource> ctx, String name, CommandOptions options) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
             return 0;
         }
-        BlockPos3i here = BlockPos3i.of((int) Math.floor(player.getX()),
-            (int) Math.floor(player.getY()), (int) Math.floor(player.getZ()));
         Clipboard[] loaded = {null};
         int read = inTurn(ctx, c -> (loaded[0] = load(ctx, name)) == null ? 0 : 1);
-        if (read == 0) return 0;
-        int[] result = {1};
-        ClipboardEngine.pasteInTurn(player, () -> loaded[0], cb -> here, false, (cb, target, blocks) -> {
-            if (blocks >= 0) return;
-            result[0] = 0;
-            if (blocks == ClipboardEngine.ERR_TOO_LARGE) ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.too_large"));
-        });
-        return result[0];
+        return read == 0 ? 0 : BasicClipboardActionHandler.paste(ctx, () -> loaded[0], options);
     }
 
     public static int executeExport(CommandContext<ServerCommandSource> ctx, String name, boolean overwrite) {

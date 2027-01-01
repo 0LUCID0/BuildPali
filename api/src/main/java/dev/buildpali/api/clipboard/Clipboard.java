@@ -21,6 +21,14 @@ public interface Clipboard {
     BlockPos3i getOrigin();
 
     /**
+     * Where the player stood when copying, counted from cell 0, 0, 0; a paste puts this point where the player stands.
+     * Null when nobody stood anywhere (a file that records none): the smallest corner takes its place.
+     */
+    default BlockPos3i getCopyPoint() {
+        return null;
+    }
+
+    /**
      * Create a new clipboard with a different origin.
      */
     Clipboard withOrigin(BlockPos3i newOrigin);

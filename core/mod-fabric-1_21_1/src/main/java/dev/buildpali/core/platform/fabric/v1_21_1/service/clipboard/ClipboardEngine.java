@@ -83,8 +83,9 @@ public final class ClipboardEngine {
         Region shape = sel.getActiveRegion();   // non-cuboid selection, or null
         Mask keep = globalSourceMask(player);
         ServerWorld world = (ServerWorld) player.getWorld();
-        if (!entities) return copyCells(player, cut, min, max, shape, keep, List::of);
-        if (!cut) return copyCells(player, false, min, max, shape, keep, () -> EntityCopies.read(world, min, max, shape));
+        BlockPos3i stood = standing(player);
+        if (!entities) return copyCells(player, cut, min, max, shape, keep, stood, List::of);
+        if (!cut) return copyCells(player, false, min, max, shape, keep, stood, () -> EntityCopies.read(world, min, max, shape));
         List<ClipboardEntity> taken = new ArrayList<>();
         try (var edit = PlayerWorkQueue.getOrCreate(player.getUuidAsString()).oneEdit("Cut")) {
             // before the blocks: a painting whose wall has gone drops
@@ -92,18 +93,35 @@ public final class ClipboardEngine {
                 taken.addAll(EntityCopies.asNew(EntityCopies.take(player, min, max, shape, "Cut entities")));
                 return null;
             });
-            return copyCells(player, true, min, max, shape, keep, () -> taken);
+            return copyCells(player, true, min, max, shape, keep, stood, () -> taken);
         }
     }
 
+    /** The block the player stands in. */
+    public static BlockPos3i standing(ServerPlayerEntity player) {
+        return BlockPos3i.of((int) Math.floor(player.getX()), (int) Math.floor(player.getY()), (int) Math.floor(player.getZ()));
+    }
+
+    /** {@code p} counted from {@code corner}. */
+    private static BlockPos3i from(BlockPos3i corner, BlockPos3i p) {
+        return BlockPos3i.of(p.getX() - corner.getX(), p.getY() - corner.getY(), p.getZ() - corner.getZ());
+    }
+
+    /** Where cell 0, 0, 0 of {@code clipboard} goes for the place its player stood at when copying to come to {@code here}. */
+    public static BlockPos3i relativeTo(BlockPos3i here, Clipboard clipboard) {
+        BlockPos3i stood = clipboard.getCopyPoint();
+        return stood == null ? here : from(stood, here);
+    }
+
     private static int copyCells(ServerPlayerEntity player, boolean cut, BlockPos3i min, BlockPos3i max, Region shape, Mask keep,
-                                 Supplier<List<ClipboardEntity>> entities) {
+                                 BlockPos3i stood, Supplier<List<ClipboardEntity>> entities) {
         // read (and for a cut, cleared) as the player's next job, after the edits issued before this one have written:
         // read at issue, a copy right after a set took the blocks from before the set, and a cut cleared the new ones
         String id = player.getUuidAsString();
         return SessionEditRunner.applyReading(player, session -> {
             ClipboardImpl clipboard = readRegion((ServerWorld) player.getWorld(), min, max, shape, keep);
             clipboard.setEntities(entities.get());
+            clipboard.setCopyPoint(from(min, stood));
             BuildPaliCoreFabricMod.setPlayerClipboard(id, clipboard);
             ClipboardHistory.push(id, clipboard);
             if (cut) {
@@ -142,9 +160,10 @@ public final class ClipboardEngine {
         if (volume > maxVolume()) return ERR_TOO_LARGE;
         ServerWorld world = (ServerWorld) player.getWorld();
         Region shape = sel.getActiveRegion();
+        BlockPos3i stood = from(min, standing(player));
         inTurn(player, () -> {
             BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(),
-                new LazyClipboard(() -> readRegion(world, min, max, shape)));
+                new LazyClipboard(() -> readRegion(world, min, max, shape), stood));
             return 1;
         });
         return (int) volume;
@@ -182,10 +201,14 @@ public final class ClipboardEngine {
     /** A clipboard that reads its region each time it is read. */
     private static final class LazyClipboard implements Clipboard {
         private final Supplier<Clipboard> read;
+        private final BlockPos3i copyPoint;
 
-        LazyClipboard(Supplier<Clipboard> read) {
+        LazyClipboard(Supplier<Clipboard> read, BlockPos3i copyPoint) {
             this.read = read;
+            this.copyPoint = copyPoint;
         }
+
+        @Override public BlockPos3i getCopyPoint() { return copyPoint; }
 
         @Override public ClipboardBounds getBounds() { return read.get().getBounds(); }
         @Override public BlockPos3i getOrigin() { return read.get().getOrigin(); }

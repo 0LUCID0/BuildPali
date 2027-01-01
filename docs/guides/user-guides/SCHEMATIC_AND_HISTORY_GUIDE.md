@@ -50,7 +50,7 @@
 |---|---|---|
 | `/bp schematic save <이름> [from=object]` | 활성 클립보드(또는 오브젝트)를 `config/buildpali/schematics/`에 저장 | `/bp schematic save watchtower` |
 | `/bp schematic load <이름>` | 설계도를 클립보드로 불러오고 GUI 유령 미리보기 갱신 | `/bp schematic load watchtower` |
-| `/bp schematic paste <이름> [옵션]` | 불러오기와 붙여넣기를 한 번에 실행 (`-a` 공기 제외, `-o` 원위치) | `/bp schematic paste watchtower -a` |
+| `/bp schematic paste <이름> [옵션]` | 불러오기와 붙여넣기를 한 번에 실행 (옵션은 `/bp clipboard paste`와 같음: `-a` 공기 제외, `corner=true` 모서리 기준, `-o` 원위치) | `/bp schematic paste watchtower -a` |
 | `/bp schematic list` | 저장된 설계도 및 WorldEdit 폴더 파일 목록 | `/bp schematic list` |
 | `/bp schematic info <이름>` | 설계도 또는 `.bpobj`의 크기·블록 수 확인 | `/bp schematic info watchtower` |
 | `/bp schematic materials [이름]` | 클립보드 또는 설계도 파일의 전체 재료 명세표 출력 | `/bp schematic materials watchtower` |

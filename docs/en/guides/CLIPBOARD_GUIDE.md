@@ -12,6 +12,8 @@
 ## 1. How Clipboard Coordinates Work
 
 - By default, `/bp clipboard paste` anchors the **minimum corner (west · bottom · north)** of the clipboard at your standing block.
+- A paste keeps the build where it lay around you: copy from three blocks in front of a house and it is pasted three blocks in front of where you stand now. Rotating or flipping turns that point along, and `.nbt` and `.schem` files keep it.
+- Pass `corner=true` to put the clipboard's lowest corner on the block you stand in, or `at=x,y,z` to put it at a coordinate.
 - Pass `-o` (`origin=true`) to paste back at the exact world coordinates where the structure was originally copied.
 - Copying a **sphere, cylinder, or lasso** selection captures only the blocks inside that shape—pasting leaves surrounding world blocks outside the shape untouched.
 - Maximum copy volume obeys the server's `maxSelectionVolume` limit (default 10 million blocks).
@@ -24,7 +26,7 @@
 |---|---|---|
 | `/bp clipboard copy` | `-e` (`entities=true`), `lazy=true` | Copy active selection. `-e` captures armor stands, item frames, paintings, and displays (with poses, names, and gear). `lazy=true` defers reading source blocks until paste time |
 | `/bp clipboard cut` | `-e` (`entities=true`) | Copy and replace source blocks with air (fully undoable via `/bp history undo`). Without `-e`, entities remain in place |
-| `/bp clipboard paste` | `-a` (`skipair=true`), `-o` (`origin=true`), `-s` (`moveselection=true`) | Paste clipboard. `-a` skips air blocks; `-o` pastes at original origin; `-s` moves your selection box onto the pasted bounds |
+| `/bp clipboard paste` | `-a` (`skipair=true`), `corner=true`, `at=x,y,z`, `-o` (`origin=true`), `-s` (`moveselection=true`) | Paste relative to where you stood when copying. `-a` skips air blocks; `corner=true` puts the lowest corner at your block; `-o` pastes at original origin; `-s` moves your selection box onto the pasted bounds |
 | `/bp clipboard info` | — | Print clipboard dimensions, block count, and entity count |
 | `/bp clipboard clear` | — | Free the active clipboard |
 
