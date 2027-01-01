@@ -56,6 +56,9 @@ extra_javascript:
   - javascripts/bp-docs.js
   - javascripts/bp-playground.js
 
+hooks:
+  - tools/docs/repo_links.py
+
 plugins:
   - search:
       lang:
@@ -71,6 +74,8 @@ markdown_extensions:
   - tables
   - toc:
       permalink: true
+      # keeps Hangul in heading anchors, as GitHub does; the default drops it and leaves "_1", "_2"
+      slugify: !!python/object/apply:pymdownx.slugs.slugify {kwds: {case: lower}}
       toc_depth: 3
   - pymdownx.details
   - pymdownx.emoji:

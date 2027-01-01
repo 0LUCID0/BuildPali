@@ -56,6 +56,9 @@ extra_javascript:
   - javascripts/bp-docs.js
   - javascripts/bp-playground.js
 
+hooks:
+  - tools/docs/repo_links.py
+
 plugins:
   - search:
       lang: en
