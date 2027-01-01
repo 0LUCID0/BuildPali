@@ -1,0 +1,481 @@
+"""Checks with the real permission and claim mods on a dedicated server of our own: LuckPerms, Flan, Open Parties and Claims.
+
+Parts:
+- the mods' jars come from a folder given on the command line (nothing is downloaded) and go into a server made for this run
+- program: an outside program over MCP when its owner loses a right, and under the limits of the owner's group
+- luckperms: every node denied and granted, the limits of a group, a change while the player is in the game
+- flan, opac: another player's claim against blocks, entities, paste, brush, undo and navigate up
+- together: all mods at once, then the server without them
+"""
+import argparse
+import glob
+import json
+import os
+import re
+import shutil
+import sys
+import time
+import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import server_safety as base  # noqa: E402
+from server_safety import check, select, texts  # noqa: E402
+
+JARS = {
+    "luckperms": ["LuckPerms-*.jar"],
+    "flan": ["flan-*.jar"],
+    "ai": [],
+    "opac": ["open-parties-and-claims-*.jar", "ForgeConfigAPIPort-*.jar"],
+}
+# one command for each node that no other node is asked for
+NODE_COMMANDS = {
+    "buildpali.selection": "selection pos1 0 100 0",
+    "buildpali.edit": "edit set stone",
+    "buildpali.navigate": "navigate up 2",
+    "buildpali.generate": "generate sphere stone 2 at=4,140,4",
+    "buildpali.clipboard": "clipboard info",
+    "buildpali.schematic": "schematic list",
+    "buildpali.brush": "tool brush sphere stone 3",
+    "buildpali.history": "history list",
+    "buildpali.config": "system report",
+    "buildpali.alias.manage": "custom alias remove anns",
+    "buildpali.args.global": "custom arguments global list",
+}
+# nodes inside /bp custom, which asks for its own first
+INSIDE_CUSTOM = ("buildpali.alias.manage", "buildpali.args.global")
+# Flan asks for a newer Fabric API than the one the mod is built with
+FABRIC_API = "fabric-api-0.116.18+1.21.1.jar"
+
+
+def put_mods(folder, mods_from, names):
+    """The jars of {@code names} in the server's mods folder, and none of the others."""
+    for patterns in JARS.values():
+        for pattern in patterns:
+            for old in glob.glob(os.path.join(folder, "mods", pattern)):
+                os.remove(old)
+    newer = glob.glob(os.path.join(os.path.expanduser("~"), ".gradle", "caches", "modules-2", "files-2.1", "**", FABRIC_API), recursive=True)
+    if not newer:
+        sys.exit(f"{FABRIC_API} is not in the Gradle cache")
+    for old in glob.glob(os.path.join(folder, "mods", "fabric-api-*.jar")):
+        os.remove(old)
+    shutil.copy2(newer[0], os.path.join(folder, "mods"))
+    for old in glob.glob(os.path.join(folder, "mods", "buildpali-ai-*.jar")):
+        os.remove(old)
+    if "ai" in names:
+        ours = [j for j in glob.glob(os.path.join(base.bench.REPO_ROOT, "ai", "mod-fabric-1_21_1", "build", "libs", "buildpali-ai-*.jar"))
+                if not j.endswith(("-dev.jar", "-sources.jar", "-all.jar"))]
+        if len(ours) != 1:
+            sys.exit(f"{len(ours)} AI jars built; run :ai:mod-fabric-1_21_1:remapJar")
+        shutil.copy2(ours[0], os.path.join(folder, "mods"))
+    for name in names:
+        for pattern in JARS[name]:
+            found = glob.glob(os.path.join(mods_from, pattern))
+            if len(found) != 1:
+                sys.exit(f"{pattern}: {len(found)} jars in {mods_from}, one needed")
+            shutil.copy2(found[0], os.path.join(folder, "mods"))
+
+
+def said(p, line, seconds=1.0):
+    """What the player is told after one /bp line."""
+    before = len(p.messages())
+    p.bp(line)
+    time.sleep(seconds)
+    return texts(p)[before:]
+
+
+def refused(answers):
+    """The game hides a command its player may not use: it is unknown to them, in survival with the reason."""
+    return any("command.unknown" in a or "buildpali.survival" in a or "No alias named" in a or "Unknown or incomplete command" in a for a in answers)
+
+
+def lp(s, line):
+    s.rc.cmd("lp " + line)
+    time.sleep(0.4)
+
+
+def luckperms(s):
+    p, ann = s.player("Nora", op=False), s.player("Ann", op=True)
+    wrong = []
+    for node, line in NODE_COMMANDS.items():
+        theirs = node == "buildpali.alias.manage"   # the right over an alias of someone else
+        if theirs:
+            said(ann, "custom alias add anns edit set stone")
+        lp(s, f"user Nora permission set buildpali.custom {str(node in INSIDE_CUSTOM).lower()}")
+        if not refused(said(p, line)):
+            wrong.append(f"{node} open to anyone: {texts(p)[-3:]}")
+        lp(s, f"user Nora permission set {node} true")
+        time.sleep(2.2)   # an answer is kept for two seconds
+        got = said(p, line)
+        if refused(got):
+            wrong.append(f"{node} granted but {got}")
+        lp(s, f"user Nora permission set {node} false")
+        if theirs:
+            said(ann, "custom alias add anns edit set stone")
+        s.rc.cmd("op Nora")
+        time.sleep(2.2)
+        if not refused(said(p, line)):
+            wrong.append(f"{node} denied to an operator but allowed")
+        s.rc.cmd("deop Nora")
+        lp(s, f"user Nora permission unset {node}")
+        time.sleep(2.2)
+    ann.close()
+    check("luckperms.nodes_deny_and_grant_while_online", not wrong, wrong or f"{len(NODE_COMMANDS)} nodes")
+
+    # survival: only the node opens the tools
+    lp(s, "user Nora permission set buildpali.edit true")
+    s.rc.cmd("gamemode survival Nora")
+    time.sleep(2.2)
+    shut = refused(said(p, "edit set stone"))
+    lp(s, "user Nora permission set buildpali.survival true")
+    time.sleep(2.2)
+    check("luckperms.survival", shut and not refused(said(p, "edit set stone")))
+    s.rc.cmd("gamemode creative Nora")
+    limits(s, p)
+    p.close()
+    time.sleep(1)
+
+
+def limits(s, p):
+    lp(s, "creategroup small")
+    lp(s, "creategroup big")
+    for node in ("selection", "edit", "generate", "history", "brush", "navigate", "limits.small"):
+        lp(s, f"group small permission set buildpali.{node} true")
+    lp(s, "group big permission set buildpali.limits.big true")
+    lp(s, "user Nora parent add small")
+    time.sleep(2.2)
+    s.rc.cmd("fill 0 100 0 20 103 20 air")
+    select(p, (0, 100, 0), (9, 100, 9))
+    told = said(p, "edit set gold_block")
+    over = not s.has((0, 100, 0), "gold_block") and any("maxBlocksPerEdit" in t for t in told)
+    told2 = said(p, "system job confirm")
+    over &= not s.has((0, 100, 0), "gold_block")
+    check("limits.blocks_of_one_edit", over, told + told2)
+    select(p, (0, 100, 0), (6, 100, 6))
+    said(p, "edit set gold_block")
+    check("limits.an_edit_under_it_runs", s.has((6, 100, 6), "gold_block"))
+    told = said(p, "tool brush sphere stone 5")
+    check("limits.radius", any("limit (3)" in t for t in told), told)
+    for block in ("stone", "dirt", "glass", "sand", "gold_block"):
+        said(p, "edit set " + block, 0.5)
+    for _ in range(5):
+        said(p, "history undo", 0.5)
+    # three steps are kept: back from gold through sand and glass to dirt
+    check("limits.undo_steps", s.has((0, 100, 0), "dirt"), texts(p)[-2:])
+    lp(s, "user Nora parent add big")
+    time.sleep(2.2)
+    select(p, (0, 100, 0), (9, 100, 9))
+    said(p, "edit set gold_block")
+    check("limits.the_largest_of_two_groups_while_online", s.has((9, 100, 9), "gold_block"), texts(p)[-2:])
+    lp(s, "user Nora parent remove big")
+    lp(s, "user Nora parent remove small")
+
+
+def every_edit(s):
+    """A player whose group may change 50 blocks at once: whatever the edit is, all of it or nothing is written."""
+    p = s.player("Nora", op=True)
+    s.rc.cmd("gamemode creative Nora")
+    s.rc.cmd("fill 0 99 0 31 99 31 dirt")
+    s.rc.cmd("fill 0 100 0 31 115 31 air")
+    lo, hi = (0, 100, 0), (9, 100, 9)
+
+    def untouched(y0=100, y1=115):
+        """Whether those layers are as they were copied."""
+        return "passed" in s.rc.cmd(f"execute if blocks 0 {y0} 0 31 {y1} 31 0 {y0 + 100} 0 all").lower()
+
+    def copy_of_now():   # what the boxes are compared with
+        s.rc.cmd("clone 0 84 0 31 99 31 0 184 0")
+        s.rc.cmd("clone 0 100 0 31 115 31 0 200 0")
+
+    copy_of_now()
+    # without a group the same edits run: the check means something only then
+    lp(s, "creategroup small")
+    lp(s, "group small permission set buildpali.limits.small true")
+    lp(s, "creategroup one")
+    lp(s, "group one permission set buildpali.limits.one true")
+    # a schematic and a clipboard of 100 blocks, made before the limit
+    s.rc.cmd("fill 0 120 0 9 120 9 emerald_block")
+    select(p, (0, 120, 0), (9, 120, 9))
+    said(p, "clipboard copy")
+    said(p, "schematic save limited")
+    said(p, "history snapshot save limited", 2)
+    s.rc.cmd("fill 0 120 0 9 120 9 stone")
+    select(p, lo, hi)
+    edits = {
+        "paste": "clipboard paste at=2,102,2",
+        "schematic": "schematic paste limited",
+        "stack": "clipboard stack 3 up",
+        "near": "near replace dirt gold_block 12 at=12,99,12",
+        "forest": "edit forest oak 1 box=0,99,0,31,115,31",
+        "scatter": "near scatter stone 12 1 at=12,99,12",
+        "regenerate": "edit regenerate box=0,90,0,9,99,9",
+        "shape": "generate sphere stone 6 at=12,108,12",
+        "snapshot": "history snapshot restore limited",
+    }
+    s.rc.cmd("execute in overworld run tp Nora 12.5 101 12.5")
+    for limited in (False, True):
+        if limited:
+            lp(s, "user Nora parent add small")
+            time.sleep(2.2)
+        for name, line in edits.items():
+            told = said(p, line, 4 if name == "regenerate" else 2)
+            same = untouched() and untouched(84, 99)
+            if name == "snapshot":
+                same = s.has((0, 120, 0), "stone")
+            if limited:
+                named = any("maxBlocksPerEdit" in t for t in told)
+                check(f"every_edit.{name}", same and named, told)
+            elif same:
+                check(f"every_edit.{name}_runs_without_a_group", False, told)
+            said(p, "history undo", 1.5)
+            if name == "snapshot":
+                s.rc.cmd("fill 0 120 0 9 120 9 stone")
+            elif not limited and not (untouched() and untouched(84, 99)):   # not what is checked here: put it back
+                print(f"     {name}: undo left something: {texts(p)[-2:]}", flush=True)
+                s.rc.cmd("clone 0 184 0 31 199 31 0 84 0")
+                s.rc.cmd("clone 0 200 0 31 215 31 0 100 0")
+    # taking an edit back stays free: a big one from before the group
+    lp(s, "user Nora parent remove small")
+    time.sleep(2.2)
+    select(p, lo, hi)
+    said(p, "edit set gold_block")
+    lp(s, "user Nora parent add small")
+    time.sleep(2.2)
+    big = s.has((9, 100, 9), "gold_block")
+    told = said(p, "history undo")
+    check("every_edit.undo_is_free", big and s.has((9, 100, 9), "air"), told)
+    told = said(p, "history redo")
+    check("every_edit.redo_is_free", s.has((9, 100, 9), "gold_block"), told)
+    said(p, "history undo")
+    # two edits at once, one allowed
+    lp(s, "user Nora parent remove small")
+    lp(s, "user Nora parent add one")
+    time.sleep(2.2)
+    select(p, (0, 120, 0), (99, 159, 99))
+    before = len(p.messages())
+    p.bp("edit set stone")
+    p.bp("edit set gold_block")
+    p.bp("near replace stone dirt 3 at=5,125,5")
+    time.sleep(8)
+    told = texts(p)[before:]
+    check("every_edit.second_at_once_refused", sum("maxJobs" in t for t in told) == 2 and s.has((9, 150, 9), "stone")
+          and s.has((5, 125, 5), "stone"), told)
+    told = said(p, "edit set gold_block", 6)
+    check("every_edit.next_one_runs_after", s.has((9, 150, 9), "gold_block"), told)
+    before = len(p.messages())
+    p.bp("edit set stone")
+    p.bp("history undo")
+    time.sleep(8)
+    check("every_edit.undo_while_one_runs", not any("maxJobs" in t for t in texts(p)[before:]), texts(p)[before:])
+    p.close()
+    time.sleep(1)
+
+
+def claims(s, name, claim, unclaim):
+    """Edits of Bea, an operator without the bypass, into the land of Ann: x 32..47, z 32..47, an edit over x 24..55."""
+    s.rc.cmd("fill 24 100 32 55 104 47 air")
+    s.rc.cmd("fill 24 100 32 55 100 47 stone")
+    s.rc.cmd("kill @e[type=armor_stand]")
+    s.rc.cmd('summon armor_stand 40 101 40 {NoGravity:1b,Tags:["hers"]}')
+    s.rc.cmd('summon armor_stand 28 101 40 {NoGravity:1b,Tags:["free"]}')
+    ann, bea = s.player("Ann", op=True), s.player("Bea", op=True)
+    s.rc.cmd("gamemode creative Bea")
+    inside = [(32, 100, 32), (47, 100, 47), (40, 100, 40)]
+    outside = [(31, 100, 40), (48, 100, 40), (24, 100, 32)]
+    lo, hi = (24, 100, 32), (55, 100, 47)
+
+    # an edit from before there was a claim
+    select(bea, lo, hi)
+    said(bea, "edit set gold_block")
+    before = all(s.has(p, "gold_block") for p in inside + outside)
+    claimed = claim(ann)
+    print(f"     {name}: claimed: {claimed}", flush=True)
+    said(bea, "history undo", 2)
+    check(f"{name}.undo_over_a_later_claim", before and all(s.has(p, "gold_block") for p in inside)
+          and all(s.has(p, "stone") for p in outside), texts(bea)[-2:])
+    s.rc.cmd("fill 24 100 32 55 100 47 stone")
+    told = said(bea, "edit set diamond_block", 2)
+    check(f"{name}.edit_skips_it", all(s.has(p, "stone") for p in inside) and all(s.has(p, "diamond_block") for p in outside), told)
+    said(bea, "history undo")
+    said(bea, "edit replace stone dirt", 2)
+    check(f"{name}.replace_skips_it", all(s.has(p, "stone") for p in inside) and all(s.has(p, "dirt") for p in outside))
+    said(bea, "history undo")
+    # paste: a copy of free land laid over the border
+    s.rc.cmd("fill 24 110 32 55 110 47 emerald_block")
+    select(bea, (24, 110, 32), (55, 110, 47))
+    said(bea, "clipboard copy")
+    told = said(bea, "clipboard paste at=24,100,32", 2)
+    check(f"{name}.paste_skips_it", all(s.has(p, "stone") for p in inside) and any(s.has(p, "emerald_block") for p in outside), told)
+    said(bea, "history undo")
+    told = said(bea, "generate sphere gold_block 6 at=32,100,40", 2)
+    check(f"{name}.shape_skips_it", s.has((34, 100, 40), "stone") and s.has((30, 100, 40), "gold_block"), told)
+    said(bea, "history undo")
+    bea.bp("entity delete @e[tag=hers]")
+    bea.bp("entity delete @e[tag=free]")
+    time.sleep(1)
+    there = lambda tag: "passed" in s.rc.cmd(f"execute if entity @e[tag={tag}]").lower()
+    check(f"{name}.entities", there("hers") and not there("free"), texts(bea)[-2:])
+    s.rc.cmd("execute in overworld run tp Bea 40.5 101 40.5")
+    time.sleep(0.5)
+    told = said(bea, "navigate up 10")
+    check(f"{name}.navigate_up_leaves_no_glass", s.has((40, 110, 40), "emerald_block") and all(
+        s.has((40, y, 40), "air") for y in (109, 111, 112)), told)
+    # its owner builds there
+    select(ann, (32, 100, 32), (47, 100, 47))
+    told = said(ann, "edit set bricks", 2)
+    check(f"{name}.the_owner_may", all(s.has(p, "bricks") for p in inside), told)
+    s.rc.cmd("fill 24 100 32 55 100 47 stone")
+    unclaim(ann)
+    ann.close()
+    bea.close()
+    time.sleep(1)
+
+
+MCP_PORT = 25587
+
+
+def call(key, tool, arguments):
+    """The answer to one tool call: an error code, or "ok"."""
+    body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool, "arguments": arguments}}
+    request = urllib.request.Request(f"http://127.0.0.1:{MCP_PORT}/mcp", json.dumps(body).encode(),
+                                     {"Content-Type": "application/json", "Authorization": "Bearer " + key})
+    with urllib.request.urlopen(request, timeout=30) as answer:
+        got = json.load(answer)
+    return got["error"]["data"]["errorCode"] if "error" in got else "ok"
+
+
+def program(s):
+    nora = s.player("Nora", op=False)
+    for node in ("ai", "selection", "edit", "history", "region.read", "command"):
+        lp(s, f"user Nora permission set buildpali.{node} true")
+    s.rc.cmd(f"bp ai mcp start {MCP_PORT}")
+    time.sleep(2.2)
+    s.rc.cmd("fill 0 100 0 20 103 20 air")
+    key = re.search(r"bp_[0-9a-f]{16,}", " ".join(said(nora, "ai mcp key add helper owner")))
+    if not key:
+        check("program.key", False, texts(nora)[-3:])
+        return
+    key = key.group(0)
+    at = lambda x, y, z: {"x": x, "y": y, "z": z}
+    edit = lambda block: call(key, "command.run", {"name": "bp edit set", "arguments": {"pattern": block}})
+    chosen = call(key, "selection.set", {"pos1": at(0, 100, 0), "pos2": at(9, 100, 9)})
+    first = edit("gold_block")
+    time.sleep(1)
+    check("program.builds_with_its_owners_right", first == "ok" and s.has((9, 100, 9), "gold_block"), f"{chosen} {first}")
+    lp(s, "user Nora permission set buildpali.edit false")
+    time.sleep(2.2)
+    then = edit("stone")
+    time.sleep(1)
+    check("program.loses_the_right_with_its_owner", s.has((9, 100, 9), "gold_block"), then)
+    lp(s, "user Nora permission set buildpali.edit true")
+    lp(s, "user Nora permission set buildpali.limits.small true")
+    time.sleep(2.2)
+    then = edit("stone")
+    time.sleep(1)
+    check("program.is_held_to_its_owners_group", s.has((9, 100, 9), "gold_block"), then)
+    nora.close()
+    time.sleep(1)
+    try:
+        then = edit("dirt")
+    except OSError as e:
+        then = str(e)
+    time.sleep(1)
+    check("program.does_nothing_without_its_owner", s.has((9, 100, 9), "gold_block"), then)
+    s.rc.cmd("bp ai mcp stop")
+
+
+def typed(p, line):
+    """One command as the player types it; what they are told."""
+    before = len(p.messages())
+    p.send_command(line)
+    time.sleep(1)
+    return texts(p)[before:]
+
+
+def opac(s):
+    check("opac.connected_by_itself", "Open Parties and Claims connected" in s.text())
+    opac_claims(s, "opac")
+
+
+def opac_claims(s, name):   # a claim is the chunk she stands in
+    claims(s, name, lambda ann: stand_and(s, ann, "/oclaims claim"), lambda ann: stand_and(s, ann, "/oclaims unclaim"))
+
+
+FLAN_LAND = "/flan add 32 64 32 47 64 47"
+
+
+def flan(s):
+    check("flan.found_by_itself", "no protection providers connected" not in s.text())
+    claims(s, "flan", lambda ann: typed(ann, FLAN_LAND), lambda ann: stand_and(s, ann, "/flan delete"))
+
+
+def stand_and(s, p, line):
+    s.rc.cmd("execute in overworld run tp Ann 40 105 40")
+    time.sleep(0.5)
+    return typed(p, line)
+
+
+def together(s):
+    """LuckPerms, Flan and Open Parties and Claims at once: each land is kept by its own mod."""
+    check("together.both_connected", "Open Parties and Claims connected" in s.text()
+          and "no protection providers connected" not in s.text())
+    lp(s, "group default permission set buildpali.edit true")
+    claims(s, "together_flan", lambda ann: typed(ann, FLAN_LAND), lambda ann: stand_and(s, ann, "/flan delete"))
+    opac_claims(s, "together_opac")
+
+
+def without(s):
+    p = s.player("Ann", op=True)
+    s.rc.cmd("fill 32 100 32 47 100 47 stone")
+    check("without.edits_run", "no protection providers connected" in s.text()
+          and base.edit(s, p, (32, 100, 32), (47, 100, 47), "gold_block"))
+    p.close()
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("--work-dir", default=os.path.join(os.path.expanduser("~"), "dev-out", "bp-claim-mods"))
+    p.add_argument("--ready-server", default=os.path.join(os.path.expanduser("~"), "dev-out", "bp-bench-ab", "fabric"))
+    p.add_argument("--mods-from", default=os.path.join(os.path.expanduser("~"), "dev-out", "test-mods"))
+    p.add_argument("--only", default="luckperms,every_edit,program,flan,opac,together,without")
+    p.add_argument("--ask", help="server commands to run with the mods of --only, separated by ';': prints their answers and ends")
+    p.add_argument("--accept-eula", action="store_true")
+    args = p.parse_args()
+    if not args.accept_eula:
+        sys.exit("Pass --accept-eula to acknowledge the Minecraft EULA (https://aka.ms/MinecraftEULA).")
+    base.prepare(args.work_dir, args.ready_server)
+    with open(os.path.join(args.work_dir, "server.properties"), "a", encoding="utf-8") as f:
+        f.write("op-permission-level=2\n")   # level 4 has buildpali.bypass.protection
+    s = base.Server(args.work_dir, base.bench.resolve_java21(""))
+    for part in args.only.split(","):
+        mods = {"together": list(JARS), "without": [], "program": ["luckperms", "ai"], "every_edit": ["luckperms"]}.get(part, [part])
+        put_mods(args.work_dir, args.mods_from, mods)
+        config = os.path.join(args.work_dir, "config", "buildpali-core.json")
+        os.makedirs(os.path.dirname(config), exist_ok=True)
+        with open(config, "w", encoding="utf-8") as f:
+            json.dump({"groupLimits": {"small": {"maxBlocksPerEdit": 50, "maxBrushRadius": 3, "maxUndoSteps": 3, "maxJobs": 2},
+                                       "big": {"maxBlocksPerEdit": 1000},
+                                       "one": {"maxBlocksPerEdit": 1000000, "maxJobs": 1}}}, f)
+        try:
+            s.start()
+        except RuntimeError as e:
+            sys.exit(f"{e}\n" + s.text()[-3000:])
+        try:
+            s.rc.cmd("forceload add 0 0 63 63")
+            s.wait(60, lambda: "passed" in s.rc.cmd("execute if loaded 60 100 60").lower())
+            if args.ask:
+                for line in args.ask.split(";"):
+                    print(f"> {line}\n{s.rc.cmd(line.strip())}", flush=True)
+            else:
+                PARTS[part](s)
+            s.stop()
+        finally:
+            if s.proc.poll() is None:
+                s.kill()
+    print(f"{sum(base.RESULTS)} of {len(base.RESULTS)} passed", flush=True)
+    sys.exit(0 if all(base.RESULTS) else 1)
+
+
+PARTS = {"luckperms": luckperms, "every_edit": every_edit, "program": program, "flan": flan, "together": together, "opac": opac, "without": without}
+
+if __name__ == "__main__":
+    main()

@@ -49,7 +49,7 @@ Server-wide settings live in `config/buildpali-core.json` and can be inspected o
 |---|---|---|---|
 | `unknownMappingPolicy` | enum | `WARN_AND_FALLBACK` | Policy when legacy `.schematic` numeric IDs cannot map |
 | `unknownMappingFallback` | string | `"minecraft:air"` | Fallback block ID for unmapped legacy blocks |
-| `groupLimits` | object | `{}` | Limits per group (`buildpali.limits.<group>`): `maxBlocksPerEdit`, `maxBrushRadius`, `maxShapeRadius`, `maxSearchRadius`, `maxWorkloadRadius`, `maxBiomeRadius`, `maxUndoSteps`, `maxJobs`. Left out: the server's value. Several groups: the largest |
+| `groupLimits` | object | `{}` | Limits per group (`buildpali.limits.<group>`): `maxBlocksPerEdit`, `maxBrushRadius`, `maxShapeRadius`, `maxSearchRadius`, `maxWorkloadRadius`, `maxBiomeRadius`, `maxUndoSteps`, `maxJobs`. Left out: the server's value. Several groups: the largest. `maxBlocksPerEdit` holds for every block edit (paste, schematic, brush, forest, regenerate, snapshot); one that is bigger changes nothing. Undo and redo are free. `/bp run`, sculpting, light, biome and entity edits are not counted: withhold their permission instead |
 
 ---
 

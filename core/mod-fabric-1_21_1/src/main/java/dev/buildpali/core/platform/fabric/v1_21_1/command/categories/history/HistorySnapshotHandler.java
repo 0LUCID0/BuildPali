@@ -140,6 +140,7 @@ public final class HistorySnapshotHandler {
             if (block != null) writes.put(p, block);
         }
 
+        if (!SessionEditRunner.allows(player, writes.size())) return 0;
         // Through the session like every other edit: a restore used to write the world
         // directly, so it couldn't be undone — a mistaken restore was permanent.
         SessionEditRunner.apply(player, session -> writes.forEach(session::setBlock));

@@ -9,6 +9,7 @@ import dev.buildpali.core.logic.edit.mask.Mask;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
+import dev.buildpali.core.logic.edit.operation.BlockLimitException;
 import dev.buildpali.core.logic.edit.operation.HeldWritesLimitException;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -140,7 +141,7 @@ public final class BrushApplyExecutor {
             final Mask m = mask;
             AtomicInteger placed = new AtomicInteger(0);
             // in the player's queue with every other edit (a dab after a big set lands after it)
-            SessionEditRunner.inOrder(player, () -> {
+            SessionEditRunner.click(() -> SessionEditRunner.inOrder(player, () -> {
                 AsyncEditSession session = SessionEditRunner.newSession(player, seed);
                 // masks, patterns and the brush read the world as it was before the dab, also past the hold limit
                 WorldAccess reads = session.preEditView(worldAccess);
@@ -159,7 +160,7 @@ public final class BrushApplyExecutor {
                     Placement.timeout(playerId));
                 try {
                     brush.apply(ctx);
-                } catch (HeldWritesLimitException e) {
+                } catch (HeldWritesLimitException | BlockLimitException e) {
                     player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message",
                         BuildPaliCoreFabricMod.getLocalizedString(e.getKey(), e.getArgs())), true);
                     return null;
@@ -173,7 +174,7 @@ public final class BrushApplyExecutor {
                 }
                 placed.set(ctx.getPlacedCount());
                 return session.commit();
-            });
+            }));
             return placed.get();   // 0 while it waits its turn
         } catch (Exception e) {
             LOGGER.error("brush apply failed", e);

@@ -349,8 +349,8 @@ public final class EditorBrushActionDispatcher {
             return;
         }
         final Pattern fp = pattern;
-        SessionEditRunner.apply(player, session -> {
+        SessionEditRunner.click(() -> SessionEditRunner.apply(player, session -> {
             for (Shape shape : shapes) shape.generatePositions().forEach(sp -> session.setBlockWithPattern(sp, fp));
-        });
+        }));
     }
 }

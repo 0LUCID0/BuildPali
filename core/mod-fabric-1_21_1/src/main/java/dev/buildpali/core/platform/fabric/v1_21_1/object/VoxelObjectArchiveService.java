@@ -313,6 +313,7 @@ public final class VoxelObjectArchiveService {
             includeHidden
         );
         int queuedBlocks = SessionEditRunner.applyPackedBatches(player, batches);
+        if (queuedBlocks < 0) return new PasteResult(clean, 0, 0);   // over the limits of the player's group
         restoreEntities(player, bytes, "Paste object archive " + clean);
         return new PasteResult(clean, batches.size(), queuedBlocks);
     }

@@ -1388,6 +1388,7 @@
   "msg.prefix": "§6[BP]§r",
   "msg.preflight.executed": "{prefix} §a작업 실행: §f{desc} §7({blocks}블록)",
   "msg.limit.blocks": "{prefix} §c이 그룹은 편집 한 번에 {max}블록까지 바꿀 수 있습니다(maxBlocksPerEdit). 이 편집은 {blocks}블록입니다",
+  "msg.limit.blocks_over": "이 그룹은 편집 한 번에 {max}블록까지 바꿀 수 있습니다(maxBlocksPerEdit). 이 편집은 그보다 커서 아무것도 바꾸지 않았습니다",
   "msg.limit.jobs": "{prefix} §c이 그룹은 편집을 한꺼번에 {max}개까지 실행하거나 기다리게 할 수 있습니다(maxJobs). 하나가 끝난 뒤 다시 하세요",
   "msg.preflight.expired": "{prefix} §c확인을 기다리던 작업이 만료되었습니다",
   "msg.preflight.how_to_confirm": "{prefix} §e60초 이내에 §f{cmd} §e실행으로 확인",

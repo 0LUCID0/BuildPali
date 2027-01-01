@@ -56,14 +56,14 @@ public final class EntitiesAlong {
         List<ClipboardEntity> held = new ArrayList<>();
         try (var edit = PlayerWorkQueue.getOrCreate(player.getUuidAsString()).oneEdit(description)) {
             // before the blocks go: a painting whose wall has gone drops
-            SessionEditRunner.inOrder(player, () -> {
+            SessionEditRunner.reading(player, () -> {
                 held.addAll(move ? EntityCopies.take(player, min, max, shape, description, filter)
                     : EntityCopies.allowed(player, EntityCopies.read(player.getServerWorld(), min, max, shape, filter)));
                 return null;
             });
             int done = blocks.getAsInt();
             // and after they have come; a move the engine refused puts the entities back where they stood
-            SessionEditRunner.inOrder(player, () -> {
+            SessionEditRunner.reading(player, () -> {
                 int placed = done == 0 && !move ? 0
                     : EntityCopies.place(player, held, done == 0 ? List.of(min) : targets, description);
                 if (done != 0) player.sendMessage(BuildPaliCoreFabricMod.msg("msg.edit.entities", "count", placed));

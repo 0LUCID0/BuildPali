@@ -28,6 +28,8 @@ import dev.buildpali.core.logic.edit.pattern.SessionPatternContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBindings;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EditLimits;
+import dev.buildpali.core.logic.edit.operation.BlockLimitException;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -87,6 +89,46 @@ public final class SessionEditRunner {
         return pinned != null ? pinned : PositionRandom.freshSeed();
     }
 
+    /** A session that refuses to change more blocks than the player's group may at once. */
+    private static AsyncEditSession limited(ServerPlayerEntity player, BatchQueue batchQueue) {
+        AsyncEditSession session = new AsyncEditSession(player.getUuidAsString(), batchQueue);
+        return Boolean.TRUE.equals(PUTTING_BACK.get()) ? session : session.setBlockLimit(EditLimits.of(player).maxBlocksPerEdit());
+    }
+
+    /** What this thread issues now belongs to an edit already let in, or is one click of a tool: no further job to count. */
+    private static final ThreadLocal<Boolean> LET_IN = new ThreadLocal<>();
+
+    /** This thread's edit takes an earlier one back: the limits of a group do not hold for it. */
+    private static final ThreadLocal<Boolean> PUTTING_BACK = new ThreadLocal<>();
+
+    private static void with(ThreadLocal<Boolean> mark, Runnable work) {
+        Boolean outer = mark.get();
+        mark.set(true);
+        try {
+            work.run();
+        } finally {
+            if (outer == null) mark.remove();
+        }
+    }
+
+    /**
+     * Runs {@code work} (it issues edits) as one click of a tool or dab of a brush: not held to the number of edits the
+     * player's group may have at once, or a stroke would have holes. The blocks each may change are limited as ever.
+     */
+    public static void click(Runnable work) {
+        with(LET_IN, work);
+    }
+
+    /** {@link #apply(ServerPlayerEntity, Consumer)} for an edit that takes others back (a rollback): no group limit holds. */
+    public static void putBack(ServerPlayerEntity player, Consumer<AsyncEditSession> filler) {
+        with(LET_IN, () -> apply(player, filler, null, true));
+    }
+
+    private static void tellRefused(ServerPlayerEntity player, BlockLimitException e) {
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message",
+            BuildPaliCoreFabricMod.getLocalizedString(e.getKey(), e.getArgs())), false);
+    }
+
     /** Creates a fresh history-aware session for the player. Callers buffer then {@code commit()}. */
     public static AsyncEditSession newSession(ServerPlayerEntity player) {
         return newSession(player, seedFor(player.getUuidAsString()));
@@ -112,14 +154,14 @@ public final class SessionEditRunner {
         BatchQueue batchQueue = newBatchQueue(player, worldAccess);
         // patterns see the block they replace and the player (hand, #clipboard, ^type)
         PatternBindings.bindFor(player);
-        return withPreEditReads(new AsyncEditSession(playerId, batchQueue), worldAccess, playerId, seed);
+        return withPreEditReads(limited(player, batchQueue), worldAccess, playerId, seed);
     }
 
     /**
      * Submits pre-packed {@link PackedBatchOperation} instances directly to the player's
      * {@link BatchQueue} in queue order (undoable, zero intermediate HashMap/PendingChange boxing).
      *
-     * @return total blocks queued across {@code batches}
+     * @return total blocks queued across {@code batches}, or -1 when the player's group forbids it (they are told)
      */
     public static int applyPackedBatches(ServerPlayerEntity player, List<PackedBatchOperation> batches) {
         if (player == null || batches == null || batches.isEmpty()) return 0;
@@ -128,8 +170,9 @@ public final class SessionEditRunner {
             if (batch != null) totalBlocks += batch.getBlockCount();
         }
         if (totalBlocks == 0) return 0;
+        if (!allows(player, totalBlocks)) return -1;
 
-        inOrder(player, () -> {
+        start(player, false, () -> {
             FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), player.getUuidAsString());
             BatchQueue queue = newBatchQueue(player, worldAccess);
             List<CompletableFuture<?>> futures = new ArrayList<>(batches.size());
@@ -157,7 +200,7 @@ public final class SessionEditRunner {
             FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), playerId);
             BatchQueue batchQueue = newBatchQueue(player, worldAccess);
             PatternBindings.bindFor(player, pos1);
-            AsyncEditSession session = withPreEditReads(new AsyncEditSession(playerId, batchQueue), worldAccess, playerId,
+            AsyncEditSession session = withPreEditReads(limited(player, batchQueue), worldAccess, playerId,
                 seedFor(playerId));
             for (Change c : changes) {
                 if (c == null || c.pos() == null) continue;
@@ -203,14 +246,22 @@ public final class SessionEditRunner {
         int[] now = {QUEUED};
         boolean[] issuing = {true};
         BlockPos3i pos1 = PatternBindings.firstCorner(player);   // the selection may move before the job starts
-        inOrder(player, () -> {
+        if (overJobs(player)) return 0;
+        start(player, false, () -> {
             String playerId = player.getUuidAsString();
             FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), playerId);
             BatchQueue batchQueue = newBatchQueue(player, worldAccess);
             PatternBindings.bindFor(player, pos1);
-            AsyncEditSession session = withPreEditReads(new AsyncEditSession(playerId, batchQueue), worldAccess, playerId,
+            AsyncEditSession session = withPreEditReads(limited(player, batchQueue), worldAccess, playerId,
                 seedFor(playerId));
-            int count = plan.applyAsInt(session);
+            int count;
+            try {
+                count = plan.applyAsInt(session);
+            } catch (BlockLimitException e) {
+                tellRefused(player, e);
+                if (issuing[0]) now[0] = 0;
+                return null;
+            }
             // still inside the issuing call: nothing was ahead, the command reports it itself
             if (issuing[0]) now[0] = count;
             else if (late != null) late.accept(count);
@@ -245,17 +296,21 @@ public final class SessionEditRunner {
                         FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), playerId);
                         BatchQueue batchQueue = newBatchQueue(player, worldAccess);
                         PatternBindings.bindFor(player, pos1);
-                        AsyncEditSession session = withPreEditReads(new AsyncEditSession(playerId, batchQueue), worldAccess,
+                        AsyncEditSession session = withPreEditReads(limited(player, batchQueue), worldAccess,
                             playerId, seedFor(playerId));
                         writes.accept(session);
                         session.commit().whenComplete((r, e) -> {
                             notifySkipped(player, worldAccess.getProtectionSkippedCount());
                             if (committed != null) {
-                                if (server != null && !server.isOnThread()) server.execute(committed);
-                                else committed.run();
+                                Runnable after = () -> with(LET_IN, committed);
+                                if (server != null && !server.isOnThread()) server.execute(after);
+                                else after.run();
                             }
                             done.complete(null);
                         });
+                    } catch (BlockLimitException e) {
+                        tellRefused(player, e);
+                        done.complete(null);
                     } catch (Throwable t) {
                         LOGGER.error("decided edit failed", t);
                         done.complete(null);
@@ -275,6 +330,10 @@ public final class SessionEditRunner {
 
     /** As {@link #apply(ServerPlayerEntity, Consumer)}, running {@code committed} (when not null) once the commit is done. */
     public static int apply(ServerPlayerEntity player, Consumer<AsyncEditSession> filler, Runnable committed) {
+        return apply(player, filler, committed, false);
+    }
+
+    private static int apply(ServerPlayerEntity player, Consumer<AsyncEditSession> filler, Runnable committed, boolean putBack) {
         if (player == null || filler == null) return -1;
         BlockPos3i pos1 = PatternBindings.firstCorner(player);   // the selection may move before the job starts
         ServerWorld world = player.getServerWorld();   // and the player to another dimension
@@ -283,15 +342,19 @@ public final class SessionEditRunner {
             FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer(world, playerId);
             BatchQueue batchQueue = newBatchQueue(player, worldAccess);
             PatternBindings.bindFor(player, pos1);
-            AsyncEditSession session = withPreEditReads(new AsyncEditSession(playerId, batchQueue), worldAccess, playerId,
-                seedFor(playerId));
+            AsyncEditSession[] made = new AsyncEditSession[1];
+            Runnable make = () -> made[0] = limited(player, batchQueue);
+            if (putBack) with(PUTTING_BACK, make);
+            else make.run();
+            AsyncEditSession session = withPreEditReads(made[0], worldAccess, playerId, seedFor(playerId));
             filler.accept(session);
             return session.commit().whenComplete((r, e) -> {
                 notifySkipped(player, worldAccess.getProtectionSkippedCount());
                 if (committed == null) return;
                 var srv = player.getServer();
-                if (srv != null && !srv.isOnThread()) srv.execute(committed);
-                else committed.run();
+                Runnable after = () -> with(LET_IN, committed);
+                if (srv != null && !srv.isOnThread()) srv.execute(after);
+                else after.run();
             });
         });
         return 0;
@@ -313,6 +376,10 @@ public final class SessionEditRunner {
      * player's next job, on the server thread (it reads the world). The job's slot is
      * released when the commit completes, however it completes.
      *
+     * <p>An edit the player's group may not have at once with those running or waiting is refused here, and one that
+     * changes too many blocks when it writes (see {@link AsyncEditSession#setBlockLimit}): the player is told, nothing
+     * is written. Work that edits nothing goes through {@link #reading}.</p>
+     *
      * @return whether {@code edit} already ran (nothing was ahead of it in the queue)
      */
     public static boolean inOrder(ServerPlayerEntity player, Supplier<CompletableFuture<?>> edit) {
@@ -321,7 +388,27 @@ public final class SessionEditRunner {
 
     /** {@link #inOrder(ServerPlayerEntity, Supplier)}; with {@code objectEdit} its undo also puts back the player's objects. */
     public static boolean inOrder(ServerPlayerEntity player, boolean objectEdit, Supplier<CompletableFuture<?>> edit) {
-        if (player == null || edit == null) return false;
+        if (player == null || edit == null || overJobs(player)) return false;
+        return start(player, objectEdit, edit);
+    }
+
+    /** Runs {@code job}, which only reads the world, as the player's next job: after the edits issued before it. */
+    public static void reading(ServerPlayerEntity player, Supplier<CompletableFuture<?>> job) {
+        if (player != null && job != null) start(player, false, job);
+    }
+
+    /** For an edit whose size is known before it starts: false when the player's group forbids it (they are told). */
+    public static boolean allows(ServerPlayerEntity player, int blocks) {
+        return !EditLimits.refuses(player.getCommandSource(), blocks, 0) && !overJobs(player);
+    }
+
+    /** Whether the player's group may have no further edit running or waiting; they are told. */
+    private static boolean overJobs(ServerPlayerEntity player) {
+        return LET_IN.get() == null && EditLimits.refuses(player.getCommandSource(), 0,
+            PlayerWorkQueue.getOrCreate(player.getUuidAsString()).jobsAhead());
+    }
+
+    private static boolean start(ServerPlayerEntity player, boolean objectEdit, Supplier<CompletableFuture<?>> edit) {
         var server = player.getServer();
         AtomicBoolean ran = new AtomicBoolean(false);
         // the selection as the edit is issued: the caller may move it right after (a turn, an extrude), and the
@@ -334,9 +421,13 @@ public final class SessionEditRunner {
                     ran.set(true);
                     UnifiedHistoryService.jobStarting(pid, before);
                     try {
-                        CompletableFuture<?> done = edit.get();
-                        if (done == null) slot.release();
-                        else done.whenComplete((r, e) -> slot.release());
+                        CompletableFuture<?>[] done = new CompletableFuture<?>[1];
+                        with(LET_IN, () -> done[0] = edit.get());
+                        if (done[0] == null) slot.release();
+                        else done[0].whenComplete((r, e) -> slot.release());
+                    } catch (BlockLimitException e) {
+                        tellRefused(player, e);
+                        slot.release();
                     } catch (Throwable t) {
                         LOGGER.error("session edit failed", t);
                         slot.release();

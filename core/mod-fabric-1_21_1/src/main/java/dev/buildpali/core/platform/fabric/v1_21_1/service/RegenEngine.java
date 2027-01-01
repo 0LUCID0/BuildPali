@@ -47,6 +47,8 @@ public final class RegenEngine {
 
     public static final int ERR_NO_SELECTION = -1;
     public static final int ERR_TOO_LARGE = -2;
+    /** The player's group forbids it; they are told. */
+    public static final int REFUSED = -3;
 
     /** Generation runs on the server thread; keep one command to a bounded amount of it. */
     private static final int MAX_CHUNKS = 64;
@@ -118,6 +120,7 @@ public final class RegenEngine {
             }
         }
 
+        if (!SessionEditRunner.allows(player, writes.size())) return REFUSED;
         SessionEditRunner.apply(player, session -> writes.forEach(session::setBlock));
         return writes.size();
     }

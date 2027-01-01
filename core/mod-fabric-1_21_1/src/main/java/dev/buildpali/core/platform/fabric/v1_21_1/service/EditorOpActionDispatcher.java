@@ -134,7 +134,7 @@ final class EditorOpActionDispatcher {
             return;
         }
         if ("cliphist_list".equals(action)) {
-            SessionEditRunner.inOrder(player, () -> {
+            SessionEditRunner.reading(player, () -> {
                 sendClipHistory(player);
                 return null;
             });
@@ -145,7 +145,7 @@ final class EditorOpActionDispatcher {
             return;
         }
         if ("history_list".equals(action)) {
-            SessionEditRunner.inOrder(player, () -> {
+            SessionEditRunner.reading(player, () -> {
                 sendHistoryList(player);
                 return null;
             });
