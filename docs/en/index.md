@@ -50,6 +50,12 @@ WorldEdit gives you commands only; Axiom gives you a visual editor only. BuildPa
 <figcaption>Click to zoom — CLI commands (left) and Editor GUI panels (right) share the exact same permissions, $presets, masks, async queue, and branching history</figcaption>
 </figure>
 
+### Interactive CLI ↔ GUI 1:1 Mirror (Animated Left Dock)
+
+Fold/unfold the Left Dock (`«` / `»`), switch tools (`Maze`, `Sculpt`, `Select`, `Entities`), expand `▸ More`, and drag sliders to watch the exact canonical `/bp` command assemble in real time.
+
+<div class="bp-playground" data-lang="en" data-default-tool="maze"></div>
+
 ### Live CLI ↔ GUI Mirror Examples
 
 <div class="bp-symmetry" markdown>

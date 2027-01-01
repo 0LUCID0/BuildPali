@@ -164,7 +164,8 @@
 
 ## docs/javascripts
 
-- `bp-docs.js` — Client-side click-to-zoom lightbox and horizontal carousel navigation for the MkDocs Material docs site.
+- `bp-docs.js` — Client-side native dialog lightbox, horizontal carousel navigation, and 1:1 KO/EN language switcher for the MkDocs Material docs site.
+- `bp-playground.js` — Interactive animated BuildPali Left Dock and real-time 1:1 `/bp` CLI mirror playground embedded in the MkDocs Material docs site.
 
 ## docs/spec
 

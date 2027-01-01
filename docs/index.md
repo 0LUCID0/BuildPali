@@ -50,6 +50,12 @@ WorldEdit은 명령어만, Axiom은 화면 조작만 제공합니다. 빌드빨�
 <figcaption>클릭하여 확대 — 왼쪽 명령어(CLI)와 오른쪽 에디터 GUI가 동일한 서버 권위 엔진·권한·프리셋·분기형 기록을 공유합니다</figcaption>
 </figure>
 
+### 직접 조작해 보는 CLI ↔ GUI 1:1 미러 (애니메이션 좌측 도크)
+
+좌측 도크의 접기/펼치기(`«` / `»`), 도구 전환(`Maze` · `Sculpt` · `Select` · `Entities`), `▸ 고급` 펼치기, 슬라이더·토글을 직접 움직여 보세요. 모든 조작이 실시간으로 정식 `/bp` 명령어에 반영됩니다.
+
+<div class="bp-playground" data-lang="ko" data-default-tool="maze"></div>
+
 ### 실제 화면으로 보는 CLI ↔ GUI 대칭
 
 <div class="bp-symmetry" markdown>

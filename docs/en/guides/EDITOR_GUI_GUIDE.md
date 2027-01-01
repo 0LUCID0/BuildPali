@@ -12,6 +12,12 @@ BuildPali's integrated Dear ImGui Editor lets you sculpt, select, inspect, and t
 
 ## 1. Complete 1:1 GUI ↔ CLI Symmetry Matrix
 
+### Interactive Animated Left Dock + Live `/bp` Mirror
+
+Fold or unfold the Left Dock (`«` / `»`), switch tools (`Maze`, `Sculpt`, `Select`, `Entities`), expand `▸ More`, and adjust sliders to see every GUI control map 1:1 to its canonical `/bp` command token.
+
+<div class="bp-playground" data-lang="en" data-default-tool="maze"></div>
+
 <figure class="bp-shot" markdown>
 ![1:1 symmetry diagram between CLI commands and Editor GUI](../../assets/images/en/cli-gui-symmetry.svg)
 <figcaption>Click to zoom — every button, slider, and gizmo drag emits a canonical <code>/bp</code> command shown in the status bar for instant copying into aliases or macros</figcaption>

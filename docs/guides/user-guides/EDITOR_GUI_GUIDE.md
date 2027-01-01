@@ -12,9 +12,15 @@
 
 ## 1. 명령어와 GUI의 1:1 대칭 원리
 
+### 직접 조작해 보는 애니메이션 좌측 도크 + 실시간 `/bp` 미러
+
+실제 에디터처럼 좌측 도크를 접고 펼치거나(`«` / `»`), 도구 탭과 `▸ 고급` 펼치기, 슬라이더·토글을 조작하면 대응하는 정식 `/bp` 명령어 토큰이 즉시 강조됩니다.
+
+<div class="bp-playground" data-lang="ko" data-default-tool="maze"></div>
+
 <figure class="bp-shot" markdown>
 ![명령어(CLI)와 에디터 GUI의 1:1 대칭 구조](../../assets/images/cli-gui-symmetry.svg)
-<figcaption>클릭하여 확대 — 에디터의 버튼·슬라이더·기즈모는 별도 치트 경로가 아니라 정식 `/bp` 명령을 실행하며, 하단 상태바에서 그대로 복사해 재사용할 수 있습니다</figcaption>
+<figcaption>클릭하여 확대 — 에디터의 버튼·슬라이더·기즈모는 별도 치트 경로가 아니라 정식 <code>/bp</code> 명령을 실행하며, 하단 상태바에서 그대로 복사해 재사용할 수 있습니다</figcaption>
 </figure>
 
 | GUI에서 한 일 | 하단 상태바·서버로 가는 정식 `/bp` 명령 | 반대로 CLI에서 만든 것이 GUI에 나타나는 곳 |

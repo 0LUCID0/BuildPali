@@ -54,6 +54,7 @@ extra_css:
 
 extra_javascript:
   - javascripts/bp-docs.js
+  - javascripts/bp-playground.js
 
 plugins:
   - search:
