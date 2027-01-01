@@ -6,6 +6,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiProjectMana
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiThemeBridge;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiRightPanels.WorldViewMode;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiSettingsPanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
@@ -139,7 +140,7 @@ final class LayoutStates {
         both(out, "left-closed", scr -> scr.setLeftCollapsed(true));
         both(out, "right-closed", scr -> scr.setRightCollapsed(true));
         both(out, "docks-closed", scr -> { scr.setLeftCollapsed(true); scr.setRightCollapsed(true); });
-        for (String page : new String[]{"build", "camera", "keybinds", "theme", "layout", "ai", "perf", "about"}) {
+        for (String page : ImGuiSettingsPanel.pageIds()) {
             out.add(new Target("S-" + page, scr -> {
                 reset(scr);
                 scr.openScreen(EditorScreenId.SETTINGS.id);
@@ -308,7 +309,7 @@ final class LayoutStates {
     }
 
     private static void world(EditorUiSurface scr, WorldViewMode mode, String detail, boolean clock) {
-        if (scr instanceof BuildPaliEditorScreen editor) editor.rightPanels().showWorld(mode, detail, clock);
+        if (scr instanceof BuildPaliEditorScreen editor) editor.rightPanels().world.showWorld(mode, detail, clock);
     }
 
     private static void aimDown() {

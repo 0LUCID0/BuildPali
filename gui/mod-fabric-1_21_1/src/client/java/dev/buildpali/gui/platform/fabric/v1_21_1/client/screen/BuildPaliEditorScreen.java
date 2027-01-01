@@ -23,6 +23,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiEntity
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiLayoutBoard;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiOverlayPanels;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiRightPanels;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiSettingsPanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiStatusBar;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiToolOptionsPanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiToolsetLauncher;
@@ -180,7 +181,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     public static void openSettings(int categoryIndex, String sectionFocus) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc != null && mc.currentScreen instanceof BuildPaliEditorScreen scr) {
-            scr.selectSettingsCategoryByIndex(categoryIndex);
+            scr.settingsCategory = ImGuiSettingsPanel.pageIdForIndex(categoryIndex);
             scr.openScreen(EditorScreenId.SETTINGS.id);
         } else {
             pendingSettingsCategory = categoryIndex;
@@ -253,7 +254,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         returningFromMenu = false;
         if (openSettingsOnInit) {
             openSettingsOnInit = false;
-            selectSettingsCategoryByIndex(pendingSettingsCategory);
+            this.settingsCategory = ImGuiSettingsPanel.pageIdForIndex(pendingSettingsCategory);
             windowManager.openModal(EditorScreenId.SETTINGS);
         }
     }
@@ -290,19 +291,6 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         if (st != null) st.workspaceLayoutJson = json;
         layoutState.setTopContextBarVisible(!workspaceLayout.blocksIn(Slot.TOP_CONTEXT_BAR).isEmpty());
         EditorConfigPersistenceManager.autoSaveSettings();
-    }
-
-    private void selectSettingsCategoryByIndex(int idx) {
-        this.settingsCategory = switch (idx) {
-            case 1 -> "camera";
-            case 2 -> "theme";
-            case 3 -> "keybinds";
-            case 4 -> "ai";
-            case 5 -> "perf";
-            case 6 -> "layout";
-            case 7 -> "about";
-            default -> "build";
-        };
     }
 
     @Override
@@ -359,7 +347,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         }
         boolean worldVisible = workspaceLayout.placementOf(BlockId.PANEL_WORLD) == null
             ? activityDock.activeRightPanel() == EditorScreenId.WORLD && activityPanelVisible() : blockVisible(BlockId.PANEL_WORLD);
-        rightPanels.prepareWorldSceneFbo(context, EditorScreenId.WORLD, !worldVisible, scale, delta);
+        rightPanels.world.prepareWorldSceneFbo(context, EditorScreenId.WORLD, !worldVisible, scale, delta);
 
         String customFont = st != null && st.editorCustomFont != null ? st.editorCustomFont : "";
         ImGuiContextManager.beginFrame(this.width, this.height, scale, customFont);
@@ -764,7 +752,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             windowManager.saveSessionWindows();
             ImGuiContextManager.closeWorkspaceSurface();
             workspacePreview.dispose();
-            rightPanels.dispose();
+            rightPanels.world.dispose();
             ViewportRaycastManager.clear();
             EntityGizmoController.clear();
             if (lifecycleManager != null) {

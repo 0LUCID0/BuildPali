@@ -325,18 +325,32 @@ The editor's Dear ImGui panels: toolset launcher, tool options, right dock, over
 - `BlockField.java` — A box to type a block in, with the block's icon before it that opens the block list: every field that takes a block.
 - `BlockStateRows.java` — One row per state a block has (facing, half, waterlogged), under the names the game's commands use.
 - `HotbarRow.java` — The player's real hotbar, drawn joined as in the game: what the hand and hotbar materials would place, changed by dragging a listed block onto a slot or one slot onto another.
+- `ImGuiAiPanel.java` — Renders the Right Dock AI chat transcript, copyable generated commands, and prompt composer.
+- `ImGuiAssetModals.java` — Renders the Schematic Browser, Clipboard History, and 3D/Blueprint Export overlay modals.
+- `ImGuiBiomeTextOptions.java` — Renders tool options for Biome Paint, Clentaminator, and 3D Block Text placement.
+- `ImGuiBrushOptions.java` — Renders brush tool options (sculpt, terrain, paint, scatter, fallback) and the inline brush mask editor.
 - `ImGuiDeformStudioPanel.java` — Renders the deform studio window with per-axis or raw expression fields, brush arming, and saved formula slots.
 - `ImGuiEntityPanels.java` — The editor's entity screens: making and finding entities in the left dock, the picked one's values in the right.
 - `ImGuiGeneratorToolOptions.java` — Renders tool options for procedural generators: features/trees, structures, and mazes.
+- `ImGuiHistoryPanel.java` — Renders the Right Dock History panel with undo/redo actions, executed command log, and spatial rollback/rerun tools.
+- `ImGuiInspectorPanels.java` — Renders the Right Dock Inspector panels for aimed block properties/NBT and current selection bounds/distribution.
 - `ImGuiKeybindSheetPanel.java` — Renders the keybind cheat sheet / editor table and handles interactive key rebind capture.
 - `ImGuiLayoutBoard.java` — Interactive mobile-home-screen style workspace block board supporting live drag-and-drop between layout zones, animated sibling parting, insertion placeholder preview, and a Hidden tray.
+- `ImGuiLibraryPanels.java` — Renders the Right Dock Library panels for schematic I/O search and clipboard slot/entity options.
 - `ImGuiMaskBuilderModal.java` — Renders the visual mask builder modal for composing grouped brush or global mask recipes.
-- `ImGuiOverlayPanels.java` — Draws the editor's overlay windows (Mask Builder, schematic browser, studios, entity editors) and Settings.
-- `ImGuiRightPanels.java` — Draws the right dock's panels: world rules quick bar, target, region, clipboard, monitoring, AI, and world delegation.
+- `ImGuiMaterialStudios.java` — Renders the Scatter Studio and Multi-Gradient Builder material studio windows.
+- `ImGuiMonitoringPanel.java` — Renders the Right Dock Monitoring panel displaying server TPS and active edit job progress with pause/resume controls.
+- `ImGuiNbtEditorPanel.java` — Renders the Entity NBT and Block Entity (sign lines + pretty-printed SNBT) editor windows.
+- `ImGuiOnboardingModal.java` — Renders the first-run control-scheme onboarding card and confirmation decision modal.
+- `ImGuiOverlayPanels.java` — Coordinates the editor's modal, popup, and studio overlay owners and shared replace/slot helpers.
+- `ImGuiPickerPopup.java` — Renders the Brush and Biome searchable picker popup with category filtering.
+- `ImGuiQuickBar.java` — Renders and persists the customizable Right Dock pinned quick bar for world time, weather, capabilities, and gamerules.
+- `ImGuiRightPanels.java` — Coordinates the right dock's dedicated panel owners (quick bar, inspector, entity, library, history, world, monitoring, and AI).
 - `ImGuiSelectionToolOptions.java` — Renders tool options for selection tools (box, magic, freehand, lasso, ruler) and image/heightmap brushes.
 - `ImGuiSettingsPanel.java` — The settings window: which settings there are, on which page and under which heading; SettingRows draws them.
+- `ImGuiShapeLineOptions.java` — Renders geometry tool options for shapes, lines, catenary curves, gradients, sweeps, and spline paths.
 - `ImGuiStatusBar.java` — The bar under the viewport: what is being done, what the mouse does, and the state the next edit will meet.
-- `ImGuiToolOptionsPanel.java` — Draws the active tool's Basic and remembered Advanced options, plus Symmetry, Selection Operations and Global Actions.
+- `ImGuiToolOptionsPanel.java` — Dispatches active tool options with remembered Basic/Advanced disclosure, Symmetry switches, and Selection More actions.
 - `ImGuiToolsetLauncher.java` — Mobile-app-style animated Axiom-aligned toolset launcher for the Left Dock and Top Context Bar.
 - `ImGuiTutorialOverlay.java` — Renders the in-editor interactive tutorial part list, floating step callout, and highlighted region frame.
 - `ImGuiVirtualTree.java` — Virtualized ImGui tree renderer that draws only the visible slice of flattened VirtualTreeState.Row entries.

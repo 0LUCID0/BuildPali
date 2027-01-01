@@ -118,8 +118,10 @@ public class EditorSettingsState {
     public Boolean onboardingCompleted = Boolean.FALSE;
     /** Comma-separated completed tutorial part IDs (spec §9.6). */
     public String completedTutorialParts = "";
+    /** Default comma-separated items in the Right Dock top Quick Bar. */
+    public static final String DEFAULT_RIGHT_QUICK_BAR_ITEMS = "time,weather,noclip,reach,force_place,grid_snap";
     /** Comma-separated pinned items in the Right Dock top Quick Bar (built-in ids or {@code rule:<name>}). */
-    public String rightQuickBarItems = "time,weather,noclip,reach,force_place,grid_snap";
+    public String rightQuickBarItems = DEFAULT_RIGHT_QUICK_BAR_ITEMS;
     /** Large number notation style: comma, kr_hangul, kr_hanja, en_short, scientific, engineering, abc. */
     public String numberFormatStyle = "comma";
     /** Decimal digits shown in compact/scientific large-number formats (0..4). */
@@ -222,7 +224,7 @@ public class EditorSettingsState {
         hiddenStatusWidgets = "";
         lastRightPanels = "";
         onboardingCompleted = Boolean.TRUE;
-        rightQuickBarItems = "time,weather,noclip,reach,force_place,grid_snap";
+        rightQuickBarItems = DEFAULT_RIGHT_QUICK_BAR_ITEMS;
         numberFormatStyle = "comma";
         numberFormatDecimals = 2;
         numberFormatTrimZeros = true;

@@ -48,6 +48,18 @@ public final class ImGuiSettingsPanel {
         {"about", "info", "gui.settings.cat.about"}
     };
 
+    /** Canonical ordered list of settings page IDs (single source of truth for screen routing and layout tests). */
+    public static String[] pageIds() {
+        String[] ids = new String[PAGES.length];
+        for (int i = 0; i < PAGES.length; i++) ids[i] = PAGES[i][0];
+        return ids;
+    }
+
+    /** Resolves a numeric settings page index to its canonical page ID, defaulting to {@code "build"}. */
+    public static String pageIdForIndex(int idx) {
+        return (idx >= 0 && idx < PAGES.length) ? PAGES[idx][0] : PAGES[0][0];
+    }
+
     /** What the window that shows the settings lends them. */
     public record Host(boolean sectionOpenAsPopup, Consumer<Boolean> setSectionOpenAsPopup, EditorWorkspaceLayout layout,
                        Consumer<EditorWorkspaceLayout> setLayout, Runnable saveLayout, Runnable close) {}

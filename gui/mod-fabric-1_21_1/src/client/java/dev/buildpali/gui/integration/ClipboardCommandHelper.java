@@ -17,7 +17,7 @@ public final class ClipboardCommandHelper {
     /** The copy every button and key sends. */
     public static void sendCopyCommandWithTracking() {
         EditorState f = EditorState.get();
-        if (f.copyEntities) GuiEditorPackets.bpCommand("clipboard copy -e");
+        if (f.includesEntities()) GuiEditorPackets.bpCommand("clipboard copy -e");
         else GuiEditorPackets.op("copy");
         if (f.selectionPos1 != null && f.selectionPos2 != null) {
             int w = Math.abs(f.selectionPos2.getX() - f.selectionPos1.getX()) + 1;
@@ -32,7 +32,7 @@ public final class ClipboardCommandHelper {
 
     /** The cut every button and key sends; the entities go too when the clipboard panel's check is on, as with a copy. */
     public static void sendCutCommand() {
-        if (EditorState.get().copyEntities) GuiEditorPackets.bpCommand("clipboard cut -e");
+        if (EditorState.get().includesEntities()) GuiEditorPackets.bpCommand("clipboard cut -e");
         else GuiEditorPackets.op("cut");
     }
 

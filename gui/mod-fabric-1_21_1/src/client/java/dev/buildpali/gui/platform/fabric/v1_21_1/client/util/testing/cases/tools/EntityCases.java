@@ -133,9 +133,9 @@ public final class EntityCases {
                 MouseCases.stepUntil(4, 60, () -> bpJobs() == 0 && near(r, 6, 12).isEmpty());
                 MouseCases.step(2, () -> {
                     // the copy key follows the clipboard panel's check
-                    EditorState.get().copyEntities = true;
+                    EditorState.get().setIncludeEntities(true);
                     EditorKeyActions.run("copy");
-                    EditorState.get().copyEntities = false;
+                    EditorState.get().setIncludeEntities(false);
                     if (!"/bp clipboard copy -e".equals(GuiEditorPackets.lastExecutedCommand())) {
                         problems.add("the copy key shows " + GuiEditorPackets.lastExecutedCommand());
                     }
@@ -732,9 +732,9 @@ public final class EntityCases {
                 idle.run();
                 MouseCases.step(2, () -> {
                     // the cut key follows the clipboard panel's check, as the copy key does
-                    EditorState.get().copyEntities = true;
+                    EditorState.get().setIncludeEntities(true);
                     EditorKeyActions.run("cut");
-                    EditorState.get().copyEntities = false;
+                    EditorState.get().setIncludeEntities(false);
                     if (!"/bp clipboard cut -e".equals(GuiEditorPackets.lastExecutedCommand())) {
                         problems.add("the cut key shows " + GuiEditorPackets.lastExecutedCommand());
                     }
@@ -827,9 +827,9 @@ public final class EntityCases {
                 idle.run();
                 MouseCases.step(4, () -> {
                     AliasArgCases.run("/bp schematic save harness_entities");
-                    EditorState.get().copyEntities = true;
+                    EditorState.get().setIncludeEntities(true);
                     GuiEditorPackets.schemSaveSelection("harness_picked");
-                    EditorState.get().copyEntities = false;
+                    EditorState.get().setIncludeEntities(false);
                 });
                 MouseCases.step(4, () -> AliasArgCases.run("/bp schematic export harness_entities overwrite=true"));
                 for (String file : new String[]{"harness_entities.nbt", "harness_picked.nbt", "harness_entities.schem"}) {
@@ -1076,12 +1076,12 @@ public final class EntityCases {
         EditorState st = EditorState.get();
         st.deactivateActiveTool();
         st.builderTool = "";
-        st.copyEntities = along;
+        st.setIncludeEntities(along);
         try {
             SelectionCases.simulateHandleDrag(false, new Vec3d(cx + Math.max(1.2, (b[3] - b[0]) / 2 + 0.8), cy, cz), new Vec3d(1, 0, 0),
                 blocks, new Vec3d(cx, cy, cz - 12));
         } finally {
-            st.copyEntities = false;
+            st.setIncludeEntities(false);
         }
     }
 

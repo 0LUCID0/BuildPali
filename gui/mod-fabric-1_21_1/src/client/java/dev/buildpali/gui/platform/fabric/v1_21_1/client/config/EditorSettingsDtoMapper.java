@@ -113,7 +113,7 @@ public final class EditorSettingsDtoMapper {
         dest.onboardingCompleted = src.onboardingCompleted != null ? src.onboardingCompleted : Boolean.FALSE;
         dest.completedTutorialParts = src.completedTutorialParts != null ? src.completedTutorialParts : "";
         dest.rightQuickBarItems = src.rightQuickBarItems != null && !src.rightQuickBarItems.isBlank()
-            ? src.rightQuickBarItems : "time,weather,noclip,reach,force_place,grid_snap";
+            ? src.rightQuickBarItems : EditorSettingsState.DEFAULT_RIGHT_QUICK_BAR_ITEMS;
         dest.numberFormatStyle = src.numberFormatStyle != null ? src.numberFormatStyle : "comma";
         dest.numberFormatDecimals = Math.max(0, Math.min(4, src.numberFormatDecimals));
         dest.numberFormatTrimZeros = src.numberFormatTrimZeros;

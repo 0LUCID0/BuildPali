@@ -24,6 +24,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * Captures baseline box snapshots and verifies full-box block, container, shell, and light accuracy for {@link DedicatedBenchProbe}.
@@ -319,7 +320,7 @@ final class BenchBoxVerifier {
                 if (!ORIGINAL_CONTENTS.containsKey(k)) wrongContents++;
             }
             if (originalBoxAllAir) {
-                wrong = countWrongSingleBlock(world, Blocks.AIR);
+                wrong = countWrongBlocks(world, true, b -> b == Blocks.AIR);
             } else if (originalBoxRawIds != null && originalBoxRawIds.length == total) {
                 int idx = 0;
                 BlockPos.Mutable m = new BlockPos.Mutable();
@@ -368,11 +369,11 @@ final class BenchBoxVerifier {
             for (String s : expect.split(",")) {
                 allowed.add(Registries.BLOCK.get(Identifier.of(normalizeId(s))));
             }
-            wrong = countWrongAllowedSet(world, allowed);
+            wrong = countWrongBlocks(world, allowed.contains(Blocks.AIR), allowed::contains);
             counts = countBlocks(world, allowed);
         } else {
             Block want = Registries.BLOCK.get(Identifier.of(normalizeId(expect)));
-            wrong = countWrongSingleBlock(world, want);
+            wrong = countWrongBlocks(world, want == Blocks.AIR, b -> b == want);
         }
 
         String json = String.format(Locale.ROOT,
@@ -459,47 +460,7 @@ final class BenchBoxVerifier {
         return sb.append('}').toString();
     }
 
-    private static long countWrongSingleBlock(ServerWorld world, Block want) {
-        boolean wantAir = want == Blocks.AIR;
-        long wrong = 0;
-        int minCx = minX >> 4, maxCx = maxX >> 4;
-        int minCz = minZ >> 4, maxCz = maxZ >> 4;
-        int bottomSec = world.getBottomSectionCoord();
-        for (int cx = minCx; cx <= maxCx; cx++) {
-            int sx0 = Math.max(minX, cx << 4), sx1 = Math.min(maxX, (cx << 4) + 15);
-            for (int cz = minCz; cz <= maxCz; cz++) {
-                int sz0 = Math.max(minZ, cz << 4), sz1 = Math.min(maxZ, (cz << 4) + 15);
-                WorldChunk chunk = world.getChunk(cx, cz);
-                ChunkSection[] sections = chunk.getSectionArray();
-                for (int sy = minY >> 4; sy <= maxY >> 4; sy++) {
-                    int idx = sy - bottomSec;
-                    int sy0 = Math.max(minY, sy << 4), sy1 = Math.min(maxY, (sy << 4) + 15);
-                    if (idx < 0 || idx >= sections.length || sections[idx].isEmpty()) {
-                        if (!wantAir) {
-                            wrong += (long) (sx1 - sx0 + 1) * (sy1 - sy0 + 1) * (sz1 - sz0 + 1);
-                        }
-                        continue;
-                    }
-                    ChunkSection sec = sections[idx];
-                    for (int y = sy0; y <= sy1; y++) {
-                        int ly = y & 15;
-                        for (int z = sz0; z <= sz1; z++) {
-                            int lz = z & 15;
-                            for (int x = sx0; x <= sx1; x++) {
-                                if (sec.getBlockState(x & 15, ly, lz).getBlock() != want) {
-                                    wrong++;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        return wrong;
-    }
-
-    private static long countWrongAllowedSet(ServerWorld world, Set<Block> allowed) {
-        boolean allowAir = allowed.contains(Blocks.AIR);
+    private static long countWrongBlocks(ServerWorld world, boolean allowAir, Predicate<Block> matches) {
         long wrong = 0;
         int minCx = minX >> 4, maxCx = maxX >> 4;
         int minCz = minZ >> 4, maxCz = maxZ >> 4;
@@ -525,7 +486,7 @@ final class BenchBoxVerifier {
                         for (int z = sz0; z <= sz1; z++) {
                             int lz = z & 15;
                             for (int x = sx0; x <= sx1; x++) {
-                                if (!allowed.contains(sec.getBlockState(x & 15, ly, lz).getBlock())) {
+                                if (!matches.test(sec.getBlockState(x & 15, ly, lz).getBlock())) {
                                     wrong++;
                                 }
                             }

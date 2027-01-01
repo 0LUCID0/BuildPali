@@ -14,6 +14,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiRightP
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientPermissionStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import imgui.ImGui;
@@ -144,7 +145,7 @@ final class EditorActivityDockController {
             for (EditorScreenId.RightGroup group : EditorScreenId.RightGroup.values()) {
                 boolean selected = activityPanelVisible(host) && group == activeRightGroup;
                 if (iconTileWithEdge("##rr_" + group.name(),
-                    GuiIconResources.icon16(ImGuiRightPanels.activityIcon(group)), 18f,
+                    GuiIconResources.icon16(PanelIcons.forRightGroup(group)), 18f,
                     tr(group.langKey), null, selected, 0)) {
                     if (selected) {
                         hideActivityPanel(host);

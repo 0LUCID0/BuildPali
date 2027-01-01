@@ -1,74 +1,42 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels;
 
-import dev.buildpali.core.logic.edit.paint.BlockPicture;
-import dev.buildpali.gui.integration.GenCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
-import dev.buildpali.gui.integration.SelectionCommandHelper;
-import dev.buildpali.gui.integration.ShapeCommandHelper;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiFit;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiThemeBridge;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ShapedBoxSelect;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazeSettings;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.RegistryIdStore;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerLimits;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.BrushToolLogic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.QuickToolRegistry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.ToolIcons;
 import imgui.ImGui;
 import imgui.ImVec2;
 import imgui.flag.ImGuiCol;
-import imgui.type.ImFloat;
 import imgui.type.ImInt;
-import imgui.type.ImString;
 import net.minecraft.util.math.BlockPos;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.activeToolBanner;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.editableIntBox;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.iconButtonSized;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.iconDragInt;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.actionTile;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.activeToolBanner;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.iconTile;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.sectionAccentHeader;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.smallButton;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.stepperSliderFloat;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.stepperSliderInt;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.toggleSwitchRow;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.tr;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.txt;
 
 /**
- * Draws the active tool's Basic and remembered Advanced options, plus Symmetry, Selection Operations and Global
- * Actions.
- * <p>Parts: active-tool dispatch with the Basic/Advanced toggle · per-tool sections (select, shape, line, sculpt,
- * terrain, paint, scatter, biome, text, feature, structure, maze) · brush mask editor and Symmetry · Selection
- * Operations and Global Actions · lang-key and icon lookups
+ * Dispatches active tool options with remembered Basic/Advanced disclosure, Symmetry switches, and Selection More actions.
  */
 public final class ImGuiToolOptionsPanel {
 
-    private final ImString brushMaskInput = new ImString("", 128);
-    private final ImString textToolInput = new ImString("", 128);
-    private final ImString deformExprInput = new ImString("", 128);
-    private final ImString scriptExprInput = new ImString("", 128);
-    private final ImString biomeIdInput = new ImString("", 96);
     private final ImGuiSelectionToolOptions selectionOptions = new ImGuiSelectionToolOptions();
-    private final ImString textFontInput = new ImString("", 64);
     private final ImGuiGeneratorToolOptions generatorOptions = new ImGuiGeneratorToolOptions();
+    private final ImGuiBrushOptions brushOptions = new ImGuiBrushOptions();
+    private final ImGuiBiomeTextOptions biomeTextOptions = new ImGuiBiomeTextOptions();
 
     // Lazy maps keep SulfurFrame hotswap safe for live screen instances.
     private Map<String, Boolean> advancedByTool = new HashMap<>();
@@ -135,649 +103,21 @@ public final class ImGuiToolOptionsPanel {
             ImGui.sameLine(0, 4f);
         }
 
+        Runnable symmetry = () -> drawSymmetrySection(st);
         switch (toolKey) {
-            case "select" -> drawSelectOptions(st, active, horizontal, advOpen);
-            case "shape" -> drawShapeOptions(st, horizontal, advOpen);
-            case "line" -> drawLineOptions(st, active, horizontal, advOpen, openScreen, invokeAction);
-            case "brush.sculpt" -> drawSculptOptions(st, horizontal, advOpen, openScreen);
-            case "brush.terrain" -> drawTerrainOptions(st, horizontal, advOpen, openScreen);
-            case "brush.paint" -> drawPaintOptions(st, horizontal, advOpen, openScreen);
-            case "brush.scatter" -> drawScatterOptions(st, horizontal, advOpen, openScreen);
-            case "biome" -> drawBiomeOptions(st, active, horizontal, advOpen, invokeAction);
-            case "text" -> drawTextOptions(st, horizontal, advOpen);
-            case "feature" -> drawFeatureOptions(st, active, horizontal, advOpen);
-            case "structure" -> drawStructureOptions(st, active, horizontal, advOpen);
-            case "maze" -> drawMazeOptions(st, horizontal, advOpen);
-            default -> drawGenericBrushFallback(st, horizontal, advOpen, visibleControlIds, openScreen);
-        }
-    }
-
-    private void drawSelectOptions(EditorState st, String active, boolean horizontal, boolean showAdv) {
-        selectionOptions.drawSelectOptions(st, active, horizontal, showAdv);
-    }
-
-    /** The picture file the image and heightmap brushes read. */
-    private void drawPictureFile(EditorState st) {
-        selectionOptions.drawPictureFile(st);
-    }
-
-    private void drawImageOptions(EditorState st) {
-        selectionOptions.drawImageOptions(st);
-    }
-
-    private void drawShapeOptions(EditorState st, boolean horizontal, boolean showAdv) {
-        String curRaw = st.shapePreviewType == null || st.shapePreviewType.isBlank() ? "sphere" : st.shapePreviewType;
-        boolean hollow = curRaw.startsWith("h");
-        String baseShape = hollow ? curRaw.substring(1) : curRaw;
-
-        if (horizontal) {
-            ImInt rad = new ImInt(Math.max(1, st.shapePreviewRadius));
-            if (iconDragInt("shape_rad", GuiIconResources.icon16(ToolIcons.RADIUS), tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.shapeRadius()), 52f)) {
-                st.shapePreviewRadius = rad.get();
-            }
-            ImGui.sameLine(0, 4f);
-            if (iconTile("##sh_hol_h", GuiIconResources.icon16("hollow"), 20f, tr("gui.panel.edit.btn_hollow"), null, hollow)) {
-                String nextType = hollow ? baseShape : ("h" + baseShape);
-                st.shapePreviewType = nextType;
-                st.activateShapeTool(nextType, CurrentMaterial.get(), st.shapePreviewRadius, st.shapePreviewHeight);
-            }
-            return;
-        }
-
-        ImInt rad = new ImInt(Math.max(1, st.shapePreviewRadius));
-        if (stepperSliderInt("shape_rad", tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.shapeRadius()))) {
-            st.shapePreviewRadius = rad.get();
-        }
-        if (toggleSwitchRow("##sh_hol_v", tr("gui.panel.edit.btn_hollow"), hollow)) {
-            String nextType = hollow ? baseShape : ("h" + baseShape);
-            st.shapePreviewType = nextType;
-            st.activateShapeTool(nextType, CurrentMaterial.get(), st.shapePreviewRadius, st.shapePreviewHeight);
-        }
-
-        if (showAdv) {
-            ImInt h = new ImInt(Math.max(1, (int) Math.round(st.shapePreviewHeight)));
-            if (stepperSliderInt("shape_h", tr("gui.panel.gen.maze_height"), h, 1, 128)) {
-                st.shapePreviewHeight = h.get();
-            }
-            if (actionTile("##sh_place", GuiIconResources.icon16("place"), tr("gui.shape.place_crosshair"), "/bp generate " + st.shapePreviewType, false)) {
-                ShapeCommandHelper.sendShapeCommand(st.shapePreviewType, CurrentMaterial.get(), st.shapePreviewRadius, st.shapePreviewHeight);
-            }
-            drawSymmetrySection(st);
-        }
-    }
-
-    private void drawLineOptions(
-        EditorState st,
-        String active,
-        boolean horizontal,
-        boolean showAdv,
-        Consumer<String> openScreen,
-        Predicate<String> invokeAction
-    ) {
-        String activeMode = ("left_brush".equals(active) && "sweep".equals(st.brushType)) ? "sweep" : active;
-
-        if (horizontal) {
-            if ("gradient".equals(activeMode)) {
-                ImInt steps = new ImInt(Math.max(2, st.gradientSteps));
-                if (iconDragInt("ln_grd_h", GuiIconResources.icon16("gradient"), tr("gui.panel.gradient.steps"), steps, 2, 16, 46f)) {
-                    st.gradientSteps = steps.get();
-                }
-            } else {
-                ImInt th = new ImInt("catenary".equals(activeMode) ? st.catenaryThickness
-                    : ("sweep".equals(activeMode) ? Math.max(1, st.brushRadius) : Math.max(0, st.pathThickness)));
-                int minTh = "sweep".equals(activeMode) ? 1 : 0;
-                int maxTh = "sweep".equals(activeMode) ? 32 : 16;
-                if (iconDragInt("ln_thk_h", GuiIconResources.icon16(ToolIcons.RADIUS), tr("gui.line.thickness"), th, minTh, maxTh, 46f)) {
-                    if ("catenary".equals(activeMode)) st.catenaryThickness = th.get();
-                    else if ("sweep".equals(activeMode)) {
-                        st.brushRadius = Math.max(1, th.get());
-                        BrushToolLogic.reconfigureBrush(st);
-                    } else st.pathThickness = th.get();
-                }
-            }
-            ImGui.sameLine(0, 4f);
-            if (iconTile("##ln_rst_h", GuiIconResources.icon16("deselect"), 20f, tr("gui.line.reset_points"), null, false)) {
-                resetLinePoints(st);
-            }
-            if ("path".equals(activeMode)) {
-                ImGui.sameLine(0, 4f);
-                if (iconTile("##path_build_h", GuiIconResources.icon16("play"), 20f,
-                    tr("gui.panel.path.build"), "/bp tool brush spline", false)) {
-                    invokeAction.test("panel.path.build");
-                }
-            }
-            return;
-        }
-
-        if ("catenary".equals(activeMode)) {
-            ImInt th = new ImInt(Math.max(0, st.catenaryThickness));
-            if (stepperSliderInt("ln_thk_c", tr("gui.line.thickness"), th, 0, 12)) st.catenaryThickness = th.get();
-        } else if ("sweep".equals(activeMode)) {
-            ImInt rad = new ImInt(Math.max(1, st.brushRadius));
-            if (stepperSliderInt("ln_thk_s", tr("gui.line.thickness_radius"), rad, 1, 32)) {
-                st.brushRadius = rad.get();
-                BrushToolLogic.reconfigureBrush(st);
-            }
-        } else if ("gradient".equals(activeMode)) {
-            ImInt steps = new ImInt(Math.max(2, st.gradientSteps));
-            if (stepperSliderInt("ln_grad_steps", tr("gui.panel.gradient.steps"), steps, 2, 16)) st.gradientSteps = steps.get();
-        } else {
-            ImInt th = new ImInt(Math.max(0, st.pathThickness));
-            if (stepperSliderInt("ln_thk_p", tr("gui.line.thickness"), th, 0, 16)) st.pathThickness = th.get();
-        }
-
-        if (smallButton(tr("gui.line.reset_points") + "##ln_rst_v")) {
-            resetLinePoints(st);
-        }
-        if ("path".equals(activeMode)) {
-            if (ImGuiWidgets.primaryButton(tr("gui.panel.path.build") + "##path_build_v")) {
-                invokeAction.test("panel.path.build");
-            }
-        }
-
-        if (!showAdv) return;
-        ImGui.separator();
-        if ("gradient".equals(activeMode)) {
-            if (smallButton(tr("gui.line.multi_gradient_btn") + "##open_mg")) {
-                openScreen.accept(EditorScreenId.MULTI_GRADIENT.id);
-            }
-            if (toggleSwitchRow("##gr_sph", tr("gui.line.gradient_sphere"), st.gradientSphere)) st.gradientSphere = !st.gradientSphere;
-            if (toggleSwitchRow("##gr_dit", tr("gui.panel.gradient_tool.dither"), st.gradientDither)) st.gradientDither = !st.gradientDither;
-            if (toggleSwitchRow("##gr_fil", tr("gui.panel.gradient_tool.fill"), st.gradientFill)) st.gradientFill = !st.gradientFill;
-        } else if ("catenary".equals(activeMode)) {
-            ImFloat slack = new ImFloat((float) st.catenarySlack);
-            if (stepperSliderFloat("cat_slack", tr("gui.line.catenary_slack"), slack, 0.1f, 8.0f, "%.1f")) {
-                st.catenarySlack = slack.get();
-            }
-        } else if ("path".equals(activeMode)) {
-            ImFloat ten = new ImFloat((float) st.pathTension);
-            if (stepperSliderFloat("path_ten", tr("gui.panel.path.tension"), ten, 0.0f, 1.0f, "%.2f")) {
-                st.pathTension = ten.get();
-            }
-            ImGuiWidgets.note(tr("gui.line.surface_make", st.pathPoints.size()));
-            String surface = ImGuiWidgets.choice("st", new String[]{"smart", "flat", "bezier", "catmull"}, st.surfaceType, v -> tr("gui.line.surface." + v));
-            if (surface != null) st.surfaceType = surface;
-            if (!st.pathPoints.isEmpty() && smallButton(tr("gui.line.surface_fill") + "##surf_go")) {
-                GuiEditorPackets.surface(new ArrayList<>(st.pathPoints), CurrentMaterial.get(),
-                    Math.max(1, st.pathThickness), st.surfaceType);
-            }
-        }
-        drawSymmetrySection(st);
-    }
-
-    private static void resetLinePoints(EditorState st) {
-        st.lineStart = null;
-        st.catenaryStart = null;
-        st.gradientA = null;
-        st.pathPoints.clear();
-    }
-
-    private void drawSculptOptions(
-        EditorState st,
-        boolean horizontal,
-        boolean showAdv,
-        Consumer<String> openScreen
-    ) {
-        if (horizontal) {
-            ImInt rad = new ImInt(Math.max(1, st.brushRadius));
-            if (iconDragInt("bs_rad_h", GuiIconResources.icon16(ToolIcons.RADIUS), tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.brushRadius()), 48f)) {
-                st.brushRadius = rad.get();
-                BrushToolLogic.reconfigureBrush(st);
-            }
-            ImGui.sameLine(0, 4f);
-            ImInt amt = new ImInt(Math.max(1, st.brushAmount));
-            if (iconDragInt("bs_amt_h", GuiIconResources.icon16("equalize"), tr("gui.brush.amount_iter"), amt, 1, 64, 42f)) {
-                st.brushAmount = amt.get();
-                BrushToolLogic.reconfigureBrush(st);
-            }
-            return;
-        }
-
-        ImInt rad = new ImInt(Math.max(1, st.brushRadius));
-        if (stepperSliderInt("bs_rad_v", tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.brushRadius()))) {
-            st.brushRadius = rad.get();
-            BrushToolLogic.reconfigureBrush(st);
-        }
-        ImInt amt = new ImInt(Math.max(1, st.brushAmount));
-        if (stepperSliderInt("bs_amt_v", tr("gui.brush.amount_iter"), amt, 1, 64)) {
-            st.brushAmount = amt.get();
-            BrushToolLogic.reconfigureBrush(st);
-        }
-
-        if (!showAdv) return;
-
-        ImGui.separator();
-        drawBrushMaskEditor(st, openScreen);
-        if ("deform".equals(st.brushType)) {
-            String curExpr = st.deformExpression == null ? "" : st.deformExpression;
-            if (!deformExprInput.get().equals(curExpr)) deformExprInput.set(curExpr);
-            ImGuiWidgets.note(tr("gui.deform.title"));
-            ImGui.setNextItemWidth(Math.max(100f, ImGui.getContentRegionAvail().x));
-            if (ImGui.inputText("##df_expr", deformExprInput)) {
-                st.deformExpression = deformExprInput.get();
-                BrushToolLogic.reconfigureBrush(st);
-            }
-        }
-        if (smallButton(tr("gui.brush.deform_studio_btn") + "##open_deform")) {
-            openScreen.accept(EditorScreenId.DEFORM_STUDIO.id);
-        }
-        if ("roughen".equals(st.brushType)) {
-            if (toggleSwitchRow("##rg_add", tr("gui.brush.roughen.fill"), st.roughenAdd)) {
-                st.roughenAdd = !st.roughenAdd;
-                BrushToolLogic.reconfigureBrush(st);
-            }
-            ImInt mf = new ImInt(Math.max(1, st.roughenMinFaces));
-            if (stepperSliderInt("rg_mf", tr("gui.panel.brush.roughen.min_faces"), mf, 1, 6)) {
-                st.roughenMinFaces = mf.get();
-                BrushToolLogic.reconfigureBrush(st);
-            }
-            ImInt rt = new ImInt(Math.max(1, st.roughenRatio));
-            if (stepperSliderInt("rg_rt", tr("gui.panel.brush.roughen.ratio"), rt, 1, 100)) {
-                st.roughenRatio = rt.get();
-                BrushToolLogic.reconfigureBrush(st);
-            }
-        } else if ("fluid".equals(st.brushType)) {
-            String fluid = ImGuiWidgets.choice("fl", new String[]{"water", "lava", "drain"}, st.fluidKind, v -> tr("gui.brush.fluid." + v));
-            if (fluid != null) {
-                st.fluidKind = fluid;
-                BrushToolLogic.reconfigureBrush(st);
-            }
-        } else if ("script".equals(st.brushType)) {
-            String curSc = st.brushScript == null ? "" : st.brushScript;
-            if (!scriptExprInput.get().equals(curSc)) scriptExprInput.set(curSc);
-            ImGui.setNextItemWidth(Math.max(100f, ImGui.getContentRegionAvail().x));
-            if (ImGui.inputText("##bscript", scriptExprInput)) {
-                st.brushScript = scriptExprInput.get();
-                BrushToolLogic.reconfigureBrush(st);
-            }
-        }
-        drawSymmetrySection(st);
-    }
-
-    private void drawTerrainOptions(
-        EditorState st,
-        boolean horizontal,
-        boolean showAdv,
-        Consumer<String> openScreen
-    ) {
-        if (horizontal) {
-            ImInt rad = new ImInt(Math.max(1, st.brushRadius));
-            if (iconDragInt("bt_rad_h", GuiIconResources.icon16(ToolIcons.RADIUS), tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.brushRadius()), 48f)) {
-                st.brushRadius = rad.get();
-                BrushToolLogic.reconfigureBrush(st);
-            }
-            ImGui.sameLine(0, 4f);
-            ImInt amt = new ImInt(Math.max(1, st.brushAmount));
-            if (iconDragInt("bt_h_h", GuiIconResources.icon16("arrow_up"), tr("gui.brush.terrain_depth"), amt, 1, 64, 42f)) {
-                st.brushAmount = amt.get();
-                BrushToolLogic.reconfigureBrush(st);
-            }
-            return;
-        }
-
-        ImInt rad = new ImInt(Math.max(1, st.brushRadius));
-        if (stepperSliderInt("bt_rad_v", tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.brushRadius()))) {
-            st.brushRadius = rad.get();
-            BrushToolLogic.reconfigureBrush(st);
-        }
-        ImInt amt = new ImInt(Math.max(1, st.brushAmount));
-        if (stepperSliderInt("bt_h_v", tr("gui.brush.terrain_depth"), amt, 1, 64)) {
-            st.brushAmount = amt.get();
-            BrushToolLogic.reconfigureBrush(st);
-        }
-
-        if ("image".equals(st.brushType)) drawImageOptions(st);   // always open: without a picture the brush paints nothing
-        if (!showAdv) return;
-        ImGui.separator();
-        if ("heightmap".equals(st.brushType)) drawPictureFile(st);
-        if ("heightmap".equals(st.brushType)) {
-            String mode = ImGuiWidgets.choice("hm_m", new String[]{"raise", "erase", "flatten"}, st.heightmapMode, v -> tr("gui.brush.heightmap.mode." + v));
-            if (mode != null) {
-                st.heightmapMode = mode;
-                BrushToolLogic.reconfigureBrush(st);
-            }
-            if (toggleSwitchRow("##hm_rot", tr("gui.brush.heightmap.rot"), st.heightmapRotate)) {
-                st.heightmapRotate = !st.heightmapRotate;
-                BrushToolLogic.reconfigureBrush(st);
-            }
-        }
-        drawBrushMaskEditor(st, openScreen);
-        drawSymmetrySection(st);
-    }
-
-    private void drawPaintOptions(
-        EditorState st,
-        boolean horizontal,
-        boolean showAdv,
-        Consumer<String> openScreen
-    ) {
-        if (horizontal) {
-            ImInt rad = new ImInt(Math.max(1, st.brushRadius));
-            if (iconDragInt("bp_rad_h", GuiIconResources.icon16(ToolIcons.RADIUS), tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.brushRadius()), 48f)) {
-                st.brushRadius = rad.get();
-                BrushToolLogic.reconfigureBrush(st);
-            }
-            ImGui.sameLine(0, 4f);
-            String curMask = st.brushMask == null ? "" : st.brushMask;
-            if (!brushMaskInput.get().equals(curMask)) brushMaskInput.set(curMask);
-            ImGui.setNextItemWidth(76f);
-            if (ImGui.inputTextWithHint("##bmask_h", tr("gui.work.mask_hint"), brushMaskInput)) {
-                st.brushMask = brushMaskInput.get();
-                BrushToolLogic.reconfigureBrush(st);
-            }
-            ImGui.sameLine(0, 2f);
-            if (iconTile("##bmask_bld_h", GuiIconResources.icon16("filter"), 20f,
-                tr("gui.panel.mask.btn_set"), "/bp mask set", false)) {
-                openScreen.accept("mask_builder.brush");
-            }
-            return;
-        }
-        ImInt rad = new ImInt(Math.max(1, st.brushRadius));
-        if (stepperSliderInt("bp_rad_v", tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.brushRadius()))) {
-            st.brushRadius = rad.get();
-            BrushToolLogic.reconfigureBrush(st);
-        }
-        drawBrushMaskEditor(st, showAdv, openScreen);
-
-        if (showAdv) {
-            ImInt amt = new ImInt(Math.max(1, st.brushAmount));
-            if (stepperSliderInt("bp_amt_v", tr("gui.brush.paint_depth"), amt, 1, 16)) {
-                st.brushAmount = amt.get();
-                BrushToolLogic.reconfigureBrush(st);
-            }
-            drawSymmetrySection(st);
-        }
-    }
-
-    private void drawScatterOptions(
-        EditorState st,
-        boolean horizontal,
-        boolean showAdv,
-        Consumer<String> openScreen
-    ) {
-        if (horizontal) {
-            ImInt rad = new ImInt(Math.max(1, st.brushRadius));
-            if (iconDragInt("bsc_rad_h", GuiIconResources.icon16(ToolIcons.RADIUS), tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.brushRadius()), 48f)) {
-                st.brushRadius = rad.get();
-                BrushToolLogic.reconfigureBrush(st);
-            }
-            ImGui.sameLine(0, 4f);
-            ImInt dens = new ImInt(Math.max(1, st.brushAmount));
-            if (iconDragInt("bsc_d_h", GuiIconResources.icon16("particle_spray"), tr("gui.brush.scatter_density"), dens, 1, 100, 42f)) {
-                st.brushAmount = dens.get();
-                BrushToolLogic.reconfigureBrush(st);
-            }
-            return;
-        }
-        ImInt rad = new ImInt(Math.max(1, st.brushRadius));
-        if (stepperSliderInt("bsc_rad_v", tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.brushRadius()))) {
-            st.brushRadius = rad.get();
-            BrushToolLogic.reconfigureBrush(st);
-        }
-        ImInt dens = new ImInt(Math.max(1, st.brushAmount));
-        if (stepperSliderInt("bsc_d_v", tr("gui.brush.scatter_density"), dens, 1, 100)) {
-            st.brushAmount = dens.get();
-            BrushToolLogic.reconfigureBrush(st);
-        }
-
-        if (showAdv) {
-            ImGui.separator();
-            if (smallButton(tr("gui.brush.scatter_studio_btn") + "##open_sc_st")) {
-                openScreen.accept(EditorScreenId.SCATTER_STUDIO.id);
-            }
-            drawBrushMaskEditor(st, openScreen);
-            drawSymmetrySection(st);
-        }
-    }
-
-    private void drawBiomeOptions(EditorState st, String active, boolean horizontal, boolean showAdv, Predicate<String> invokeAction) {
-        boolean isClent = "clentaminator".equals(active);
-
-        if (horizontal) {
-            if (!isClent) {
-                String[] quickBiomes = {"plains", "forest", "cherry_grove", "desert", "taiga", "badlands"};
-                String curShort = st.biomeToolId == null ? "plains" : st.biomeToolId.replace("minecraft:", "");
-                int curIdx = 0;
-                for (int i = 0; i < quickBiomes.length; i++) {
-                    if (quickBiomes[i].equals(curShort)) { curIdx = i; break; }
-                }
-                if (smallButton(tr(quickBiomeKey(quickBiomes[curIdx])) + "##bio_cy_h")) {
-                    st.biomeToolId = "minecraft:" + quickBiomes[(curIdx + 1) % quickBiomes.length];
-                }
-            } else {
-                String[] cmodes = {"decorations", "terrain", "crops", "clear"};
-                int curIdx = 0;
-                for (int i = 0; i < cmodes.length; i++) {
-                    if (cmodes[i].equals(st.clentMode)) { curIdx = i; break; }
-                }
-                if (smallButton(tr(clentModeKey(cmodes[curIdx])) + "##cm_cy_h")) {
-                    st.clentMode = cmodes[(curIdx + 1) % cmodes.length];
-                }
-            }
-            ImGui.sameLine(0, 4f);
-            ImInt rad = new ImInt(Math.max(1, isClent ? st.clentRadius : st.biomeToolRadius));
-            if (iconDragInt("bio_rad_h", GuiIconResources.icon16(ToolIcons.RADIUS), tr("gui.panel.clent.radius"), rad, 1, 32, 46f)) {
-                if (isClent) st.clentRadius = rad.get();
-                else st.biomeToolRadius = rad.get();
-            }
-            return;
-        }
-
-        if (!isClent) {
-            String curBiome = st.biomeToolId == null ? "minecraft:plains" : st.biomeToolId;
-            if (!biomeIdInput.get().equals(curBiome)) biomeIdInput.set(curBiome);
-            ImGuiWidgets.note(tr("gui.biome.select"));
-            ImGui.setNextItemWidth(Math.max(100f, ImGui.getContentRegionAvail().x));
-            if (ImGui.inputText("##bio_id", biomeIdInput)) {
-                st.biomeToolId = biomeIdInput.get();
-            }
-            if (smallButton(tr("gui.picker.all") + "##bio_pick_all") && invokeAction != null) {
-                invokeAction.test("biome.picker_open");
-            }
-            String[] quickBiomes = {"plains", "forest", "cherry_grove", "desert", "taiga", "badlands"};
-            for (int i = 0; i < quickBiomes.length; i++) {
-                if (i > 0) ImGui.sameLine(0, 4f);
-                String b = quickBiomes[i];
-                String bid = "minecraft:" + b;
-                boolean act = bid.equals(st.biomeToolId);
-                if (act) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-                if (smallButton(tr(quickBiomeKey(b)) + "##qb_" + b)) st.biomeToolId = bid;
-                if (act) ImGui.popStyleColor();
-            }
-        } else {
-            String[] cmodes = {"decorations", "terrain", "crops", "clear"};
-            for (int i = 0; i < cmodes.length; i++) {
-                if (i > 0) ImGui.sameLine(0, 4f);
-                String cm = cmodes[i];
-                boolean act = cm.equals(st.clentMode);
-                if (act) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-                if (smallButton(tr(clentModeKey(cm)) + "##cm_" + cm)) st.clentMode = cm;
-                if (act) ImGui.popStyleColor();
-            }
-        }
-
-        ImInt rad = new ImInt(Math.max(1, isClent ? st.clentRadius : st.biomeToolRadius));
-        if (stepperSliderInt("bio_rad_v", tr("gui.panel.clent.radius"), rad, 1, 32)) {
-            if (isClent) st.clentRadius = rad.get();
-            else st.biomeToolRadius = rad.get();
-        }
-
-        if (!showAdv) return;
-        ImGui.separator();
-        if (!isClent) {
-            if (smallButton(tr("gui.biome.apply") + "##bio_apply")) {
-                GenCommandHelper.sendBiomeSetCommand(st.biomeToolId);
-            }
-        } else {
-            ImInt dens = new ImInt(Math.max(1, Math.min(100, st.clentDensity)));
-            if (stepperSliderInt("cl_dens", tr("gui.panel.clent.density"), dens, 1, 100)) st.clentDensity = dens.get();
-            if (toggleSwitchRow("##cl_tall", tr("gui.panel.clent.tall"), st.clentTall)) st.clentTall = !st.clentTall;
-            if (toggleSwitchRow("##cl_grown", tr("gui.panel.clent.grown"), st.clentGrown)) st.clentGrown = !st.clentGrown;
-        }
-        drawSymmetrySection(st);
-    }
-
-    private void drawTextOptions(EditorState st, boolean horizontal, boolean showAdv) {
-        if (!horizontal) {
-            if (toggleSwitchRow("##txt_floor", tr("gui.panel.text.floor"), st.textToolFloor)) {
-                st.textToolFloor = !st.textToolFloor;
-            }
-        } else {
-            if (iconTile("##txt_fl_h", GuiIconResources.icon16("facing_dir"), 20f,
-                tr(st.textToolFloor ? "gui.panel.text.floor" : "gui.panel.text.wall"), null, st.textToolFloor)) {
-                st.textToolFloor = !st.textToolFloor;
-            }
-            ImGui.sameLine(0, 4f);
-        }
-        String cur = st.textToolText == null ? "" : st.textToolText;
-        if (!textToolInput.get().equals(cur)) textToolInput.set(cur);
-        ImGui.setNextItemWidth(horizontal ? 84f : Math.max(100f, ImGui.getContentRegionAvail().x));
-        if (ImGui.inputText("##text_in", textToolInput)) {
-            st.textToolText = textToolInput.get();
-        }
-        if (horizontal) {
-            ImGui.sameLine(0, 4f);
-            ImInt scl = new ImInt(Math.max(1, st.textToolScale));
-            if (iconDragInt("txt_scl_h", GuiIconResources.icon16("expand"), tr("gui.panel.text.scale"), scl, 1, 16, 42f)) {
-                st.textToolScale = scl.get();
-            }
-            return;
-        }
-        ImInt scl = new ImInt(Math.max(1, st.textToolScale));
-        if (stepperSliderInt("txt_scl_v", tr("gui.panel.text.scale"), scl, 1, 16)) {
-            st.textToolScale = scl.get();
-        }
-
-        if (!showAdv) return;
-        ImGui.separator();
-        ImInt dp = new ImInt(Math.max(1, st.textToolDepth));
-        if (stepperSliderInt("txt_dep", tr("gui.panel.text.depth"), dp, 1, 16)) {
-            st.textToolDepth = dp.get();
-        }
-        String curFont = st.textToolFont == null ? "pixel" : st.textToolFont;
-        if (!textFontInput.get().equals(curFont)) textFontInput.set(curFont);
-        ImGuiWidgets.note(tr("gui.text.font_label"));
-        if (smallButton(tr("gui.panel.text.font_pixel") + "##tf_px")) st.textToolFont = "pixel";
-        ImGui.sameLine(0, 4f);
-        if (smallButton("SUIT##tf_su")) st.textToolFont = "suit";
-        ImGui.setNextItemWidth(Math.max(100f, ImGui.getContentRegionAvail().x));
-        if (ImGui.inputText("##tf_in", textFontInput)) st.textToolFont = textFontInput.get();
-        drawSymmetrySection(st);
-    }
-
-    private void drawFeatureOptions(EditorState st, String active, boolean horizontal, boolean showAdv) {
-        generatorOptions.drawFeatureOptions(st, active, horizontal, showAdv, () -> drawSymmetrySection(st));
-    }
-
-    private void drawStructureOptions(EditorState st, String active, boolean horizontal, boolean showAdv) {
-        generatorOptions.drawStructureOptions(st, active, horizontal, showAdv, () -> drawSymmetrySection(st));
-    }
-
-    private void drawMazeOptions(EditorState st, boolean horizontal, boolean showAdv) {
-        generatorOptions.drawMazeOptions(horizontal, showAdv, () -> drawSymmetrySection(st));
-    }
-
-    private void drawGenericBrushFallback(
-        EditorState st,
-        boolean horizontal,
-        boolean showAdv,
-        Set<String> visibleControlIds,
-        Consumer<String> openScreen
-    ) {
-        if (horizontal) {
-            ImInt rad = new ImInt(Math.max(1, st.brushRadius));
-            if (iconDragInt("brush_rad", GuiIconResources.icon16(ToolIcons.RADIUS), tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.brushRadius()), 48f)) {
-                st.brushRadius = rad.get();
-                BrushToolLogic.reconfigureBrush(st);
-            }
-            ImGui.sameLine(0, 4f);
-            ImInt amt = new ImInt(Math.max(1, st.brushAmount));
-            if (iconDragInt("brush_amt_h", GuiIconResources.icon16("equalize"), tr("gui.brush.amount_iter"), amt, 1, 256, 44f)) {
-                st.brushAmount = amt.get();
-                BrushToolLogic.reconfigureBrush(st);
-            }
-            return;
-        }
-        ImInt rad = new ImInt(Math.max(1, st.brushRadius));
-        if (stepperSliderInt("brush_rad", tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.brushRadius()))) {
-            st.brushRadius = rad.get();
-            BrushToolLogic.reconfigureBrush(st);
-        }
-        ImInt amt = new ImInt(Math.max(1, st.brushAmount));
-        if (stepperSliderInt("brush_amt", tr("gui.brush.amount_iter"), amt, 1, 256)) {
-            st.brushAmount = amt.get();
-            BrushToolLogic.reconfigureBrush(st);
-        }
-        if (showAdv) {
-            drawBrushMaskEditor(st, openScreen);
-            drawSymmetrySection(st);
-        }
-    }
-
-    private void drawBrushMaskEditor(EditorState st, Consumer<String> openScreen) {
-        drawBrushMaskEditor(st, true, openScreen);
-    }
-
-    private void drawBrushMaskEditor(EditorState st, boolean showAdv, Consumer<String> openScreen) {
-        String curMask = st.brushMask == null ? "" : st.brushMask;
-        var parsed = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.BasicMaskChipCodec.parse(curMask);
-        ImGuiWidgets.note(tr("gui.work.mask"));
-        if (!showAdv) {
-            if (parsed.simple()) {
-                String modeKey = parsed.exclude() ? "gui.mask.chip.exclude" : "gui.mask.chip.include";
-                if (smallButton(tr(modeKey) + "##bm_mode")) {
-                    st.brushMask = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.BasicMaskChipCodec.toggleExclude(parsed);
-                    BrushToolLogic.reconfigureBrush(st);
-                }
-                ImGui.sameLine(0, 4f);
-                String addBlk = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.BasicMaskChipCodec.primaryBlockFromMaterial(CurrentMaterial.get());
-                if (addBlk != null && smallButton(tr("gui.mask.chip.add_current") + "##bm_add")) {
-                    st.brushMask = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.BasicMaskChipCodec.addBlock(parsed, addBlk);
-                    BrushToolLogic.reconfigureBrush(st);
-                }
-                if (!parsed.blocks().isEmpty()) {
-                    float availW = Math.max(80f, ImGui.getContentRegionAvail().x);
-                    float lineW = 0f;
-                    List<String> chips = parsed.blocks();
-                    for (int i = 0; i < chips.size(); i++) {
-                        String blk = chips.get(i);
-                        float est = ImGui.calcTextSize(blk + " x").x + 12f;
-                        if (i > 0 && lineW + est < availW) {
-                            ImGui.sameLine(0, 4f);
-                            lineW += est + 3f;
-                        } else {
-                            lineW = est;
-                        }
-                        if (smallButton(txt(blk + " x") + "##bmc_" + i)) {
-                            st.brushMask = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.BasicMaskChipCodec.removeBlock(parsed, blk);
-                            BrushToolLogic.reconfigureBrush(st);
-                            break;
-                        }
-                    }
-                    if (smallButton(tr("gui.button.clear") + "##bm_clr")) {
-                        st.brushMask = "";
-                        BrushToolLogic.reconfigureBrush(st);
-                    }
-                }
-            } else {
-                ImGuiWidgets.note(txt(curMask));
-                if (smallButton(tr("gui.mask.chip.edit_in_advanced") + "##bm_adv")) {
-                    openScreen.accept("mask_builder.brush");
-                }
-            }
-            return;
-        }
-        if (!brushMaskInput.get().equals(curMask)) brushMaskInput.set(curMask);
-        float availW = Math.max(90f, ImGui.getContentRegionAvail().x - 28f);
-        ImGui.setNextItemWidth(availW);
-        if (ImGui.inputTextWithHint("##bmask", tr("gui.work.mask_hint"), brushMaskInput)) {
-            st.brushMask = brushMaskInput.get();
-            BrushToolLogic.reconfigureBrush(st);
-        }
-        ImGui.sameLine(0, 4f);
-        if (actionTile("##bmask_bld", GuiIconResources.icon16("filter"),
-            tr("gui.panel.mask.btn_set"), "/bp mask set", false)) {
-            openScreen.accept("mask_builder.brush");
+            case "select" -> selectionOptions.drawSelectOptions(st, active, horizontal, advOpen);
+            case "shape" -> ImGuiShapeLineOptions.drawShape(st, horizontal, advOpen, symmetry);
+            case "line" -> ImGuiShapeLineOptions.drawLine(st, active, horizontal, advOpen, openScreen, invokeAction, symmetry);
+            case "brush.sculpt" -> brushOptions.drawSculpt(st, horizontal, advOpen, openScreen, symmetry);
+            case "brush.terrain" -> brushOptions.drawTerrain(st, horizontal, advOpen, selectionOptions, openScreen, symmetry);
+            case "brush.paint" -> brushOptions.drawPaint(st, horizontal, advOpen, openScreen, symmetry);
+            case "brush.scatter" -> brushOptions.drawScatter(st, horizontal, advOpen, openScreen, symmetry);
+            case "biome" -> biomeTextOptions.drawBiome(st, active, horizontal, advOpen, invokeAction, symmetry);
+            case "text" -> biomeTextOptions.drawText(st, horizontal, advOpen, symmetry);
+            case "feature" -> generatorOptions.drawFeatureOptions(st, active, horizontal, advOpen, symmetry);
+            case "structure" -> generatorOptions.drawStructureOptions(st, active, horizontal, advOpen, symmetry);
+            case "maze" -> generatorOptions.drawMazeOptions(horizontal, advOpen, symmetry);
+            default -> brushOptions.drawGenericFallback(st, horizontal, advOpen, openScreen, symmetry);
         }
     }
 
@@ -817,9 +157,7 @@ public final class ImGuiToolOptionsPanel {
         }
     }
 
-    /**
-     * Content of the selection bar's "more" popup: rarer actions on the current selection (GS-AREA-04).
-     */
+    /** Content of the selection bar's "more" popup: rarer actions on the current selection (GS-AREA-04). */
     public void drawSelectionMore(EditorState st) {
         if (st == null || st.selectionPos1 == null || st.selectionPos2 == null) return;
         sectionAccentHeader(tr("gui.panel.rebuild.header"));
@@ -851,7 +189,9 @@ public final class ImGuiToolOptionsPanel {
 
         sectionAccentHeader(tr("gui.sel.entities_header"));
         // the clipboard panel's check: copies, cuts, saved selections and the gizmo's moves follow it
-        if (toggleSwitchRow("##sel_ent_along", tr("gui.panel.clip.include_entities"), st.copyEntities)) st.copyEntities = !st.copyEntities;
+        if (toggleSwitchRow("##sel_ent_along", tr("gui.panel.clip.include_entities"), st.includesEntities())) {
+            st.setIncludeEntities(!st.includesEntities());
+        }
         if (smallButton(tr("gui.sel.entities_remove") + "##sel_ent_rm")) {
             GuiEditorPackets.entityRemove("all", 0, BlockPos.ORIGIN, true);
         }
@@ -884,26 +224,6 @@ public final class ImGuiToolOptionsPanel {
 
     static String brushModeKey(String b) {
         return b == null || b.isBlank() ? "gui.tools.brush.sculpt" : "gui.panel.brush.mode." + b;
-    }
-
-    private static String quickBiomeKey(String b) {
-        return switch (b) {
-            case "forest" -> "gui.biome.forest";
-            case "cherry_grove" -> "gui.biome.cherry_grove";
-            case "desert" -> "gui.biome.desert";
-            case "taiga" -> "gui.biome.taiga";
-            case "badlands" -> "gui.biome.badlands";
-            default -> "gui.biome.plains";
-        };
-    }
-
-    private static String clentModeKey(String m) {
-        return switch (m) {
-            case "terrain" -> "gui.panel.clent.mode.terrain";
-            case "crops" -> "gui.panel.clent.mode.crops";
-            case "clear" -> "gui.panel.clent.mode.clear";
-            default -> "gui.panel.clent.mode.decorations";
-        };
     }
 
     private static String canonicalToolKey(String active, EditorState st) {
@@ -952,9 +272,7 @@ public final class ImGuiToolOptionsPanel {
                 };
             }
             case "line" -> tr(lineModeKey(("left_brush".equals(active) && "sweep".equals(st.brushType)) ? "sweep" : active));
-            case "brush.sculpt", "brush.terrain", "brush.paint", "brush.scatter" -> {
-                yield tr(brushModeKey(st.brushType));
-            }
+            case "brush.sculpt", "brush.terrain", "brush.paint", "brush.scatter" -> tr(brushModeKey(st.brushType));
             case "biome" -> tr("clentaminator".equals(active) ? "gui.tools.clent" : "gui.tools.biome");
             case "text" -> tr("gui.panel.display.text");
             case "feature" -> tr("gui.panel.tools.tree");

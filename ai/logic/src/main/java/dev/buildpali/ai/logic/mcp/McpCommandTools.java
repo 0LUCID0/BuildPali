@@ -15,12 +15,15 @@ import dev.buildpali.api.identity.Player;
 import dev.buildpali.api.spi.CoreServices;
 import dev.buildpali.api.world.BlockPos3i;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Handles MCP {@code command.list}, {@code command.run}, and {@code command.validate} tool calls.
@@ -60,7 +63,7 @@ final class McpCommandTools {
         if (runner != null && exposed != null && exposed.getMeta().getName().startsWith("bp ")) {
             JsonObject given = args.has("arguments") && args.get("arguments").isJsonObject()
                     ? args.getAsJsonObject("arguments") : new JsonObject();
-            String line = McpToolServer.commandLine(exposed, given);
+            String line = commandLine(exposed, given);
             if (!runsAlone(runner, caller, line)) {
                 host.requireLevel(caller, AccessLevel.PROPOSE);
                 return McpToolJson.serializeProposal(host.holdCommandProposal(caller, host.world(caller), line));
@@ -203,7 +206,7 @@ final class McpCommandTools {
                     cmdName, 0, "Unknown command: " + cmdName, Collections.<String>emptyList(), "/bp help"));
             }
             try {
-                String line = McpToolServer.commandLine(exposed, given);
+                String line = commandLine(exposed, given);
                 return McpToolJson.validationToJson(validateSingleLine(caller, line, host));
             } catch (McpToolServer.McpToolException e) {
                 List<String> expectedArgs = new ArrayList<>();
@@ -252,5 +255,53 @@ final class McpCommandTools {
         String why = report.getErrors().isEmpty() ? "Invalid command" : report.getErrors().get(0);
         String suggestion = report.getSuggestedCommand() != null ? report.getSuggestedCommand() : "";
         return CommandValidation.Result.fail(clean, 0, why, Collections.<String>emptyList(), suggestion);
+    }
+
+    /**
+     * The command line for an exposed /bp command: its path, then the given values in the order command.list lists
+     * the arguments. A required argument left out, an unknown name, or a value after a left-out one is refused here;
+     * everything else (types, ranges, permissions) is the game parser's to check.
+     */
+    static String commandLine(CommandSpec spec, JsonObject given) {
+        List<ArgumentSpec> declared = spec.getArguments() == null ? Collections.<ArgumentSpec>emptyList() : spec.getArguments();
+        Set<String> names = new HashSet<String>();
+        for (ArgumentSpec a : declared) names.add(a.getName());
+        for (String key : given.keySet()) {
+            if (!names.contains(key)) {
+                throw new McpToolServer.McpToolException("INVALID_PARAMS", "Unknown argument '" + key + "' for " + spec.getMeta().getName()
+                        + "; it takes " + names, -32602);
+            }
+        }
+        StringBuilder line = new StringBuilder(spec.getMeta().getName());
+        String leftOut = null;
+        for (ArgumentSpec a : declared) {
+            JsonElement v = given.get(a.getName());
+            if (v == null || v.isJsonNull()) {
+                if (a.isRequired()) {
+                    throw new McpToolServer.McpToolException("INVALID_PARAMS", "Missing required command argument: " + a.getName(), -32602);
+                }
+                if (leftOut == null) leftOut = a.getName();
+                continue;
+            }
+            if (leftOut != null) {
+                throw new McpToolServer.McpToolException("INVALID_PARAMS", "Give '" + leftOut + "' before '" + a.getName() + "'", -32602);
+            }
+            line.append(' ').append(argumentText(a.getName(), v));
+        }
+        return line.toString();
+    }
+
+    private static String argumentText(String name, JsonElement v) {
+        if (!v.isJsonPrimitive()) {
+            throw new McpToolServer.McpToolException("INVALID_PARAMS", "Argument '" + name + "' must be a string, number or boolean", -32602);
+        }
+        com.google.gson.JsonPrimitive p = v.getAsJsonPrimitive();
+        if (p.isNumber()) {
+            BigDecimal d = p.getAsBigDecimal();
+            return d.stripTrailingZeros().scale() <= 0 ? d.toBigInteger().toString() : d.stripTrailingZeros().toPlainString();
+        }
+        String text = p.getAsString().trim();
+        if (text.isEmpty()) throw new McpToolServer.McpToolException("INVALID_PARAMS", "Argument '" + name + "' is empty", -32602);
+        return text;
     }
 }

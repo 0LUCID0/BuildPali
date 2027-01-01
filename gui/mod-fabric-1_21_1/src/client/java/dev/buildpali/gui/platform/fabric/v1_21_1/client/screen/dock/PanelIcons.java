@@ -98,6 +98,17 @@ public final class PanelIcons {
         return id != null ? id : GuiIconResources.HELP;
     }
 
+    /** The 16px icon name of a right-dock activity group, taken from its primary panel. */
+    public static String forRightGroup(EditorScreenId.RightGroup group) {
+        if (group == null) return "command";
+        return switch (group) {
+            case INSPECTOR -> forScreen(EditorScreenId.TARGET);
+            case LIBRARY -> forScreen(EditorScreenId.IO);
+            case WORLD_JOBS -> forScreen(EditorScreenId.WORLD);
+            case AI -> forScreen(EditorScreenId.AI);
+        };
+    }
+
     /** The icons16 name of an editor screen: its panel's, or its own where no panel shows the same thing. */
     public static String forScreen(EditorScreenId screen) {
         if (screen == null) return "command";

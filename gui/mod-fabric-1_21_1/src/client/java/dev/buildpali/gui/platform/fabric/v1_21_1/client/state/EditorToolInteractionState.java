@@ -124,14 +124,29 @@ public class EditorToolInteractionState extends EditorSelectionState {
 
     // ── 클립보드 붙여넣기 프리뷰 ──────────────────────────
     public boolean clipboardPreviewActive = false;
-    /** The clipboard panel's "copy entities too": every copy (button, key, panel) follows it. */
-    public boolean copyEntities = false;
-    /** 3-state entity carry filter for selection edits: "off", "decor", or "all". */
+    /** 3-state entity carry filter for clipboard and selection edits: "off", "decor", or "all". */
     public String entityMode = "off";
 
     public String effectiveEntityMode() {
-        if ("decor".equals(entityMode) || "all".equals(entityMode)) return entityMode;
-        return copyEntities ? "all" : "off";
+        return ("decor".equals(entityMode) || "all".equals(entityMode)) ? entityMode : "off";
+    }
+
+    /** True when clipboard/selection operations should carry entities ("decor" or "all"). */
+    public boolean includesEntities() {
+        return !"off".equals(effectiveEntityMode());
+    }
+
+    public void setEntityMode(String mode) {
+        this.entityMode = ("decor".equals(mode) || "all".equals(mode)) ? mode : "off";
+    }
+
+    /** Toggles entity inclusion without creating a second independent boolean source of truth. */
+    public void setIncludeEntities(boolean include) {
+        if (!include) {
+            this.entityMode = "off";
+        } else if ("off".equals(effectiveEntityMode())) {
+            this.entityMode = "all";
+        }
     }
     /** Mirrors the server's per-player physics setting (default off, Axiom-style). */
     public boolean physicsEnabled = false;

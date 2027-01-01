@@ -124,12 +124,14 @@ Package dev.buildpali.ai.logic.mcp.
 - `McpCommandTools.java` — Handles MCP command.list, command.run, and command.validate tool calls.
 - `McpHttpServer.java` — Local-only Streamable HTTP transport for McpToolServer: the bearer key says which outside program calls.
 - `McpProposalStore.java` — Thread-safe in-memory store for staged MCP EditProposal instances.
+- `McpRegionEditTools.java` — Implements MCP region inspection (region.read, region.inspect) and edit proposal lifecycle tools.
 - `McpSchemaGenerator.java` — Generates versioned (v1) MCP tool schemas and converts CommandSpec metadata into MCP-compatible JSON Schema definitions.
 - `McpServerConfig.java` — Configuration for the BuildPali MCP v1 tool server.
+- `McpSessionTools.java` — Implements MCP per-caller session tools for selection, clipboard copy/paste, and undo history.
 - `McpStdioBridge.java` — Lightweight stdio-to-HTTP JSON-RPC 2.0 bridge so stdio-only MCP clients (Claude Desktop, Cursor, Codex, etc.) can connect to BuildPali's local loopback McpHttpServer.
 - `McpStructureIntegrityValidator.java` — Pre-application 3D-SVG structural integrity validator for EditProposal voxel assemblies.
 - `McpToolJson.java` — Pure JSON serialization, argument parsing, and geometry helper routines for McpToolServer.
-- `McpToolServer.java` — Answers MCP JSON-RPC tool calls from outside AI clients with BuildPali selection, region, edit and history tools.
+- `McpToolServer.java` — Answers MCP JSON-RPC 2.0 requests, enforcing caller permissions, access levels, trace recording, and tool dispatch.
 - `McpTraceDatasetFilter.java` — Classifies sanitized MCP JSONL trace entries into positive (approved), negative (undo / rejected), and neutral/filtered buckets for ROADMAP phase 2 evaluation.
 - `McpTraceRecorder.java` — Local opt-in recorder capturing sanitized MCP tool interactions (no PII, server host, or chat logs).
 - `McpWorldAccess.java` — The world as the MCP tools read and change it.

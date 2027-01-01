@@ -37,7 +37,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGu
  * <p>Parts: offscreen FBO rendering for slice and dial · interactive canvas hit and focus handling ·
  * detail drawers, icon grid, and searchable gamerule list · rule naming and icon mapping
  */
-final class ImGuiWorldPanel {
+public final class ImGuiWorldPanel {
 
     private static final Map<String, String> DETAIL_OF = Map.of(
         "bed", "bed",
@@ -87,23 +87,23 @@ final class ImGuiWorldPanel {
         (rule, on) -> setBooleanRule(rule, on)
     );
 
-    void dispose() {
+    public void dispose() {
         worldSceneFbo.dispose();
     }
 
-    void setWorldViewMode(WorldViewMode mode) {
+    public void setWorldViewMode(WorldViewMode mode) {
         if (mode != null) {
             this.worldViewMode = mode;
         }
     }
 
-    void showWorld(WorldViewMode mode, String detail, boolean clock) {
+    public void showWorld(WorldViewMode mode, String detail, boolean clock) {
         worldViewMode = mode;
         worldDetail = detail;
         dialOpen = clock;
     }
 
-    WorldViewMode worldViewMode() {
+    public WorldViewMode worldViewMode() {
         return worldViewMode;
     }
 
@@ -111,8 +111,8 @@ final class ImGuiWorldPanel {
      * Renders the native Minecraft {@link WorldSliceCanvas} or {@link TimeDialCanvas} into an offscreen
      * framebuffer before ImGui starts its frame so Blaze3D and ImGui never contend over GL state.
      */
-    void prepareWorldSceneFbo(DrawContext context, EditorScreenId activeRightPanel,
-                              boolean rightCollapsed, double scaleFactor, float partialTicks) {
+    public void prepareWorldSceneFbo(DrawContext context, EditorScreenId activeRightPanel,
+                                     boolean rightCollapsed, double scaleFactor, float partialTicks) {
         if (rightCollapsed || activeRightPanel != EditorScreenId.WORLD || worldViewMode != WorldViewMode.INTERACTIVE) {
             return;
         }
@@ -325,7 +325,7 @@ final class ImGuiWorldPanel {
                 title, state, on)) {
                 setBooleanRule(s.what(), !on);
             }
-            ImGuiRightPanels.drawRulePinContextMenu(st, s.what());
+            ImGuiQuickBar.drawRulePinContextMenu(st, s.what());
             idx++;
         }
     }
@@ -363,7 +363,7 @@ final class ImGuiWorldPanel {
                 if (ruleRow("##rule_", e.getKey(), on)) {
                     setBooleanRule(e.getKey(), !on);
                 }
-                ImGuiRightPanels.drawRulePinContextMenu(st, e.getKey());
+                ImGuiQuickBar.drawRulePinContextMenu(st, e.getKey());
             } else {
                 try {
                     int curNum = Integer.parseInt(val);
@@ -389,7 +389,7 @@ final class ImGuiWorldPanel {
             if (ruleRow("##det_", rule, on)) {
                 setBooleanRule(rule, !on);
             }
-            ImGuiRightPanels.drawRulePinContextMenu(st, rule);
+            ImGuiQuickBar.drawRulePinContextMenu(st, rule);
         }
     }
 
