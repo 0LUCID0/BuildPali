@@ -4,6 +4,7 @@ Parts:
 - Client: the installed launcher's game files started offline with our own game folder, and keys sent to its window only
 - single: the mods in a single-player world
 - both, client_only, server_only: client and server with and without the mods
+- vanilla: the unmodified game on a server with the mods: what it is sent, words the game does not know, completion
 """
 import argparse
 import ctypes
@@ -20,10 +21,11 @@ from ctypes import wintypes
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import server_safety as base  # noqa: E402
 from server_safety import check  # noqa: E402
+from wire_tap import OWN_TYPES_FROM, SCORE_HOLDER, WireTap  # noqa: E402
 
 bench = base.bench
 USER32 = ctypes.WinDLL("user32")
-KEYS = {"t": (0x54, 0x14), "enter": (0x0D, 0x1C), "esc": (0x1B, 0x01), "f2": (0x71, 0x3C)}   # virtual key, scan code
+KEYS = {"t": (0x54, 0x14), "enter": (0x0D, 0x1C), "esc": (0x1B, 0x01), "f2": (0x71, 0x3C), "tab": (0x09, 0x0F), "rshift": (0x10, 0x36)}   # virtual key, scan code
 OPTIONS = {
     "soundCategory_master": "0.0", "pauseOnLostFocus": "false", "onboardAccessibility": "false", "tutorialStep": "none",
     "skipMultiplayerWarning": "true", "joinedFirstServer": "true", "narrator": "0", "lang": "en_us", "fullscreen": "false",
@@ -60,9 +62,9 @@ def library(root, name):
     return hits if not classifier else [h for h in hits if classifier[0] in h]
 
 
-def class_path(launcher, loader_libraries):
+def class_path(launcher, loader_libraries, fabric):
     paths, missing = [], []
-    for meta in ("net.minecraft/1.21.1.json", "org.lwjgl3/3.3.3.json", "net.fabricmc.intermediary/1.21.1.json"):
+    for meta in ("net.minecraft/1.21.1.json", "org.lwjgl3/3.3.3.json", "net.fabricmc.intermediary/1.21.1.json")[:3 if fabric else 2]:
         with open(os.path.join(launcher, "meta", meta), encoding="utf-8") as f:
             for lib in json.load(f)["libraries"]:
                 name = lib["name"]
@@ -72,7 +74,7 @@ def class_path(launcher, loader_libraries):
                 paths += found
                 if not found:
                     missing.append(name)
-    for part in ("fabric-loader", "sponge-mixin", "asm*"):
+    for part in ("fabric-loader", "sponge-mixin", "asm*") if fabric else ():
         paths += glob.glob(os.path.join(loader_libraries, "**", part, "*", "*.jar"), recursive=True)
     paths += glob.glob(os.path.join(launcher, "libraries", "com", "mojang", "minecraft", "1.21.1", "minecraft-1.21.1-client.jar"))
     if missing:
@@ -81,7 +83,7 @@ def class_path(launcher, loader_libraries):
 
 
 class Client:
-    def __init__(self, folder, launcher, loader_libraries, mods):
+    def __init__(self, folder, launcher, loader_libraries, mods, fabric=True):
         shutil.rmtree(folder, ignore_errors=True)
         os.makedirs(os.path.join(folder, "mods"))
         for jar in mods:
@@ -89,13 +91,14 @@ class Client:
         with open(os.path.join(folder, "options.txt"), "w", encoding="utf-8") as f:
             f.write("version:3955\n" + "".join(f"{k}:{v}\n" for k, v in OPTIONS.items()))
         self.folder, self.launcher = folder, launcher
-        self.paths = class_path(launcher, loader_libraries)
+        self.paths = class_path(launcher, loader_libraries, fabric)
+        self.main = "net.fabricmc.loader.impl.launch.knot.KnotClient" if fabric else "net.minecraft.client.main.Main"
         self.proc = self.out = None
 
     def start(self, *quick_play):
         self.out = open(os.path.join(self.folder, "console.log"), "w", encoding="utf-8", errors="replace")
         self.proc = subprocess.Popen([
-            bench.resolve_java21(""), "-Xmx3g", "-cp", os.pathsep.join(self.paths), "net.fabricmc.loader.impl.launch.knot.KnotClient",
+            bench.resolve_java21(""), "-Xmx3g", "-cp", os.pathsep.join(self.paths), self.main,
             "--username", "Tester", "--version", "1.21.1", "--gameDir", self.folder, "--assetsDir", os.path.join(self.launcher, "assets"),
             "--assetIndex", "17", "--uuid", "00000000000030008000000000000001", "--accessToken", "0", "--userType", "legacy", *quick_play,
         ], cwd=self.folder, stdout=self.out, stderr=subprocess.STDOUT)
@@ -134,14 +137,28 @@ class Client:
         USER32.PostMessageW(hwnd, 0x0101, code, ctypes.c_long(1 | scan << 16 | 0xC0000000 - 0x100000000).value)
         time.sleep(0.4)
 
-    def chat(self, line, seconds=2.0):
-        """Types {@code line} into the chat as a person would; what the log got since."""
+    def shot(self, name):
+        """A picture of the game's window, kept beside the client's folder as {@code name}."""
+        self.key("f2")
+        time.sleep(1)
+        taken = sorted(glob.glob(os.path.join(self.folder, "screenshots", "*.png")), key=os.path.getmtime)
+        if taken:
+            shutil.copy2(taken[-1], os.path.join(os.path.dirname(self.folder), name + ".png"))
+
+    def chat(self, line, seconds=2.0, shot=None, complete=False):
+        """Types {@code line} into the chat as a person would, with Tab at its end for {@code complete}; what the log got since."""
         before = len(self.text())
         self.key("t")
         for c in line:
             USER32.PostMessageW(self.window(), 0x0102, ord(c), 1)
             time.sleep(0.01)
         time.sleep(0.3)
+        if complete:
+            time.sleep(1)
+            self.key("tab")
+        if shot:
+            time.sleep(0.5)
+            self.shot(shot)
         self.key("enter")
         time.sleep(seconds)
         return self.text()[before:]
@@ -190,45 +207,114 @@ def single(c, s):
     check("single.closes_without_errors", c.stop() == 0 and not bad_lines(log), bad_lines(log))
 
 
-def join(c, s):
+def join(c, s, tap=None):
+    """Starts the client and waits until it stands in the world; whether it does."""
     s.rc.cmd("defaultgamemode creative")
     s.rc.cmd("fill 0 100 0 9 100 9 stone")
-    c.start("--quickPlayMultiplayer", f"127.0.0.1:{bench.SERVER_PORT}")
+    c.start("--quickPlayMultiplayer", f"127.0.0.1:{tap.port if tap else bench.SERVER_PORT}")
     there = s.wait(240, lambda: "Tester" in s.rc.cmd("list"))
     time.sleep(8)
-    print("     " + s.rc.cmd("op Tester").strip() + " " + s.rc.cmd("gamemode creative Tester").strip(), flush=True)
-    s.rc.cmd("execute in overworld run tp Tester 5 105 5")
+    s.rc.cmd("execute in overworld run tp Tester 5 101 5 0 90")   # looking at the block it stands on
     time.sleep(1)
     return there
 
 
-def on_server(c, s, name):
-    there = join(c, s)
+def op(s):
+    print("     " + s.rc.cmd("op Tester").strip() + " " + s.rc.cmd("gamemode creative Tester").strip(), flush=True)
+    time.sleep(2)
+
+
+def first_edit(c, s, name, there):
     said, done = edit_and_undo(c, name)
     edited = there and s.has((9, 100, 9), "gold_block")
     check(f"{name}.first_edit", edited, told(said) + " | " + told(done))
     undone = c.chat("/bp history undo", 4)
     check(f"{name}.undo", edited and s.has((9, 100, 9), "stone"), told(undone))
-    mixed = c.chat("/bp edit set 50%gold_block,50%diamond_block", 4)   # no argument of the game's own takes this unquoted but one
-    both = s.has((9, 100, 9), "gold_block") or s.has((9, 100, 9), "diamond_block")
-    check(f"{name}.a_mixed_pattern", both, told(mixed))
+
+
+def leave(c, s, name):
     still = "Tester" in s.rc.cmd("list")
     log = c.text()
     check(f"{name}.stays_connected_without_errors", still and c.stop() == 0 and not bad_lines(log) and not bad_lines(s.text()),
           bad_lines(log) + bad_lines(s.text()))
 
 
+def types_sent(tap):
+    return [sorted(tap.types_of(tree)) for tree in tap.trees]
+
+
 def both(c, s):
-    on_server(c, s, "both")
+    """Our own argument types reach a client that has them: in the list sent at login and after a change of permission."""
+    tap = WireTap()
+    own = lambda types: any(t >= OWN_TYPES_FROM for t in types) and SCORE_HOLDER not in types
+    there = join(c, s, tap)
+    op(s)
+    check("both.own_types_after_a_permission_change", bool(tap.trees) and own(types_sent(tap)[-1]), types_sent(tap))
+    first_edit(c, s, "both", there)
+    leave(c, s, "both")
+    there = join(c, s, tap)
+    check("both.own_types_at_login", there and bool(tap.trees) and own(types_sent(tap)[0]), types_sent(tap))
+    leave(c, s, "both_again")
+    tap.close()
 
 
 def server_only(c, s):
-    on_server(c, s, "server_only")
+    there = join(c, s)
+    op(s)
+    first_edit(c, s, "server_only", there)
+    leave(c, s, "server_only")
+
+
+def words(c, s):
+    """Lines the game without the mod may paint red; each still has to do its work, or be answered by the server."""
+    def line(name, text, done, prepare="fill 0 100 0 9 100 9 stone"):
+        s.rc.cmd(prepare)
+        said = c.chat(text, 3, shot="typed_" + name)
+        check(f"vanilla.{name}", done(told(said)), told(said))
+    gold = lambda _: s.has((5, 100, 5), "gold_block") and s.has((4, 100, 4), "stone")
+    c.chat("/bp selection pos2 9 100 9")
+    for name, where in (("aim", "aim"), ("relative", "~ ~-1 ~"), ("corner_word", "pos1")):
+        c.chat("/bp selection pos1 " + ("5 100 5" if where == "pos1" else "0 100 0"))
+        c.chat(f"/bp selection pos1 {where}", shot="typed_" + name)
+        line(name + "_edit", "/bp edit set gold_block", gold)
+    line("mixed_pattern", "/bp edit set 50%gold_block,50%diamond_block",
+         lambda _: s.has((9, 100, 9), "gold_block") or s.has((9, 100, 9), "diamond_block"))
+    line("space_in_quotes", """/bp edit set chest{CustomName:'"a b"'}""", lambda _: s.has((9, 100, 9), """chest{CustomName:'"a b"'}"""))
+    line("hash_first", "/bp edit replace #logs gold_block", lambda told: told != "", "fill 0 100 0 9 100 9 oak_log")
+    line("at_first", "/bp edit set @stone", lambda told: told != "")
+    s.rc.cmd("fill 0 100 0 9 100 9 stone")
+    said = c.chat("/bp edit set gold_blo", 3, shot="typed_completion", complete=True)
+    check("vanilla.completes_a_pattern", s.has((9, 100, 9), "gold_block"), told(said))
+
+
+def vanilla(c, s):
+    tap = WireTap()
+    there = join(c, s, tap)
+    check("vanilla.joins_without_permission", there, types_sent(tap))
+    op(s)
+    check("vanilla.only_the_games_types", bool(tap.trees) and SCORE_HOLDER in types_sent(tap)[-1]
+          and max(types_sent(tap)[-1]) < OWN_TYPES_FROM, types_sent(tap))
+    first_edit(c, s, "vanilla", there and "Tester" in s.rc.cmd("list"))
+    words(c, s)
+    ours = [name for name in tap.channels if "buildpali" in name]
+    check("vanilla.no_messages_of_ours", not ours and bool(tap.trees), f"ours={sorted(set(ours))} others={sorted(set(tap.channels))}")
+    leave(c, s, "vanilla")
+    there = join(c, s, tap)   # an operator already: the list with /bp is sent during the login
+    check("vanilla.only_the_games_types_at_login", bool(tap.trees) and SCORE_HOLDER in types_sent(tap)[0]
+          and max(types_sent(tap)[0]) < OWN_TYPES_FROM, types_sent(tap))
+    first_edit(c, s, "vanilla_operator", there)
+    leave(c, s, "vanilla_operator")
+    tap.close()
 
 
 def client_only(c, s):
     there = join(c, s)
+    op(s)
     done = c.chat("/bp selection pos1 0 100 0") + c.chat("/bp edit set gold_block")
+    c.key("rshift")
+    time.sleep(3)
+    c.shot("client_only_editor")   # says that the server has no BuildPali: looked at by a person
+    c.key("esc")
     time.sleep(1)
     log = c.text()
     check("client_only.joins_and_stays", there and "Tester" in s.rc.cmd("list") and s.has((9, 100, 9), "stone"), told(done))
@@ -241,7 +327,7 @@ def main():
     p.add_argument("--work-dir", default=os.path.join(home, "dev-out", "bp-released-jar"))
     p.add_argument("--ready-server", default=os.path.join(home, "dev-out", "bp-bench-ab", "fabric"))
     p.add_argument("--launcher", default=os.path.join(home, "AppData", "Roaming", "PrismLauncher"))
-    p.add_argument("--only", default="both,server_only,client_only,single")
+    p.add_argument("--only", default="both,server_only,vanilla,client_only,single")
     p.add_argument("--accept-eula", action="store_true")
     args = p.parse_args()
     if not args.accept_eula:
@@ -259,7 +345,7 @@ def main():
             f.write("gamemode=creative\n")
         s = base.Server(server, bench.resolve_java21(""))
         c = Client(os.path.join(args.work_dir, "client"), args.launcher, os.path.join(args.ready_server, "libraries"),
-                   [] if part == "server_only" else [fabric_api(), *ours])
+                   [] if part in ("server_only", "vanilla") else [fabric_api(), *ours], fabric=part != "vanilla")
         s.start()
         try:
             s.rc.cmd("forceload add 0 0 15 15")
