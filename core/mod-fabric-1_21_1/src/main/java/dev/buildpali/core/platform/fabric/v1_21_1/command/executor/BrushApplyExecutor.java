@@ -64,6 +64,7 @@ public final class BrushApplyExecutor {
         // after /bp schematic loadall, one of the loaded clipboards at random
         ClipboardEngine.pasteInTurn(player, () -> ClipboardPool.forPaste(player.getUuidAsString()), cb -> cornerAround(cb, at), true,
             (cb, corner, blocks) -> {
+                if (blocks == ClipboardEngine.REFUSED) return;
                 if (blocks < 0) {
                     player.sendMessage(BuildPaliCoreFabricMod.msg(blocks == ClipboardEngine.ERR_TOO_LARGE
                         ? "msg.clipboard.too_large" : "msg.clipboard.empty"), true);
