@@ -11,13 +11,13 @@
 | [3dio](3dio.md) | 36 |
 | [ai](ai.md) | 308 |
 | [api](api.md) | 163 |
-| [core](core.md) | 1225 |
+| [core](core.md) | 1239 |
 | [docs](docs.md) | 174 |
 | [examples](examples.md) | 1 |
 | [gradle](gradle.md) | 8 |
-| [gui](gui.md) | 956 |
+| [gui](gui.md) | 964 |
 | [ml](ml.md) | 37 |
 | [root](root.md) | 20 |
 | [scripts](scripts.md) | 1 |
 | [terrain](terrain.md) | 28 |
-| [tools](tools.md) | 41 |
+| [tools](tools.md) | 45 |

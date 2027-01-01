@@ -95,7 +95,7 @@ public final class ObjectScanService {
     public static void scan(ServerPlayerEntity player, Area area, Consumer<Outcome> report) {
         ServerWorld world = player.getServerWorld();
         String dimension = VoxelObjectSessionManager.dimension(world);
-        SessionEditRunner.inOrder(player, () -> {
+        SessionEditRunner.uncounted(player, () -> {
             long start = System.nanoTime();
             int[] box = area.box().clone();
             box[1] = Math.max(box[1], world.getBottomY());

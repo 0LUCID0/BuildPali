@@ -55,6 +55,22 @@ public final class ClipboardCases {
         return p.getX() + "," + p.getY() + "," + p.getZ();
     }
 
+    /** Steps: {@code command} puts the one gold block at {@code gold} and the one diamond block at {@code diamond}; then undo. */
+    private static void pastes(String what, String command, BlockPos gold, BlockPos diamond) {
+        MouseCases.step(2, () -> AliasArgCases.run(command));
+        MouseCases.stepUntil(4, 60, () -> bpJobs() == 0);
+        MouseCases.step(2, () -> {
+            if (!serverHas(gold, "minecraft:gold_block") || !serverHas(diamond, "minecraft:diamond_block")) {
+                opsProblems.add(what + ": nothing at " + at(gold) + " and " + at(diamond));
+            }
+            AliasArgCases.run("/bp history undo");
+        });
+        MouseCases.stepUntil(4, 60, () -> bpJobs() == 0);
+        MouseCases.step(2, () -> {
+            if (serverHas(gold, "minecraft:gold_block")) opsProblems.add(what + ": undo left the gold");
+        });
+    }
+
     public static void add(List<Case> CASES) {
         // 9k) 클립보드 엔진 — copy 가 실제로 월드를 읽고, paste 가 그걸 다시 쓰는지.
         //     이전에는 /bp clipboard copy 가 레지스트리에 없어서 "Unknown command" 로 죽어 있었다.
@@ -410,6 +426,65 @@ public final class ClipboardCases {
                     : "FAIL listed=" + clipModalListed + " goldPasted=" + goldPasted + " noDiamond=" + noDiamond
                         + " preview blocks=" + clipGhostAfterSelect + " entries=" + ClipboardHistoryStore.getEntries().size());
             }, 3));
+
+        // A paste puts the place the player stood at when copying where they stand now, whatever the clipboard went
+        // through since: a turn, the history, a lazy copy, a saved .nbt, an exported .schem. corner=true puts the corner there.
+        CASES.add(new Case("clipboard.paste_where_i_stood", 437,
+            () -> { },
+            () -> {
+                MouseCases.begin();
+                opsProblems.clear();
+                BlockPos r = regionMin(437);
+                MouseCases.step(6, () -> {
+                    EntityCases.clearBlocks(437);
+                    teleportLooking(r.add(1, 1, 4), 0f, 0f);
+                });
+                MouseCases.step(4, () -> {
+                    AliasArgCases.run("/bp selection pos1 " + at(r.add(2, 1, 1)).replace(",", " "));
+                    AliasArgCases.run("/bp selection pos2 " + at(r.add(2, 1, 1)).replace(",", " "));
+                    AliasArgCases.run("/bp edit set gold_block");
+                    AliasArgCases.run("/bp selection pos1 " + at(r.add(3, 2, 1)).replace(",", " "));
+                    AliasArgCases.run("/bp selection pos2 " + at(r.add(3, 2, 1)).replace(",", " "));
+                    AliasArgCases.run("/bp edit set diamond_block");
+                    AliasArgCases.run("/bp selection pos1 " + at(r.add(2, 1, 1)).replace(",", " "));
+                    AliasArgCases.run("/bp clipboard copy");
+                    AliasArgCases.run("/bp schematic save harness_stood");
+                    AliasArgCases.run("/bp schematic export harness_stood overwrite=true");
+                });
+                MouseCases.stepUntil(2, 60, () -> bpJobs() == 0);
+                MouseCases.step(6, () -> teleportLooking(r.add(6, 1, 8), 0f, 0f));
+                pastes("copy", "/bp clipboard paste", r.add(7, 1, 5), r.add(8, 2, 5));
+                pastes("corner=true", "/bp clipboard paste corner=true", r.add(6, 1, 8), r.add(7, 2, 8));
+                // that build stood in the player, who was pushed out of it
+                MouseCases.step(6, () -> teleportLooking(r.add(6, 1, 8), 0f, 0f));
+                MouseCases.step(2, () -> AliasArgCases.run("/bp clipboard rotate 90"));
+                pastes("turned", "/bp clipboard paste", r.add(9, 1, 9), r.add(9, 2, 10));
+                MouseCases.step(2, () -> AliasArgCases.run("/bp history undo clipboard"));
+                pastes("history", "/bp clipboard paste", r.add(7, 1, 5), r.add(8, 2, 5));
+                for (String file : new String[]{"harness_stood.nbt", "harness_stood.schem"}) {
+                    MouseCases.step(4, () -> {
+                        AliasArgCases.run("/bp clipboard clear");
+                        AliasArgCases.run("/bp schematic load " + file);
+                    });
+                    pastes(file, "/bp clipboard paste", r.add(7, 1, 5), r.add(8, 2, 5));
+                }
+                MouseCases.step(2, () -> AliasArgCases.run("/bp clipboard clear"));
+                pastes("schematic paste", "/bp schematic paste harness_stood.nbt", r.add(7, 1, 5), r.add(8, 2, 5));
+                MouseCases.step(6, () -> teleportLooking(r.add(1, 1, 4), 0f, 0f));
+                MouseCases.step(2, () -> AliasArgCases.run("/bp clipboard copy lazy=true"));
+                MouseCases.step(6, () -> teleportLooking(r.add(6, 1, 8), 0f, 0f));
+                pastes("lazy copy", "/bp clipboard paste", r.add(7, 1, 5), r.add(8, 2, 5));
+                MouseCases.step(2, () -> {
+                    List<String> both = AliasArgCases.run("/bp clipboard paste corner=true origin=true");
+                    if (!String.join(" ", both).contains("corner, origin")) opsProblems.add("corner with origin answered " + both);
+                    AliasArgCases.run("/bp schematic delete harness_stood.nbt");
+                    EntityCases.clearBlocks(437);
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> opsProblems.isEmpty() ? "PASS copied, turned, from the history, a file or lazily: the build lies from the player as when copied;"
+                + " corner=true puts its corner on the player's block" : "FAIL " + opsProblems, 0));
 
         // Schematic slots, X-axis rotation, paste -o -s (origin + move selection), and /bp edit light relight.
         CASES.add(new Case("clipboard.slots_rotate_axis_flip_paste_opts", 248,

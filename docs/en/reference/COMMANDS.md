@@ -13,7 +13,7 @@
 | `/bp clipboard cut` | `<opts>` | Cut selection |
 | `/bp clipboard flip` | `<axis>` | Flip clipboard |
 | `/bp clipboard info` |  | Clipboard info |
-| `/bp clipboard paste` | `<opts>` | Paste clipboard |
+| `/bp clipboard paste` | `<opts>` | Paste the clipboard as it lay around you when copying (corner=true: its smallest corner at your block, origin=true: where it was copied from) |
 | `/bp clipboard received` | `<index>` | List or load clipboards shared by other players |
 | `/bp clipboard rotate` | `<angle> <axis>` | Rotate clipboard |
 | `/bp clipboard scale` | `<factor>` | Scale the clipboard (0.25 to 4 times) |
@@ -185,6 +185,7 @@
 | `/bp generate path point` | `<point>` | Add a point (where you stand, or the one given) |
 | `/bp generate path surface` | `<type> <pattern> <opts>`<br>`<type> <pattern> <thickness> <opts>` | A surface through the points (or points=x,y,z;...) |
 | `/bp generate pyramid` | `<pattern> <size> <opts>` | Create pyramid |
+| `/bp generate slope` | `<width> <opts>`<br>`<width> <pattern> <opts>` | A slope between the selection's two points (or points=x,y,z;x,y,z): fills below, cuts above |
 | `/bp generate sphere` | `<pattern> <radius> <opts>` | Create sphere |
 | `/bp generate structure` | `<id> <opts>` | Place a vanilla structure |
 | `/bp generate text` | `<pattern> <text> <opts>` | Text in blocks |

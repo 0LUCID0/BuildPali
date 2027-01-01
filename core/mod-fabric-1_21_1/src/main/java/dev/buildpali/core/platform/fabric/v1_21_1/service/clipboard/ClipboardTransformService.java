@@ -87,6 +87,11 @@ public final class ClipboardTransformService {
             }
         }
         out.setEntities(EntityCopies.scaled(EntityCopies.from(min, ClipboardEngine.entitiesOf(current)), f));
+        BlockPos3i stood = current.getCopyPoint();
+        if (stood != null) {
+            out.setCopyPoint(BlockPos3i.of((int) Math.floor((stood.getX() - min.getX()) * f),
+                (int) Math.floor((stood.getY() - min.getY()) * f), (int) Math.floor((stood.getZ() - min.getZ()) * f)));
+        }
         Clipboard updated = current.getOrigin() != null ? out.withOrigin(current.getOrigin()) : out;
         BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), updated);
         return recorded(player, n);
@@ -185,6 +190,8 @@ public final class ClipboardTransformService {
                 ? EntityCopies.flipped(world, entities, new int[]{w, h, l}, axis)
                 : EntityCopies.turned(world, entities, new int[]{w, h, l},
                     new int[]{result.getWidth(), result.getHeight(), result.getLength()}, rotAxis, degrees));
+            out.setCopyPoint(turnedPoint(current.getCopyPoint(), min, new int[]{w, h, l},
+                new int[]{result.getWidth(), result.getHeight(), result.getLength()}, axis, rotAxis, degrees));
             Clipboard updated = current.getOrigin() != null ? out.withOrigin(current.getOrigin()) : out;
             BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), updated);
             return n;
@@ -225,6 +232,19 @@ public final class ClipboardTransformService {
     public static int transformSelectionInPlace(ServerPlayerEntity player, double degrees, String flipAxis,
                                                 ClipboardTransform.RotationAxis rotAxis) {
         return transformSelectionInPlace(player, degrees, flipAxis, rotAxis, null);
+    }
+
+    /** Where the cell {@code p} goes as the box at {@code min} is flipped across {@code flip}, or without one turned; null stays null. */
+    private static BlockPos3i turnedPoint(BlockPos3i p, BlockPos3i min, int[] size, int[] turnedSize,
+                                          ClipboardTransform.FlipAxis flip, ClipboardTransform.RotationAxis axis, double degrees) {
+        if (p == null) return null;
+        int x = p.getX() - min.getX(), y = p.getY() - min.getY(), z = p.getZ() - min.getZ();
+        if (flip != null) {
+            int[] f = ClipboardTransform.flippedPosition(x, y, z, size[0], size[1], size[2], flip);
+            return BlockPos3i.of(f[0], f[1], f[2]);
+        }
+        double[] middle = ClipboardTransform.turnedPoint(new double[]{x + 0.5, y + 0.5, z + 0.5}, size, turnedSize, axis, degrees);
+        return BlockPos3i.of((int) Math.floor(middle[0]), (int) Math.floor(middle[1]), (int) Math.floor(middle[2]));
     }
 
     /**
@@ -472,6 +492,7 @@ public final class ClipboardTransformService {
                 out.set(p, e.getValue(), null);
             }
         }
+        out.carryOver(cb);
         replaceHeld(player, out);
         return cleared;
     }
@@ -512,6 +533,7 @@ public final class ClipboardTransformService {
             Block chosen = pattern.apply(null, p, null);
             if (chosen != null) { out.set(p, chosen, null); set++; }
         }
+        out.carryOver(cb);
         replaceHeld(player, out);
         return set;
     }

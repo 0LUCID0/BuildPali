@@ -851,7 +851,7 @@ public final class EntityCases {
                     });
                 }
                 MouseCases.step(6, () -> teleportLooking(r.add(6, 1, 1), 0f, 0f));
-                MouseCases.step(4, () -> AliasArgCases.run("/bp schematic paste harness_entities.nbt"));
+                MouseCases.step(4, () -> AliasArgCases.run("/bp schematic paste harness_entities.nbt corner=true"));
                 idle.run();
                 MouseCases.step(4, () -> {
                     if (near(r, 5, 12).size() != 2) problems.add("schematic paste brought " + near(r, 5, 12));
@@ -1201,7 +1201,7 @@ public final class EntityCases {
     }
 
     /** Takes away the build a case put up itself; {@link HarnessWorld} regions are air. */
-    private static void clearBlocks(int region) {
+    static void clearBlocks(int region) {
         BlockPos r = regionMin(region);
         onServer(sv -> {
             for (BlockPos p : BlockPos.iterate(r, r.add(15, 6, 15))) {

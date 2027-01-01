@@ -358,6 +358,8 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-GEN-CURVE-01 | `generate path point [점]`은 플레이어별 점을 더하고(`list`·`clear`), `generate path line <패턴> [장력 0~1] [두께]`는 점들을 잇는 곡선을, `generate path surface <smart·flat·bezier·catmull> <패턴> [두께]`는 점들을 지나는 면을 만든다. 둘 다 `points=x,y,z;...`(32개까지)로 저장된 점 대신 준 점을 쓰며, GUI 경로·면 도구는 자기 점을 이렇게 넘긴다 | `GenPathPointsTest`, `EditorOpCommandTest` | `CurveCommandHandler`, `GenPathCommandHandler`, `EditorOpActionDispatcher` |
+| CMD-GEN-SLOPE-01 | `generate slope <너비> [패턴]`은 선택의 두 점(또는 `points=x,y,z;x,y,z`)의 땅을 잇는 비탈을 만든다. 표면보다 낮은 땅은 메우고 높은 땅은 깎으며, `fill=false`와 `cut=false`로 하나씩 끈다. 옆면은 높이 1칸마다 `sides=`칸(0~8, 기본 1, 0은 수직) 밖으로 나가다 원래 땅과 만나면 끝난다. 패턴이 없으면 그 땅의 층(잔디·흙·돌)을 그대로 쓰고, 패턴은 비탈의 표면에만 쓴다. `smooth=true`는 같은 재료의 반 블록과 계단이 있을 때 그것으로 표면을 다듬는다. 전체가 되돌리기 한 번이고, 한 번에 바꿀 수 있는 수를 넘으면 아무것도 바꾸지 않고 그 수를 알린다 | `TerrainSlopeTest`, `SmoothTopTest`, `gen.slope_fills_and_cuts` | `TerrainSlope`, `SlopePlane`, `SmoothTop`, `GenSlopeCommandHandler` |
+| CMD-GEN-SLOPE-02 | 땅을 찾을 때 식물, 나무, 물, 공기는 땅이 아니다. 이 기준은 한곳에 있고 땅을 따라가는 명령이 함께 쓴다 | `GroundColumnTest`, `TerrainSlopeTest` | `GroundColumn`, `TerrainSlope` |
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
@@ -398,7 +400,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-CLIP-05 | `clipboard paste`는 `-a`(공기 건너뜀), `-o`(복사 원점에 배치), `-s`(붙여넣은 범위로 선택 이동) 옵션을 적용한다 | `clipboard.slots_rotate_axis_flip_paste_opts`, `CommandOptionsTest` | `BasicClipboardActionHandler`, `ClipCommands` |
+| CMD-CLIP-05 | `clipboard paste`는 `-a`(공기 건너뜀), `-o`(복사한 원래 자리에 배치), `-s`(붙여넣은 범위로 선택 이동) 옵션을 적용한다 | `clipboard.slots_rotate_axis_flip_paste_opts`, `CommandOptionsTest` | `BasicClipboardActionHandler`, `ClipCommands` |
 
 #### 3. 클립보드 변형 및 관리 (Transform & Manage)
 
@@ -735,7 +737,10 @@
 | CLG-COPY-04 | `/bp clipboard copy -e`는 선택 안에 선 엔티티(플레이어 제외)를 데이터와 탄 것까지 클립보드에 담고, 붙여넣으면(`at=`, `-o` 포함) 블록과 같은 상대 위치에 새 엔티티로 놓는다. `-e` 없이 새로 복사하면 엔티티는 없다 | `entities.clipboard_follows_blocks`, `ClipboardImplTest` | `EntityCopies`, `ClipboardEngine`, `ClipboardImpl` |
 | CLG-COPY-05 | 클립보드를 돌리고 뒤집고 크기를 바꾸면 엔티티 위치도 블록을 따라간다. 디스플레이는 모양까지 모든 축으로 돌고, 그 밖의 엔티티는 세로축 회전과 좌우 뒤집기만 방향이 바뀐다 | `entities.clipboard_follows_blocks`, `DisplayPoseTest`, `ClipboardAxisRotationTest` | `EntityCopies`, `DisplayPose`, `ClipboardTransform` |
 | CLG-CUT-01 | `/bp clipboard cut`은 복사한 뒤 선택 안(모양 선택이면 모양 안)의 블록을 공기로 바꾸고, 그 지우기는 되돌릴 수 있다 | 수동 | `ClipboardEngine`, `SessionEditRunner` |
-| CLG-PASTE-01 | `/bp clipboard paste`는 클립보드의 가장 작은 모서리를 플레이어가 서 있는 블록에 맞춰 붙여 넣고, 클립보드의 공기 칸은 그 자리를 비운다 | `clipboard.copy_paste`, 수동(공기 칸) | `BasicClipboardActionHandler`, `ClipboardEngine` |
+| CLG-PASTE-01 | `/bp clipboard paste`는 복사할 때 플레이어가 서 있던 블록을 지금 서 있는 블록에 맞춰 붙여 넣고, 클립보드의 공기 칸은 그 자리를 비운다 | `clipboard.paste_where_i_stood`, 수동(공기 칸) | `BasicClipboardActionHandler`, `ClipboardEngine` |
+| CLG-PASTE-06 | 복사할 때 서 있던 자리는 회전·뒤집기·크기 변경을 따라가고 클립보드 기록, 지연 복사, 공유한 클립보드, 저장한 `.nbt`와 `.schem`(`Offset`)에 남는다. 그 자리가 없는 파일은 가장 작은 모서리를 쓴다 | `clipboard.paste_where_i_stood`, `SchematicEntitiesTest`, `schem.worldedit_interop`, `schem.export_to_worldedit`, 수동(공유) | `ClipboardImpl`, `ClipboardTransformService`, `StructureFileIO`, `SpongeSchemIO`, `LegacySchematicIO`, `ShareClipboardHandler` |
+| CLG-PASTE-07 | `corner=true`는 클립보드의 가장 작은 모서리를 지금 서 있는 블록에, `at=`은 그 좌표에 맞추고, `origin=true`(`-o`)는 복사한 원래 자리에 놓는다. `origin`은 `corner`나 `at`과 함께 쓰면 거절한다. 편집기에서 포인터로 놓는 자리는 미리보기 그대로다 | `clipboard.paste_where_i_stood`, `clipboard.slots_rotate_axis_flip_paste_opts`, `clipboard.paste_at_preview` | `BasicClipboardActionHandler`, `ClipCommands` |
+| CLG-PASTE-08 | `/bp schematic paste <이름>`은 `/bp clipboard paste`와 같은 기준과 옵션(`at=`, `corner=`, `origin=`, `skipair=`, `moveselection=`)을 쓴다. 오브젝트 보관본에 이 옵션을 주면 거절한다 | `clipboard.paste_where_i_stood`, 수동(보관본 거절) | `BasicClipboardActionHandler`, `SchemIOCommandHandler` |
 | CLG-PASTE-02 | `-a`를 붙이면 클립보드의 공기 칸은 건너뛰어 그 자리의 기존 블록이 남는다 | 수동 | `ClipboardEngine`, `BasicClipboardActionHandler` |
 | CLG-PASTE-03 | 지원되는 옵션으로 실행한 붙여넣기는 편집 기록에 남아 `/bp history undo` 한 번으로 블록과 엔티티를 함께 되돌릴 수 있다 | `entities.clipboard_follows_blocks` | `ClipboardEngine`, `SessionEditRunner`, `BasicClipboardActionHandler` |
 | CLG-PASTE-04 | 클립보드가 비어 있으면 붙여넣기는 아무것도 바꾸지 않고 비어 있다고 알린다 | 수동 | `ClipboardEngine`, `BasicClipboardActionHandler` |
@@ -926,4 +931,5 @@
 | ADM-CFG-07 | 되돌리기 기록은 월드 폴더의 `historyDiskPath`(기본 `buildpali/history`, 절대 경로면 그 아래 월드 이름 폴더) 안 `steps`에 남고, 서버가 시작할 때 플레이어마다 되돌릴 단계와 다시 할 단계를 불러온다. 파일이 없거나 잘린 단계는 그 단계만 빠지고 앞뒤가 이어지며, 크기는 맞지만 내용이 깨진 단계는 되돌릴 차례에 건너뛴다(CMD-HISTORY-18). 목록을 읽을 수 없으면 그 플레이어의 기록만 잊는다 | `KeptHistoryTest`, `수동` | `HistoryStore`, `HistoryServiceImpl`, `BuildPaliCoreFabricMod` |
 | ADM-CFG-08 | 디스크의 되돌리기 기록은 `historyKeepDays`(기본 30, 1~3650)일이 지나거나 모두 합쳐 `historyMaxDiskMb`(기본 1024, 16~1048576 MiB)를 넘으면 가장 오래된 단계부터 잊는다. 편집할 때마다, 그리고 월드를 열 때 적용한다. 가장 새 단계 하나는 크기와 상관없이 남는다 | `KeptHistoryTest` | `HistoryServiceImpl`, `BuildPaliConfig`, `SysConfig` |
 | ADM-CFG-09 | 이름 붙인 스냅샷은 기록 폴더의 `snapshots`에 남아 서버를 다시 켜도 쓸 수 있고, 저절로 지워지지 않는다. 모두 합쳐 `historyMaxDiskMb`에 닿으면 새 스냅샷을 이유와 함께 거절한다 | `KeptHistoryTest` | `SnapshotManager`, `SnapshotFiles`, `HistorySnapshotHandler` |
-| ADM-CFG-10 | `buildpali.limits.<그룹>`이 있는 플레이어는 설정 `groupLimits`의 그 그룹 한도(편집 한 번의 블록 수, 반경 다섯 가지, 되돌리기 단계 수, 실행·대기 편집 수)를 따르고, 그룹이 여럿이면 한도마다 가장 큰 값을 쓴다. 한도를 넘는 편집은 실행하지 않고 어느 한도인지 알리며, `/bp system job confirm`으로도 넘지 못한다 | `GroupLimitsTest`, 수동 | `EditLimits`, `GroupLimits`, `ServerPreflightManager`, `NumberArguments` |
+| ADM-CFG-10 | `buildpali.limits.<그룹>`이 있는 플레이어는 설정 `groupLimits`의 그 그룹 한도(편집 한 번의 블록 수, 반경 다섯 가지, 되돌리기 단계 수, 실행·대기 편집 수)를 따르고, 그룹이 여럿이면 한도마다 가장 큰 값을 쓴다. 한도를 넘는 편집은 실행하지 않고 어느 한도인지 알리며, `/bp system job confirm`으로도 넘지 못한다. 크기를 미리 알 수 없는 편집(숲, 마스크 쓰는 브러시)은 쓰다가 한도를 넘으면 통째로 그만두어 아무것도 바뀌지 않는다. 외부 AI는 주인의 한도를 따른다. 걸리지 않는 것: 실행 취소·다시 실행·자기 편집 되돌리기(rollback)는 언제나 되고, 도구와 브러시의 한 번 누르기는 편집 수에 세지 않는다(블록 수는 지킨다). `/bp run`이 실행한 명령, 조각 브러시의 획, 빛 값·바이옴·엔티티 편집은 블록 수를 세지 않는다 | `BlockLimitTest`, `GroupLimitsTest`, `tools.last_edit_one_at_a_time`, 수동 | `EditLimits`, `SessionEditRunner`, `AsyncEditSession`, `GroupLimits`, `ServerPreflightManager`, `NumberArguments` |
+| ADM-CFG-11 | 서버에만 모드가 있어도 모드 없는 클라이언트가 접속해 있고, 권한을 받은 뒤 `/bp` 명령으로 편집하고 되돌린다. 그 클라이언트에는 명령 인자를 게임의 형식으로 보내고 자동 완성은 서버가 답한다 | `commands.client_with_the_mod_keeps_its_types`, 수동 | `ArgumentTypeRegistration`, `tools/checks/released_jar.py` |

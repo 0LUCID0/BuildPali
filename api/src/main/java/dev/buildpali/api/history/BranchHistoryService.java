@@ -1,5 +1,7 @@
 package dev.buildpali.api.history;
 
+import dev.buildpali.api.io.WorldAccess;
+
 import java.util.List;
 
 /**
@@ -48,6 +50,16 @@ public interface BranchHistoryService extends HistoryService {
      * @return true if the switch succeeded
      */
     boolean switchBranch(String sourceId, int branchIndex);
+
+    /**
+     * Forgets the newest edit when every cell it recorded holds the block it had before, so that a redo does not find it
+     * in place of the edit undone before it. What was recorded may be read from disk: not for the server thread.
+     *
+     * @param sourceId owner of the history
+     * @param world    the world as the edit left it: what an edit places may be recorded without the states it did not name
+     * @return true when it changed nothing and is gone; false when it changed something, and stays
+     */
+    boolean dropUnchanged(String sourceId, WorldAccess world);
 
     /**
      * Lightweight descriptor of a single branch visible from the current node.

@@ -237,7 +237,7 @@ public final class GradientGhost {
     }
 
     /** The block as a state: its id, with the properties the pattern gave it (a turned block's facing). */
-    private static BlockState state(Block blk) {
+    static BlockState state(Block blk) {
         Identifier key = Identifier.tryParse(blk.getId());
         if (key == null || !Registries.BLOCK.containsId(key)) return null;
         BlockState s = Registries.BLOCK.get(key).getDefaultState();

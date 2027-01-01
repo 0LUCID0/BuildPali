@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.LastToolEdit;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.shape.maze.MazeBuilder;
 import dev.buildpali.gui.integration.CommandContextHelper;
@@ -124,16 +125,24 @@ public final class MazePreview {
      */
     public static boolean generate() {
         EditorState st = EditorState.get();
-        if (st.selectionPos1 == null || st.selectionPos2 == null) {
-            // no selection: the box round the block aimed at becomes the selection (sent first, so the server has it
-            // when the maze comes), and the maze fills it
-            BlockPos[] box = cursorBox();
-            if (box == null) return false;
-            dev.buildpali.gui.integration.GuiEditorPackets.selectPos(1, box[0]);
-            dev.buildpali.gui.integration.GuiEditorPackets.selectPos(2, box[1]);
-        }
+        // no selection: the box round the block aimed at becomes the selection (sent first, so the server has it when
+        // the maze comes), and the maze fills it
+        boolean boxed = st.selectionPos1 == null || st.selectionPos2 == null;
+        BlockPos at = CommandContextHelper.getCrosshairTarget();
+        if (boxed && at == null) return false;
         fixSeed();
-        GenCommandHelper.sendGenMazeCommand(material(), settings.room, settings.wall, options());
+        String seed = settings.seed, aim = CommandContextHelper.crosshairAtOption();
+        boolean picked = seedPicked;
+        LastToolEdit.run(() -> {
+            if (boxed) {
+                BlockPos[] box = boxAt(at);
+                dev.buildpali.gui.integration.GuiEditorPackets.selectPos(1, box[0]);
+                dev.buildpali.gui.integration.GuiEditorPackets.selectPos(2, box[1]);
+            }
+            Map<Character, String> options = new LinkedHashMap<>(options());
+            if (picked && seedPicked) options.put('r', seed);   // this maze's own, not the one picked for the next
+            CommandContextHelper.sendCommand(GenCommandHelper.mazeCommand(material(), settings.room, settings.wall, options) + aim);
+        });
         if (seedPicked) {
             settings.seed = "";
             fixSeed();
@@ -147,7 +156,10 @@ public final class MazePreview {
      */
     public static BlockPos[] cursorBox() {
         BlockPos at = CommandContextHelper.getCrosshairTarget();
-        if (at == null) return null;
+        return at == null ? null : boxAt(at);
+    }
+
+    private static BlockPos[] boxAt(BlockPos at) {
         int wall = Math.max(1, settings.wall), cell = Math.max(1, settings.room) + wall;
         int sx = Math.max(1, settings.cols) * cell + wall, sz = Math.max(1, settings.rows) * cell + wall;
         int h = Math.max(1, settings.height) * Math.max(1, settings.levels);

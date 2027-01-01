@@ -66,6 +66,7 @@ public final class CurveCommandHandler {
         var world = player.getServerWorld();
         List<BlockPos3i> inside = cells.stream()
             .filter(q -> q.getY() >= world.getBottomY() && q.getY() < world.getTopY()).toList();
+        if (!SessionEditRunner.allows(player, inside.size())) return 0;
         SessionEditRunner.apply(player,
             session -> inside.forEach(q -> session.setBlockWithPattern(q, pat)));
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.surface.built", "type", type, "count", inside.size(),
@@ -159,6 +160,7 @@ public final class CurveCommandHandler {
         int bottom = world.getBottomY(), top = world.getTopY();
         List<BlockPos3i> inside = CurveGenerator.catmullRom(waypoints, tension, thickness).stream()
             .filter(q -> q.getY() >= bottom && q.getY() < top).toList();
+        if (!SessionEditRunner.allows(player, inside.size())) return 0;
         SessionEditRunner.apply(player,
             session -> inside.forEach(q -> session.setBlockWithPattern(q, pat)));
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.curve.completed",

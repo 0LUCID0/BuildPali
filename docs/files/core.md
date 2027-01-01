@@ -360,6 +360,7 @@ Batches block changes and coordinates edit execution.
 - `BatchQueueWorkerLifecycle.java` — Manages the worker thread lifecycle and queue polling loop for BatchQueueImpl.
 - `BatchResultImpl.java` — Immutable implementation of BatchQueue.BatchResult.
 - `BatchStatsTracker.java` — Tracks batch throughput metrics, per-source statistics, and global running average blocks-per-second.
+- `BlockLimitException.java` — Refuses an edit that writes more cells than its player's group may change at once; nothing of it was written.
 - `BoxFillBatchOperation.java` — Zero-allocation batch representing an inclusive single-block axis-aligned box (min..max), sliced along chunk columns and two-section Y bands so interior 16x16x16 sections stay aligned and whole for bulk placement.
 - `BulkBlockWriter.java` — A world that takes blocks by the run instead of one call per block: FastAsyncWorldEdit's way, the blocks going straight into their chunk sections (the platform's world access with fast edits on).
 - `ChunkBatcher.java` — Groups block changes by chunk for optimal batch processing.
@@ -369,7 +370,7 @@ Batches block changes and coordinates edit execution.
 - `CompressedBatchOperation.java` — Compresses batch operations to reduce memory usage.
 - `EditResult.java` — Result of an edit session commit.
 - `EditSessionBatchCollector.java` — Collects execution metrics and aggregates batch results for AsyncEditSession.
-- `EditSessionBatchSubmitter.java` — Packs pending changes into batches and submits them to the BatchQueue.
+- `EditSessionBatchSubmitter.java` — Packs pending changes into batches and hands them on.
 - `EditSessionPatternApplier.java` — Handles pattern resolution and application against world blocks for AsyncEditSession.
 - `EditSessionPendingChanges.java` — Internal pending change representations for AsyncEditSession.
 - `EditSessionSectionFlusher.java` — Handles section boundary calculation and splitting for AsyncEditSession.
@@ -452,6 +453,10 @@ Replaces material identifiers and reports unmapped blocks.
 
 Terrain operations written once over an area (which columns, how strongly): a brush passes its circle, an edit command passes the selection (COMMAND_STRUCTURE_DESIGN 2.9), so the brush and the command cannot drift apart.
 
+- `BlockForms.java` — The slab and the stairs made of a full block's material, when the game has them.
+- `GroundColumn.java` — The ground under a place: what counts as ground (plants, trees and water do not) and where it is in a column.
+- `SlopePlane.java` — The shape of a slope between two points: which columns lie on it, how high its surface is there, and how far a column beside it is.
+- `SmoothTop.java` — The block that ends one column of a sloping surface: a full block, a bottom slab or stairs, whichever lies closest to the height wanted in the column's four quarters.
 - `SmoothingField.java` — The numbers behind surface smoothing, kept apart from the block rules in SurfaceSmoothing: a signed distance field from occupancy, a Taubin low-pass that leaves planes and broad curves alone, and the cut level that ke...
 - `SurfaceSmoothing.java` — Smooths a surface's small defects (a lone raised or missing block, uneven terrace steps) without shrinking it, keeping edges and materials: the one rule behind the smooth brush and edit smooth (SMOOTH_BRUSH_DESIGN).
 - `TerrainArea.java` — Which columns or cells a terrain operation works on and how strongly in each: a brush's circle, square or sphere (weakening toward its rim by a falloff), or a selection's box (even, fading over edge border columns).
@@ -465,6 +470,7 @@ Terrain operations written once over an area (which columns, how strongly): a br
 - `TerrainPaint.java` — Puts a terrain operation's material at a position: a brush's one block, or an edit command's pattern.
 - `TerrainRaise.java` — Raises or lowers the ground: each column's top block is copied amount blocks upward, or that many blocks are cleared from the top, scaled by the column's strength.
 - `TerrainScatter.java` — Scatters a material on the ground: each column, with chance density times its strength, gets the material on the free cell above its top block.
+- `TerrainSlope.java` — Makes a slope between two points: fills the ground that lies below it and cuts what stands above, with banks beside it, and covers it with the ground's own layers or a given surface.
 - `TerrainSplatter.java` — Splatters a material through the cells: each cell gets it with chance intensity times its strength, jittered by half either way.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/expression
@@ -886,6 +892,7 @@ Regression tests for core logic edit operation behavior.
 - `BatchQueueCoalesceAndCancelTest.java` — Verifies property-preserving box coalescing, non-negative activeCount cancellation, and 64-bit cuboid volume math.
 - `BatchQueuePackedTest.java` — Pins that the batch queue places every block of a submitted batch through the packed path and reports no failures.
 - `BatchQueuePumpTimingTest.java` — Checks when the batch pump writes: a batch handed over from another thread is written by a server task as soon as the server can run one, not only at the next tick end, and the pump still runs once however many ways i...
+- `BlockLimitTest.java` — An edit over its player's block limit writes nothing, whichever way its blocks come in; one at the limit is whole.
 - `BoxFillFastPathTest.java` — Verifies the box-by-single-block fast path: chunk-and-section slicing, direct dispatch through BulkBlockWriter#fillBoxBulk, full undo history recording, fallbacks, and cancellation.
 - `ChunkUpdatePacerTest.java` — Verifies ClientUpdateBudget limits and ChunkUpdatePacer closest-first ordering, per-tick chunk/byte caps, light-busy deferral with bounded wait, and unwatched chunk dropping.
 - `ClientUpdateBudgetTest.java` — Checks that edit resends follow the slowest client's reported chunk rate within the floor and the ceiling.
@@ -934,10 +941,13 @@ Regression tests for core logic edit remap behavior.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/terrain
 
+- `GroundColumnTest.java` — What counts as ground and where a column's ground is found.
+- `SmoothTopTest.java` — Which block ends a column of a sloping surface.
 - `SmoothingFieldParallelTest.java` — Checks that the smoothing field's sweeps give bit-identical results on one core and on all cores, so spreading them out never changes which blocks a smooth moves.
 - `SurfaceSmoothingTest.java` — Checks surface smoothing on the defects it is for (lone bumps and pits, rough slopes) and on what it must keep: flat ground, round shapes, box edges, thin walls and pillars, volume, block entities, fluids and ground l...
 - `TerrainOperationsTest.java` — Checks the terrain operations over a selection's box: the whole height searched, the edge fade, and each result.
 - `TerrainRaiseTest.java` — Checks the raise operation over a selection's box: even strength, the edge fade, and the full height searched.
+- `TerrainSlopeTest.java` — The slope between two points, on a small world of stone with dirt and grass on it.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/expression
 
@@ -1185,7 +1195,7 @@ Registers and dispatches editor commands.
 
 Adapts typed editing arguments to the game command dispatcher.
 
-- `ArgumentTypeRegistration.java` — Registers custom ArgumentTypes with Fabric API.
+- `ArgumentTypeRegistration.java` — The mod's own argument types, each with the game's type that a client without the mod gets in its place.
 - `AxisArgumentType.java` — Brigadier argument type for the axis keyword set (x, y, z, me, or a direction word meaning its axis: north = z), rejecting coordinates and trailing option tokens cleanly so sibling arguments parse without ambiguity.
 - `BlockIdArgumentType.java` — Brigadier argument type for block identifiers that supports optional namespaces.
 - `DirectionArgumentType.java` — Brigadier argument type accepting cardinal/vertical directions (north, south, east, west, up, down), relative ones (me, forward, back, left, right) and the alias packs' short forms (n, u), rejecting option tokens such...
@@ -1255,6 +1265,7 @@ Runs procedural geometry generation commands.
 - `GenExecutionHelper.java` — Helper for delegating procedural generation commands to ShapeCommand execution.
 - `GenMazeAndShapeCommandHandler.java` — Command registrations for edit maze and generate maze, blob, tree and text: edit maze fills the selection, while generators build at a point.
 - `GenPathCommandHandler.java` — Registers /bp generate path: points kept per player, then a line or a surface through them, or through the points given inline with points= (what the GUI path tools send).
+- `GenSlopeCommandHandler.java` — /bp generate slope: shapes the ground into a slope between the selection's two corners, or the two points given with points= (what the editor's slope tool sends).
 - `GenTerrainCommandHandler.java` — Command registrations for gen heightmap and near biome: terrain made at a point rather than in the selection.
 - `GenVanillaStructureCommandHandler.java` — Command registrations and handlers for vanilla structure/feature generation and image placement.
 - `MeshDeformCommandHandler.java` — Handles smooth falloff-weighted mesh deformation commands.
@@ -1439,6 +1450,7 @@ Hooks game events and rendering for editor behavior.
 - `CommandContextAccessor.java` — The command run in progress: a command issued inside another one only runs after it, unless this is set aside.
 - `CommandLineMixin.java` — Every command (chat, the GUI's command packet, tool and macro commands) passes here: a /bp line with $names is filled and run in its place (with for=(...) once per number), and a /bp tool brush line that binds a brush...
 - `CommandNodeAccessor.java` — The child maps of a command node: Brigadier can add a command but has no call that removes one (dropped aliases).
+- `CommandTreeMixin.java` — The command list a player is sent names only argument types their client knows: one without the mod was disconnected by it.
 - `ContainerClearRecordMixin.java` — /fill and others empty a container before they replace it: /bp run notes it while it is still full.
 - `DecoderHandlerMixin.java` — Universal safety net for DecoderHandler — see docs/guides/networking/PACKET_SPECIFICATION.md §5.
 - `EntitySpawnRecordMixin.java` — An entity put into the world, unlike one that comes with a loading chunk: /bp run undoes only the first.
@@ -1570,6 +1582,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.history .
 - `HistoryCompoundSession.java` — Manages atomic compound history recording for multi-step edits, macros, or AI jobs.
 - `HistoryRollback.java` — FastAsyncWorldEdit's //history rollback: another player's recent edits, taken back.
 - `KeptSteps.java` — What the undo steps kept over a restart need of Minecraft: the steps that are not blocks, and whether a block's data is still what the edit put there.
+- `LastToolEdit.java` — Runs the player's last edit with an editor tool again with other values: undone first, one step in the history, and put back when it cannot run.
 - `ToolHistoryService.java` — Per-player undo/redo stack for tool and brush changes: bound brushes and their attributes, tool bindings, target/range/tracemask settings, symmetry planes, and pinned seeds.
 - `UnifiedHistoryService.java` — Unified history service that tracks both block edits and selection changes.
 
@@ -1600,9 +1613,10 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.selection .
 
 Package dev.buildpali.core.platform.fabric.v1_21_1.service.system .
 
-- `FabricLandProtectionService.java` — Fabric adapter for Patbox's Common Protection API (eu.pb4:common-protection-api).
+- `FabricLandProtectionService.java` — Whose land an edit would write on: Patbox's Common Protection API (eu.pb4:common-protection-api), which most claim mods answer, and OpacClaims for the one that does not.
 - `JobControlService.java` — Service facilitating player job control (stopping, pausing, resuming, cancelling).
 - `LocalizationService.java` — Turns language keys into display text with filled arguments, and groups long block counts with separators.
+- `OpacClaims.java` — Asks Open Parties and Claims whose land a block is on, through its public API: it does not answer the Common Protection API that FabricLandProtectionService asks the other claim mods with.
 - `PermissionService.java` — Whether a command source may use a BuildPali permission node, through the Fabric Permissions API every permission mod answers on Fabric (LuckPerms and others; the API is bundled in BuildPali, so it is there without on...
 - `PermissionSyncService.java` — Evaluates and pushes BuildPali permission summaries (§9.5) to connected editor clients on join, handshake, and whenever permissions or land protection settings change.
 - `PlayerOutput.java` — Applies each player's OutputPolicy across alias expansion hints, edit results, progress updates, and errors.

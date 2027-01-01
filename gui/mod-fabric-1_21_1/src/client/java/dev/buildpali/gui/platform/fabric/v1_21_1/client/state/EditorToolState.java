@@ -246,6 +246,21 @@ public class EditorToolState extends EditorToolInteractionState {
         showToast(Text.translatable("gui.tool_state.path").getString(), false);
     }
 
+    /** Slope tool: its first point (the ground block clicked), and the options of {@code /bp generate slope}. */
+    public BlockPos slopeStart = null;
+    public int slopeWidth = 5;
+    public double slopeSides = 1;
+    public boolean slopeFill = true, slopeCut = true, slopeSmooth = false;
+    /** The surface in the material in hand; else the ground keeps its own. */
+    public boolean slopeMaterial = false;
+
+    public void activateSlopeTool() {
+        deactivateActiveTool();
+        slopeStart = null;
+        this.activeTool = "slope";
+        showToast(Text.translatable("gui.tool_state.slope").getString(), false);
+    }
+
     /** Display entities (the block panel): what the next one is, and which one is picked. */
     /** The left dock shows the entity workspace: no block tool is in the hand and clicks pick entities. */
     public boolean entityWorkspace = false;

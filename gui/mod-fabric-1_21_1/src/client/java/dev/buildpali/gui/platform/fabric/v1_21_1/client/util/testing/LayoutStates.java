@@ -104,7 +104,7 @@ final class LayoutStates {
             boolean showAll = !all.isEmpty();
             left(out, "tool-none" + all, scr -> { EditorState.get().alwaysShowAllOptions = showAll; EditorState.get().activeTool = ""; });
             for (String tool : new String[]{"region_select", "magic_select", "freehand_select", "lasso_select", "ruler", "shape", "line",
-                "path", "catenary", "gradient", "biome_paint", "clentaminator", "text_place", "tree_plant", "structure_place", "maze"}) {
+                "path", "slope", "catenary", "gradient", "biome_paint", "clentaminator", "text_place", "tree_plant", "structure_place", "maze"}) {
                 left(out, "tool-" + tool + all, scr -> {
                     EditorState.get().alwaysShowAllOptions = showAll;
                     EditorState.get().activeTool = tool;

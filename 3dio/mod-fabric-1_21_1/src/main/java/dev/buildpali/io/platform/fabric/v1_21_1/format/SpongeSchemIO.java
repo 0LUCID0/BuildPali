@@ -118,7 +118,22 @@ public final class SpongeSchemIO implements ClipboardIO {
         }
         if (index < total) throw new IOException("Truncated block data: " + index + " of " + total + " cells");
         clipboard.setEntities(entities(schem, new int[]{width, height, length}));
+        clipboard.setCopyPoint(copyPoint(schem, version));
         return clipboard;
+    }
+
+    /**
+     * Where the copying player stood. Offset runs from there to the corner since v3; before, writers put the corner's
+     * world place in it, and WorldEdit's own WEOffset keys say what Offset does now. Null when the file doesn't say.
+     */
+    private static BlockPos3i copyPoint(NbtCompound schem, int version) {
+        int[] offset = schem.getIntArray("Offset");
+        if (version < 3) {
+            NbtCompound meta = schem.getCompound("Metadata");
+            if (!meta.contains("WEOffsetX")) return null;
+            offset = new int[]{meta.getInt("WEOffsetX"), meta.getInt("WEOffsetY"), meta.getInt("WEOffsetZ")};
+        }
+        return offset.length == 3 ? BlockPos3i.of(-offset[0], -offset[1], -offset[2]) : null;
     }
 
     /**
@@ -231,9 +246,9 @@ public final class SpongeSchemIO implements ClipboardIO {
         schem.putShort("Width", (short) w);
         schem.putShort("Height", (short) h);
         schem.putShort("Length", (short) l);
-        // positions are relative to the point a paste puts at its target (ClipboardEngine), so that point is
-        // WorldEdit's origin and the offset from it to the minimum corner is the minimum itself
-        schem.putIntArray("Offset", new int[]{min[0], min[1], min[2]});
+        // from where the player stood (a paste puts that where the player stands) to the minimum corner
+        BlockPos3i stood = clipboard.getCopyPoint() != null ? clipboard.getCopyPoint() : BlockPos3i.ORIGIN;
+        schem.putIntArray("Offset", new int[]{min[0] - stood.getX(), min[1] - stood.getY(), min[2] - stood.getZ()});
         schem.put("Blocks", blocks);
         NbtList entities = new NbtList();
         for (ClipboardEntity e : FileEntities.of(clipboard)) {

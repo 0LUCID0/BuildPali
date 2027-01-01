@@ -9,6 +9,7 @@ public final class ToolIcons {
     /** The size of what a tool does (brush, shape and line radius); the ruler picture is the ruler tool's alone. */
     public static final String RADIUS = "action_radius";
     public static final String MASK = "mask";
+    public static final String SLOPE = "wedge";
 
     private ToolIcons() {}
 
@@ -73,6 +74,7 @@ public final class ToolIcons {
             case "lasso_select" -> "lasso";
             case "shape" -> shape(shapeType);
             case "ruler", "line", "catenary", "gradient", "path", "maze" -> tool;
+            case "slope" -> SLOPE;
             case "left_brush" -> brush(brushType);
             case "biome_paint" -> "biome";
             case "clentaminator" -> "flower";

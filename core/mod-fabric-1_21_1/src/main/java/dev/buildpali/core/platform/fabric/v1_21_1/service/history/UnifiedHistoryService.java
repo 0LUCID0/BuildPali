@@ -4,7 +4,9 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionSer
 
 import dev.buildpali.api.world.BlockPos3i;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import dev.buildpali.api.world.BlockPos3i;
@@ -181,6 +183,27 @@ public final class UnifiedHistoryService {
             }
             history.redoStack.push(e);
         }
+    }
+
+    /**
+     * Takes the newest block edit out of the list, also from under selection changes made after it: an edit run again in
+     * its place adds its own entry. The answer puts it back where it was.
+     */
+    public static Runnable takeLastBlockEdit(String playerId) {
+        UnifiedHistory history = playerHistories.get(playerId);
+        if (history == null) return () -> { };
+        List<HistoryEntry> undo = new ArrayList<>(history.undoStack), redo = new ArrayList<>(history.redoStack);
+        for (HistoryEntry e : undo) {
+            if (e.type != HistoryEntry.Type.BLOCK_EDIT) continue;
+            history.undoStack.removeFirstOccurrence(e);
+            break;
+        }
+        return () -> {
+            history.undoStack.clear();
+            history.undoStack.addAll(undo);
+            history.redoStack.clear();
+            history.redoStack.addAll(redo);
+        };
     }
 
     /** Mirror of {@link #undoBlockEdits} for a block redo. */

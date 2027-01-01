@@ -353,6 +353,7 @@ The editor's Dear ImGui panels: toolset launcher, tool options, right dock, over
 - `ImGuiSelectionToolOptions.java` — Renders tool options for selection tools (box, magic, freehand, lasso, ruler) and image/heightmap brushes.
 - `ImGuiSettingsPanel.java` — The settings window: which settings there are, on which page and under which heading; SettingRows draws them.
 - `ImGuiShapeLineOptions.java` — Renders geometry tool options for shapes, lines, catenary curves, gradients, sweeps, and spline paths.
+- `ImGuiSlopeOptions.java` — The slope tool's options: how wide, how its sides run out, and whether it fills, cuts, smooths and covers.
 - `ImGuiStatusBar.java` — The bar under the viewport: what is being done, what the mouse does, and the state the next edit will meet.
 - `ImGuiToolOptionsPanel.java` — Dispatches active tool options with remembered Basic/Advanced disclosure, Symmetry switches, and Selection More actions.
 - `ImGuiToolsetLauncher.java` — Mobile-app-style animated Axiom-aligned toolset launcher for the Left Dock and Top Context Bar.
@@ -570,6 +571,7 @@ Draws editing overlays and structure previews.
 - `SelectionBoxRenderer.java` — 3D overlay render coordinator.
 - `SelectionHandleRenderer.java` — Renders boxes, line segments, quads, face handles, and axis arrows in 3D world space.
 - `SelectionSkin.java` — A shaped selection (sphere, cylinder, ellipsoid, their unions and differences...) drawn as Minecraft draws blocks: its outer block faces, see-through, worked out on a thread of its own (a sphere of radius 120 takes a...
+- `SlopePreview.java` — The slope tool's ghost while its second point is picked: the blocks the click would put in and, in red, those it would take away, worked out from the client's world by the plan the server runs (TerrainSlope).
 - `SlotRenderer.java` — 슬롯 렌더링 유틸리티 클래스
 - `SymmetryMirrorRenderer.java` — Renders symmetry mirror planes, rotation axes, and mirror origin markers.
 - `TextToolPreview.java` — The text tool's ghost: the letters where a click puts them, in the material, laid out by the same BlockText#placed the server uses (the block aimed at, the camera's facing, the panel's text, scale, depth, standing or...
@@ -731,10 +733,12 @@ Pure UI-framework-independent tool logic extracted from editor panels and modals
 - `BrushToolLogic.java` — Pure brush configuration and command-dispatch logic independent of UI toolkit widgets.
 - `FeatureToolLogic.java` — Pure command formatting for the feature placement tool.
 - `GradientToolLogic.java` — Pure gradient ladder computation and command dispatch logic independent of UI widgets.
+- `LastToolEdit.java` — The editor's last edit with a tool, so that a value changed in the tool's options can be applied to it ("apply to the last edit").
 - `LeftToolCatalog.java` — Shallow depth-bounded (max depth <= 2) left command categories reinterpreting /bp command trees for textless icon-first GUI interaction while preserving canonical tool/action IDs.
 - `MultiGradientLogic.java` — Pure multi-stop gradient ordering logic.
 - `PaletteReplaceLogic.java` — Pure selection palette-counting, analogy/color-shift suggestion, and replacement execution logic.
 - `QuickToolRegistry.java` — Registry of the 12 primary quick tools defined in GUI_SCREEN_SPEC.md §2.
+- `SlopeToolLogic.java` — The slope tool's two points and options as the /bp generate slope line its second click sends, and as the plan its preview draws.
 - `StructureToolLogic.java` — Pure command formatting for the structure placement tool.
 - `TextToolLogic.java` — Pure placement execution for the 3D voxel text tool.
 - `ToolIcons.java` — The one place that decides which icons16 picture a tool, brush, shape or tool value has, so a tool looks the same in every list.
@@ -833,6 +837,7 @@ Core edit, selection, history, pattern/mask, lighting, and block face-table regr
 - `PatternMaskCases.java` — Editor harness cases: Pattern and mask syntax, FAWE extensions included.
 - `SelectionCases.java` — Editor harness cases: selection commands (set, walls, stack, move, expand, clone) and gizmo rotate, flip, extrude, drag.
 - `SelectionViewportCases.java` — Editor harness cases: viewport reach and cursor ray, editor camera, magic/lasso/freehand selection, ring rotate, builder ghosts.
+- `VanillaParityCases.java` — Editor harness case: a row of edits against the game's own /fill, cell by cell, and their undo and redo.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/util/testing/cases/system
 
@@ -870,8 +875,10 @@ Brush, tool, tool-sweep, generator/maze, schematic, clipboard, and format regres
 - `FormatCases.java` — Blueprint formats (regions 249-252): core's vanilla structure .nbt keeps a copy's shape and is the game's own format both ways, and the 3D I/O module reads Litematica's bit array, a value split over two longs included.
 - `GenCases.java` — Editor harness cases: Generators (vanilla features, ores, recipes, terrain) and the biome panel.
 - `GenMazeCases.java` — Editor harness cases: maze generation in shapes, levels and masks, a preview that is the real maze, solution paths and materials.
+- `LastToolEditCases.java` — Editor harness cases: a changed tool value applied to the last edit, and when that is refused or not offered.
 - `ObjectCases.java` — Editor harness cases: what an object command must leave alone, in another dimension and where the world changed.
 - `SchemCases.java` — Editor harness cases: schematics and their browser, WorldEdit interop, block entities, NBT, objects and display entities.
+- `SlopeCases.java` — Editor harness cases: the slope between two points, by its command and with the mouse.
 - `ToolCases.java` — Editor harness cases: Bound tools, far clicks, wand and the tool panel.
 - `ToolSweepCases.java` — Editor harness cases: every tool-row tool picked and used by mouse alone, and its exact result checked against a twin.
 
@@ -1340,6 +1347,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/tool
 
 - `LeftToolCatalogCommandHintTest.java` — Verifies the client tool catalog's command hints against docs/spec/command-tree.txt, ensures canonical erode naming, and checks that palette keyword lang keys match lowercased EditorScreenId IDs.
+- `SlopeToolLogicTest.java` — The ground block a click of the slope tool means, also where there is no ground at all.
 - `ToolIconsTest.java` — Checks that every tool, brush, shape and screen asks for a picture that exists, and that one list never repeats a picture.
 - `ToolsetGridModelTest.java` — Checks the toolset grid: every tool once by default, folder identity and depth, JSON round trip and recent tools.
 

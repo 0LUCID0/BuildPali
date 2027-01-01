@@ -4,6 +4,7 @@ import net.minecraft.text.Texts;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.Command;
 import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
@@ -118,28 +119,44 @@ public final class BasicClipboardActionHandler {
         return runCopy(ctx, true, entities);
     }
 
+    /** What every command that pastes takes ({@link #paste}). */
+    public static final Map<String, CommandOptions.Kind> PASTE_OPTIONS = OptionsArgument.declare(
+        "at", CommandOptions.Kind.WHOLE,
+        "skipair", CommandOptions.Kind.BOOLEAN,
+        "origin", CommandOptions.Kind.BOOLEAN,
+        "corner", CommandOptions.Kind.BOOLEAN,
+        "moveselection", CommandOptions.Kind.BOOLEAN);
+
     public static int executePaste(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        return paste(ctx, () -> player == null ? null : ClipboardPool.forPaste(player.getUuidAsString()), options);
+    }
+
+    /**
+     * Pastes what {@code which} gives: its copy point where the player stands, or its smallest corner with {@code corner}
+     * (there) or {@code at} (at that place), or where it was copied from with {@code origin}.
+     */
+    public static int paste(CommandContext<ServerCommandSource> ctx, Supplier<Clipboard> which, CommandOptions options) {
         ServerCommandSource source = ctx.getSource();
         boolean ignoreAir = options.flag("skipair"), atOrigin = options.flag("origin"), selectPasted = options.flag("moveselection");
+        boolean corner = options.flag("corner");
         int[] at = OptionsArgument.at(ctx, options);
         if (at == OptionsArgument.INVALID_POS) return 0;
-        if (at != null && atOrigin) {
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.option.not_together", "word", "at, origin"));
+        if (atOrigin && (at != null || corner)) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.option.not_together", "word", (at != null ? "at" : "corner") + ", origin"));
             return 0;
         }
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
             String uuid = player.getUuidAsString();
-            BlockPos3i place = at != null ? BlockPos3i.of(at[0], at[1], at[2])
-                : BlockPos3i.of(
-                    (int) Math.floor(player.getX()),
-                    (int) Math.floor(player.getY()),
-                    (int) Math.floor(player.getZ()));
+            BlockPos3i here = ClipboardEngine.standing(player);
             int[] result = {1};
-            ClipboardEngine.pasteInTurn(player, () -> ClipboardPool.forPaste(uuid),
-                cb -> atOrigin && cb.getOrigin() != null ? cb.getOrigin() : place, ignoreAir, (cb, target, n) -> {
+            ClipboardEngine.pasteInTurn(player, which,
+                cb -> at != null ? BlockPos3i.of(at[0], at[1], at[2])
+                    : atOrigin && cb.getOrigin() != null ? cb.getOrigin()
+                    : corner ? here : ClipboardEngine.relativeTo(here, cb), ignoreAir, (cb, target, n) -> {
                     if (n < 0) {
-                        source.sendError(BuildPaliCoreFabricMod.msg(n == ClipboardEngine.ERR_TOO_LARGE
+                        if (n != ClipboardEngine.REFUSED) source.sendError(BuildPaliCoreFabricMod.msg(n == ClipboardEngine.ERR_TOO_LARGE
                             ? "msg.clipboard.too_large" : "msg.clipboard.empty"));
                         result[0] = 0;
                         return;

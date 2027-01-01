@@ -144,7 +144,7 @@ public final class HistoryRollback {
             return 0;
         }
         if (!rerun) LAST_ROLLBACK.put(key, now);
-        SessionEditRunner.apply(caller, session -> put.forEach(session::setBlock));
+        SessionEditRunner.putBack(caller, session -> put.forEach(session::setBlock));
         int blocks = put.size(), count = entries;
         caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history." + kind + ".done",
             "player", targetName, "entries", String.valueOf(count), "blocks", String.valueOf(blocks)), false);
@@ -238,7 +238,7 @@ public final class HistoryRollback {
             return 0;
         }
 
-        SessionEditRunner.apply(caller, session -> put.forEach(session::setBlock));
+        SessionEditRunner.putBack(caller, session -> put.forEach(session::setBlock));
         int blocks = put.size();
         caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.rollback.job.done",
             "blocks", String.valueOf(blocks), "preserved", String.valueOf(preserved[0])), false);

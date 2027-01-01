@@ -62,7 +62,7 @@ buildpali.history,server.region.undo
 
 - **Volume & Brush Caps**: Selection copy volume (`maxSelectionVolume`, default 10M blocks), brush radius cap (default 64), and confirmation thresholds prevent accidental server overload. Large pending edits pause until confirmed via `/bp system job confirm`.
 - **MSPT Budgeted Async Queue**: Large edits plan asynchronously and commit on the server thread within a configurable per-tick budget, keeping TPS steady while players keep building. Monitor or cancel jobs anytime with `/bp system job list` and `/bp system job cancel`.
-- **Land Protection Integration**: Respects land-claim mods automatically per player; operators can override only with `buildpali.bypass.protection`.
+- **Land Protection Integration**: Respects land-claim mods automatically per player; operators can override only with `buildpali.bypass.protection`. Tested on a real server with Flan 1.12.9 and Open Parties and Claims 0.34.1; FTB Chunks, ItsOurs and others were not checked.
 - **Diagnostics**: Generate a self-contained environment report via `/bp system report` or inspect active threads with `/bp system threads`.
 
 ---

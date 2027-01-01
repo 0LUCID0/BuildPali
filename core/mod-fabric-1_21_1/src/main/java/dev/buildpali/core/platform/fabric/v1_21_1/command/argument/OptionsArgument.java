@@ -451,9 +451,10 @@ public final class OptionsArgument {
             case "mask", "ground" -> "mask expression";
             case "mid", "base" -> "pattern";
             case "seed" -> "integer seed";
-            case "scale" -> "number";
+            case "scale", "sides" -> "number";
             case "density", "up", "loops" -> "number 0..1";
-            case "depth", "radius", "height", "width", "levels", "points" -> "integer";
+            case "depth", "radius", "height", "width", "levels" -> "integer";
+            case "points" -> "points (x,y,z;x,y,z;...)";
             default -> "value";
         };
     }

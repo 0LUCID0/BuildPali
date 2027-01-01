@@ -16,6 +16,7 @@ import net.minecraft.world.World;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
@@ -37,12 +38,21 @@ public final class LandProtectionCases {
     private static final StringBuilder seen = new StringBuilder();
     private static final List<String> problems = new ArrayList<>();
 
+    /** Questions asked on the server thread and on any other: a claim mod need not answer on another one. */
+    private static final AtomicInteger ASKED = new AtomicInteger(), ASKED_ELSEWHERE = new AtomicInteger();
+
     /** One claim of somebody else's: nobody else may break or place in it. */
     record Claim(Box box) implements ProtectionProvider {
         @Override public boolean isProtected(World world, BlockPos pos) { return box.contains(pos.toCenterPos()); }
-        @Override public boolean isAreaProtected(World world, Box area) { return box.intersects(area); }
-        @Override public boolean canBreakBlock(World w, BlockPos pos, GameProfile who, PlayerEntity player) { return !isProtected(w, pos); }
-        @Override public boolean canPlaceBlock(World w, BlockPos pos, GameProfile who, PlayerEntity player) { return !isProtected(w, pos); }
+        /** Wrong on purpose, as Flan answers: an edit may not rely on the question about a whole box. */
+        @Override public boolean isAreaProtected(World world, Box area) { return false; }
+        @Override public boolean canBreakBlock(World w, BlockPos pos, GameProfile who, PlayerEntity player) { return may(w, pos); }
+        @Override public boolean canPlaceBlock(World w, BlockPos pos, GameProfile who, PlayerEntity player) { return may(w, pos); }
+
+        private boolean may(World w, BlockPos pos) {
+            (w.getServer().isOnThread() ? ASKED : ASKED_ELSEWHERE).incrementAndGet();
+            return !isProtected(w, pos);
+        }
     }
 
     private static String block(BlockPos p) {
@@ -68,6 +78,8 @@ public final class LandProtectionCases {
                 step(2, () -> {
                     problems.clear();
                     seen.setLength(0);
+                    ASKED.set(0);
+                    ASKED_ELSEWHERE.set(0);
                     wasOn = BuildPaliCoreFabricMod.getConfig().isLandProtection();
                     BuildPaliCoreFabricMod.getConfig().setLandProtection(true);
                     before[0] = block(mine);
@@ -128,7 +140,11 @@ public final class LandProtectionCases {
                     runCommand("history undo block");
                 });
                 stepUntil(3, 200, () -> before[1].equals(block(theirs)));
-                step(2, LandProtectionCases::leave);
+                step(2, () -> {
+                    check("asked", ASKED.get() > 0, true);
+                    check("asked_on_another_thread", ASKED_ELSEWHERE.get(), 0);
+                    leave();
+                });
             },
             () -> { },
             MouseCases::run,

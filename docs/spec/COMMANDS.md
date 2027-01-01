@@ -13,7 +13,7 @@
 | `/bp clipboard cut` | `<opts>` | 선택 영역 잘라내기 |
 | `/bp clipboard flip` | `<axis>` | 클립보드 뒤집기 |
 | `/bp clipboard info` |  | 클립보드 정보 |
-| `/bp clipboard paste` | `<opts>` | 클립보드 붙여넣기 |
+| `/bp clipboard paste` | `<opts>` | 복사할 때 서 있던 자리를 기준으로 붙여넣기 (corner=true: 가장 작은 모서리를 내 블록에, origin=true: 복사한 원래 자리에) |
 | `/bp clipboard received` | `<index>` | 다른 플레이어가 보낸 클립보드 목록 보기 또는 불러오기 |
 | `/bp clipboard rotate` | `<angle> <axis>` | 클립보드 회전 |
 | `/bp clipboard scale` | `<factor>` | 클립보드 크기 바꾸기 (0.25~4배) |
@@ -185,6 +185,7 @@
 | `/bp generate path point` | `<point>` | 점 추가 (서 있는 곳 또는 준 점) |
 | `/bp generate path surface` | `<type> <pattern> <opts>`<br>`<type> <pattern> <thickness> <opts>` | 점들을 지나는 곡면 (또는 points=x,y,z;...) |
 | `/bp generate pyramid` | `<pattern> <size> <opts>` | 피라미드 만들기 |
+| `/bp generate slope` | `<width> <opts>`<br>`<width> <pattern> <opts>` | 선택의 두 점(또는 points=x,y,z;x,y,z)을 잇는 비탈: 아래는 메우고 위는 깎습니다 |
 | `/bp generate sphere` | `<pattern> <radius> <opts>` | 구 만들기 |
 | `/bp generate structure` | `<id> <opts>` | 바닐라 구조물 놓기 |
 | `/bp generate text` | `<pattern> <text> <opts>` | 블록 글자 |

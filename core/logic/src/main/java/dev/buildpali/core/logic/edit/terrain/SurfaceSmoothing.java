@@ -62,7 +62,8 @@ public final class SurfaceSmoothing {
     /** The 3D mode refuses more cells than this (it keeps several fields). */
     public static final int MAX_3D_CELLS = 700_000;
 
-    private static final int OPEN = 0, GROUND = 1, FLUID = 2, PLANT = 3, FIXTURE = 4;
+    private static final int OPEN = 0, FLUID = 2, PLANT = 3;
+    static final int GROUND = 1, FIXTURE = 4;
 
     private SurfaceSmoothing() {}
 
@@ -642,7 +643,7 @@ public final class SurfaceSmoothing {
         return n.endsWith("sand") || n.equals("gravel") || n.endsWith("concrete_powder");
     }
 
-    private static String name(Block b) {
+    static String name(Block b) {
         String id = b.getId();
         int colon = id.indexOf(':');
         return colon >= 0 ? id.substring(colon + 1) : id;
@@ -667,6 +668,11 @@ public final class SurfaceSmoothing {
             || "true".equals(b.getProperties().get("waterlogged"))) {
             return FLUID;
         }
+        return dryKind(n);
+    }
+
+    /** {@link #kind} of a block by its name alone (no namespace), fluids and waterlogging aside. */
+    static int dryKind(String n) {
         if (n.endsWith("grass") || n.endsWith("fern") || n.endsWith("flower") || n.endsWith("tulip")
             || n.endsWith("_bush") || n.equals("dead_bush") || n.endsWith("sapling") || n.equals("snow")
             || n.equals("poppy") || n.equals("dandelion") || n.equals("blue_orchid") || n.equals("allium")
