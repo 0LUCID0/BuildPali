@@ -191,34 +191,64 @@ public final class SelectionOperations {
     // ========== Grow Selection ==========
 
     public static BlockPos3i[] growSelection(ServerWorld world, BlockPos3i min, BlockPos3i max, int amount) {
+        int bottomY = world.getBottomY();
+        int topYExclusive = world.getTopY();
+        BlockPos.Mutable p = new BlockPos.Mutable();
+        return growSelection(min, max, amount, bottomY, topYExclusive, (x, y, z) -> {
+            if (!world.isChunkLoaded(x >> 4, z >> 4)) return false;
+            p.set(x, y, z);
+            return !world.getBlockState(p).isAir();
+        });
+    }
+
+    @FunctionalInterface
+    interface NonAirPredicate {
+        boolean isNonAir(int x, int y, int z);
+    }
+
+    /**
+     * Expands the selection box by at most one block per step into adjacent non-air blocks.
+     * Snapshots each step's bounds before iterating so mutating the next bounds cannot run away to world border.
+     */
+    static BlockPos3i[] growSelection(BlockPos3i min, BlockPos3i max, int amount,
+                                      int bottomY, int topYExclusive, NonAirPredicate nonAir) {
         int newMinX = min.getX(), newMinY = min.getY(), newMinZ = min.getZ();
         int newMaxX = max.getX(), newMaxY = max.getY(), newMaxZ = max.getZ();
 
-        BlockPos.Mutable p = new BlockPos.Mutable();
-        BlockPos.Mutable np = new BlockPos.Mutable();
-
         for (int step = 0; step < amount; step++) {
-            for (int x = newMinX; x <= newMaxX; x++) {
-                for (int y = newMinY; y <= newMaxY; y++) {
-                    for (int z = newMinZ; z <= newMaxZ; z++) {
-                        if (x > newMinX && x < newMaxX && y > newMinY && y < newMaxY && z > newMinZ && z < newMaxZ) continue;
-                        p.set(x, y, z);
-                        if (world.getBlockState(p).isAir()) continue;
+            int curMinX = newMinX, curMinY = newMinY, curMinZ = newMinZ;
+            int curMaxX = newMaxX, curMaxY = newMaxY, curMaxZ = newMaxZ;
+            int nextMinX = curMinX, nextMinY = curMinY, nextMinZ = curMinZ;
+            int nextMaxX = curMaxX, nextMaxY = curMaxY, nextMaxZ = curMaxZ;
+
+            for (int x = curMinX; x <= curMaxX; x++) {
+                for (int y = curMinY; y <= curMaxY; y++) {
+                    for (int z = curMinZ; z <= curMaxZ; z++) {
+                        if (x > curMinX && x < curMaxX && y > curMinY && y < curMaxY && z > curMinZ && z < curMaxZ) continue;
+                        if (!nonAir.isNonAir(x, y, z)) continue;
                         for (int i = 0; i < 6; i++) {
                             int nx = x + FACE_DX[i], ny = y + FACE_DY[i], nz = z + FACE_DZ[i];
-                            np.set(nx, ny, nz);
-                            if (!world.getBlockState(np).isAir()) {
-                                if (nx < newMinX) newMinX = nx;
-                                if (ny < newMinY) newMinY = ny;
-                                if (nz < newMinZ) newMinZ = nz;
-                                if (nx > newMaxX) newMaxX = nx;
-                                if (ny > newMaxY) newMaxY = ny;
-                                if (nz > newMaxZ) newMaxZ = nz;
+                            if (ny < bottomY || ny >= topYExclusive) continue;
+                            if (nx >= nextMinX && nx <= nextMaxX && ny >= nextMinY && ny <= nextMaxY && nz >= nextMinZ && nz <= nextMaxZ) continue;
+                            if (nonAir.isNonAir(nx, ny, nz)) {
+                                if (nx < nextMinX) nextMinX = nx;
+                                if (ny < nextMinY) nextMinY = ny;
+                                if (nz < nextMinZ) nextMinZ = nz;
+                                if (nx > nextMaxX) nextMaxX = nx;
+                                if (ny > nextMaxY) nextMaxY = ny;
+                                if (nz > nextMaxZ) nextMaxZ = nz;
                             }
                         }
                     }
                 }
             }
+
+            if (nextMinX == curMinX && nextMinY == curMinY && nextMinZ == curMinZ
+                    && nextMaxX == curMaxX && nextMaxY == curMaxY && nextMaxZ == curMaxZ) {
+                break;
+            }
+            newMinX = nextMinX; newMinY = nextMinY; newMinZ = nextMinZ;
+            newMaxX = nextMaxX; newMaxY = nextMaxY; newMaxZ = nextMaxZ;
         }
 
         return new BlockPos3i[]{new BlockPos3i(newMinX, newMinY, newMinZ), new BlockPos3i(newMaxX, newMaxY, newMaxZ)};

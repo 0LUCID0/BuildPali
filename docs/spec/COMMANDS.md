@@ -126,7 +126,7 @@
 | `/bp edit remap material` | `<from> <opts>`<br>`<from> <to> <opts>` | 한 재질 계열을 다른 재질로 바꾸고 각 블록의 형태는 유지 |
 | `/bp edit replace` | `<from> <to> <opts>` | 블록 교체 |
 | `/bp edit replace pairs` | `<pairs>` | 여러 바꾸기를 한 번에: 원래 바꿀것 원래 바꿀것 ... |
-| `/bp edit revolve` | `<count>` |  |
+| `/bp edit revolve` | `<count>` | 선택 영역을 Y축 둘레로 균등 간격 회전 복제 |
 | `/bp edit rotate` | `<angle> <axis> <opts>`<br>`<angle> <opts>` | 선택 영역 제자리 회전 (displays: 아무 각도로, 표시 엔티티로) |
 | `/bp edit scatter` | `<pattern> <density> <opts>` | 선택 영역의 땅 위에 패턴을 흩뿌리기 |
 | `/bp edit set` | `<pattern> <opts>` | 블록 채우기 |
@@ -343,10 +343,10 @@
 
 | 명령 | 형태 | 설명 |
 | --- | --- | --- |
-| `/bp query biomes` |  |  |
-| `/bp query blocks where` | `<mask>` |  |
-| `/bp query history` |  |  |
-| `/bp query objects` |  |  |
+| `/bp query biomes` |  | 선택 영역 안 바이옴 분포 조회 |
+| `/bp query blocks where` | `<mask>` | 선택 영역에서 마스크에 맞는 블록 집계·조회 |
+| `/bp query history` |  | 편집 기록 항목 조회 |
+| `/bp query objects` |  | 현재 세션의 스캔된 오브젝트 조회 |
 
 ## run
 

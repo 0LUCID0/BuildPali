@@ -1763,6 +1763,7 @@ Checks live-world edit services and wand settings.
 - `RegionCodecTest.java` — Pins that sphere, subtracted and union selections encode to text and decode to the same blocks, and bad text gives null.
 - `RegionSetOpsTest.java` — Pins how selection add, subtract and intersect combine block sets, boxes and spheres without piling up nested unions.
 - `SelectionExpandContractTest.java` — Pins that expand and contract move the named face whichever corner is pos1, and that contract never flips the box.
+- `SelectionOperationsGrowTest.java` — Regression test ensuring SelectionOperations.growSelection expands by at most one block per step even on an infinite solid floor (preventing runaway expansion and heap OOM).
 - `SelectionPersistenceKeepTest.java` — Which saved selections are kept: players' only, saved within the keep time, the newest up to the cap.
 - `SelectionStorageTest.java` — Pins that saved selections load back with their positions and that an overwrite leaves a backup of the previous file.
 
