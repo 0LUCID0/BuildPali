@@ -1,0 +1,140 @@
+# MkDocs Material site configuration for BuildPali's GitHub Pages user documentation.
+site_name: 빌드빨리 (BuildPali) 문서
+site_description: Fabric 기반 Minecraft 건축·지형·객체·AI 통합 모드 빌드빨리(BuildPali)의 카테고리 중심 공식 사용자 가이드
+site_url: https://0lucid0.github.io/BuildPali/
+repo_url: https://github.com/0LUCID0/BuildPali
+repo_name: 0LUCID0/BuildPali
+edit_uri: edit/develop/docs/
+docs_dir: docs
+
+theme:
+  name: material
+  language: ko
+  font:
+    text: Noto Sans KR
+    code: JetBrains Mono
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: amber
+      toggle:
+        icon: material/brightness-7
+        name: 다크 모드로 전환
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: amber
+      toggle:
+        icon: material/brightness-4
+        name: 라이트 모드로 전환
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+    - toc.follow
+
+extra_css:
+  - stylesheets/extra.css
+
+plugins:
+  - search:
+      lang:
+        - ko
+        - en
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      toc_depth: 3
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.mark
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/0LUCID0/BuildPali
+      name: GitHub 저장소
+
+exclude_patterns:
+  - README.md
+  - files/**
+  - spec/STATUS.md
+  - spec/evidence.tsv
+  - spec/confirmed.tsv
+  - spec/command-tree.txt
+  - external-names.txt
+  - BENCHMARK_ARCHIVE.md
+  - CHANGELOG.md
+  - ROADMAP.md
+  - STRUCTURE.md
+  - guides/*_DESIGN.md
+  - guides/ai/MCP_SERVER_DESIGN.md
+  - guides/ARCHITECTURE_RUNTIME.md
+  - guides/DEVELOPER_PITFALLS.md
+  - guides/MULTIPLATFORM_TOOLING.md
+  - guides/TEXTURE_FEATURES.md
+  - guides/dev-environment.md
+  - guides/gui-development/**
+  - guides/networking/**
+
+nav:
+  - 시작하기:
+      - index.md
+      - 설치 및 5분 빠른 시작: guides/user-guides/GETTING_STARTED.md
+      - 에디터 GUI 가이드: guides/user-guides/EDITOR_GUI_GUIDE.md
+      - WorldEdit·FAWE에서 오기: guides/user-guides/FROM_WORLDEDIT.md
+      - Axiom에서 오기: guides/user-guides/FROM_AXIOM.md
+  - 카테고리 가이드:
+      - 영역 · 편집:
+          - selection (선택 영역): guides/user-guides/SELECTION_GUIDE.md
+          - edit · mask (편집·패턴·마스크): guides/user-guides/EDIT_GUIDE.md
+          - near (선택 없는 주변 편집): guides/user-guides/NEAR_GUIDE.md
+      - 생성 · 도구:
+          - generate (도형·미로·이미지·경로): guides/user-guides/GENERATE_GUIDE.md
+          - tool (브러시·도구·대칭): guides/user-guides/BRUSH_GUIDE.md
+      - 복사 · 설계도 · 객체 · 엔티티:
+          - clipboard (클립보드·변환·공유): guides/user-guides/CLIPBOARD_GUIDE.md
+          - schematic · history (설계도·기록): guides/user-guides/SCHEMATIC_AND_HISTORY_GUIDE.md
+          - object · entity (오브젝트·디스플레이): guides/user-guides/OBJECT_AND_ENTITY_GUIDE.md
+      - 자동화 · 월드 · 이동:
+          - custom · run · world · navigate · system: guides/user-guides/AUTOMATION_AND_WORLD_GUIDE.md
+  - AI & MCP:
+      - AI 에이전트와 명령 가이드: guides/ai/AI_AGENT_GUIDE.md
+      - 로컬 LLM · Ollama 설정: guides/ai/LOCAL_LLM_GUIDE.md
+  - 서버 운영:
+      - 권한 · 제한 · 서버 관리: guides/user-guides/SERVER_ADMIN_GUIDE.md
+      - 외부 모드 호환성: guides/MOD_COMPATIBILITY.md
+  - 레퍼런스:
+      - 명령어 종합 예시: guides/user-guides/COMMAND_GUIDE.md
+      - 전체 명령어 트리 표: spec/COMMANDS.md
+      - 타 모드 기능 비교: FEATURE_COMPARISON.md
+      - 성능 벤치마크: BENCHMARK.md

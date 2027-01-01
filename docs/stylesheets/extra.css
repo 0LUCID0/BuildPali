@@ -1,0 +1,28 @@
+/* Custom styling for BuildPali's MkDocs Material documentation site (category grid and readable tables). */
+
+.bp-hero {
+  padding: 1.5rem 1.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  background: linear-gradient(135deg, rgba(63, 81, 181, 0.08), rgba(255, 193, 7, 0.07));
+  margin-bottom: 1.5rem;
+}
+
+.bp-hero h2 {
+  margin-top: 0;
+}
+
+.bp-cat-badge {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 0.35rem;
+  font-family: var(--md-code-font-family);
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: rgba(63, 81, 181, 0.14);
+  color: var(--md-primary-fg-color);
+}
+
+.md-typeset table:not([class]) th {
+  white-space: nowrap;
+}

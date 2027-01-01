@@ -65,12 +65,21 @@
 
 | 문서 | 책임 범위 (Responsibility) |
 |------|---------------------------|
-| [`docs/guides/user-guides/COMMAND_GUIDE.md`](guides/user-guides/COMMAND_GUIDE.md) | `/bp` 명령어 전체 레퍼런스 |
+| [`docs/index.md`](index.md) | GitHub Pages 공식 사용자 문서 홈: 빌드빨리 정체성과 18개 카테고리 전체 지도 |
+| [`docs/guides/user-guides/GETTING_STARTED.md`](guides/user-guides/GETTING_STARTED.md) | 설치, 모듈 구성, 첫 5분 튜토리얼, `/bp <카테고리>` 문법 및 공통 옵션(`mask=`·`box=`·`at=`·`seed=`·`for=`) |
+| [`docs/guides/user-guides/EDITOR_GUI_GUIDE.md`](guides/user-guides/EDITOR_GUI_GUIDE.md) | 에디터 GUI 사용법: 5영역 화면 구성, 단계 노출, 3D 기즈모, 명령 팔레트, 단면 보기, 단축키 |
+| [`docs/guides/user-guides/COMMAND_GUIDE.md`](guides/user-guides/COMMAND_GUIDE.md) | `/bp` 명령어 종합 예시 레퍼런스 |
 | [`docs/guides/user-guides/FROM_WORLDEDIT.md`](guides/user-guides/FROM_WORLDEDIT.md) | WorldEdit·FAWE 사용자를 위한 안내: 아는 명령 그대로 시작하기(`we_compat`), 정식 문법이 쉬운 이유, WorldEdit에 없는 것, 없거나 다른 것 |
 | [`docs/guides/user-guides/FROM_AXIOM.md`](guides/user-guides/FROM_AXIOM.md) | Axiom 사용자를 위한 안내: GUI 기능 대응, GUI와 명령이 하나인 구조·서버 작업·권한의 차이, 없는 것, 옮기기 |
-| [`docs/guides/user-guides/SELECTION_GUIDE.md`](guides/user-guides/SELECTION_GUIDE.md) | 선택 영역(Cuboid, Poly, Sphere, Cylinder, 다중 선택) 사용 가이드 |
-| [`docs/guides/user-guides/BRUSH_GUIDE.md`](guides/user-guides/BRUSH_GUIDE.md) | 지형 브러시, 스무딩, 침식, 식생 브러시 사용 가이드 |
-| [`docs/guides/user-guides/CLIPBOARD_GUIDE.md`](guides/user-guides/CLIPBOARD_GUIDE.md) | 클립보드 복사/붙여넣기, 회전/반전, 다중 슬롯, 스키매틱 입출력 가이드 |
+| [`docs/guides/user-guides/SELECTION_GUIDE.md`](guides/user-guides/SELECTION_GUIDE.md) | `selection` 카테고리: 선택 영역(직육면체, 다각형, 구, 원기둥, 올가미, 마술봉, 합/교/차, 물리 검사) 가이드 |
+| [`docs/guides/user-guides/EDIT_GUIDE.md`](guides/user-guides/EDIT_GUIDE.md) | `edit` · `mask` 카테고리: 선택 편집, 광원 배치, 수학식·광석·동굴, 패턴·마스크 문법 및 전역 마스크 가이드 |
+| [`docs/guides/user-guides/NEAR_GUIDE.md`](guides/user-guides/NEAR_GUIDE.md) | `near` 카테고리: 선택 영역 없는 주변 즉시 편집(정리·액체·조각·지형·식생·상태/표지판) 가이드 |
+| [`docs/guides/user-guides/GENERATE_GUIDE.md`](guides/user-guides/GENERATE_GUIDE.md) | `generate` 카테고리: 3D 도형 9종·비파괴 도형 오브젝트, 미로, 곡선·곡면, 이미지·지도 아트, 높이맵, 나무·구조물 가이드 |
+| [`docs/guides/user-guides/BRUSH_GUIDE.md`](guides/user-guides/BRUSH_GUIDE.md) | `tool` 카테고리: 지형 브러시, 스무딩, 침식, 식생 브러시, 완드 및 대칭 사용 가이드 |
+| [`docs/guides/user-guides/CLIPBOARD_GUIDE.md`](guides/user-guides/CLIPBOARD_GUIDE.md) | `clipboard` 카테고리: 클립보드 복사/붙여넣기, 회전/반전, 다중 슬롯, 플레이어 공유 가이드 |
+| [`docs/guides/user-guides/SCHEMATIC_AND_HISTORY_GUIDE.md`](guides/user-guides/SCHEMATIC_AND_HISTORY_GUIDE.md) | `schematic` · `history` 카테고리: 설계도 입출력·공유 코드·검증 및 분기형 되돌리기·스냅샷·롤백 가이드 |
+| [`docs/guides/user-guides/OBJECT_AND_ENTITY_GUIDE.md`](guides/user-guides/OBJECT_AND_ENTITY_GUIDE.md) | `object` · `entity` 카테고리: 월드 객체화 스캔·비파괴 변환과 디스플레이·갑옷 거치대 제어 가이드 |
+| [`docs/guides/user-guides/AUTOMATION_AND_WORLD_GUIDE.md`](guides/user-guides/AUTOMATION_AND_WORLD_GUIDE.md) | `custom` · `run` · `world` · `navigate` · `system` 카테고리: 별칭·변수·매크로·프리셋, 바닐라 명령 연동, 월드·이동·작업 제어 가이드 |
 | [`docs/guides/user-guides/SERVER_ADMIN_GUIDE.md`](guides/user-guides/SERVER_ADMIN_GUIDE.md) | 서버 권한, 작업량 제한, 안티 그리핑 및 성능 튜닝 가이드 |
 | [`api/README.md`](../api/README.md) · [`core/README.md`](../core/README.md) · [`gui/README.md`](../gui/README.md) · [`terrain/README.md`](../terrain/README.md) · [`3dio/README.md`](../3dio/README.md) · [`ai/README.md`](../ai/README.md) | 각 Gradle 모듈의 패키지 지도와 모듈 경계 |
 

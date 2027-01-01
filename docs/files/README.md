@@ -6,18 +6,18 @@
 |---|---|
 | [.agents](.agents.md) | 14 |
 | [.codex](.codex.md) | 4 |
-| [.github](.github.md) | 3 |
+| [.github](.github.md) | 4 |
 | [.vscode](.vscode.md) | 1 |
 | [3dio](3dio.md) | 36 |
 | [ai](ai.md) | 308 |
 | [api](api.md) | 163 |
 | [core](core.md) | 1224 |
-| [docs](docs.md) | 42 |
+| [docs](docs.md) | 52 |
 | [examples](examples.md) | 1 |
 | [gradle](gradle.md) | 8 |
 | [gui](gui.md) | 954 |
 | [ml](ml.md) | 37 |
-| [root](root.md) | 17 |
+| [root](root.md) | 18 |
 | [scripts](scripts.md) | 1 |
 | [terrain](terrain.md) | 28 |
 | [tools](tools.md) | 41 |

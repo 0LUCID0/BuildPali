@@ -365,6 +365,6 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 ## 관련 가이드
 
 - [COMMAND_GUIDE.md](COMMAND_GUIDE.md) - 전체 명령어 레퍼런스
-- 스케매틱 가이드 (준비 중)
+- [설계도·기록 가이드](SCHEMATIC_AND_HISTORY_GUIDE.md) - 설계도 파일 입출력, 공유 코드, 되돌리기와 스냅샷
 
 [상세 동작 명세](../../spec/USER_OPERATIONS.md#클립보드-동작-명세)

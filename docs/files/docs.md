@@ -13,6 +13,7 @@
 - `ROADMAP.md` — 빌드빨리 (BuildPali) 로드맵
 - `STRUCTURE.md` — BuildPali 모듈 경계와 코드 배치 원칙
 - `external-names.txt` — Class names from Minecraft and libraries that docs may mention; staticAudit check 10 allows them.
+- `index.md` — 빌드빨리 (BuildPali) 공식 사용자 문서
 
 ## docs/guides
 
@@ -52,11 +53,19 @@
 
 ## docs/guides/user-guides
 
+- `AUTOMATION_AND_WORLD_GUIDE.md` — 자동화 · 월드 · 이동 · 시스템 가이드 (`custom` · `run` · `world` · `navigate` · `system`)
 - `BRUSH_GUIDE.md` — 브러시 시스템 가이드
 - `CLIPBOARD_GUIDE.md` — 클립보드 시스템 가이드
 - `COMMAND_GUIDE.md` — BuildPali 명령 안내 (사용법과 예시)
+- `EDITOR_GUI_GUIDE.md` — 에디터 GUI 가이드
+- `EDIT_GUIDE.md` — 편집 · 패턴 · 마스크 가이드 (`edit` · `mask`)
 - `FROM_AXIOM.md` — Axiom 사용자를 위한 BuildPali 안내
 - `FROM_WORLDEDIT.md` — WorldEdit·FAWE 사용자를 위한 BuildPali 안내
+- `GENERATE_GUIDE.md` — 생성 가이드 (`generate`)
+- `GETTING_STARTED.md` — 설치 및 5분 빠른 시작
+- `NEAR_GUIDE.md` — 주변 즉시 편집 가이드 (`near`)
+- `OBJECT_AND_ENTITY_GUIDE.md` — 오브젝트 · 엔티티 가이드 (`object` · `entity`)
+- `SCHEMATIC_AND_HISTORY_GUIDE.md` — 설계도 · 기록 가이드 (`schematic` · `history`)
 - `SELECTION_GUIDE.md` — 선택 영역 가이드
 - `SERVER_ADMIN_GUIDE.md` — BuildPali 서버 관리 가이드
 
@@ -67,3 +76,7 @@
 - `GUI_SCREEN_SPEC.md` — GUI 화면 명세 (초안)
 - `USER_OPERATIONS.md` — 사용자 동작 명세
 - `command-tree.txt` — Every /bp command path the live server registers, copied from the harness dump and checked against core by CommandTreeDocTest; doc checks and COMMANDS.md read it.
+
+## docs/stylesheets
+
+- `extra.css` — Custom CSS tweaks (hero panel, category badges, table header spacing) for the MkDocs Material docs site.
