@@ -332,7 +332,7 @@ The editor's Dear ImGui panels: toolset launcher, tool options, right dock, over
 - `ImGuiLayoutBoard.java` — Interactive mobile-home-screen style workspace block board supporting live drag-and-drop between layout zones, animated sibling parting, insertion placeholder preview, and a Hidden tray.
 - `ImGuiMaskBuilderModal.java` — Renders the visual mask builder modal for composing grouped brush or global mask recipes.
 - `ImGuiOverlayPanels.java` — Draws the editor's overlay windows (Mask Builder, schematic browser, studios, entity editors) and Settings.
-- `ImGuiRightPanels.java` — Draws the right dock's panels: world rules quick bar, target, region, clipboard, World panel, monitoring and AI.
+- `ImGuiRightPanels.java` — Draws the right dock's panels: world rules quick bar, target, region, clipboard, monitoring, AI, and world delegation.
 - `ImGuiSelectionToolOptions.java` — Renders tool options for selection tools (box, magic, freehand, lasso, ruler) and image/heightmap brushes.
 - `ImGuiSettingsPanel.java` — The settings window: which settings there are, on which page and under which heading; SettingRows draws them.
 - `ImGuiStatusBar.java` — The bar under the viewport: what is being done, what the mouse does, and the state the next edit will meet.
@@ -341,10 +341,12 @@ The editor's Dear ImGui panels: toolset launcher, tool options, right dock, over
 - `ImGuiTutorialOverlay.java` — Renders the in-editor interactive tutorial part list, floating step callout, and highlighted region frame.
 - `ImGuiVirtualTree.java` — Virtualized ImGui tree renderer that draws only the visible slice of flattened VirtualTreeState.Row entries.
 - `ImGuiWidgets.java` — Shared Dear ImGui widgets so every editor panel draws the same surfaces, borders, accent headers, icon tiles and toggles.
+- `ImGuiWorldPanel.java` — Renders the World dock panel's interactive diorama, clock dial, icon grid, and searchable gamerule list.
 - `MacroWindow.java` — The window for the player's macros: record, play, and change the steps, dragging one to another place.
 - `PatternWindow.java` — The window that chooses the current material: one block and its states, or a mix of several.
 - `SettingRows.java` — One row per setting: its name and help at the left, its control at the right, a mark and a way back when it was changed.
 - `SliderRest.java` — Lets whatever is dragged rest a little where people aim: a slider at its marks and where it was, a dock at its usual width.
+- `ToolsetTileRenderer.java` — Pure ImGui draw-list rendering, grid slot layout geometry, and tooltip helpers for ImGuiToolsetLauncher.
 - `WrappedText.java` — Breaks a control's text into lines as wide as its place, so a narrow dock shows all of it and hides nothing behind dots.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/input
@@ -590,12 +592,15 @@ BuildPali editor screen infrastructure: Dear ImGui BuildPaliEditorScreen, Editor
 - `BuilderContextMenuScreen.java` — Compact, resolution-responsive 1st-person Builder Context HUD opened while holding the bound context key.
 - `BuilderContextMenuWidgets.java` — Interactive widgets and live theme-token color helpers for BuilderContextMenuScreen.
 - `EditorActionDispatcher.java` — Routes semantic editor action identifiers (from panels, toolbars, and tests) to state mutations and commands.
+- `EditorActivityDockController.java` — Owns the activity rails, left/right dock containers, top context bar, active right-group/panel selection, and pin state.
 - `EditorCameraFlightHandler.java` — 에디터 카메라 비행 및 뷰포트 자유 비행 키보드 제어 핸들러 (EditorCameraFlightHandler)
+- `EditorDevReloader.java` — Captures and restores dev-environment UI reload snapshots across live hotswap screen reconstructions.
 - `EditorGameMenu.java` — Vanilla owns the menu and its child screens.
 - `EditorKeyDispatcher.java` — Dispatches editor keyboard shortcuts, escape priority chain, command-palette enter/tab completion, and dev reload.
 - `EditorMouseGestureHandler.java` — Owns mouse gesture state for dock splitters, popup-outside clicks, viewport camera orbits, tool clicks, and picking.
 - `EditorOverlayRenderer.java` — Renders editor overlay popups (including the command palette), modals, independent windows, and onboarding card.
 - `EditorScreenId.java` — Authoritative registry of editor screen, tool, section, panel, popup, modal, and window IDs defined in docs/spec/GUI_SCREEN_SPEC.md.
+- `EditorScreenRouter.java` — Routes screen/overlay opening, palette command execution, and semantic control text/visibility queries.
 - `EditorToastsRenderer.java` — Renders transient toast notifications anchored inside the viewport's top-right edge.
 - `EditorTopBarRenderer.java` — Renders the editor top bar, classic/compact header menus, centered command center pill, and right-side actions.
 - `EditorUiSurface.java` — UI-library-independent surface contract implemented by BuildPaliEditorScreen.

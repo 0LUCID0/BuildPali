@@ -39,9 +39,9 @@ final class EditorMouseGestureHandler {
     private boolean consumeNextPopupOutsideClick = false;
 
     interface Host {
-        boolean isPointOverUiOverlay(double mx, double my);
-        boolean isPointOverFloatingUi(double mx, double my);
-        boolean isPointInOverlay(EditorScreenId id, double x, double y);
+        boolean shouldShowOnboarding(EditorState st);
+        float[] lastVpSelBarRect();
+        List<ImGuiLayoutState.Rect> floatingBlockRects();
         boolean isTextInputActive();
         boolean imguiAnyPopupOpen();
         void close();
@@ -61,6 +61,51 @@ final class EditorMouseGestureHandler {
         boolean hasAltDown();
     }
 
+    boolean isPointOverUiOverlay(double mx, double my, Host host) {
+        return isPointOverFloatingUi(mx, my, host) || !host.viewportBounds().contains(mx, my);
+    }
+
+    boolean isPointOverFloatingUi(double mx, double my, Host host) {
+        ImGuiOverlayPanels overlayPanels = host.overlayPanels();
+        ImGuiWindowManager windowManager = host.windowManager();
+        if (overlayPanels.editingWorkspace || windowManager.activeModal() != null || host.shouldShowOnboarding(EditorState.get())) {
+            return true;
+        }
+        if (windowManager.activePopup() != null && isPointInOverlay(windowManager.activePopup(), mx, my, windowManager)) {
+            return true;
+        }
+        for (EditorUiSurface.RegionSnapshot snap : windowManager.overlaySnapshots()) {
+            if (snap.visible() && mx >= snap.x() && mx < snap.x() + snap.width()
+                && my >= snap.y() && my < snap.y() + snap.height()) {
+                return true;
+            }
+        }
+        EditorUiSurface.RegionSnapshot tut = overlayPanels.lastTutorialSnapshot();
+        if (tut != null && tut.visible() && mx >= tut.x() && mx < tut.x() + tut.width()
+            && my >= tut.y() && my < tut.y() + tut.height()) {
+            return true;
+        }
+        float[] vpSel = host.lastVpSelBarRect();
+        if (vpSel != null && mx >= vpSel[0] && mx < vpSel[0] + vpSel[2]
+            && my >= vpSel[1] && my < vpSel[1] + vpSel[3]) {
+            return true;
+        }
+        List<ImGuiLayoutState.Rect> floating = host.floatingBlockRects();
+        if (floating != null) {
+            for (var rect : floating) if (rect.contains(mx, my)) return true;
+        }
+        return host.imguiAnyPopupOpen();
+    }
+
+    private static boolean isPointInOverlay(EditorScreenId id, double x, double y, ImGuiWindowManager windowManager) {
+        for (EditorUiSurface.RegionSnapshot snap : windowManager.overlaySnapshots()) {
+            if (snap.id().endsWith(id.id)) {
+                return x >= snap.x() && x < snap.x() + snap.width() && y >= snap.y() && y < snap.y() + snap.height();
+            }
+        }
+        return false;
+    }
+
     void resetCapture() {
         viewportMouseCaptured = false;
     }
@@ -78,7 +123,7 @@ final class EditorMouseGestureHandler {
         HeldKeys.onMouseButton();
 
         ImGuiLayoutState.LayoutFrame lastLayout = host.lastLayout();
-        if (button == 0 && lastLayout != null && !host.isPointOverFloatingUi(mouseX, mouseY)
+        if (button == 0 && lastLayout != null && !isPointOverFloatingUi(mouseX, mouseY, host)
                 && mouseY >= lastLayout.leftDock().y()
                 && mouseY < lastLayout.leftDock().y() + lastLayout.leftDock().height()) {
             int lx = lastLayout.leftDock().x() + lastLayout.leftDock().width();
@@ -98,7 +143,7 @@ final class EditorMouseGestureHandler {
         ImGuiWindowManager windowManager = host.windowManager();
         // a list opened from inside the popup may reach past its edge: a click there is not one outside
         if (windowManager.activePopup() != null && !host.imguiAnyPopupOpen()
-                && !host.isPointInOverlay(windowManager.activePopup(), mouseX, mouseY)) {
+                && !isPointInOverlay(windowManager.activePopup(), mouseX, mouseY, windowManager)) {
             windowManager.closePopup();
             consumeNextPopupOutsideClick = true;
             ImGuiInputBridge.onMouseMove(mouseX, mouseY);
@@ -106,7 +151,7 @@ final class EditorMouseGestureHandler {
             return true;
         }
 
-        if (host.isPointOverUiOverlay(mouseX, mouseY)) {
+        if (isPointOverUiOverlay(mouseX, mouseY, host)) {
             ImGuiInputBridge.onMouseMove(mouseX, mouseY);
             ImGuiInputBridge.onMouseButton(button, true);
             return true;
@@ -220,7 +265,7 @@ final class EditorMouseGestureHandler {
     }
 
     Boolean mouseScrolled(double mouseX, double mouseY, double hAmount, double vAmount, Host host) {
-        if (host.isPointOverUiOverlay(mouseX, mouseY)) {
+        if (isPointOverUiOverlay(mouseX, mouseY, host)) {
             ImGuiInputBridge.onMouseScroll(hAmount, vAmount);
             return true;
         }

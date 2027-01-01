@@ -5,8 +5,15 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLay
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout.BlockPlacement;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout.Slot;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiFit;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiSceneFramebuffer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiThemeBridge;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.WorkspaceLayoutHistory;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiLayoutBoard;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiOverlayPanels;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import imgui.ImGui;
+import imgui.flag.ImGuiWindowFlags;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -84,5 +91,48 @@ final class WorkspaceDockRenderer {
             }
             renderer.render(active, availW);
         }
+    }
+
+    static void drawWorkspaceEditor(int width, int height, ImGuiOverlayPanels overlayPanels,
+                                    EditorWorkspaceLayout workspaceLayout, WorkspaceLayoutHistory history,
+                                    ImGuiLayoutBoard layoutBoard, ImGuiSceneFramebuffer workspacePreview,
+                                    Runnable onUndo, Runnable onRedo, Runnable onSave) {
+        ImGui.getBackgroundDrawList().addRectFilled(0, 0, width, height,
+            ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.WINDOW_BG) | 0xff000000));
+        ImGui.setNextWindowPos(0, 0);
+        ImGui.setNextWindowSize(width, height);
+        if (ImGui.begin("##workspaceEditor", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoSavedSettings
+                | ImGuiWindowFlags.NoMove)) {
+            if (ImGui.button(tr("gui.done"))) overlayPanels.editingWorkspace = false;
+            ImGui.sameLine();
+            ImGui.beginDisabled(!history.canUndo());
+            if (ImGui.button(tr("gui.panel.actions.undo") + "##layout_undo")) onUndo.run();
+            ImGui.endDisabled();
+            ImGui.sameLine();
+            ImGui.beginDisabled(!history.canRedo());
+            if (ImGui.button(tr("gui.panel.actions.redo") + "##layout_redo")) onRedo.run();
+            ImGui.endDisabled();
+            ImGui.sameLine();
+            if (ImGui.button(tr("gui.layout.components"))) ImGui.openPopup("##workspace_components");
+            if (ImGuiFit.beginPopup("##workspace_components")) {
+                for (BlockId parent : List.of(BlockId.SELECTION_ACTIONS, BlockId.GLOBAL_ACTIONS, BlockId.ACTIVITY_PANEL)) {
+                    if (!ImGui.beginMenu(tr(parent.langKey))) continue;
+                    for (BlockId unit : BlockId.values()) {
+                        if (unit.parent != parent) continue;
+                        boolean detached = workspaceLayout.placementOf(unit) != null;
+                        if (ImGui.menuItem(tr(unit.langKey), "", detached)) {
+                            if (detached) workspaceLayout.restoreToParent(unit);
+                            else workspaceLayout.placeAt(unit, Slot.FLOATING, 0);
+                            onSave.run();
+                        }
+                    }
+                    ImGui.endMenu();
+                }
+                ImGuiFit.endPopup();
+            }
+            layoutBoard.draw(workspaceLayout, onSave, workspacePreview.textureId(),
+                (float) workspacePreview.logicalWidth() / Math.max(1, workspacePreview.logicalHeight()));
+        }
+        ImGuiFit.end();
     }
 }

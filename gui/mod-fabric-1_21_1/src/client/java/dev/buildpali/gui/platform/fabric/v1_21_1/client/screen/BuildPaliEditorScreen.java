@@ -1,90 +1,56 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
-import dev.buildpali.core.platform.fabric.v1_21_1.network.VersionPayload;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.UpdateNotice;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiFit;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiEntityPanels;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiLayoutBoard;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiSceneFramebuffer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiSettingsPanel;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ControlDensity;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
-import dev.buildpali.gui.common.camera.ViewportBindings.Action;
-import dev.buildpali.gui.common.camera.ViewportBindings;
-import dev.buildpali.gui.integration.ClipboardCommandHelper;
-import dev.buildpali.gui.integration.EditCommandHelper;
-import dev.buildpali.gui.integration.GuiEditorPackets;
-import dev.buildpali.gui.integration.SelectionCommandHelper;
-import dev.buildpali.gui.integration.SystemCommandHelper;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
+import dev.buildpali.gui.common.layout.ViewportBounds;
+import dev.buildpali.gui.fabric.GuiEventHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.focus.FocusManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.WorkspaceLayoutHistory;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout.BlockId;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout.BlockPlacement;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout.ShortcutItem;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout.ShortcutKind;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout.Slot;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiContextManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiFit;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiInputBridge;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiLayoutState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiMinecraftOverlay;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiSceneFramebuffer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiThemeBridge;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiWindowManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.WorkspaceLayoutHistory;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiEntityPanels;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiLayoutBoard;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiOverlayPanels;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiRightPanels;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiStatusBar;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiToolOptionsPanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiToolsetLauncher;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.BlockEyedropper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.GuiInputDispatcher;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.SliderRest;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.PanelLayoutManager;
-import dev.buildpali.gui.common.layout.ViewportBounds;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.lifecycle.GuiLifecycleManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockCatalogRegistry;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.CommandAssist;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.PaletteCatalog;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.PaletteEntry;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientPermissionStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientProtectionStore;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
-import dev.buildpali.gui.fabric.GuiEventHandler;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorSettingsState.CloseKeyMode;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerLimits;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.TabStateManager;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.BrushToolLogic;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.UpdateNotice;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.LeftToolCatalog;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.LeftToolCatalog.ToolItem;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.QuickToolRegistry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ToastNotificationManager;
-import imgui.ImDrawList;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import imgui.ImGui;
-import imgui.ImVec2;
-import imgui.flag.ImGuiCol;
-import imgui.flag.ImGuiCond;
-import imgui.flag.ImGuiWindowFlags;
-import imgui.type.ImBoolean;
 import imgui.type.ImString;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
@@ -94,20 +60,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.iconButton;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.iconButtonSized;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.iconTile;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.iconTileWithEdge;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.panelHeaderBar;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.smallButton;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.tr;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.txt;
 
 /**
  * The editor screen: lays out the top bar, activity rails, docks, viewport bar and status bar, and routes mouse and
@@ -120,20 +77,8 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGu
  */
 public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
 
-    private record DevReloadSnapshot(
-        EditorScreenId.RightGroup activeRightGroup,
-        EditorScreenId activeRightPanel,
-        String settingsCategory,
-        String activeSavedView,
-        boolean leftCollapsed,
-        boolean rightCollapsed,
-        EditorScreenId activeModal,
-        List<EditorScreenId> openWindowIds
-    ) {}
-
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-editor");
     private static volatile Runnable afterRenderHook;
-    private static volatile DevReloadSnapshot pendingDevReload;
     private static boolean openSettingsOnInit = false;
     private static int pendingSettingsCategory = 0;
 
@@ -167,24 +112,14 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     private GuiStateManager guiStateManager;
     private GuiInputDispatcher inputDispatcher;
 
-    private EditorScreenId.RightGroup activeRightGroup = EditorScreenId.RightGroup.WORLD_JOBS;
-    private EditorScreenId activeRightPanel = EditorScreenId.WORLD;
-    /** The selection the inspector turned to last, and the block clicked last. */
-    private BlockPos followed1, followed2, clickedBlock;
-    private EditorScreenId activeSectionPopupTarget = EditorScreenId.OPERATIONS;
-    /** The section shown at the top of the left dock; null when none is. */
-    private EditorScreenId dockSection;
-    private boolean sectionOpenAsPopup = false;
+    private final EditorActivityDockController activityDock = new EditorActivityDockController();
+    private final EditorScreenRouter screenRouter = new EditorScreenRouter();
 
     private String settingsCategory = "build";
-    private final ImString paletteSearch = new ImString("", 256);
     private final SavedViewBarRenderer savedViewBar = new SavedViewBarRenderer();
-    private final ImString materialInput = new ImString("", 256);
     private final ImString shortcutLabelInput = new ImString("", 48);
     private final ImString shortcutCmdInput = new ImString("/bp ", 128);
 
-    private String lastCommandHint = "";
-    private String lastCommandError = "";
     private final Set<String> visibleControlIds = new HashSet<>();
     private final Map<String, String> controlTexts = new HashMap<>();
 
@@ -193,9 +128,6 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     private boolean imguiAnyPopupOpen = false;
     private float[] lastVpSelBarRect = null;
     private java.util.List<ImGuiLayoutState.Rect> floatingBlockRects = new java.util.ArrayList<>();
-    private boolean paletteFocusPending = false;
-    private int paletteInputEpoch = 0;
-    private int paletteSelectedIdx = 0;
     private boolean cleanedUp = false;
     private boolean preserveSessionOnReload = false;
     private final FocusManager focusManager = new FocusManager();
@@ -213,11 +145,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     }
 
     private static boolean isDevEnvironment() {
-        try {
-            return net.fabricmc.loader.api.FabricLoader.getInstance().isDevelopmentEnvironment();
-        } catch (Throwable ignored) {
-            return false;
-        }
+        return EditorDevReloader.isDevEnvironment();
     }
 
     /**
@@ -234,31 +162,8 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     }
 
     private void triggerDevReload() {
-        if (this.client == null || !isDevEnvironment()) return;
-        saveWorkspaceLayout();
-        windowManager.saveSessionWindows();
-        List<EditorScreenId> openIds = new ArrayList<>();
-        for (ImGuiWindowManager.WindowRect rect : windowManager.windowsSnapshot()) {
-            if (rect != null && rect.id != null) {
-                openIds.add(rect.id);
-            }
-        }
-        ImGuiThemeBridge.attachListener();
-        ImGuiThemeBridge.markDirty();
-        BlockCatalogRegistry.invalidate();
-
-        pendingDevReload = new DevReloadSnapshot(
-            activeRightGroup,
-            activeRightPanel,
-            settingsCategory,
-            savedViewBar.activeSavedView(),
-            layoutState.isLeftCollapsed(),
-            layoutState.isRightCollapsed(),
-            windowManager.activeModal(),
-            openIds
-        );
-        this.preserveSessionOnReload = true;
-        this.client.setScreen(new BuildPaliEditorScreen());
+        EditorDevReloader.captureAndReload(this.client, windowManager, layoutState, activityDock, settingsCategory,
+            savedViewBar, this::saveWorkspaceLayout, () -> this.preserveSessionOnReload = true);
     }
 
     public static void openWithSettingsModal(MinecraftClient client) {
@@ -286,8 +191,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     @Override
     protected void init() {
         super.init();
-        DevReloadSnapshot devSnap = pendingDevReload;
-        pendingDevReload = null;
+        EditorDevReloader.Snapshot devSnap = EditorDevReloader.consumePending();
         cleanedUp = false;
         preserveSessionOnReload = false;
         mouseGestures.resetCapture();
@@ -317,7 +221,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         }
         EditorState st = EditorState.get();
         if (st != null) {
-            this.sectionOpenAsPopup = st.sectionOpenAsPopup;
+            screenRouter.setSectionOpenAsPopup(st.sectionOpenAsPopup);
             this.workspaceLayout = EditorWorkspaceLayout.fromJson(st.workspaceLayoutJson);
             this.workspaceLayoutHistory.reset(this.workspaceLayout.toJson());
             if (!initializedWorkspace) {
@@ -327,8 +231,8 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             initializedWorkspace = true;
         }
         if (devSnap != null) {
-            if (devSnap.activeRightGroup() != null) this.activeRightGroup = devSnap.activeRightGroup();
-            if (devSnap.activeRightPanel() != null) this.activeRightPanel = devSnap.activeRightPanel();
+            if (devSnap.activeRightGroup() != null) activityDock.setActiveRightGroup(devSnap.activeRightGroup());
+            if (devSnap.activeRightPanel() != null) activityDock.setActiveRightPanel(devSnap.activeRightPanel());
             if (devSnap.settingsCategory() != null) this.settingsCategory = devSnap.settingsCategory();
             if (devSnap.activeSavedView() != null) savedViewBar.setActiveSavedView(devSnap.activeSavedView());
             setLeftCollapsed(devSnap.leftCollapsed());
@@ -337,16 +241,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         layoutState.setTopContextBarVisible(!workspaceLayout.blocksIn(Slot.TOP_CONTEXT_BAR).isEmpty());
         this.lastLayout = layoutState.compute(this.width, this.height);
         if (devSnap != null) {
-            ImGuiLayoutState.Rect vp = this.lastLayout.viewport();
-            for (EditorScreenId id : devSnap.openWindowIds()) {
-                windowManager.openWindowInViewport(id, vp.x(), vp.y(), vp.width(), vp.height());
-            }
-            if (devSnap.activeModal() != null) {
-                windowManager.openModal(devSnap.activeModal());
-            }
-            if (st != null) {
-                st.showToast(Text.translatable("gui.toast.dev_ui_reloaded").getString(), false);
-            }
+            EditorDevReloader.restoreWindows(devSnap, windowManager, this.lastLayout.viewport(), st);
         } else if (!returningFromMenu && st != null && st.reopenWindowsOnOpen) {
             ImGuiLayoutState.Rect vp = this.lastLayout.viewport();
             windowManager.restoreSessionWindows(vp.x(), vp.y(), vp.width(), vp.height());
@@ -361,10 +256,6 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             selectSettingsCategoryByIndex(pendingSettingsCategory);
             windowManager.openModal(EditorScreenId.SETTINGS);
         }
-    }
-
-    private static String keyHint(String action) {
-        return BuildPaliKeybindingManager.get().hint(action);
     }
 
     private void saveWorkspaceLayout() {
@@ -438,7 +329,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         // Between frames input belongs to the outer workspace while arranging components.
         ImGuiInputBridge.onMouseMove(mouseX, mouseY);
         ImGuiContextManager.useEditorSurface();
-        boolean overUi = isPointOverUiOverlay(mouseX, mouseY);
+        boolean overUi = mouseGestures.isPointOverUiOverlay(mouseX, mouseY, mouseGestureHost());
         // the cursor ray from the cursor's fractional GUI position: render() hands it cut to whole units, which put the
         // ray up to a unit (several pixels at high scales) up and left of the cursor
         double rayX = mouseX, rayY = mouseY;
@@ -467,7 +358,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             io.addMousePosEvent(-Float.MAX_VALUE, -Float.MAX_VALUE);
         }
         boolean worldVisible = workspaceLayout.placementOf(BlockId.PANEL_WORLD) == null
-            ? activeRightPanel == EditorScreenId.WORLD && activityPanelVisible() : blockVisible(BlockId.PANEL_WORLD);
+            ? activityDock.activeRightPanel() == EditorScreenId.WORLD && activityPanelVisible() : blockVisible(BlockId.PANEL_WORLD);
         rightPanels.prepareWorldSceneFbo(context, EditorScreenId.WORLD, !worldVisible, scale, delta);
 
         String customFont = st != null && st.editorCustomFont != null ? st.editorCustomFont : "";
@@ -475,32 +366,28 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         ImGuiMinecraftOverlay.beginFrame(scale);
 
         layoutState.setSavedViewsBarVisible(EditorState.get().savedViewTabs);
-        followState(EditorState.get());
+        var dockHost = activityDockHost();
+        activityDock.followState(EditorState.get(), dockHost);
         drawTopBar(lastLayout.topBar());
-        if (lastLayout.savedViewsBar().height() > 0) {
-            drawSavedViewsBar(lastLayout.savedViewsBar(), st);
-        }
-        if (lastLayout.topContextBar().height() > 0) {
-            drawTopContextBar(lastLayout.topContextBar(), st);
-        }
-        if (lastLayout.leftRail().width() > 0) {
-            drawLeftActivityRail(lastLayout.leftRail());
-        }
-        if (lastLayout.leftDock().width() > 0) {
-            drawLeftDock(lastLayout.leftDock(), st);
-        }
-        if (lastLayout.rightDock().width() > 0) {
-            drawRightDock(lastLayout.rightDock(), st);
-        }
-        if (lastLayout.rightRail().width() > 0) {
-            drawRightActivityRail(lastLayout.rightRail());
-        }
-        drawViewportSelectionBar(lastLayout.viewport(), st);
-        drawFloatingBlocks(st);
+        if (lastLayout.savedViewsBar().height() > 0) savedViewBar.drawSavedViewsBar(lastLayout.savedViewsBar(), st);
+        if (lastLayout.topContextBar().height() > 0) activityDock.drawTopContextBar(lastLayout.topContextBar(), st, dockHost);
+        if (lastLayout.leftRail().width() > 0) activityDock.drawLeftActivityRail(lastLayout.leftRail(), dockHost);
+        if (lastLayout.leftDock().width() > 0) activityDock.drawLeftDock(lastLayout.leftDock(), st, dockHost);
+        if (lastLayout.rightDock().width() > 0) activityDock.drawRightDock(lastLayout.rightDock(), st, dockHost);
+        if (lastLayout.rightRail().width() > 0) activityDock.drawRightActivityRail(lastLayout.rightRail(), dockHost);
+        WorkspaceBlockWidgets.drawViewportSelectionBar(lastLayout.viewport(), st, VIEWPORT_ACTIONS, workspaceBlockHost());
+        floatingRenderer.draw(st, width, height, overlayPanels.editingWorkspace,
+            isLeftCollapsed() && isRightCollapsed(), workspaceLayout, layoutBoard,
+            minimizedFloating, floatingBlockRects, new WorkspaceFloatingRenderer.Host() {
+                @Override public void renderBlock(BlockId id, float availW, boolean horizontal, EditorState state) {
+                    BuildPaliEditorScreen.this.renderBlock(id, availW, horizontal, state);
+                }
+                @Override public void saveWorkspaceLayout() { BuildPaliEditorScreen.this.saveWorkspaceLayout(); }
+            });
         statusBar.draw(lastLayout.statusBar(), st, () -> toolOptionsPanel.drawSymmetry(st), this::openScreen, visibleControlIds, controlTexts);
         drawOverlays(st);
         overlayPanels.drawTutorialOverlay(st, captureLayoutSnapshot(), this.width, this.height, action -> { if (!invokeAction(action)) openScreen(action); });
-        drawToasts(lastLayout.viewport());
+        EditorToastsRenderer.draw(lastLayout.viewport());
 
         imguiAnyPopupOpen = ImGui.isPopupOpen("", imgui.flag.ImGuiPopupFlags.AnyPopup);
 
@@ -512,7 +399,8 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             ImGuiContextManager.useWorkspaceSurface();
             ImGuiInputBridge.onMouseMove(mouseX, mouseY);
             ImGuiContextManager.beginFrame(width, height, scale, customFont);
-            drawWorkspaceEditor();
+            WorkspaceDockRenderer.drawWorkspaceEditor(width, height, overlayPanels, workspaceLayout, workspaceLayoutHistory,
+                layoutBoard, workspacePreview, this::undoWorkspaceLayout, this::redoWorkspaceLayout, this::saveWorkspaceLayout);
             ImGuiContextManager.endFrameAndRender(context);
         }
         if (requestGameMenu && client != null) {
@@ -528,46 +416,6 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         if (afterRenderHook != null) {
             afterRenderHook.run();
         }
-    }
-
-    private void drawWorkspaceEditor() {
-        ImGui.getBackgroundDrawList().addRectFilled(0, 0, width, height,
-            ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.WINDOW_BG) | 0xff000000));
-        ImGui.setNextWindowPos(0, 0);
-        ImGui.setNextWindowSize(width, height);
-        if (ImGui.begin("##workspaceEditor", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoSavedSettings
-                | ImGuiWindowFlags.NoMove)) {
-            if (ImGui.button(tr("gui.done"))) overlayPanels.editingWorkspace = false;
-            ImGui.sameLine();
-            ImGui.beginDisabled(!workspaceLayoutHistory.canUndo());
-            if (ImGui.button(tr("gui.panel.actions.undo") + "##layout_undo")) undoWorkspaceLayout();
-            ImGui.endDisabled();
-            ImGui.sameLine();
-            ImGui.beginDisabled(!workspaceLayoutHistory.canRedo());
-            if (ImGui.button(tr("gui.panel.actions.redo") + "##layout_redo")) redoWorkspaceLayout();
-            ImGui.endDisabled();
-            ImGui.sameLine();
-            if (ImGui.button(tr("gui.layout.components"))) ImGui.openPopup("##workspace_components");
-            if (ImGuiFit.beginPopup("##workspace_components")) {
-                for (BlockId parent : List.of(BlockId.SELECTION_ACTIONS, BlockId.GLOBAL_ACTIONS, BlockId.ACTIVITY_PANEL)) {
-                    if (!ImGui.beginMenu(tr(parent.langKey))) continue;
-                    for (BlockId unit : BlockId.values()) {
-                        if (unit.parent != parent) continue;
-                        boolean detached = workspaceLayout.placementOf(unit) != null;
-                        if (ImGui.menuItem(tr(unit.langKey), "", detached)) {
-                            if (detached) workspaceLayout.restoreToParent(unit);
-                            else workspaceLayout.placeAt(unit, Slot.FLOATING, 0);
-                            saveWorkspaceLayout();
-                        }
-                    }
-                    ImGui.endMenu();
-                }
-                ImGuiFit.endPopup();
-            }
-            layoutBoard.draw(workspaceLayout, this::saveWorkspaceLayout, workspacePreview.textureId(),
-                (float) workspacePreview.logicalWidth() / Math.max(1, workspacePreview.logicalHeight()));
-        }
-        ImGuiFit.end();
     }
 
     private boolean shouldShowOnboarding(EditorState st) {
@@ -598,317 +446,48 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             @Override public void setRightCollapsed(boolean collapsed) { BuildPaliEditorScreen.this.setRightCollapsed(collapsed); }
             @Override public void openScreen(String screenId) { BuildPaliEditorScreen.this.openScreen(screenId); }
             @Override public boolean isScreenOpen(String screenId) { return BuildPaliEditorScreen.this.isScreenOpen(screenId); }
-            @Override public String keyHint(String action) { return BuildPaliEditorScreen.keyHint(action); }
-            @Override public void drawVersionNotice(UpdateNotice.Notice notice, float width) { BuildPaliEditorScreen.this.drawVersionNotice(notice, width); }
-            @Override public void drawSavedViewList() { BuildPaliEditorScreen.this.drawSavedViewList(); }
+            @Override public String keyHint(String action) { return BuildPaliKeybindingManager.get().hint(action); }
+            @Override public void drawVersionNotice(UpdateNotice.Notice notice, float width) {
+                versionNoticeBadge.draw(notice, width, visibleControlIds);
+            }
+            @Override public void drawSavedViewList() { savedViewBar.drawSavedViewList(); }
             @Override public void requestGameMenu() { requestGameMenu = true; }
         });
     }
 
     private final VersionNoticeBadge versionNoticeBadge = new VersionNoticeBadge();
 
-    /** The small label that a version is worth getting; a click says what changed and offers its page. */
-    private void drawVersionNotice(UpdateNotice.Notice notice, float w) {
-        versionNoticeBadge.draw(notice, w, visibleControlIds);
-    }
-
-    /** Saved views as a list under one button: where the camera can go, and saving where it is. */
-    private void drawSavedViewList() {
-        savedViewBar.drawSavedViewList();
-    }
-
-    private void drawSavedViewsBar(ImGuiLayoutState.Rect r, EditorState st) {
-        savedViewBar.drawSavedViewsBar(r, st);
-    }
-
-    private void drawTopContextBar(ImGuiLayoutState.Rect r, EditorState st) {
-        List<BlockPlacement> topBlocks = workspaceLayout.blocksIn(Slot.TOP_CONTEXT_BAR);
-        if (topBlocks.isEmpty()) return;
-        ImGui.setNextWindowPos(r.x(), r.y(), ImGuiCond.Always);
-        ImGui.setNextWindowSize(r.width(), r.height(), ImGuiCond.Always);
-        int flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove
-            | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoSavedSettings;
-        ImGui.pushStyleColor(ImGuiCol.WindowBg, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TOOLBAR_BG)));
-        ImGui.pushStyleVar(imgui.flag.ImGuiStyleVar.WindowPadding, 6f, 3f);
-        if (ImGui.begin("##BPTopContextBar", flags)) {
-            for (int i = 0; i < topBlocks.size(); i++) {
-                if (i > 0) ImGui.sameLine(0, 8f);
-                renderBlock(topBlocks.get(i).id(), Math.max(120f, r.width() - 16f), true, st);
+    private EditorActivityDockController.Host activityDockHost() {
+        return new EditorActivityDockController.Host() {
+            @Override public boolean isLeftCollapsed() { return BuildPaliEditorScreen.this.isLeftCollapsed(); }
+            @Override public void setLeftCollapsed(boolean collapsed) { BuildPaliEditorScreen.this.setLeftCollapsed(collapsed); }
+            @Override public boolean isRightCollapsed() { return BuildPaliEditorScreen.this.isRightCollapsed(); }
+            @Override public void setRightCollapsed(boolean collapsed) { BuildPaliEditorScreen.this.setRightCollapsed(collapsed); }
+            @Override public boolean isTextInputActive() { return BuildPaliEditorScreen.this.isTextInputActive(); }
+            @Override public boolean openScreen(String screenId) { return BuildPaliEditorScreen.this.openScreen(screenId); }
+            @Override public boolean invokeAction(String actionId) { return BuildPaliEditorScreen.this.invokeAction(actionId); }
+            @Override public void openPaletteWithCommand(String cmd) { BuildPaliEditorScreen.this.openPaletteWithCommand(cmd); }
+            @Override public void renderBlock(BlockId id, float availW, boolean horizontal, EditorState st) {
+                BuildPaliEditorScreen.this.renderBlock(id, availW, horizontal, st);
             }
-        }
-        ImGuiFit.end();
-        ImGui.popStyleVar();
-        ImGui.popStyleColor();
-    }
-
-    /** What the panels do when the tool or the selection changed, whatever parts of the editor the window has room for. */
-    private void followState(EditorState st) {
-        // a block tool taken up from anywhere (a key, the palette, the bar) leaves the entity workspace
-        if (st.entityWorkspace && st.activeTool != null && !st.activeTool.isBlank()) st.setEntityWorkspace(false);
-        if (st.hasSelection && st.selectionPos1 != null && st.selectionPos2 != null
-            && !(st.selectionPos1.equals(followed1) && st.selectionPos2.equals(followed2))) {
-            followed1 = st.selectionPos1;
-            followed2 = st.selectionPos2;
-            followPick(EditorScreenId.REGION_INFO);
-        }
-    }
-
-    private void drawLeftActivityRail(ImGuiLayoutState.Rect r) {
-        ImGui.setNextWindowPos(r.x(), r.y(), ImGuiCond.Always);
-        ImGui.setNextWindowSize(r.width(), r.height(), ImGuiCond.Always);
-        int flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove
-            | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoSavedSettings;
-        ImGui.pushStyleColor(ImGuiCol.WindowBg, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.ACTIVITY_BAR)));
-        ImGui.pushStyleVar(imgui.flag.ImGuiStyleVar.WindowPadding, 2f, 3f);
-        if (ImGui.begin("##BPLeftRail", flags)) {
-            EditorState st = EditorState.get();
-            boolean entities = st.entityWorkspace;
-            if (iconTileWithEdge("##lr_tools", GuiIconResources.icon16("tools"), 18f,
-                tr("gui.activity.tools"), null, !isLeftCollapsed() && !entities, 1)) toggleWorkspace(false);
-            if (iconTileWithEdge("##lr_entities", GuiIconResources.icon16("armor_stand"), 18f,
-                tr("gui.panel.entity.title"), null, !isLeftCollapsed() && entities, 1)) toggleWorkspace(true);
-        }
-        ImGuiFit.end();
-        ImGui.popStyleVar();
-        ImGui.popStyleColor();
-    }
-
-    /** A left bar icon: opens its workspace, or puts the dock away when that one is open. */
-    private void toggleWorkspace(boolean entities) {
-        boolean showing = !isLeftCollapsed() && EditorState.get().entityWorkspace == entities;
-        if (!showing) EditorState.get().setEntityWorkspace(entities);
-        setLeftCollapsed(showing);
-    }
-
-    private void drawRightActivityRail(ImGuiLayoutState.Rect r) {
-        ImGui.setNextWindowPos(r.x(), r.y(), ImGuiCond.Always);
-        ImGui.setNextWindowSize(r.width(), r.height(), ImGuiCond.Always);
-        int flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove
-            | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoSavedSettings;
-        ImGui.pushStyleColor(ImGuiCol.WindowBg, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.ACTIVITY_BAR)));
-        ImGui.pushStyleVar(imgui.flag.ImGuiStyleVar.WindowPadding, 2f, 3f);
-        if (ImGui.begin("##BPRightRail", flags)) {
-            for (EditorScreenId.RightGroup group : EditorScreenId.RightGroup.values()) {
-                boolean selected = activityPanelVisible() && group == activeRightGroup;
-                if (iconTileWithEdge("##rr_" + group.name(),
-                    GuiIconResources.icon16(ImGuiRightPanels.activityIcon(group)), 18f,
-                    tr(group.langKey), null, selected, 0)) {
-                    if (selected) {
-                        hideActivityPanel();
-                        continue;
-                    }
-                    activeRightGroup = group;
-                    List<EditorScreenId> panels = EditorScreenId.byRightGroup(group);
-                    if (!panels.isEmpty()) activeRightPanel = lastPanelOf(group, panels);
-                    revealActivityPanel();
-                }
+            @Override public void drawDockBlocks(Slot slot, float availW, boolean leadingSeparator, EditorState st) {
+                WorkspaceDockRenderer.drawDockBlocks(workspaceLayout, slot, availW, leadingSeparator,
+                    (id, w) -> renderBlock(id, w, false, st), BuildPaliEditorScreen.this::saveWorkspaceLayout);
             }
-        }
-        ImGuiFit.end();
-        ImGui.popStyleVar();
-        ImGui.popStyleColor();
-    }
-
-    private void drawLeftDock(ImGuiLayoutState.Rect r, EditorState st) {
-        ImGui.setNextWindowPos(r.x(), r.y(), ImGuiCond.Always);
-        ImGui.setNextWindowSize(r.width(), r.height(), ImGuiCond.Always);
-        int flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove
-            | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoSavedSettings;
-        if (ImGui.begin("##BPLeftDock", flags | ImGuiWindowFlags.NoBringToFrontOnFocus)) {
-            panelHeaderBar(tr(st.entityWorkspace ? "gui.panel.entity.title" : "gui.activity.tools"),
-                null,
-                () -> setLeftCollapsed(true));
-            if (st.entityWorkspace) {
-                visibleControlIds.add("workspace.entities");
-                rightPanels.entities.drawWorkspace(st, this::openScreen);
-                ImGuiFit.end();
-                return;
-            }
-            if (dockSection != null) {
-                visibleControlIds.add("section." + dockSection.id);
-                panelHeaderBar(tr(dockSection.langKey), null, () -> dockSection = null);
-                overlayPanels.drawReplaceSection(st, () -> { });
-                ImGui.separator();
-            }
-            List<BlockPlacement> leftBlocks = workspaceLayout.blocksIn(Slot.LEFT_DOCK);
-            if (leftBlocks.isEmpty()) {
-                ImGuiWidgets.paragraph(tr("gui.layout.empty_left"));
-            } else {
-                drawDockBlocks(Slot.LEFT_DOCK, Math.max(60f, ImGui.getContentRegionAvail().x), false, st);
-            }
-        }
-        ImGuiFit.end();
-    }
-
-    private void drawRightDock(ImGuiLayoutState.Rect r, EditorState st) {
-        ImGui.setNextWindowPos(r.x(), r.y(), ImGuiCond.Always);
-        ImGui.setNextWindowSize(r.width(), r.height(), ImGuiCond.Always);
-        int flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove
-            | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoSavedSettings;
-        if (ImGui.begin("##BPRightDock", flags | ImGuiWindowFlags.NoBringToFrontOnFocus)) {
-            boolean inspector = activeRightGroup == EditorScreenId.RightGroup.INSPECTOR;
-            String title = rightDockTitle(r.width());
-            controlTexts.put("dock.right.title", title);
-            panelHeaderBar(title,
-                inspector ? st.inspectorPinned : null,
-                inspector ? () -> togglePin(st) : null,
-                () -> setRightCollapsed(true));
-
-            List<BlockPlacement> rightBlocks = workspaceLayout.blocksIn(Slot.RIGHT_DOCK);
-            if (!rightBlocks.isEmpty()) {
-                drawDockBlocks(Slot.RIGHT_DOCK, Math.max(60f, ImGui.getContentRegionAvail().x), true, st);
-            }
-        }
-        ImGuiFit.end();
-    }
-
-    /** Renders a dock's blocks across its vertical split panes (up to 3) and optional tab stacks. */
-    private void drawDockBlocks(Slot slot, float availW, boolean leadingSeparator, EditorState st) {
-        WorkspaceDockRenderer.drawDockBlocks(workspaceLayout, slot, availW, leadingSeparator,
-            (id, w) -> renderBlock(id, w, false, st), this::saveWorkspaceLayout);
-    }
-
-    private boolean activityPanelVisible() {
-        return blockVisible(BlockId.ACTIVITY_PANEL);
-    }
-
-    private boolean blockVisible(BlockId block) {
-        var placement = workspaceLayout.placementOf(block);
-        return placement != null && placement.visible() && switch (placement.slot()) {
-            case LEFT_DOCK -> !isLeftCollapsed();
-            case RIGHT_DOCK -> !isRightCollapsed();
-            default -> true;
+            @Override public void saveWorkspaceLayout() { BuildPaliEditorScreen.this.saveWorkspaceLayout(); }
+            @Override public EditorWorkspaceLayout workspaceLayout() { return workspaceLayout; }
+            @Override public ImGuiRightPanels rightPanels() { return rightPanels; }
+            @Override public ImGuiOverlayPanels overlayPanels() { return overlayPanels; }
+            @Override public ImGuiLayoutBoard layoutBoard() { return layoutBoard; }
+            @Override public Set<String> visibleControlIds() { return visibleControlIds; }
+            @Override public Map<String, String> controlTexts() { return controlTexts; }
         };
     }
 
-    /** The panel of the activity that was open last, if it may still be opened; else the first that may. */
-    private static EditorScreenId lastPanelOf(EditorScreenId.RightGroup group, List<EditorScreenId> panels) {
-        List<String> last = List.of(EditorState.get().lastRightPanels.split(","));
-        EditorScreenId first = null;
-        for (EditorScreenId panel : panels) {
-            if (!ClientPermissionStore.has(ClientPermissionStore.requiredNodeForScreen(panel))) continue;
-            if (last.contains(panel.id)) return panel;
-            if (first == null) first = panel;
-        }
-        return first == null ? panels.get(0) : first;
-    }
-
-    /**
-     * Something was picked in the world: the inspector turns to its panel. It opens no closed dock and leaves another
-     * activity alone (the panel then waits there), and it stays put while pinned or while a value is being typed.
-     */
-    public void followPick(EditorScreenId panel) {
-        if (EditorState.get().inspectorPinned || isTextInputActive()
-            || !ClientPermissionStore.has(ClientPermissionStore.requiredNodeForScreen(panel))) return;
-        if (activeRightGroup == EditorScreenId.RightGroup.INSPECTOR) activeRightPanel = panel;
-        rememberPanel(panel);
-    }
-
-    private void togglePin(EditorState st) {
-        st.inspectorPinned = !st.inspectorPinned;
-        BlockHitResult hit = ViewportRaycastManager.getCurrentHit();
-        st.inspectorBlock = !st.inspectorPinned || activeRightPanel != EditorScreenId.TARGET ? null
-            : clickedBlock != null ? clickedBlock
-            : hit != null && hit.getType() == HitResult.Type.BLOCK ? hit.getBlockPos() : null;
-    }
-
-    /** A block clicked with no tool in the hand. */
-    public void pickBlock(BlockPos at) {
-        clickedBlock = at;
-        if (!EditorState.get().inspectorPinned) {
-            EditorState.get().inspectorBlock = at;
-        }
-        followPick(EditorScreenId.TARGET);
-    }
-
-    private void rememberPanel(EditorScreenId panel) {
-        if (panel.rightGroup == null) return;
-        List<String> kept = new ArrayList<>();
-        for (String id : EditorState.get().lastRightPanels.split(",")) {
-            EditorScreenId other = EditorScreenId.find(id);
-            if (other != null && other.rightGroup != panel.rightGroup) kept.add(other.id);
-        }
-        kept.add(panel.id);
-        String now = String.join(",", kept);
-        if (now.equals(EditorState.get().lastRightPanels)) return;
-        EditorState.get().lastRightPanels = now;
-        EditorConfigPersistenceManager.autoSaveSettings();
-    }
-
-    /** Pressing the icon of the panel that is open puts it away again. */
-    private void hideActivityPanel() {
-        switch (workspaceLayout.placementOf(BlockId.ACTIVITY_PANEL).slot()) {
-            case RIGHT_DOCK -> setRightCollapsed(true);
-            case LEFT_DOCK -> setLeftCollapsed(true);
-            default -> {
-                workspaceLayout.setVisible(BlockId.ACTIVITY_PANEL, false);
-                saveWorkspaceLayout();
-            }
-        }
-    }
-
-    /** The activity and its panel; only the panel when both do not fit the dock's title. */
-    private String rightDockTitle(float width) {
-        String panel = tr(activeRightPanel.langKey), group = tr(activeRightGroup.langKey);
-        String both = group + " / " + panel;
-        return group.equals(panel) || ImGui.calcTextSize(both).x > width - 24f ? panel : both;
-    }
-
-    private void revealActivityPanel() {
-        rememberPanel(activeRightPanel);
-        BlockId detached = BlockId.forPanel(activeRightPanel);
-        BlockId target = detached != null && workspaceLayout.placementOf(detached) != null ? detached : BlockId.ACTIVITY_PANEL;
-        var placement = workspaceLayout.placementOf(target);
-        if (!placement.visible()) {
-            workspaceLayout.setVisible(target, true);
-            saveWorkspaceLayout();
-        }
-        if (placement.slot() == Slot.RIGHT_DOCK) setRightCollapsed(false);
-        if (placement.slot() == Slot.LEFT_DOCK) setLeftCollapsed(false);
-    }
-
-    private void drawActivityPanel(EditorState st, boolean horizontal) {
-        if (horizontal) {
-            if (ImGuiWidgets.smallButton(tr(activeRightPanel.langKey))) ImGui.openPopup("##activity_details");
-            if (!ImGuiFit.beginPopup("##activity_details")) return;
-        }
-        rightPanels.drawPinnedQuickBar(st);
-        ImGui.separator();
-
-        List<EditorScreenId> groupPanels = EditorScreenId.byRightGroup(activeRightGroup);
-        // an activity with one panel needs no tabs: the dock's title already names it
-        for (int i = 0; groupPanels.size() > 1 && i < groupPanels.size(); i++) {
-            EditorScreenId p = groupPanels.get(i);
-            if (i > 0) ImGui.sameLine(0, 4f);
-            boolean sel = p == activeRightPanel;
-            String reqNode = ClientPermissionStore.requiredNodeForScreen(p);
-            boolean locked = !ClientPermissionStore.has(reqNode);
-            if (ImGuiWidgets.textTab(tr(p.langKey) + "##rp_" + p.id, sel, locked, reqNode)) {
-                if (locked) ClientPermissionStore.notifyDenied(reqNode);
-                else { activeRightPanel = p; revealActivityPanel(); }
-            }
-        }
-
-        if (groupPanels.size() > 1) ImGui.dummy(0f, 2f);
-
-        BlockId body = BlockId.forPanel(activeRightPanel);
-        if (body != null && workspaceLayout.placementOf(body) == null) {
-            ImGui.beginGroup();
-            drawPanelComponent(activeRightPanel, st);
-            ImGui.endGroup();
-            if (layoutBoard != null && overlayPanels.editingWorkspace) layoutBoard.recordBlock(body);
-        }
-        if (horizontal) ImGuiFit.endPopup();
-    }
-
-    private void drawPanelComponent(EditorScreenId panel, EditorState st) {
-        String permission = ClientPermissionStore.requiredNodeForScreen(panel);
-        if (ClientPermissionStore.has(permission)) {
-            rightPanels.drawPanelBody(panel, st, visibleControlIds, this::openScreen, this::invokeAction, this::openPaletteWithCommand);
-        } else {
-            ImGuiWidgets.note(ClientPermissionStore.lockedText("gui.permission.locked_panel", permission));
-        }
-    }
+    private boolean activityPanelVisible() { return activityDock.activityPanelVisible(activityDockHost()); }
+    private boolean blockVisible(BlockId block) { return activityDock.blockVisible(block, activityDockHost()); }
+    public void followPick(EditorScreenId panel) { activityDock.followPick(panel, activityDockHost()); }
+    public void pickBlock(BlockPos at) { activityDock.pickBlock(at, activityDockHost()); }
 
     private static final List<BlockId> VIEWPORT_ACTIONS = List.of(BlockId.FILL, BlockId.REPLACE, BlockId.HOLLOW,
         BlockId.WALLS, BlockId.CUT, BlockId.COPY, BlockId.PASTE, BlockId.CLEAR_SELECTION);
@@ -922,7 +501,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             @Override public boolean onViewportBar(BlockId action) { return BuildPaliEditorScreen.this.onViewportBar(action); }
             @Override public boolean isScreenOpen(String screenId) { return BuildPaliEditorScreen.this.isScreenOpen(screenId); }
             @Override public void openScreen(String screenId) { BuildPaliEditorScreen.this.openScreen(screenId); }
-            @Override public void openSection(EditorScreenId sectionId) { BuildPaliEditorScreen.this.openSection(sectionId); }
+            @Override public void openSection(EditorScreenId sectionId) { screenRouter.openSection(sectionId, screenRouterHost()); }
             @Override public void saveWorkspaceLayout() { BuildPaliEditorScreen.this.saveWorkspaceLayout(); }
             @Override public void executeShortcut(ShortcutItem shortcut, EditorState st) { BuildPaliEditorScreen.this.executeShortcut(shortcut, st); }
             @Override public void setLastViewportSelectionBarRect(float[] rect) { lastVpSelBarRect = rect; }
@@ -936,28 +515,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         };
     }
 
-    private void drawWorkspaceAction(BlockId id, float size, EditorState st) {
-        WorkspaceBlockWidgets.drawWorkspaceAction(id, size, st, workspaceBlockHost());
-    }
-
-    private void drawViewportSelectionBar(ImGuiLayoutState.Rect vp, EditorState st) {
-        WorkspaceBlockWidgets.drawViewportSelectionBar(vp, st, VIEWPORT_ACTIONS, workspaceBlockHost());
-    }
-
     private final WorkspaceFloatingRenderer floatingRenderer = new WorkspaceFloatingRenderer();
-
-    private void drawFloatingBlocks(EditorState st) {
-        floatingRenderer.draw(st, width, height, overlayPanels.editingWorkspace,
-            isLeftCollapsed() && isRightCollapsed(), workspaceLayout, layoutBoard,
-            minimizedFloating, floatingBlockRects, new WorkspaceFloatingRenderer.Host() {
-                @Override public void renderBlock(BlockId id, float availW, boolean horizontal, EditorState state) {
-                    BuildPaliEditorScreen.this.renderBlock(id, availW, horizontal, state);
-                }
-                @Override public void saveWorkspaceLayout() {
-                    BuildPaliEditorScreen.this.saveWorkspaceLayout();
-                }
-            });
-    }
 
     private void renderBlock(BlockId id, float availW, boolean horizontal, EditorState st) {
         boolean measure = layoutBoard != null && overlayPanels.editingWorkspace;
@@ -969,22 +527,23 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 for (BlockId action : BlockId.values()) {
                     if (action.parent != id || workspaceLayout.placementOf(action) != null) continue;
                     if (!first && (horizontal || ImGui.getItemRectMax().x + 27f <= rowEnd)) ImGui.sameLine(0, 4f);
-                    drawWorkspaceAction(action, horizontal ? 20f : 24f, st);
+                    WorkspaceBlockWidgets.drawWorkspaceAction(action, horizontal ? 20f : 24f, st, workspaceBlockHost());
                     first = false;
                 }
             }
-            case ACTIVITY_PANEL -> drawActivityPanel(st, horizontal);
-            case MATERIAL_BAR -> drawPinnedMaterialSlot(availW, horizontal);
-            case CATEGORIES -> drawCategoriesBlock(availW, horizontal, st);
-            case SHORTCUTS -> drawDynamicShortcutsBlock(availW, horizontal, st);
+            case ACTIVITY_PANEL -> activityDock.drawActivityPanel(st, horizontal, activityDockHost());
+            case MATERIAL_BAR -> WorkspaceBlockWidgets.drawPinnedMaterialSlot(availW, horizontal, workspaceBlockHost());
+            case CATEGORIES -> toolsetLauncher.draw(workspaceLayout, availW, horizontal, st, visibleControlIds,
+                this::executeToolCatalogItem, this::saveWorkspaceLayout);
+            case SHORTCUTS -> WorkspaceBlockWidgets.drawDynamicShortcutsBlock(availW, horizontal, st, workspaceBlockHost());
             case TOOL_OPTIONS -> toolOptionsPanel.drawActiveToolOptions(st, horizontal, visibleControlIds, this::openScreen, this::invokeAction);
             default -> {
-                if (id.panel == null) drawWorkspaceAction(id, horizontal ? 20f : 24f, st);
-                else if (!horizontal) drawPanelComponent(id.panel, st);
+                if (id.panel == null) WorkspaceBlockWidgets.drawWorkspaceAction(id, horizontal ? 20f : 24f, st, workspaceBlockHost());
+                else if (!horizontal) activityDock.drawPanelComponent(id.panel, st, activityDockHost());
                 else {
                     if (ImGuiWidgets.smallButton(tr(id.langKey))) ImGui.openPopup(id.name());
                     if (ImGuiFit.beginPopup(id.name())) {
-                        drawPanelComponent(id.panel, st);
+                        activityDock.drawPanelComponent(id.panel, st, activityDockHost());
                         ImGuiFit.endPopup();
                     }
                 }
@@ -996,26 +555,13 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         }
     }
 
-    private void drawPinnedMaterialSlot(float availW, boolean horizontal) {
-        WorkspaceBlockWidgets.drawPinnedMaterialSlot(availW, horizontal, workspaceBlockHost());
-    }
-
-    private void drawCategoriesBlock(float availW, boolean horizontal, EditorState st) {
-        toolsetLauncher.draw(workspaceLayout, availW, horizontal, st, visibleControlIds,
-            this::executeToolCatalogItem, this::saveWorkspaceLayout);
-    }
-
-    private void drawDynamicShortcutsBlock(float availW, boolean horizontal, EditorState st) {
-        WorkspaceBlockWidgets.drawDynamicShortcutsBlock(availW, horizontal, st, workspaceBlockHost());
-    }
-
     private void executeToolCatalogItem(ToolItem item, EditorState st) {
         if (item == null) return;
         switch (item.kind()) {
             case TOOL_ACTION -> invokeAction(item.target());
             case SECTION -> {
                 EditorScreenId sid = EditorScreenId.find(item.target());
-                if (sid != null) openSection(sid);
+                if (sid != null) screenRouter.openSection(sid, screenRouterHost());
             }
             case PICKER -> openScreen(EditorScreenId.PICKER.id);
             default -> LeftToolCatalog.executeNonUi(item, st);
@@ -1043,85 +589,49 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             @Override public int width() { return BuildPaliEditorScreen.this.width; }
             @Override public int height() { return BuildPaliEditorScreen.this.height; }
             @Override public boolean shouldShowOnboarding(EditorState state) { return BuildPaliEditorScreen.this.shouldShowOnboarding(state); }
-            @Override public boolean consumePaletteFocusPending() {
-                if (!paletteFocusPending) return false;
-                paletteFocusPending = false;
-                return true;
-            }
-            @Override public ImString paletteSearch() { return paletteSearch; }
-            @Override public int paletteInputEpoch() { return paletteInputEpoch; }
-            @Override public int paletteSelectedIdx() { return paletteSelectedIdx; }
-            @Override public void recordCommandAssist(String error, String hint) {
-                lastCommandError = error;
-                lastCommandHint = hint;
-            }
+            @Override public boolean consumePaletteFocusPending() { return screenRouter.consumePaletteFocusPending(); }
+            @Override public ImString paletteSearch() { return screenRouter.paletteSearch(); }
+            @Override public int paletteInputEpoch() { return screenRouter.paletteInputEpoch(); }
+            @Override public int paletteSelectedIdx() { return screenRouter.paletteSelectedIdx(); }
+            @Override public void recordCommandAssist(String error, String hint) { screenRouter.recordCommandAssist(error, hint); }
             @Override public void setControlText(String controlId, String text) { BuildPaliEditorScreen.this.setControlText(controlId, text); }
             @Override public List<PaletteEntry> searchPalette(String query) {
                 return PaletteCatalog.search(PaletteCatalog.entries(BuildPaliEditorScreen.this), query, null, 12);
             }
-            @Override public void executePaletteEntry(PaletteEntry entry) { BuildPaliEditorScreen.this.executePaletteEntry(entry); }
-            @Override public EditorScreenId activeSectionPopupTarget() { return activeSectionPopupTarget; }
+            @Override public void executePaletteEntry(PaletteEntry entry) { screenRouter.executePaletteEntry(entry, screenRouterHost()); }
+            @Override public EditorScreenId activeSectionPopupTarget() { return screenRouter.activeSectionPopupTarget(); }
             @Override public java.util.function.Predicate<String> actionInvoker() { return BuildPaliEditorScreen.this::invokeAction; }
             @Override public String settingsCategory() { return settingsCategory; }
             @Override public void setSettingsCategory(String category) { settingsCategory = category; }
-            @Override public boolean sectionOpenAsPopup() { return sectionOpenAsPopup; }
-            @Override public void setSectionOpenAsPopup(boolean popup) { sectionOpenAsPopup = popup; }
+            @Override public boolean sectionOpenAsPopup() { return screenRouter.sectionOpenAsPopup(); }
+            @Override public void setSectionOpenAsPopup(boolean popup) { screenRouter.setSectionOpenAsPopup(popup); }
             @Override public EditorWorkspaceLayout workspaceLayout() { return workspaceLayout; }
             @Override public void setWorkspaceLayout(EditorWorkspaceLayout layout) { workspaceLayout = layout; }
             @Override public void saveWorkspaceLayout() { BuildPaliEditorScreen.this.saveWorkspaceLayout(); }
         });
     }
 
-    private void drawToasts(ImGuiLayoutState.Rect viewport) {
-        EditorToastsRenderer.draw(viewport);
-    }
-
-    private void openSection(EditorScreenId sectionId) {
-        if (sectionId == EditorScreenId.MASK) {
-            openScreen(EditorScreenId.MASK_BUILDER.id);
-            return;
-        }
-        if (sectionOpenAsPopup) {
-            activeSectionPopupTarget = sectionId;
-            windowManager.openPopup(EditorScreenId.SECTION_POPUP);
-        } else {
-            EditorState.get().setEntityWorkspace(false);
-            if (sectionId == EditorScreenId.OPERATIONS) dockSection = sectionId;
-            layoutState.setLeftCollapsed(false, this.width);
-        }
-    }
-
-    private void executePaletteEntry(PaletteEntry entry) {
-        if (entry == null) {
-            windowManager.closePopup();
-            return;
-        }
-        String reqNode = ClientPermissionStore.requiredNodeForPaletteEntry(entry);
-        if (!ClientPermissionStore.has(reqNode)) {
-            ClientPermissionStore.notifyDenied(reqNode);
-            windowManager.closePopup();
-            return;
-        }
-        if (entry.id() != null && entry.id().startsWith("section:")) {
-            windowManager.closePopup();
-            openSection(EditorScreenId.OPERATIONS);
-            return;
-        }
-        if (entry.run() != null) {
-            windowManager.closePopup();
-            entry.run().run();
-            return;
-        }
-        if (entry.command() != null) {
-            if (entry.command().endsWith(" ")) {
-                setControlText("palette.input", entry.command());
-                return;
-            }
-            windowManager.closePopup();
-            MainScreenCommandRouter.sendPaletteCommand(this.client, entry.command());
-        } else {
-            windowManager.closePopup();
-        }
+    private EditorScreenRouter.Host screenRouterHost() {
+        return new EditorScreenRouter.Host() {
+            @Override public BuildPaliEditorScreen screen() { return BuildPaliEditorScreen.this; }
+            @Override public int width() { return BuildPaliEditorScreen.this.width; }
+            @Override public int height() { return BuildPaliEditorScreen.this.height; }
+            @Override public void setLeftCollapsed(boolean collapsed) { BuildPaliEditorScreen.this.setLeftCollapsed(collapsed); }
+            @Override public void revealActivityPanel() { activityDock.revealActivityPanel(activityDockHost()); }
+            @Override public boolean activityPanelVisible() { return BuildPaliEditorScreen.this.activityPanelVisible(); }
+            @Override public boolean blockVisible(BlockId block) { return BuildPaliEditorScreen.this.blockVisible(block); }
+            @Override public EditorActivityDockController activityDock() { return activityDock; }
+            @Override public ImGuiLayoutState layoutState() { return layoutState; }
+            @Override public ImGuiLayoutState.LayoutFrame lastLayout() { return lastLayout; }
+            @Override public ImGuiWindowManager windowManager() { return windowManager; }
+            @Override public ImGuiOverlayPanels overlayPanels() { return overlayPanels; }
+            @Override public ImGuiRightPanels rightPanels() { return rightPanels; }
+            @Override public EditorWorkspaceLayout workspaceLayout() { return workspaceLayout; }
+            @Override public Set<String> visibleControlIds() { return visibleControlIds; }
+            @Override public Map<String, String> controlTexts() { return controlTexts; }
+            @Override public String settingsCategory() { return settingsCategory; }
+            @Override public MinecraftClient client() { return BuildPaliEditorScreen.this.client; }
+        };
     }
 
     // ── GLFW Input Routing ──
@@ -1132,43 +642,11 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         super.mouseMoved(mouseX, mouseY);
     }
 
-    private boolean isPointOverUiOverlay(double mx, double my) {
-        return isPointOverFloatingUi(mx, my) || !getViewportBounds().contains(mx, my);
-    }
-
-    private boolean isPointOverFloatingUi(double mx, double my) {
-        if (overlayPanels.editingWorkspace || windowManager.activeModal() != null || shouldShowOnboarding(EditorState.get())) {
-            return true;
-        }
-        if (windowManager.activePopup() != null && isPointInOverlay(windowManager.activePopup(), mx, my)) {
-            return true;
-        }
-        for (RegionSnapshot snap : windowManager.overlaySnapshots()) {
-            if (snap.visible() && mx >= snap.x() && mx < snap.x() + snap.width()
-                && my >= snap.y() && my < snap.y() + snap.height()) {
-                return true;
-            }
-        }
-        RegionSnapshot tut = overlayPanels.lastTutorialSnapshot();
-        if (tut != null && tut.visible() && mx >= tut.x() && mx < tut.x() + tut.width()
-            && my >= tut.y() && my < tut.y() + tut.height()) {
-            return true;
-        }
-        if (lastVpSelBarRect != null && mx >= lastVpSelBarRect[0] && mx < lastVpSelBarRect[0] + lastVpSelBarRect[2]
-            && my >= lastVpSelBarRect[1] && my < lastVpSelBarRect[1] + lastVpSelBarRect[3]) {
-            return true;
-        }
-        if (floatingBlockRects != null) {
-            for (var rect : floatingBlockRects) if (rect.contains(mx, my)) return true;
-        }
-        return imguiAnyPopupOpen;
-    }
-
     private EditorMouseGestureHandler.Host mouseGestureHost() {
         return new EditorMouseGestureHandler.Host() {
-            @Override public boolean isPointOverUiOverlay(double mx, double my) { return BuildPaliEditorScreen.this.isPointOverUiOverlay(mx, my); }
-            @Override public boolean isPointOverFloatingUi(double mx, double my) { return BuildPaliEditorScreen.this.isPointOverFloatingUi(mx, my); }
-            @Override public boolean isPointInOverlay(EditorScreenId id, double x, double y) { return BuildPaliEditorScreen.this.isPointInOverlay(id, x, y); }
+            @Override public boolean shouldShowOnboarding(EditorState st) { return BuildPaliEditorScreen.this.shouldShowOnboarding(st); }
+            @Override public float[] lastVpSelBarRect() { return lastVpSelBarRect; }
+            @Override public List<ImGuiLayoutState.Rect> floatingBlockRects() { return floatingBlockRects; }
             @Override public boolean isTextInputActive() { return BuildPaliEditorScreen.this.isTextInputActive(); }
             @Override public boolean imguiAnyPopupOpen() { return imguiAnyPopupOpen; }
             @Override public void close() { BuildPaliEditorScreen.this.close(); }
@@ -1311,15 +789,6 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         super.filesDragged(paths);
     }
 
-    private boolean isPointInOverlay(EditorScreenId id, double x, double y) {
-        for (RegionSnapshot snap : windowManager.overlaySnapshots()) {
-            if (snap.id().endsWith(id.id)) {
-                return x >= snap.x() && x < snap.x() + snap.width() && y >= snap.y() && y < snap.y() + snap.height();
-            }
-        }
-        return false;
-    }
-
     // ── EditorUiSurface ──
 
     @Override
@@ -1337,67 +806,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
 
     @Override
     public boolean openScreen(String screenId) {
-        if ("workspace_layout".equalsIgnoreCase(screenId)) {
-            overlayPanels.editingWorkspace = true;
-            return true;
-        }
-        if ("workspace.entities".equals(screenId)) {
-            EditorState.get().setEntityWorkspace(true);
-            setLeftCollapsed(false);
-            return true;
-        }
-        if ("tutorial".equalsIgnoreCase(screenId)) {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.tutorial.EditorTutorialManager.openPartList();
-            return true;
-        }
-        if (screenId != null && (screenId.toLowerCase(Locale.ROOT).startsWith("tutorial.")
-                || screenId.toLowerCase(Locale.ROOT).startsWith("tutorial:"))) {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.tutorial.EditorTutorialManager.startPart(screenId.substring(9));
-            return true;
-        }
-        EditorScreenId id = EditorScreenId.find(screenId);
-        if (id == null) return false;
-        switch (id.presentation) {
-            case TOOL -> {
-                QuickToolRegistry.toggle(id.id, EditorState.get());
-                layoutState.setLeftCollapsed(false, this.width);
-                return true;
-            }
-            case SECTION -> {
-                openSection(id);
-                return true;
-            }
-            case RIGHT_PANEL -> {
-                if (id.rightGroup != null) activeRightGroup = id.rightGroup;
-                activeRightPanel = id;
-                revealActivityPanel();
-                return true;
-            }
-            case POPUP -> {
-                if (id == EditorScreenId.COMMAND_PALETTE) {
-                    paletteFocusPending = true;
-                    paletteInputEpoch++;
-                } else if (id == EditorScreenId.PICKER) {
-                    overlayPanels.setPickerModeBrush();
-                }
-                windowManager.openPopup(id);
-                return true;
-            }
-            case MODAL -> {
-                if (id == EditorScreenId.MASK_BUILDER) overlayPanels.openMaskBuilder("mask_builder.brush".equalsIgnoreCase(screenId));
-                windowManager.openModal(id);
-                return true;
-            }
-            case WINDOW -> {
-                if (id == EditorScreenId.BLOCK_ENTITY_EDITOR) overlayPanels.openBlockEntity(ViewportRaycastManager.getCurrentHit());
-                ImGuiLayoutState.Rect vp = this.lastLayout != null
-                    ? this.lastLayout.viewport()
-                    : new ImGuiLayoutState.Rect(0, 32, Math.max(160, this.width), Math.max(120, this.height - 56));
-                windowManager.openWindowInViewport(id, vp.x(), vp.y(), vp.width(), vp.height());
-                return true;
-            }
-        }
-        return false;
+        return screenRouter.openScreen(screenId, screenRouterHost());
     }
 
     public ImGuiEntityPanels entityPanels() { return rightPanels.entities; }
@@ -1410,42 +819,17 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     }
 
     private void openPaletteWithCommand(String cmd) {
-        paletteSearch.set(cmd == null ? "" : cmd);
-        paletteFocusPending = true;
-        paletteInputEpoch++;
-        windowManager.openPopup(EditorScreenId.COMMAND_PALETTE);
+        screenRouter.openPaletteWithCommand(cmd, screenRouterHost());
     }
 
     @Override
     public boolean closeOverlay(String screenId) {
-        if ("tutorial".equalsIgnoreCase(screenId)) {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.tutorial.EditorTutorialManager.close();
-            return true;
-        }
-        if (screenId == null) {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.tutorial.EditorTutorialManager.close();
-            windowManager.close(null);
-            return true;
-        }
-        EditorScreenId id = EditorScreenId.find(screenId);
-        if (id == null) return false;
-        windowManager.close(id);
-        return true;
+        return screenRouter.closeOverlay(screenId, screenRouterHost());
     }
 
     @Override
     public boolean isScreenOpen(String screenId) {
-        if ("tutorial".equalsIgnoreCase(screenId)) {
-            return dev.buildpali.gui.platform.fabric.v1_21_1.client.tutorial.EditorTutorialManager.isOpen();
-        }
-        EditorScreenId id = EditorScreenId.find(screenId);
-        if (id == null) return false;
-        if (id.presentation == EditorScreenId.Presentation.RIGHT_PANEL) {
-            BlockId detached = BlockId.forPanel(id);
-            if (detached != null && workspaceLayout.placementOf(detached) != null) return blockVisible(detached);
-            return activityPanelVisible() && activeRightPanel == id;
-        }
-        return windowManager.isOpen(id);
+        return screenRouter.isScreenOpen(screenId, screenRouterHost());
     }
 
     @Override
@@ -1455,12 +839,13 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
 
     @Override
     public String activeRightActivityId() {
-        return activeRightGroup.name();
+        return activityDock.activeRightGroup().name();
     }
 
     @Override
     public String activeRightPanelId() {
-        return activeRightPanel == null ? "" : activeRightPanel.id;
+        EditorScreenId panel = activityDock.activeRightPanel();
+        return panel == null ? "" : panel.id;
     }
 
     @Override
@@ -1521,13 +906,13 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     @Override
     public boolean invokeAction(String actionId) {
         return EditorActionDispatcher.invoke(actionId, new EditorActionDispatcher.Host() {
-            @Override public void togglePin(EditorState st) { BuildPaliEditorScreen.this.togglePin(st); }
-            @Override public void closeDockSection() { dockSection = null; }
+            @Override public void togglePin(EditorState st) { activityDock.togglePin(st); }
+            @Override public void closeDockSection() { activityDock.setDockSection(null); }
             @Override public boolean isLeftCollapsed() { return BuildPaliEditorScreen.this.isLeftCollapsed(); }
             @Override public void setLeftCollapsed(boolean collapsed) { BuildPaliEditorScreen.this.setLeftCollapsed(collapsed); }
             @Override public boolean isRightCollapsed() { return BuildPaliEditorScreen.this.isRightCollapsed(); }
             @Override public void setRightCollapsed(boolean collapsed) { BuildPaliEditorScreen.this.setRightCollapsed(collapsed); }
-            @Override public void setSectionOpenAsPopup(boolean popup) { sectionOpenAsPopup = popup; }
+            @Override public void setSectionOpenAsPopup(boolean popup) { screenRouter.setSectionOpenAsPopup(popup); }
             @Override public void setSettingsCategory(String category) { settingsCategory = category; }
             @Override public void saveWorkspaceLayout() { BuildPaliEditorScreen.this.saveWorkspaceLayout(); }
             @Override public EditorWorkspaceLayout workspaceLayout() { return workspaceLayout; }
@@ -1539,77 +924,17 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
 
     @Override
     public boolean setControlText(String controlId, String text) {
-        if ("palette.input".equals(controlId)) {
-            paletteSearch.set(text == null ? "" : text);
-            paletteInputEpoch++;
-            paletteFocusPending = true;
-            controlTexts.put(controlId, paletteSearch.get());
-            refreshCommandAssistState();
-            return true;
-        }
-        if (overlayPanels.setReplaceText(controlId, text)) return true;
-        if ("catalog.search".equals(controlId)) {
-            overlayPanels.pattern.search().set(text == null ? "" : text);
-            return true;
-        }
-        if ("pattern.share".equals(controlId)) {
-            return text != null && overlayPanels.pattern.setShare(text);
-        }
-        if ("material.input".equals(controlId)) {
-            materialInput.set(text == null ? "" : text);
-            CurrentMaterial.set(materialInput.get());
-            return true;
-        }
-        return false;
-    }
-
-    private void refreshCommandAssistState() {
-        String q = paletteSearch.get();
-        if (q.startsWith("/")) {
-            CommandAssist.Hint hint = CommandAssist.of(q);
-            if (hint != null) {
-                lastCommandError = hint.error() == null ? "" : hint.error();
-                lastCommandHint = hint.next() + (hint.rest().isEmpty() ? "" : " " + hint.rest());
-                controlTexts.put("palette.error", lastCommandError);
-                controlTexts.put("palette.hint", lastCommandHint);
-                if (!hint.choices().isEmpty()) {
-                    visibleControlIds.add("palette.completion");
-                }
-            }
-        } else {
-            lastCommandError = "";
-            lastCommandHint = "";
-        }
+        return screenRouter.setControlText(controlId, text, screenRouterHost());
     }
 
     @Override
     public String controlText(String controlId) {
-        if ("palette.input".equals(controlId)) return paletteSearch.get();
-        if ("palette.error".equals(controlId)) return lastCommandError;
-        if ("palette.hint".equals(controlId)) return lastCommandHint;
-        if ("settings.active_category".equals(controlId)) return settingsCategory;
-        if (controlId != null && controlId.startsWith("entity.")) return rightPanels.entities.shown(controlId.substring("entity.".length()));
-        String window = overlayPanels.valueShown(controlId);
-        if (window != null) return window;
-        return controlTexts.getOrDefault(controlId, "");
+        return screenRouter.controlText(controlId, screenRouterHost());
     }
 
     @Override
     public boolean isControlVisible(String controlId) {
-        if (visibleControlIds.contains(controlId)) return true;
-        if (controlId != null && controlId.startsWith("palette.row.")
-                && windowManager.activePopup() == EditorScreenId.COMMAND_PALETTE) {
-            String targetId = controlId.substring("palette.row.".length());
-            for (PaletteEntry e : PaletteCatalog.search(PaletteCatalog.entries(this), paletteSearch.get(), null, 12)) {
-                if (e.id().equals(targetId)) return true;
-            }
-            return false;
-        }
-        if ("palette.completion".equals(controlId) && paletteSearch.get().startsWith("/")) {
-            CommandAssist.Hint h = CommandAssist.of(paletteSearch.get());
-            return h != null && !h.choices().isEmpty();
-        }
-        return false;
+        return screenRouter.isControlVisible(controlId, screenRouterHost());
     }
 
     @Override
@@ -1629,16 +954,13 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             @Override public ImGuiWindowManager windowManager() { return windowManager; }
             @Override public FocusManager focusManager() { return focusManager; }
             @Override public MinecraftClient client() { return BuildPaliEditorScreen.this.client; }
-            @Override public ImString paletteSearch() { return paletteSearch; }
+            @Override public ImString paletteSearch() { return screenRouter.paletteSearch(); }
             @Override public List<PaletteEntry> searchPalette(String query) {
                 return PaletteCatalog.search(PaletteCatalog.entries(BuildPaliEditorScreen.this), query, null, 12);
             }
-            @Override public void executePaletteEntry(PaletteEntry entry) { BuildPaliEditorScreen.this.executePaletteEntry(entry); }
+            @Override public void executePaletteEntry(PaletteEntry entry) { screenRouter.executePaletteEntry(entry, screenRouterHost()); }
             @Override public void applyPaletteCompletion(String completedText) {
-                paletteSearch.set(completedText);
-                paletteInputEpoch++;
-                paletteFocusPending = true;
-                refreshCommandAssistState();
+                screenRouter.applyPaletteCompletion(completedText, screenRouterHost());
             }
         });
     }
