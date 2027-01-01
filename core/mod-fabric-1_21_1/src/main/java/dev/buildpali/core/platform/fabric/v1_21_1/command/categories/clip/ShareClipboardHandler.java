@@ -118,7 +118,7 @@ public final class ShareClipboardHandler {
         return 1;
     }
 
-    /** Materializes {@code source} (including lazy clipboards) into an isolated snapshot preserving origin. */
+    /** Materializes {@code source} (including lazy clipboards) into an isolated snapshot, entities, origin and copy point included. */
     private static Clipboard snapshot(Clipboard source) {
         if (source == null) return null;
         ClipboardMetadata meta = source.getMetadata() != null ? source.getMetadata() : new ClipboardMetadataImpl();
@@ -128,6 +128,7 @@ public final class ShareClipboardHandler {
                 copy.set(entry.position(), entry.block(), entry.entityData());
             }
         });
-        return source.getOrigin() != null ? copy.withOrigin(source.getOrigin()) : copy;
+        copy.carryOver(source);
+        return copy;
     }
 }

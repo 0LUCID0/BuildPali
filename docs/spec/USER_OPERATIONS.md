@@ -400,7 +400,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-CLIP-05 | `clipboard paste`는 `-a`(공기 건너뜀), `-o`(복사 원점에 배치), `-s`(붙여넣은 범위로 선택 이동) 옵션을 적용한다 | `clipboard.slots_rotate_axis_flip_paste_opts`, `CommandOptionsTest` | `BasicClipboardActionHandler`, `ClipCommands` |
+| CMD-CLIP-05 | `clipboard paste`는 `-a`(공기 건너뜀), `-o`(복사한 원래 자리에 배치), `-s`(붙여넣은 범위로 선택 이동) 옵션을 적용한다 | `clipboard.slots_rotate_axis_flip_paste_opts`, `CommandOptionsTest` | `BasicClipboardActionHandler`, `ClipCommands` |
 
 #### 3. 클립보드 변형 및 관리 (Transform & Manage)
 
@@ -737,7 +737,10 @@
 | CLG-COPY-04 | `/bp clipboard copy -e`는 선택 안에 선 엔티티(플레이어 제외)를 데이터와 탄 것까지 클립보드에 담고, 붙여넣으면(`at=`, `-o` 포함) 블록과 같은 상대 위치에 새 엔티티로 놓는다. `-e` 없이 새로 복사하면 엔티티는 없다 | `entities.clipboard_follows_blocks`, `ClipboardImplTest` | `EntityCopies`, `ClipboardEngine`, `ClipboardImpl` |
 | CLG-COPY-05 | 클립보드를 돌리고 뒤집고 크기를 바꾸면 엔티티 위치도 블록을 따라간다. 디스플레이는 모양까지 모든 축으로 돌고, 그 밖의 엔티티는 세로축 회전과 좌우 뒤집기만 방향이 바뀐다 | `entities.clipboard_follows_blocks`, `DisplayPoseTest`, `ClipboardAxisRotationTest` | `EntityCopies`, `DisplayPose`, `ClipboardTransform` |
 | CLG-CUT-01 | `/bp clipboard cut`은 복사한 뒤 선택 안(모양 선택이면 모양 안)의 블록을 공기로 바꾸고, 그 지우기는 되돌릴 수 있다 | 수동 | `ClipboardEngine`, `SessionEditRunner` |
-| CLG-PASTE-01 | `/bp clipboard paste`는 클립보드의 가장 작은 모서리를 플레이어가 서 있는 블록에 맞춰 붙여 넣고, 클립보드의 공기 칸은 그 자리를 비운다 | `clipboard.copy_paste`, 수동(공기 칸) | `BasicClipboardActionHandler`, `ClipboardEngine` |
+| CLG-PASTE-01 | `/bp clipboard paste`는 복사할 때 플레이어가 서 있던 블록을 지금 서 있는 블록에 맞춰 붙여 넣고, 클립보드의 공기 칸은 그 자리를 비운다 | `clipboard.paste_where_i_stood`, 수동(공기 칸) | `BasicClipboardActionHandler`, `ClipboardEngine` |
+| CLG-PASTE-06 | 복사할 때 서 있던 자리는 회전·뒤집기·크기 변경을 따라가고 클립보드 기록, 지연 복사, 공유한 클립보드, 저장한 `.nbt`와 `.schem`(`Offset`)에 남는다. 그 자리가 없는 파일은 가장 작은 모서리를 쓴다 | `clipboard.paste_where_i_stood`, `SchematicEntitiesTest`, `schem.worldedit_interop`, `schem.export_to_worldedit`, 수동(공유) | `ClipboardImpl`, `ClipboardTransformService`, `StructureFileIO`, `SpongeSchemIO`, `LegacySchematicIO`, `ShareClipboardHandler` |
+| CLG-PASTE-07 | `corner=true`는 클립보드의 가장 작은 모서리를 지금 서 있는 블록에, `at=`은 그 좌표에 맞추고, `origin=true`(`-o`)는 복사한 원래 자리에 놓는다. `origin`은 `corner`나 `at`과 함께 쓰면 거절한다. 편집기에서 포인터로 놓는 자리는 미리보기 그대로다 | `clipboard.paste_where_i_stood`, `clipboard.slots_rotate_axis_flip_paste_opts`, `clipboard.paste_at_preview` | `BasicClipboardActionHandler`, `ClipCommands` |
+| CLG-PASTE-08 | `/bp schematic paste <이름>`은 `/bp clipboard paste`와 같은 기준과 옵션(`at=`, `corner=`, `origin=`, `skipair=`, `moveselection=`)을 쓴다. 오브젝트 보관본에 이 옵션을 주면 거절한다 | `clipboard.paste_where_i_stood`, 수동(보관본 거절) | `BasicClipboardActionHandler`, `SchemIOCommandHandler` |
 | CLG-PASTE-02 | `-a`를 붙이면 클립보드의 공기 칸은 건너뛰어 그 자리의 기존 블록이 남는다 | 수동 | `ClipboardEngine`, `BasicClipboardActionHandler` |
 | CLG-PASTE-03 | 지원되는 옵션으로 실행한 붙여넣기는 편집 기록에 남아 `/bp history undo` 한 번으로 블록과 엔티티를 함께 되돌릴 수 있다 | `entities.clipboard_follows_blocks` | `ClipboardEngine`, `SessionEditRunner`, `BasicClipboardActionHandler` |
 | CLG-PASTE-04 | 클립보드가 비어 있으면 붙여넣기는 아무것도 바꾸지 않고 비어 있다고 알린다 | 수동 | `ClipboardEngine`, `BasicClipboardActionHandler` |
@@ -899,6 +902,7 @@
 | ADM-LAND-04 | 땅 보호 모드가 있는데 남의 땅이 지켜지지 않으면(보호를 껐거나 Open Parties and Claims가 연결되지 않음) 서버 시작 로그와, 서버를 관리하는 플레이어가 들어올 때의 채팅으로 알린다 | `FabricLandProtectionServiceTest` | `FabricLandProtectionService`, `CoreLifecycleBootstrap` |
 | ADM-LAND-05 | `navigate up`·`ceil`은 발밑 유리를 남의 땅에 놓지 않고, 놓을 수 없으면 옮기지 않고 이유를 알린다 | `protection.on_by_itself` | `FabricLandProtectionService`, `NavVerticalHandler` |
 | ADM-LAND-06 | 엔티티는 서 있는 칸으로 판단해, 남의 땅에 있는 엔티티는 옮기거나 고치거나 지우지 않고 남의 땅으로 옮기거나 복사하거나 붙여 넣지도 않으며, 건너뛴 개수를 알린다 | `protection.on_by_itself` | `FabricLandProtectionService`, `DisplayEdits`, `EntityHistory`, `EntityCopies` |
+| ADM-LAND-07 | Open Parties and Claims가 지키는 땅은 그 모드의 공개 API에 물어, 다른 땅 보호 모드와 똑같이 편집·붙여넣기·되돌리기·엔티티 편집이 건너뛴다. 그 API의 메서드가 없으면 경고 한 번과 함께 연결하지 않는다 | `수동` | `OpacClaims`, `FabricLandProtectionService` |
 
 ### 함께 쓰는 모드
 
@@ -927,3 +931,4 @@
 | ADM-CFG-07 | 되돌리기 기록은 월드 폴더의 `historyDiskPath`(기본 `buildpali/history`, 절대 경로면 그 아래 월드 이름 폴더) 안 `steps`에 남고, 서버가 시작할 때 플레이어마다 되돌릴 단계와 다시 할 단계를 불러온다. 파일이 없거나 잘린 단계는 그 단계만 빠지고 앞뒤가 이어지며, 크기는 맞지만 내용이 깨진 단계는 되돌릴 차례에 건너뛴다(CMD-HISTORY-18). 목록을 읽을 수 없으면 그 플레이어의 기록만 잊는다 | `KeptHistoryTest`, `수동` | `HistoryStore`, `HistoryServiceImpl`, `BuildPaliCoreFabricMod` |
 | ADM-CFG-08 | 디스크의 되돌리기 기록은 `historyKeepDays`(기본 30, 1~3650)일이 지나거나 모두 합쳐 `historyMaxDiskMb`(기본 1024, 16~1048576 MiB)를 넘으면 가장 오래된 단계부터 잊는다. 편집할 때마다, 그리고 월드를 열 때 적용한다. 가장 새 단계 하나는 크기와 상관없이 남는다 | `KeptHistoryTest` | `HistoryServiceImpl`, `BuildPaliConfig`, `SysConfig` |
 | ADM-CFG-09 | 이름 붙인 스냅샷은 기록 폴더의 `snapshots`에 남아 서버를 다시 켜도 쓸 수 있고, 저절로 지워지지 않는다. 모두 합쳐 `historyMaxDiskMb`에 닿으면 새 스냅샷을 이유와 함께 거절한다 | `KeptHistoryTest` | `SnapshotManager`, `SnapshotFiles`, `HistorySnapshotHandler` |
+| ADM-CFG-10 | `buildpali.limits.<그룹>`이 있는 플레이어는 설정 `groupLimits`의 그 그룹 한도(편집 한 번의 블록 수, 반경 다섯 가지, 되돌리기 단계 수, 실행·대기 편집 수)를 따르고, 그룹이 여럿이면 한도마다 가장 큰 값을 쓴다. 한도를 넘는 편집은 실행하지 않고 어느 한도인지 알리며, `/bp system job confirm`으로도 넘지 못한다 | `GroupLimitsTest`, 수동 | `EditLimits`, `GroupLimits`, `ServerPreflightManager`, `NumberArguments` |

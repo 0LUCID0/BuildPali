@@ -308,7 +308,7 @@ final class ToolActionExecutors {
         String[] parts = arg == null || arg.isBlank() ? new String[0] : arg.trim().split("\\s+", 2);
         int range = 10;
         if (parts.length > 0) {
-            try { range = Math.clamp(Integer.parseInt(parts[0]), 1, EditLimits.workloadRadius()); } catch (NumberFormatException ignored) {}
+            try { range = Math.clamp(Integer.parseInt(parts[0]), 1, EditLimits.of(player).maxWorkloadRadius()); } catch (NumberFormatException ignored) {}
         }
         String maskExpr = parts.length > 1 ? parts[1] : "!existing()";
         Mask mask;

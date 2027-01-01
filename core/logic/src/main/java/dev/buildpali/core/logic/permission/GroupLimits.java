@@ -134,11 +134,6 @@ public final class GroupLimits {
         );
     }
 
-    /** Formats a refusal message that explicitly names the limit that was exceeded. */
-    public static String refusalMessage(String limitName, long requested, long allowed) {
-        return "Limit exceeded (" + limitName + "): requested " + requested + ", allowed " + allowed;
-    }
-
     private static Integer pickMax(Integer current, Integer candidate) {
         if (candidate == null || candidate <= 0) return current;
         return current == null ? candidate : Math.max(current, candidate);

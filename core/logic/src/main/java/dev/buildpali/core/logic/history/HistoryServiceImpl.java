@@ -239,6 +239,11 @@ public class HistoryServiceImpl implements BranchHistoryService {
     protected void stepAdded(String sourceId) {
     }
 
+    /** How many edits {@code sourceId} can undo. */
+    protected int maxDepth(String sourceId) {
+        return maxDepth;
+    }
+
     @Override
     public void startCompound(String sourceId, String description) {
         Objects.requireNonNull(sourceId);
@@ -918,9 +923,9 @@ public class HistoryServiceImpl implements BranchHistoryService {
         return d;
     }
 
-    /** Forgets the oldest edits past {@code maxDepth}, one at a time. */
+    /** Forgets the oldest edits past {@link #maxDepth(String)}, one at a time. */
     private void pruneOldBranches(SourceHistory h) {
-        for (int over = currentDepth(h) - maxDepth; over > 0; over--) HistoryPersistence.forgetOldest(h);
+        for (int over = currentDepth(h) - maxDepth(h.id); over > 0; over--) HistoryPersistence.forgetOldest(h);
     }
 
     static long estimateChangeSetBytes(ChangeSet cs) {

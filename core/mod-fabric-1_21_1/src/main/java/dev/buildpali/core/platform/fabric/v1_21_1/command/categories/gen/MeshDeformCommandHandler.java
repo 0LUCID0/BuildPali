@@ -58,7 +58,7 @@ public final class MeshDeformCommandHandler {
             ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
             return 0;
         }
-        int max = EditLimits.brushRadius();
+        int max = EditLimits.of(ctx.getSource()).maxBrushRadius();
         if (radius > max) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("arg.number.radius_over_limit",
                 "radius", String.valueOf(radius), "max", String.valueOf(max)));

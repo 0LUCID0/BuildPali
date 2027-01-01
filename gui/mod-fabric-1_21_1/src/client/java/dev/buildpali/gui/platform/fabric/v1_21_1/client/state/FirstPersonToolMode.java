@@ -217,7 +217,7 @@ public final class FirstPersonToolMode {
             }
             case CLONE -> {
                 GuiEditorPackets.bpCommand("clipboard copy");
-                GuiEditorPackets.bpCommand("clipboard paste");
+                GuiEditorPackets.bpCommand("clipboard paste corner=true");
                 return true;
             }
             case STACK -> {

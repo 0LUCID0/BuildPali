@@ -23,17 +23,19 @@ class FabricLandProtectionServiceTest {
 
     @Test
     void saysNothingWhenClaimsAreKept() {
-        assertNull(FabricLandProtectionService.problem(true, List.of(), mod -> false));
-        assertNull(FabricLandProtectionService.problem(false, List.of(), mod -> false));
-        assertNull(FabricLandProtectionService.problem(true, FLAN, mod -> false));
-        assertNull(FabricLandProtectionService.problem(true, OPAC, mod -> true));
+        assertNull(FabricLandProtectionService.problem(true, List.of(), false, false));
+        assertNull(FabricLandProtectionService.problem(false, List.of(), false, false));
+        assertNull(FabricLandProtectionService.problem(true, FLAN, false, false));
+        assertNull(FabricLandProtectionService.problem(true, OPAC, true, false));
+        assertNull(FabricLandProtectionService.problem(true, List.of(), true, true));
     }
 
     @Test
     void namesWhatLeavesClaimsOpen() {
-        assertEquals("msg.protection.turned_off", FabricLandProtectionService.problem(false, FLAN, mod -> false));
-        assertEquals("msg.protection.opac_unconnected", FabricLandProtectionService.problem(true, List.of(), "openpartiesandclaims"::equals));
+        assertEquals("msg.protection.turned_off", FabricLandProtectionService.problem(false, FLAN, false, false));
+        assertEquals("msg.protection.opac_unconnected", FabricLandProtectionService.problem(true, List.of(), true, false));
+        assertEquals("msg.protection.turned_off", FabricLandProtectionService.problem(false, List.of(), true, true));
         // another mod's claims don't connect this one's
-        assertEquals("msg.protection.opac_unconnected", FabricLandProtectionService.problem(true, FLAN, "openpartiesandclaims"::equals));
+        assertEquals("msg.protection.opac_unconnected", FabricLandProtectionService.problem(true, FLAN, true, false));
     }
 }

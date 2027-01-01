@@ -52,12 +52,20 @@ public final class LegacySchematicIO implements ClipboardIO {
                     clipboard.set(e.getKey(), NbtBlocks.block(e.getValue(), null), null);
                 }
                 clipboard.setEntities(readLegacyEntities(bytes));
+                clipboard.setCopyPoint(readCopyPoint(bytes));
                 cb = clipboard;
             } finally {
                 Files.deleteIfExists(tmp);
             }
         }
         return new StoredClipboardData(cb.getMetadata().getName(), cb);
+    }
+
+    /** Where the copying player stood, from WorldEdit's {@code WEOffset} (from there to the corner); null when absent. */
+    private static BlockPos3i readCopyPoint(byte[] bytes) throws IOException {
+        NbtCompound root = NbtIo.readCompressed(new ByteArrayInputStream(bytes), NbtSizeTracker.ofUnlimitedBytes());
+        return root.contains("WEOffsetX")
+            ? BlockPos3i.of(-root.getInt("WEOffsetX"), -root.getInt("WEOffsetY"), -root.getInt("WEOffsetZ")) : null;
     }
 
     /** Reads MCEdit {@code Entities} list relative to {@code WEOriginX/Y/Z} (or 0,0,0 when absent). */

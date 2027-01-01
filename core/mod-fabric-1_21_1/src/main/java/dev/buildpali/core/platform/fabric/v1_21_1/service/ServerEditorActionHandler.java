@@ -142,7 +142,7 @@ public final class ServerEditorActionHandler {
                 if ("limits".equals(kind)) {
                     // the editor's sliders and Ctrl+wheel stop where this server does (EditLimits)
                     net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
-                        new SelectionCustomPayloads.RegistryIdsPayload(kind, EditLimits.lines()));
+                        new SelectionCustomPayloads.RegistryIdsPayload(kind, EditLimits.lines(player)));
                     return;
                 }
                 if ("global_mask".equals(kind)) {
@@ -186,7 +186,7 @@ public final class ServerEditorActionHandler {
                 BlockPos c = p.center() != null ? p.center() : BlockPos.ORIGIN;
                 BlockPos3i at = BlockPos3i.of(c.getX(), c.getY(), c.getZ());
                 String cmd = "tree".equals(p.tool()) ? EditorOpLine.tree(blk, at)
-                    : EditorOpLine.biome(blk, Math.min(p.radius(), EditLimits.biomeRadius()), at);   // the server's biome limit (config)
+                    : EditorOpLine.biome(blk, Math.min(p.radius(), EditLimits.of(player).maxBiomeRadius()), at);   // the server's biome limit (config)
                 var srv = player.getServer();
                 if (srv != null) srv.getCommandManager().executeWithPrefix(player.getCommandSource(), "/bp " + cmd);
                 return;

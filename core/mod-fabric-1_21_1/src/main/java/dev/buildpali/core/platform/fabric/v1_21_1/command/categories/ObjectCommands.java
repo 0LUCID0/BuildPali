@@ -50,7 +50,7 @@ public final class ObjectCommands {
                 int[] pos = OptionsArgument.at(ctx, o);
                 if (pos == OptionsArgument.INVALID_POS) return 0;
                 net.minecraft.util.math.BlockPos bp = pos == null ? null : new net.minecraft.util.math.BlockPos(pos[0], pos[1], pos[2]);
-                return ObjectScanCommandHandler.executeScan(ctx, Math.min(15, EditLimits.searchRadius()), bp);
+                return ObjectScanCommandHandler.executeScan(ctx, Math.min(15, EditLimits.of(ctx.getSource()).maxSearchRadius()), bp);
             })));
 
         // /bp object list

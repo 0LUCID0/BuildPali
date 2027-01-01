@@ -211,6 +211,7 @@ public final class SchemCases {
                 worldEdit("//set oak_stairs[facing=east,half=bottom]");
                 worldEdit("//pos1 " + xyz(a));
                 worldEdit("//pos2 " + xyz(b));
+                teleportLooking(regionMin(36).add(1, 1, 5), 0f, 0f);
                 worldEdit("//copy");
                 worldEdit("//schem save bp_we_probe -f");
             },
@@ -218,6 +219,9 @@ public final class SchemCases {
                 GuiEditorPackets.schemList();
                 GuiEditorPackets.schemLoad("bp_we_probe");
                 GuiEditorPackets.pasteAt(regionMin(36).add(6, 1, 6));
+                // where WorldEdit's own //paste would put it: as it lay from the player at //copy
+                teleportLooking(regionMin(36).add(10, 1, 5), 0f, 0f);
+                if (worldEditInstalled()) runCommand("schematic paste bp_we_probe");
                 worldEdit("//undo 2");   // WE 쪽 원본 편집 정리 (붙여넣은 사본과 영역이 겹치지 않음)
             },
             () -> !worldEditInstalled() || nbtFileComplete(worldEditSchematic("bp_we_probe")),
@@ -237,13 +241,17 @@ public final class SchemCases {
                 for (int dx = 0; dx < 3; dx++) for (int dy = 0; dy < 3; dy++) for (int dz = 0; dz < 3; dz++)
                     if (isBlock(regionMin(36).add(6 + dx, 1 + dy, 6 + dz), "minecraft:gold_block")) gold++;
                 if (!listed) return "FAIL WorldEdit schematic not in the browser list (WE save failed, or folder not scanned)";
-                return (gold == 26 && isStair && facesEast)
-                    ? "PASS read a WorldEdit .schem: 26 gold + corner stair still facing east"
-                    : "FAIL gold=" + gold + " isStair=" + isStair + " facesEast=" + facesEast;
-            }, 1));
+                boolean relative = "east/bottom".equals(stairState(regionMin(36).add(10, 1, 1)))
+                        && isBlock(regionMin(36).add(12, 3, 3), "minecraft:gold_block");
+                return (gold == 26 && isStair && facesEast && relative)
+                    ? "PASS read a WorldEdit .schem: 26 gold + corner stair still facing east; schematic paste put it"
+                        + " as far from the player as it lay from them at //copy"
+                    : "FAIL relative=" + relative + " gold=" + gold + " isStair=" + isStair + " facesEast=" + facesEast;
+            }, 2));
 
         // 9w') 반대 방향 상호운용 — BuildPali 가 내보낸 .schem 을 "진짜" WorldEdit 가 읽어 붙인다.
-        //      /bp clipboard copy → /bp schematic export → //schem load → (플레이어 위치에) //paste.
+        //      /bp clipboard copy → /bp schematic export → //schem load → //paste: 복사할 때 선 자리 기준이
+        //      .schem 의 Offset 으로 건너가, 빌드의 남쪽 두 칸에 서서 복사하고 다시 남쪽 두 칸에서 붙인다.
         //      계단 방향까지 WorldEdit 쪽에서 살아 있어야 한다. WorldEdit 의 붙여넣기는 BuildPali
         //      히스토리 밖이라, 확인 뒤 //undo 로 직접 걷어낸다(복원 검사가 그 뒤에 돈다).
         CASES.add(new Case("schem.export_to_worldedit", 47,
@@ -253,10 +261,11 @@ public final class SchemCases {
                 GuiEditorPackets.op("set", "oak_stairs[facing=east,half=top]");
             },
             () -> {
+                teleportLooking(regionMin(47).add(1, 1, 3), 0f, 0f);
                 runCommand("clipboard copy");
                 runCommand("schematic export bp_export_probe overwrite=true");
                 worldEdit("//schem load bp_export_probe");
-                teleportLooking(regionMin(47).add(6, 1, 6), 0f, 0f);
+                teleportLooking(regionMin(47).add(6, 1, 8), 0f, 0f);
             },
             () -> worldEdit("//paste"),
             () -> {

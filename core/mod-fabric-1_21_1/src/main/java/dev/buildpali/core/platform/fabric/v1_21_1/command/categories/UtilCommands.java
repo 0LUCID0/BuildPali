@@ -251,12 +251,12 @@ public final class UtilCommands {
             "armorstands", CommandOptions.Kind.BOOLEAN,
             "at", CommandOptions.Kind.WHOLE);
         remove.then(CommandManager.literal("mobs")
-            .executes(ctx -> UtilCommandExecutor.executeButcher(ctx, EditLimits.searchRadius(), ""))
+            .executes(ctx -> UtilCommandExecutor.executeButcher(ctx, EditLimits.of(ctx.getSource()).maxSearchRadius(), ""))
             .then(OptionsArgument.attach(CommandManager.argument("radius", NumberArguments.searchRadius()),
                 mobsOpts, (ctx, o) -> UtilCommandExecutor.executeButcher(ctx,
                     NumberArguments.searchRadius(ctx, "radius"), o)))
             .then(OptionsArgument.slot(mobsOpts,
-                (ctx, o) -> UtilCommandExecutor.executeButcher(ctx, EditLimits.searchRadius(), o))));
+                (ctx, o) -> UtilCommandExecutor.executeButcher(ctx, EditLimits.of(ctx.getSource()).maxSearchRadius(), o))));
 
         remove.then(CommandManager.literal("entity")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "remove entity"))
@@ -345,12 +345,12 @@ public final class UtilCommands {
 
         // ========== EXTINGUISH (WorldEdit's /ex [radius] [at=x,y,z]) ==========
         near.then(CommandManager.literal("extinguish")
-            .executes(ctx -> UtilSubcommandExecutors.extinguish(ctx, Math.min(40, EditLimits.workloadRadius())))
+            .executes(ctx -> UtilSubcommandExecutors.extinguish(ctx, Math.min(40, EditLimits.of(ctx.getSource()).maxWorkloadRadius())))
             .then(OptionsArgument.attach(CommandManager.argument("radius", NumberArguments.workloadRadius()),
                 OptionsArgument.AT_MASK, (ctx, o) -> UtilSubcommandExecutors.extinguish(ctx,
                     NumberArguments.workloadRadius(ctx, "radius"), o)))
             .then(OptionsArgument.slot(OptionsArgument.AT_MASK,
-                (ctx, o) -> UtilSubcommandExecutors.extinguish(ctx, Math.min(40, EditLimits.workloadRadius()), o))));
+                (ctx, o) -> UtilSubcommandExecutors.extinguish(ctx, Math.min(40, EditLimits.of(ctx.getSource()).maxWorkloadRadius()), o))));
 
         // ========== NATURE AROUND PLAYER ==========
         var forestOpts = OptionsArgument.declare(
@@ -369,7 +369,7 @@ public final class UtilCommands {
                     forestOpts, (ctx, o) -> executeNearForest(ctx, 0.05, o)))));
 
         near.then(CommandManager.literal("pumpkins")
-            .executes(ctx -> executeNearPumpkins(ctx, Math.min(10, EditLimits.workloadRadius()), 0.02, CommandOptions.none()))
+            .executes(ctx -> executeNearPumpkins(ctx, Math.min(10, EditLimits.of(ctx.getSource()).maxWorkloadRadius()), 0.02, CommandOptions.none()))
             .then(OptionsArgument.attach(
                 CommandManager.argument("radius", NumberArguments.workloadRadius())
                     .then(OptionsArgument.attach(CommandManager.argument("density", RatioArgumentType.ratio()),
@@ -378,10 +378,10 @@ public final class UtilCommands {
                             RatioArgumentType.getRatio(ctx, "density"), o))),
                 OptionsArgument.AT_MASK, (ctx, o) -> executeNearPumpkins(ctx, NumberArguments.workloadRadius(ctx, "radius"), 0.02, o)))
             .then(OptionsArgument.slot(OptionsArgument.AT_MASK,
-                (ctx, o) -> executeNearPumpkins(ctx, Math.min(10, EditLimits.workloadRadius()), 0.02, o))));
+                (ctx, o) -> executeNearPumpkins(ctx, Math.min(10, EditLimits.of(ctx.getSource()).maxWorkloadRadius()), 0.02, o))));
 
         near.then(CommandManager.literal("flora")
-            .executes(ctx -> executeNearFlora(ctx, Math.min(10, EditLimits.workloadRadius()), 0.2, CommandOptions.none()))
+            .executes(ctx -> executeNearFlora(ctx, Math.min(10, EditLimits.of(ctx.getSource()).maxWorkloadRadius()), 0.2, CommandOptions.none()))
             .then(OptionsArgument.attach(
                 CommandManager.argument("radius", NumberArguments.workloadRadius())
                     .then(OptionsArgument.attach(CommandManager.argument("density", RatioArgumentType.ratio()),
@@ -390,7 +390,7 @@ public final class UtilCommands {
                             RatioArgumentType.getRatio(ctx, "density"), o))),
                 OptionsArgument.AT_MASK, (ctx, o) -> executeNearFlora(ctx, NumberArguments.workloadRadius(ctx, "radius"), 0.2, o)))
             .then(OptionsArgument.slot(OptionsArgument.AT_MASK,
-                (ctx, o) -> executeNearFlora(ctx, Math.min(10, EditLimits.workloadRadius()), 0.2, o))));
+                (ctx, o) -> executeNearFlora(ctx, Math.min(10, EditLimits.of(ctx.getSource()).maxWorkloadRadius()), 0.2, o))));
 
         // ========== FIX LIGHTING ==========
         worldCat.then(CommandManager.literal("relight")
