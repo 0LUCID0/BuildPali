@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.Case;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.Phase;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.Result;
@@ -42,6 +43,9 @@ final class HarnessCaseRunner {
 
     /** What the last clearLeftovers found (block@y offset -> count), for its log line. */
     static final Map<String, Integer> LEFTOVER_KINDS = new TreeMap<>();
+
+    /** The editor was opened again before this case already. */
+    static boolean editorReopened = false;
 
     /** Solid blocks already present before a case ran (terrain, not our edits). */
     static int pendingBaseline = 0;
@@ -87,6 +91,16 @@ final class HarnessCaseRunner {
                 }
                 chunkWaitTicks = 0;
                 chunkWaitSince = 0;
+                // Cases start in the editor. One that closed it and did not open it again failed the 30 after it.
+                if (client.currentScreen == null && !editorReopened) {
+                    LOGGER.warn("[EditorTest]   {}: the editor was closed by {}, opened again", c.name(),
+                        caseIndex > 0 ? CASES.get(caseIndex - 1).name() : "the start");
+                    editorReopened = true;   // once: a case may have made it impossible to open
+                    client.setScreen(new BuildPaliEditorScreen());
+                    waitTicks = 20;
+                    return;
+                }
+                editorReopened = false;
                 // Terrain never reaches the grid (every first run on a lane found all regions empty), so blocks in a
                 // region no case has used yet this run were left by an earlier run - an aborted case, or one whose
                 // undo missed cells - and they skew this case's baseline (light.fast_matches_vanilla built on its own
