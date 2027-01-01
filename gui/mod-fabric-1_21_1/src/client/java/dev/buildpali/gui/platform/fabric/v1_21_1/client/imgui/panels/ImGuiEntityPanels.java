@@ -151,7 +151,7 @@ public final class ImGuiEntityPanels {
         }
 
         if (sel != null) {
-            drawSelectedEditor(sel, st, openScreen);
+            drawSelectedEditor(sel, st);
         } else {
             paragraph(tr("gui.entity.workspace.pick_hint"));
             if ("armor_stand".equals(st.displayKind)) drawNewStand(st);
@@ -392,18 +392,16 @@ public final class ImGuiEntityPanels {
 
     // ── left panel (selected entity controls) ──
 
-    private void drawSelectedEditor(Entity e, EditorState st, Consumer<String> openScreen) {
+    private void drawSelectedEditor(Entity e, EditorState st) {
         read(e);
         int count = EntityGizmoController.getSelected().size();
         String title = count > 1 ? tr("gui.entity.gizmo.several", count) : txt(e.getName().getString());
         activeToolBanner(GuiIconResources.icon16(icon(kindOf(e))), title);
-        drawActions(e, st, count, openScreen);
         if (count > 1) {
             drawSteps(st);
             paragraph(tr("gui.entity.gizmo.several_hint"));
             return;
         }
-        ImGui.separator();
         if (e instanceof DisplayEntity) {
             int picked = choice("gsp", tr("gui.entity.gizmo.space"), "gui.entity.gizmo.space.", GIZMO_SPACES, st.gizmoWorldSpace ? 1 : 0);
             st.gizmoWorldSpace = picked == 1;
@@ -467,30 +465,32 @@ public final class ImGuiEntityPanels {
         }
     }
 
-    /** Single-row compact icon action bar: Duplicate · Delete · Copy /summon · Edit NBT · Deselect. */
-    private void drawActions(Entity e, EditorState st, int count, Consumer<String> openScreen) {
-        float btnSz = 24f;
+    /**
+     * Compact icon action bar for the picked entity (Duplicate, Delete, Copy /summon, Edit NBT, Deselect),
+     * rendered in the centered viewport action bar to match the selection action bar.
+     */
+    public static void drawActionBar(Entity e, EditorState st, int count, float btnSz, float gap, Consumer<String> openScreen) {
         if (iconTile("##ent_dup", GuiIconResources.icon16("copy"), btnSz, tr("gui.entity.gizmo.duplicate"), null, false)) {
             EntityGizmoController.duplicateSelected();
             st.showToast(tr("gui.entity.gizmo.duplicated"), false);
         }
-        ImGui.sameLine(0, 4f);
+        ImGui.sameLine(0, gap);
         if (iconTile("##ent_del", GuiIconResources.icon16("trash"), btnSz, tr("gui.common.delete"), null, false)) {
             EntityGizmoController.deleteSelected();
         }
         if (count == 1) {
-            ImGui.sameLine(0, 4f);
+            ImGui.sameLine(0, gap);
             if (iconTile("##ent_sum", GuiIconResources.icon16("code"), btnSz, tr("gui.entity.gizmo.copy_summon"), null, false)) {
                 MinecraftClient.getInstance().keyboard.setClipboard(String.format(Locale.ROOT, "/summon %s %.3f %.3f %.3f",
                     Registries.ENTITY_TYPE.getId(e.getType()), e.getX(), e.getY(), e.getZ()));
                 st.showToast(tr("gui.entity.gizmo.copied_summon"), false);
             }
-            ImGui.sameLine(0, 4f);
+            ImGui.sameLine(0, gap);
             if (iconTile("##ent_nbt", GuiIconResources.icon16("edit"), btnSz, tr("gui.entity.panel.nbt"), null, false)) {
                 openScreen.accept(EditorScreenId.ENTITY_EDITOR.id);
             }
         }
-        ImGui.sameLine(0, 4f);
+        ImGui.sameLine(0, gap);
         if (iconTile("##ent_desel", GuiIconResources.icon16("deselect"), btnSz, tr("gui.entity.gizmo.deselect"), null, false)) {
             EntityGizmoController.deselect();
         }

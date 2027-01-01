@@ -4,6 +4,7 @@ import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.integration.SelectionCommandHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout.BlockId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout.ShortcutItem;
@@ -12,6 +13,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiContextManage
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiFit;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiLayoutState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiThemeBridge;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiEntityPanels;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiLayoutBoard;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiPatternBar;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiToolOptionsPanel;
@@ -30,6 +32,7 @@ import imgui.flag.ImGuiStyleVar;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImString;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.entity.Entity;
 
 import java.util.List;
 import java.util.Set;
@@ -168,7 +171,14 @@ final class WorkspaceBlockWidgets {
     }
 
     void drawViewportSelectionBar(ImGuiLayoutState.Rect vp, EditorState st, Host host) {
-        if (st == null || st.selectionPos1 == null || st.selectionPos2 == null) return;
+        if (st == null) return;
+        Entity selectedEntity = EntityGizmoController.getSelectedEntity();
+        boolean hasBlockSelection = st.selectionPos1 != null && st.selectionPos2 != null;
+        if (selectedEntity != null && (st.entityWorkspace || !hasBlockSelection)) {
+            drawViewportEntityBar(vp, selectedEntity, st, host);
+            return;
+        }
+        if (!hasBlockSelection) return;
         int count = 2;
         for (BlockId action : VIEWPORT_ACTIONS) if (onViewportBar(action, host)) count++;
         float barW = count * 20f + 10f;
@@ -211,6 +221,31 @@ final class WorkspaceBlockWidgets {
                 host.toolOptionsPanel().drawSelectionMore(st);
                 ImGuiFit.endPopup();
             }
+        }
+        ImGuiFit.end();
+        ImGui.popStyleVar(2);
+        ImGui.popStyleColor();
+    }
+
+    private void drawViewportEntityBar(ImGuiLayoutState.Rect vp, Entity selected, EditorState st, Host host) {
+        int count = EntityGizmoController.getSelected().size();
+        int buttons = count == 1 ? 5 : 3;
+        float barW = buttons * 20f + 10f;
+        if (vp.width() - 8f < barW) return;
+        float barH = 26f;
+        float bx = vp.x() + (vp.width() - barW) * 0.5f;
+        float by = vp.y() + vp.height() - barH - 6f;
+        host.setLastViewportSelectionBarRect(new float[]{bx, by, barW, barH});
+
+        ImGui.setNextWindowPos(bx, by, ImGuiCond.Always);
+        ImGui.setNextWindowSize(barW, barH, ImGuiCond.Always);
+        int flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove
+            | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoSavedSettings;
+        ImGui.pushStyleColor(ImGuiCol.WindowBg, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.POPUP_BG)));
+        ImGui.pushStyleVar(ImGuiStyleVar.WindowRounding, 4f);
+        ImGui.pushStyleVar(ImGuiStyleVar.WindowPadding, 6f, 4f);
+        if (ImGui.begin("##BPVpEntBar", flags)) {
+            ImGuiEntityPanels.drawActionBar(selected, st, count, 18f, 2f, host::openScreen);
         }
         ImGuiFit.end();
         ImGui.popStyleVar(2);
