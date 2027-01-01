@@ -27,7 +27,9 @@
     const modalCap = modal.querySelector(".bp-lightbox-caption");
 
     document
-      .querySelectorAll(".bp-shot img, .bp-scroll-frame img, .bp-carousel img, .bp-gallery img, .bp-symmetry img")
+      .querySelectorAll(
+        ".bp-shot img, .bp-scroll-frame img, .bp-carousel img, .bp-gallery img, .bp-symmetry img, .bp-panel-scroll img, .bp-panel-shelf img"
+      )
       .forEach((img) => {
         if (img.dataset.bpZoomBound) return;
         img.dataset.bpZoomBound = "1";
@@ -35,10 +37,14 @@
         img.addEventListener("click", () => {
           modalImg.src = img.currentSrc || img.src;
           modalImg.alt = img.alt || "";
+          const isTall = img.naturalHeight > img.naturalWidth * 1.8;
+          modal.classList.toggle("is-tall", isTall);
           const fig = img.closest("figure");
           const cap = fig ? fig.querySelector("figcaption") : null;
           modalCap.textContent = cap ? cap.textContent.trim() : img.alt || "";
           modal.classList.add("is-open");
+          const stage = modal.querySelector(".bp-lightbox-stage");
+          if (stage) stage.scrollTop = 0;
         });
       });
   }

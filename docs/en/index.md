@@ -81,57 +81,89 @@ Filter by category, shape, or color swatch, store slots 1–6, and click `Save $
 </div>
 </div>
 
-<div class="bp-symmetry" markdown>
+<div class="bp-symmetry bp-symmetry--panel" markdown>
 <div class="bp-sym-col" markdown>
 <span class="bp-sym-badge bp-sym-badge--cli">:material-console: CLI · Command</span>
 
-**Deterministic Maze Generation**
+**Deterministic Maze Generation (1:1 Parameters)**
 
 ```bash
-# 25×25 circular maze with N/S entrances, goal block & solution carpet
-/bp generate maze stone_bricks,mossy_stone_bricks 25 25 3 1 shape=circle entrances=n,s goal=gold_block path=red_carpet seed=42
+# 25×25 circular maze · corridor 3 · wall 1 · height 4 · loops 0.15 · locked seed
+/bp generate maze stone_bricks,mossy_stone_bricks 25 25 3 1 shape=circle height=4 width=2 loops=0.15 levels=1 up=0.02 entrances=n,s goal=gold_block path=red_carpet seed=42
 ```
+
+| GUI Panel Control (`v More` Full) | Matching `/bp` Parameter |
+|---|---|
+| `Square / Hexagon / Round / Triangle` | `shape=` |
+| `Size (W x D)` · `Levels` | `<width> <depth>` · `levels=` |
+| `Corridor Width` · `Wall thickness` · `Wall height` | `<corridor>` · `<wall>` · `height=` |
+| `Doorway width` · `Loops` · `Upward from below` | `width=` · `loops=` · `up=` |
+| `New seed` · `Symmetry` · `Material` | `seed=` · `/bp tool symmetry` · `<pattern>` |
 
 [Generation Guide (`generate`) →](guides/GENERATE_GUIDE.md)
 </div>
 <div class="bp-sym-col" markdown>
-<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · Maze Tool</span>
+<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · Maze Tool (All Parameters)</span>
 
-**Select `Maze` in the Left Dock**
-
-<div class="bp-sym-scroll" markdown>
+<div class="bp-panel-pair" markdown>
+<div class="bp-panel-dock" markdown>
+<div class="bp-panel-dock-bar"><span>Maze · v More Full</span><span>Scroll ↕</span></div>
+<div class="bp-panel-scroll" markdown>
+![Maze tool full-height scrollable parameter panel](../assets/images/panel-maze-full.png)
+</div>
+</div>
+<div markdown>
 ![BuildPali Maze tool options and circular maze](../assets/images/shot-maze-tool.png)
+
+Scroll the docked panel vertically to inspect **every single `v More` maze parameter**, or click either image to zoom full-resolution.
+</div>
+</div>
+</div>
 </div>
 
-Pick shape (`Square · Hexagon · Round · Triangle`), size, and floor levels visually and click `Generate maze` to run the identical server command.
-</div>
-</div>
-
-<div class="bp-symmetry" markdown>
+<div class="bp-symmetry bp-symmetry--panel" markdown>
 <div class="bp-sym-col" markdown>
 <span class="bp-sym-badge bp-sym-badge--cli">:material-console: CLI · Command</span>
 
-**Displays & Armor Stands**
+**Displays & Armor Stands (1:1 Parameters)**
 
 ```bash
+# Place block/item/text displays and posed armor stands
 /bp entity place block gold_block scale=1.5 yaw=35
-/bp entity place item diamond_sword scale=1.6 yaw=25
-/bp entity place text "BuildPali 3D Display" scale=1.6
-/bp entity rotate @e[type=block_display,distance=..5] 22.5 y
+/bp entity place armorstand arms=true head=0,-25,0 left_arm=-10,0,-10 right_arm=-15,0,10 left_leg=-1,0,-1 right_leg=1,0,1
+
+# Fractional move, center-pivot rotate, nearby list & dropped-item cleanup
+/bp entity move @e[type=armor_stand,distance=..5] 0 0.25 0
+/bp entity rotate @e[type=armor_stand,distance=..5] 22.5 y
+/bp entity list 16
+/bp near remove entity item 40
 ```
+
+| GUI Panel Control (`Entities` Full) | Matching `/bp` Parameter |
+|---|---|
+| `Make` (`Block / Item / Text / Armor stand`) | `/bp entity place block\|item\|text\|armorstand` |
+| `Duplicate` · `Delete` · `Position` · `Turn` | `clone` · `delete` · `move` · `rotate` |
+| `Show Arms` · `Head / Body / Arm / Leg` | `arms=true` · `head=` `body=` `left_arm=` etc. |
+| `Reset pose` · `Nearby entities` · `Clear Dropped Items` | `reset` · `list` · `/bp near remove entity item` |
 
 [Object & Entity Guide (`object` · `entity`) →](guides/OBJECT_AND_ENTITY_GUIDE.md)
 </div>
 <div class="bp-sym-col" markdown>
-<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · Entities Workspace</span>
+<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · Entities Workspace (All Parameters)</span>
 
-**Click `Entities` on the Left Rail**
-
-<div class="bp-sym-scroll" markdown>
-![BuildPali Entities workspace and nearby entity list](../assets/images/shot-entity-gizmo.png)
+<div class="bp-panel-pair" markdown>
+<div class="bp-panel-dock" markdown>
+<div class="bp-panel-dock-bar"><span>Entities · Full Panel</span><span>Scroll ↕</span></div>
+<div class="bp-panel-scroll" markdown>
+![Entities workspace full-height scrollable parameter panel](../assets/images/panel-entity-full.png)
 </div>
+</div>
+<div markdown>
+![BuildPali Entities workspace with 3D gizmo and Right Dock inspector](../assets/images/shot-entity-gizmo.png)
 
-Spawn Block, Item, Text, and Armor Stand entities, dial Size/Turn sliders, and pick from the live nearby-entity distance list.
+Scroll vertically through spawn buttons, coordinates, turn, all 5 toggles, all 6 joint XYZ fields, pose slots, NBT editor, and nearby entities.
+</div>
+</div>
 </div>
 </div>
 
@@ -152,6 +184,16 @@ Spawn Block, Item, Text, and Armor Stand entities, dial Size/Turn sliders, and p
 <figure markdown>
 ![Editor Command Palette (Ctrl+P)](../assets/images/shot-editor-palette.png)
 <figcaption><strong>Command Palette (Ctrl+P)</strong> — search tools, panels, aliases, or execute <code>/bp</code> inline</figcaption>
+</figure>
+
+<figure markdown>
+![Select tool (Box) with expanded advanced controls](../assets/images/shot-select-tool.png)
+<figcaption><strong>selection</strong> — Left Dock <code>Box</code> tool with <code>v More</code> expanded and live 3D outline</figcaption>
+</figure>
+
+<figure markdown>
+![Sculpt tool (Raise) with live brush ring preview](../assets/images/shot-sculpt-tool.png)
+<figcaption><strong>near · tool</strong> — Left Dock <code>Sculpt › Raise</code> full parameters and live terrain brush ring</figcaption>
 </figure>
 
 <figure markdown>

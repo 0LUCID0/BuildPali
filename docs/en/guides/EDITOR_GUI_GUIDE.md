@@ -90,13 +90,23 @@ BuildPali's integrated Dear ImGui Editor lets you sculpt, select, inspect, and t
 </figure>
 
 <figure markdown>
+![Left Dock Select (Box) tool options](../../assets/images/shot-select-tool.png)
+<figcaption><strong>4. Left Dock Select (Box) Tool</strong> — <code>v More</code> expanded with selection action, drag shape, region combine &amp; material</figcaption>
+</figure>
+
+<figure markdown>
+![Left Dock Sculpt (Raise) tool options](../../assets/images/shot-sculpt-tool.png)
+<figcaption><strong>5. Left Dock Sculpt (Raise) Tool</strong> — radius, strength, mask, symmetry &amp; live 3D brush ring</figcaption>
+</figure>
+
+<figure markdown>
 ![Left Dock Maze tool options](../../assets/images/shot-maze-tool.png)
-<figcaption><strong>4. Left Dock Tool Options (Maze)</strong> — 3 core controls + <code>&gt; More</code> advanced fold</figcaption>
+<figcaption><strong>6. Left Dock Maze Tool</strong> — shape, dimensions, levels &amp; expanded <code>v More</code> maze controls</figcaption>
 </figure>
 
 <figure markdown>
 ![Left Dock Entities workspace](../../assets/images/shot-entity-gizmo.png)
-<figcaption><strong>5. Left Dock Entities Workspace</strong> — spawn displays &amp; armor stands, adjust sliders, pick nearby entities</figcaption>
+<figcaption><strong>7. Left Dock Entities Workspace</strong> — 3D rotation gizmo, armor stand joints &amp; Right Dock <code>Inspector / Entities</code></figcaption>
 </figure>
 
 </div>
@@ -104,12 +114,58 @@ BuildPali's integrated Dear ImGui Editor lets you sculpt, select, inspect, and t
 
 ---
 
-## 4. Progressive Disclosure: Core vs. Advanced
+## 4. Progressive Disclosure: Core vs. Advanced (`v More` Full Scrollable Panels)
 
 - **3 Core Options per Tool**: Every tool shows only Mode, Size, and its primary option by default.
-- **Per-Panel Advanced Fold (`> More`)**: Expand for expressions, noise tuning, or mask grammar—each panel remembers its expanded state.
+- **Per-Panel Advanced Fold (`> More` → `v More`)**: Expand for expressions, noise tuning, mask grammar, symmetry, and seeds—each panel remembers its expanded state.
 - **Always Show All**: Toggle in Settings to reveal every advanced control immediately.
 - **Visual Mask Chips**: Basic mode uses clickable Include/Exclude block chips; Advanced mode accepts full mask expressions like `!air&surface()`.
+
+Each docked panel below is a **full-height, top-to-bottom capture** with `v More` expanded. **Scroll vertically inside any panel** or **click to zoom** to inspect 100% of its parameters alongside its matching `/bp` command category:
+
+<div class="bp-panel-shelf" markdown>
+
+<figure markdown>
+<div class="bp-panel-dock" markdown>
+<div class="bp-panel-dock-bar"><span>Select · v More</span><span>Scroll ↕</span></div>
+<div class="bp-panel-scroll" markdown>
+![Select tool full-height scrollable parameter panel](../../assets/images/panel-select-full.png)
+</div>
+</div>
+<figcaption><strong>Select (Box)</strong> — mirrors <code>/bp selection</code> &amp; <code>/bp edit</code></figcaption>
+</figure>
+
+<figure markdown>
+<div class="bp-panel-dock" markdown>
+<div class="bp-panel-dock-bar"><span>Sculpt · v More</span><span>Scroll ↕</span></div>
+<div class="bp-panel-scroll" markdown>
+![Sculpt tool full-height scrollable parameter panel](../../assets/images/panel-sculpt-full.png)
+</div>
+</div>
+<figcaption><strong>Sculpt (Raise)</strong> — mirrors <code>/bp near sculpt</code> &amp; <code>/bp tool</code></figcaption>
+</figure>
+
+<figure markdown>
+<div class="bp-panel-dock" markdown>
+<div class="bp-panel-dock-bar"><span>Maze · v More</span><span>Scroll ↕</span></div>
+<div class="bp-panel-scroll" markdown>
+![Maze tool full-height scrollable parameter panel](../../assets/images/panel-maze-full.png)
+</div>
+</div>
+<figcaption><strong>Maze</strong> — mirrors <code>/bp generate maze</code> &amp; <code>/bp edit maze</code></figcaption>
+</figure>
+
+<figure markdown>
+<div class="bp-panel-dock" markdown>
+<div class="bp-panel-dock-bar"><span>Entities · Full</span><span>Scroll ↕</span></div>
+<div class="bp-panel-scroll" markdown>
+![Entities workspace full-height scrollable parameter panel](../../assets/images/panel-entity-full.png)
+</div>
+</div>
+<figcaption><strong>Entities</strong> — mirrors <code>/bp entity</code> &amp; <code>/bp near remove</code></figcaption>
+</figure>
+
+</div>
 
 ---
 

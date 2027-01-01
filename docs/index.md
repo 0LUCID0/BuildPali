@@ -81,57 +81,89 @@ WorldEdit은 명령어만, Axiom은 화면 조작만 제공합니다. 빌드빨�
 </div>
 </div>
 
-<div class="bp-symmetry" markdown>
+<div class="bp-symmetry bp-symmetry--panel" markdown>
 <div class="bp-sym-col" markdown>
 <span class="bp-sym-badge bp-sym-badge--cli">:material-console: CLI · 명령어</span>
 
-**미로 생성 및 실시간 재현**
+**미로 생성 및 모든 인자 1:1 대칭**
 
 ```bash
-# 25×25 원형 미로 + 북/남 입구 + 목표·정답 길
-/bp generate maze stone_bricks,mossy_stone_bricks 25 25 3 1 shape=circle entrances=n,s goal=gold_block path=red_carpet seed=42
+# 25×25 원형 미로 · 통로 3 · 벽 두께 1 · 높이 4 · 순환 0.15 · 시드 고정
+/bp generate maze stone_bricks,mossy_stone_bricks 25 25 3 1 shape=circle height=4 width=2 loops=0.15 levels=1 up=0.02 entrances=n,s goal=gold_block path=red_carpet seed=42
 ```
+
+| GUI 패널 항목 (`v More` 전체) | 대응 `/bp` 인자 |
+|---|---|
+| `Square / Hexagon / Round / Triangle` | `shape=` |
+| `Size (W x D)` · `Levels` | `<너비> <깊이>` · `levels=` |
+| `Corridor Width` · `Wall thickness` · `Wall height` | `<통로>` · `<벽 두께>` · `height=` |
+| `Doorway width` · `Loops` · `Upward from below` | `width=` · `loops=` · `up=` |
+| `New seed` · `Symmetry` · `Material` | `seed=` · `/bp tool symmetry` · `<패턴>` |
 
 [생성 가이드 (`generate`) →](guides/user-guides/GENERATE_GUIDE.md)
 </div>
 <div class="bp-sym-col" markdown>
-<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · 미로 도구</span>
+<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · 미로 도구 (전체 인자)</span>
 
-**좌측 도크 `Maze` 도구 선택**
-
-<div class="bp-sym-scroll" markdown>
-![미로 도구 화면](assets/images/shot-maze-tool.png)
-</div>
-
-모양(`Square · Hexagon · Round · Triangle`), 크기, 층 수를 시각적으로 고르고 `Generate maze`로 동일한 서버 명령을 실행합니다.
+<div class="bp-panel-pair" markdown>
+<div class="bp-panel-dock" markdown>
+<div class="bp-panel-dock-bar"><span>Maze · v More 전체</span><span>스크롤 ↕</span></div>
+<div class="bp-panel-scroll" markdown>
+![미로 도구 전체 인자 스크롤 패널](assets/images/panel-maze-full.png)
 </div>
 </div>
+<div markdown>
+![미로 도구 전체 뷰포트 화면](assets/images/shot-maze-tool.png)
 
-<div class="bp-symmetry" markdown>
+좌측 패널을 아래로 스크롤해 `v More`로 펼친 **모든 미로 인자**를 확인하세요. 클릭하면 원본 해상도로 확대됩니다.
+</div>
+</div>
+</div>
+</div>
+
+<div class="bp-symmetry bp-symmetry--panel" markdown>
 <div class="bp-sym-col" markdown>
 <span class="bp-sym-badge bp-sym-badge--cli">:material-console: CLI · 명령어</span>
 
-**디스플레이 · 갑옷 거치대 정밀 제어**
+**디스플레이 · 갑옷 거치대 전체 인자 1:1 대칭**
 
 ```bash
+# 블록·아이템·텍스트 디스플레이 & 갑옷 거치대 배치
 /bp entity place block gold_block scale=1.5 yaw=35
-/bp entity place item diamond_sword scale=1.6 yaw=25
-/bp entity place text "BuildPali 3D Display" scale=1.6
-/bp entity rotate @e[type=block_display,distance=..5] 22.5 y
+/bp entity place armorstand arms=true head=0,-25,0 left_arm=-10,0,-10 right_arm=-15,0,10 left_leg=-1,0,-1 right_leg=1,0,1
+
+# 정밀 이동 · 중심 회전 · 복제 · 초기화 · 목록 · 아이템 정리
+/bp entity move @e[type=armor_stand,distance=..5] 0 0.25 0
+/bp entity rotate @e[type=armor_stand,distance=..5] 22.5 y
+/bp entity list 16
+/bp near remove entity item 40
 ```
+
+| GUI 패널 항목 (`Entities` 전체) | 대응 `/bp` 인자 |
+|---|---|
+| `Make` (`Block / Item / Text / Armor stand`) | `/bp entity place block\|item\|text\|armorstand` |
+| `Duplicate` · `Delete` · `Position` · `Turn` | `clone` · `delete` · `move` · `rotate` |
+| `Show Arms` · `Head / Body / Arm / Leg` | `arms=true` · `head=` `body=` `left_arm=` 등 |
+| `Reset pose` · `Nearby entities` · `Clear Dropped Items` | `reset` · `list` · `/bp near remove entity item` |
 
 [오브젝트·엔티티 가이드 (`object` · `entity`) →](guides/user-guides/OBJECT_AND_ENTITY_GUIDE.md)
 </div>
 <div class="bp-sym-col" markdown>
-<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · Entities 작업공간</span>
+<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · Entities 작업공간 (전체 인자)</span>
 
-**좌측 레일 `Entities` 탭 클릭**
-
-<div class="bp-sym-scroll" markdown>
-![엔티티 작업공간 화면](assets/images/shot-entity-gizmo.png)
+<div class="bp-panel-pair" markdown>
+<div class="bp-panel-dock" markdown>
+<div class="bp-panel-dock-bar"><span>Entities · 전체 패널</span><span>스크롤 ↕</span></div>
+<div class="bp-panel-scroll" markdown>
+![엔티티 작업공간 전체 인자 스크롤 패널](assets/images/panel-entity-full.png)
 </div>
+</div>
+<div markdown>
+![엔티티 작업공간 3D 기즈모 및 우측 인스펙터](assets/images/shot-entity-gizmo.png)
 
-블록·아이템·텍스트·갑옷 거치대를 배치하고 크기·회전 슬라이더 및 주변 엔티티 거리 목록으로 바로 편집합니다.
+생성·좌표·회전·토글 5종·관절 6축·포즈 슬롯·NBT·주변 목록까지 좌측 패널을 스크롤해 전체 인자를 확인하세요.
+</div>
+</div>
 </div>
 </div>
 
@@ -152,6 +184,16 @@ WorldEdit은 명령어만, Axiom은 화면 조작만 제공합니다. 빌드빨�
 <figure markdown>
 ![에디터 명령 팔레트(Ctrl+P)](assets/images/shot-editor-palette.png)
 <figcaption><strong>명령 팔레트 (Ctrl+P)</strong> — 도구·패널·별칭 검색과 <code>/bp</code> 명령 즉시 실행</figcaption>
+</figure>
+
+<figure markdown>
+![선택 도구(Box)와 고급 옵션 펼침 화면](assets/images/shot-select-tool.png)
+<figcaption><strong>selection</strong> — 좌측 <code>Box</code> 도구 <code>v More</code> 고급 옵션과 3D 선택 영역 외곽선</figcaption>
+</figure>
+
+<figure markdown>
+![조각 도구(Sculpt Raise)와 브러시 반경 미리보기](assets/images/shot-sculpt-tool.png)
+<figcaption><strong>near · tool</strong> — 좌측 <code>Sculpt › Raise</code> 전체 옵션과 실시간 브러시 링</figcaption>
 </figure>
 
 <figure markdown>

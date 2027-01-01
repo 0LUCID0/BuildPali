@@ -335,6 +335,104 @@
   border-radius: 0;
 }
 
+/* Native-crisp scrollable full-parameter vertical dock panel (226px stitched GUI panels) */
+.bp-symmetry--panel {
+  grid-template-columns: minmax(0, 1.15fr) minmax(260px, 1fr);
+}
+
+@media (max-width: 860px) {
+  .bp-symmetry--panel {
+    grid-template-columns: 1fr;
+  }
+}
+
+.bp-panel-pair {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  gap: 0.8rem;
+  align-items: start;
+}
+
+@media (max-width: 680px) {
+  .bp-panel-pair {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+}
+
+.bp-panel-dock {
+  display: flex;
+  flex-direction: column;
+  width: 236px;
+  max-width: 100%;
+  border-radius: 0.55rem;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: #14161d;
+  overflow: hidden;
+  box-shadow: 0 8px 22px -12px rgba(15, 23, 42, 0.55);
+}
+
+.bp-panel-dock--center {
+  margin: 0 auto;
+}
+
+.bp-panel-dock-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 0.34rem 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #e2e8f0;
+  background: #1d202b;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.bp-panel-dock-bar span:last-child {
+  color: var(--bp-accent-cyan);
+  font-weight: 600;
+}
+
+.bp-panel-scroll {
+  max-height: 410px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  background: #14161d;
+}
+
+.bp-panel-scroll img {
+  display: block;
+  width: 226px !important;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border: none !important;
+  border-radius: 0 !important;
+}
+
+.bp-panel-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.15rem;
+  margin: 1.25rem 0 1.85rem;
+  justify-items: center;
+}
+
+.bp-panel-shelf figure {
+  margin: 0;
+  width: 236px;
+  max-width: 100%;
+}
+
+.bp-panel-shelf figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--md-default-fg-color--light);
+  text-align: center;
+}
+
 /* Two-column media gallery */
 .bp-gallery {
   display: grid;
@@ -451,6 +549,12 @@
   margin: 0 auto;
   border-radius: 0.75rem;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+.bp-lightbox.is-tall .bp-lightbox-stage img {
+  max-height: none;
+  width: auto;
+  max-width: 92vw;
 }
 
 .bp-lightbox-caption {

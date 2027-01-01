@@ -69,29 +69,55 @@
 
 브러시를 아이템에 묶지 않고도 채팅 한 줄로 언덕을 올리고, 깎고, 다듬고, 자연 지층을 입힐 수 있습니다. `at=aim`을 붙이면 내가 서 있는 자리가 아니라 **지금 십자선이 가리키는 먼 지점**에 바로 적용됩니다.
 
-=== "명령어 (/bp)"
+<div class="bp-symmetry bp-symmetry--panel" markdown>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--cli">:material-console: CLI · 명령어 (/bp)</span>
 
-    ```bash
-    # 1. 바라보는 지점에 반경 16, 세기 9의 완만한 언덕 올리기
-    /bp near sculpt raise 16 9.0 cosine stone at=aim  # (1)!
+```bash
+# 1. 바라보는 지점에 반경 16, 세기 9의 완만한 언덕 올리기
+/bp near sculpt raise 16 9.0 cosine stone at=aim  # (1)!
 
-    # 2. 표면을 부드럽게 다듬어 계단 단차 완화
-    /bp near sculpt smooth 18 1.5 at=aim
+# 2. 표면을 부드럽게 다듬어 계단 단차 완화
+/bp near sculpt smooth 18 1.5 at=aim
 
-    # 3. 겉면 잔디 · 중간 흙 · 아래 돌 지층 한 번에 덮기
-    /bp near layer grass_block 22 mid=dirt base=stone at=aim  # (2)!
+# 3. 겉면 잔디 · 중간 흙 · 아래 돌 지층 + 들꽃 마감
+/bp near layer grass_block 22 mid=dirt base=stone at=aim  # (2)!
+/bp near dress decorations 22 at=aim
 
-    # 4. 들꽃과 풀로 자연스럽게 마감
-    /bp near dress decorations 22 at=aim
-    ```
+# 브러시 도구로 연속 조형할 때의 1:1 옵션
+/bp tool brush raise 8
+/bp tool size 8
+/bp tool mask !air
+/bp tool symmetry x
+```
 
-    1. 감쇠 곡선(`falloff`)은 `cosine`(자연스러운 S자), `linear`(원뿔형), `smooth`(완만한 돔) 등을 지정해 언덕 실루엣을 조절합니다.
-    2. `near layer`는 노출된 지형 표면의 깊이에 따라 3개 지층을 자동으로 나눠 배치합니다.
+1. 감쇠 곡선(`falloff`)은 `cosine`(자연스러운 S자), `linear`(원뿔형), `smooth`(완만한 돔) 등을 지정해 언덕 실루엣을 조절합니다.
+2. `near layer`는 노출된 지형 표면의 깊이에 따라 3개 지층을 자동으로 나눠 배치합니다.
 
-=== "에디터 GUI"
+| GUI 패널 위젯 (`Sculpt · v More`) | 대응 `/bp` 인자 |
+|---|---|
+| `Raise` (조형 모드) | `/bp near sculpt raise` · `/bp tool brush raise` |
+| `Radius` · `Iterations / Strength` | `<반경>` (`/bp tool size`) · `<세기>` |
+| `Mask` · `v Symmetry` · `100% Material` | `mask=` (`/bp tool mask`) · `/bp tool symmetry` · `<패턴>` |
+</div>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · Sculpt 도구 (전체 인자)</span>
 
-    - 좌측 도크의 **조각** 도구에서 프리셋(`올리기`·`내리기`·`부드럽게`·`평평하게`·`침식`)과 반경을 고른 뒤 월드에서 바로 클릭해 조형합니다.
-    - 지층 덮기와 식생 꾸미기는 좌측 **지형** 도구와 **바이옴 / 정화** 도구를 사용합니다.
+<div class="bp-panel-pair" markdown>
+<div class="bp-panel-dock" markdown>
+<div class="bp-panel-dock-bar"><span>Sculpt · v More</span><span>스크롤 ↕</span></div>
+<div class="bp-panel-scroll" markdown>
+![Sculpt 도구 전체 인자 스크롤 패널](../../assets/images/panel-sculpt-full.png)
+</div>
+</div>
+<div markdown>
+![에디터 좌측 Sculpt(Raise) 도구와 파란 브러시 링 미리보기](../../assets/images/shot-sculpt-tool.png)
+
+좌측 **Sculpt** 도구에서 반경·반복/강도·마스크·대칭·재질과 `Open Deform Studio`까지 한눈에 조절하며 파란 브러시 링으로 적용 범위를 미리 확인합니다.
+</div>
+</div>
+</div>
+</div>
 
 ### 3.1 `near sculpt` 10가지 모드 상세
 

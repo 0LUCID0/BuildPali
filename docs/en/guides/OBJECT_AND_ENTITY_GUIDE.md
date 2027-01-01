@@ -85,7 +85,7 @@ Place and transform **block displays, item displays, text displays, and posed ar
 
 Target selectors (`@e[...]`) or UUIDs safely filter to displays, armor stands, and markers—living mobs and players are always skipped.
 
-<div class="bp-symmetry" markdown>
+<div class="bp-symmetry bp-symmetry--panel" markdown>
 <div class="bp-sym-col" markdown>
 <span class="bp-sym-badge bp-sym-badge--cli">:material-console: CLI · Commands (/bp)</span>
 
@@ -101,16 +101,25 @@ Target selectors (`@e[...]`) or UUIDs safely filter to displays, armor stands, a
 /bp entity edit @e[type=text_display,limit=1,sort=nearest] background=none brightness=15
 /bp entity reset @e[type=block_display,limit=1,sort=nearest]
 /bp entity delete @e[type=text_display,distance=..5]
+/bp near remove entity item 40
 ```
 </div>
 <div class="bp-sym-col" markdown>
-<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · Entities Workspace</span>
+<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · Entities Workspace (All Parameters)</span>
 
-- **Left Entity Panel**: Absolute & relative translate/rotate/scale inputs, display properties, armor stand joint sliders, saved pose presets, and nearby distance list.
-- **3D Gizmos**: Center-pivot rotation axis highlighting, directional & 8-corner AABB scaling, one-sided & incremental adjustments.
+<div class="bp-panel-pair" markdown>
+<div class="bp-panel-dock" markdown>
+<div class="bp-panel-dock-bar"><span>Entities · Full Panel</span><span>Scroll ↕</span></div>
+<div class="bp-panel-scroll" markdown>
+![Entities workspace full-height scrollable parameter panel](../../assets/images/panel-entity-full.png)
+</div>
+</div>
+<div markdown>
+![BuildPali Editor Left Entities workspace with 3D rotation gizmo and Right Dock inspector](../../assets/images/shot-entity-gizmo.png)
 
-<div class="bp-sym-scroll" markdown>
-![BuildPali Editor Left Entities workspace with nearby entity distance list and 3D exhibition podium](../../assets/images/shot-entity-gizmo.png)
+- **Scrollable Left Entities Panel**: 4 spawn types, Duplicate/Delete/Copy `/summon`, Position/Turn/Relative, all 5 toggles (`Show Arms`–`Disable Gravity`), all 6 joint XYZ sliders (`Head`–`Right Leg`), saved pose slots, `Edit NBT`, nearby entity list, and `Clear Dropped Items`.
+- **3D Gizmos & Right Inspector**: Center-pivot axis highlighting plus live read-only inspection.
+</div>
 </div>
 </div>
 </div>

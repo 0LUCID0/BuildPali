@@ -47,29 +47,55 @@ Every `/bp near` operation records into `/bp history undo` and respects server r
 
 Append `at=aim` to target the distant surface under your crosshair instead of standing inside the edit radius.
 
-=== "Commands (/bp)"
+<div class="bp-symmetry bp-symmetry--panel" markdown>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--cli">:material-console: CLI · Commands (/bp)</span>
 
-    ```bash
-    # 1. Raise a smooth hill at your crosshair using cosine falloff
-    /bp near sculpt raise 16 10.0 cosine stone at=aim  # (1)!
+```bash
+# 1. Raise a smooth hill at your crosshair using cosine falloff
+/bp near sculpt raise 16 10.0 cosine stone at=aim  # (1)!
 
-    # 2. Soften voxel steps across the ridge
-    /bp near sculpt smooth 18 1.5 at=aim
+# 2. Soften voxel steps across the ridge
+/bp near sculpt smooth 18 1.5 at=aim
 
-    # 3. Drape grass, dirt, and stone strata in one command
-    /bp near layer grass_block 22 mid=dirt base=stone at=aim  # (2)!
+# 3. Drape grass/dirt/stone strata and dress the meadow
+/bp near layer grass_block 22 mid=dirt base=stone at=aim  # (2)!
+/bp near dress decorations 22 at=aim
 
-    # 4. Dress the meadow with wildflowers and grass
-    /bp near dress decorations 22 at=aim
-    ```
+# Matching continuous brush controls
+/bp tool brush raise 8
+/bp tool size 8
+/bp tool mask !air
+/bp tool symmetry x
+```
 
-    1. Falloff options (`cosine`, `linear`, `smooth`) shape how smoothly the raised mound blends into surrounding terrain.
-    2. `near layer` automatically assigns top, `mid=`, and `base=` materials by depth from the exposed surface.
+1. Falloff options (`cosine`, `linear`, `smooth`) shape how smoothly the raised mound blends into surrounding terrain.
+2. `near layer` automatically assigns top, `mid=`, and `base=` materials by depth from the exposed surface.
 
-=== "Editor GUI"
+| GUI Widget (`Sculpt · v More`) | Matching `/bp` Parameter |
+|---|---|
+| `Raise` (sculpt mode) | `/bp near sculpt raise` · `/bp tool brush raise` |
+| `Radius` · `Iterations / Strength` | `<radius>` (`/bp tool size`) · `<strength>` |
+| `Mask` · `v Symmetry` · `100% Material` | `mask=` (`/bp tool mask`) · `/bp tool symmetry` · `<pattern>` |
+</div>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · Sculpt Tool (All Parameters)</span>
 
-    - Select **Sculpt** in the Left Dock for Raise, Lower, Smooth, Flatten, and Erode.
-    - Select **Biome / Dress** for vegetation dressing and circular biome painting.
+<div class="bp-panel-pair" markdown>
+<div class="bp-panel-dock" markdown>
+<div class="bp-panel-dock-bar"><span>Sculpt · v More</span><span>Scroll ↕</span></div>
+<div class="bp-panel-scroll" markdown>
+![Sculpt tool full-height scrollable parameter panel](../../assets/images/panel-sculpt-full.png)
+</div>
+</div>
+<div markdown>
+![BuildPali Editor Left Dock Sculpt (Raise) tool with blue brush ring](../../assets/images/shot-sculpt-tool.png)
+
+Scroll the docked **Sculpt** panel to view radius, iterations/strength, mask, `Open Deform Studio`, symmetry, and material alongside the live blue 3D brush ring.
+</div>
+</div>
+</div>
+</div>
 
 ### 3.1 All 10 Sculpt Modes
 

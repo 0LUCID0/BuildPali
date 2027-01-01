@@ -74,6 +74,52 @@ pos1 (모서리 1) ────────────┐
 /bp selection chunk                    # 현재 청크 (월드 바닥부터 꼭대기까지)
 ```
 
+### CLI ↔ GUI 대칭: 선택 도구 (`Box` · `v More` 전체 인자)
+
+<div class="bp-symmetry bp-symmetry--panel" markdown>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--cli">:material-console: CLI · 명령어 (/bp)</span>
+
+```bash
+# 선택 형태 전환 · 모서리 지정 · 해제
+/bp selection wand mode sphere
+/bp selection pos1 100 64 200
+/bp selection pos2 ~20 ~18 ~20
+/bp selection clear
+
+# 선택한 영역 즉시 편집 & 이름 붙여 저장
+/bp edit set stone_bricks
+/bp edit walls oak_planks
+/bp selection region save courtyard
+```
+
+| GUI 패널 위젯 (`Select · v More`) | 대응 `/bp` 명령 |
+|---|---|
+| `Box` / `Drag shape` | `/bp selection pos1` · `pos2` · `/bp selection wand mode` |
+| `With the selection` | `/bp edit set` · `walls` · `replace` · `hollow` |
+| `Deselect` | `/bp selection clear` |
+| `Combine with the saved region` | `/bp selection region save` 및 불리언 연산 |
+| `100% Material` | 편집 명령의 `<패턴>` |
+</div>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · Select 도구 (전체 인자)</span>
+
+<div class="bp-panel-pair" markdown>
+<div class="bp-panel-dock" markdown>
+<div class="bp-panel-dock-bar"><span>Select · v More</span><span>스크롤 ↕</span></div>
+<div class="bp-panel-scroll" markdown>
+![Select 도구 전체 인자 스크롤 패널](../../assets/images/panel-select-full.png)
+</div>
+</div>
+<div markdown>
+![에디터 좌측 Select(Box) 도구와 3D 선택 영역 외곽선](../../assets/images/shot-select-tool.png)
+
+좌측 `Select (Box)` 패널을 스크롤하면 선택 직후 동작, 드래그 형태, 선택 해제, 저장된 영역 결합, 재질 슬롯까지 모든 옵션을 확인할 수 있습니다.
+</div>
+</div>
+</div>
+</div>
+
 ---
 
 ## 선택 영역 조작

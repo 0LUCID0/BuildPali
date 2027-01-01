@@ -92,13 +92,23 @@
 </figure>
 
 <figure markdown>
+![좌측 Select 도구](../../assets/images/shot-select-tool.png)
+<figcaption><strong>4. 좌측 Select (Box) 도구</strong> — <code>v More</code>로 펼친 영역 조작·저장 영역 결합·재질 전체 옵션</figcaption>
+</figure>
+
+<figure markdown>
+![좌측 Sculpt 도구](../../assets/images/shot-sculpt-tool.png)
+<figcaption><strong>5. 좌측 Sculpt (Raise) 도구</strong> — 반경·강도·마스크·대칭 전체 옵션과 월드 브러시 링 미리보기</figcaption>
+</figure>
+
+<figure markdown>
 ![좌측 Maze 도구](../../assets/images/shot-maze-tool.png)
-<figcaption><strong>4. 좌측 도구 옵션 (미로)</strong> — 기본 3옵션 + <code>&gt; More</code> 고급 펼치기</figcaption>
+<figcaption><strong>6. 좌측 Maze 도구</strong> — 모양·크기·층 수와 <code>v More</code> 고급 미로 인자</figcaption>
 </figure>
 
 <figure markdown>
 ![좌측 Entities 작업공간](../../assets/images/shot-entity-gizmo.png)
-<figcaption><strong>5. 좌측 Entities 작업공간</strong> — 디스플레이·갑옷 거치대 배치, 크기·각도 슬라이더, 주변 목록</figcaption>
+<figcaption><strong>7. 좌측 Entities 작업공간</strong> — 3D 회전 기즈모, 갑옷 거치대 관절, 우측 <code>Inspector / Entities</code> 동시 표시</figcaption>
 </figure>
 
 </div>
@@ -106,13 +116,59 @@
 
 ---
 
-## 4. 단계 노출 — 기본 화면과 고급 화면
+## 4. 단계 노출 — 기본 화면과 고급 화면 (`v More` 전체 인자 스크롤 패널)
 
 처음 사용하는 사람에게는 화면이 복잡해 보이지 않도록, 각 도구 옵션은 **핵심 3가지(모드·크기·주요 옵션)**만 기본으로 표시합니다.
 
-- **패널별 고급 펼치기 (`> More`)**: 각 도구 옵션 아래의 `고급`을 펼치면 세부 수치, 식, 마스크 문법 입력 칸이 열립니다. 펼친 상태는 도구마다 기억됩니다.
+- **패널별 고급 펼치기 (`> More` → `v More`)**: 각 도구 옵션 아래의 `More`를 펼치면 세부 수치, 식, 마스크, 대칭, 시드 칸이 모두 열리며, 펼친 상태는 도구마다 기억됩니다.
 - **항상 전부 보기**: 설정에서 켜면 모든 고급 옵션과 전문가용 패널이 한 번에 표시됩니다.
 - **마스크 입력**: 기본 화면에서는 블록을 칩으로 고르는 `고른 것만 / 고른 것 빼고` 방식을 쓰고, `!air&surface()` 같은 문법 식은 고급 칸에서 입력합니다.
+
+아래 4개 패널은 `v More`를 모두 펼친 실제 좌측 도크를 위에서 아래 끝까지 한 장으로 이어 촬영한 이미지입니다. **각 패널 안을 세로로 스크롤**하거나 **클릭해 확대**하면 빠짐없이 모든 인자를 확인할 수 있습니다.
+
+<div class="bp-panel-shelf" markdown>
+
+<figure markdown>
+<div class="bp-panel-dock" markdown>
+<div class="bp-panel-dock-bar"><span>Select · v More</span><span>스크롤 ↕</span></div>
+<div class="bp-panel-scroll" markdown>
+![Select 도구 전체 인자 스크롤 패널](../../assets/images/panel-select-full.png)
+</div>
+</div>
+<figcaption><strong>Select (Box)</strong> — <code>/bp selection</code> · <code>/bp edit</code> 대칭</figcaption>
+</figure>
+
+<figure markdown>
+<div class="bp-panel-dock" markdown>
+<div class="bp-panel-dock-bar"><span>Sculpt · v More</span><span>스크롤 ↕</span></div>
+<div class="bp-panel-scroll" markdown>
+![Sculpt 도구 전체 인자 스크롤 패널](../../assets/images/panel-sculpt-full.png)
+</div>
+</div>
+<figcaption><strong>Sculpt (Raise)</strong> — <code>/bp near sculpt</code> · <code>/bp tool</code> 대칭</figcaption>
+</figure>
+
+<figure markdown>
+<div class="bp-panel-dock" markdown>
+<div class="bp-panel-dock-bar"><span>Maze · v More</span><span>스크롤 ↕</span></div>
+<div class="bp-panel-scroll" markdown>
+![Maze 도구 전체 인자 스크롤 패널](../../assets/images/panel-maze-full.png)
+</div>
+</div>
+<figcaption><strong>Maze</strong> — <code>/bp generate maze</code> · <code>/bp edit maze</code> 대칭</figcaption>
+</figure>
+
+<figure markdown>
+<div class="bp-panel-dock" markdown>
+<div class="bp-panel-dock-bar"><span>Entities · 전체</span><span>스크롤 ↕</span></div>
+<div class="bp-panel-scroll" markdown>
+![Entities 패널 전체 인자 스크롤 패널](../../assets/images/panel-entity-full.png)
+</div>
+</div>
+<figcaption><strong>Entities</strong> — <code>/bp entity</code> · <code>/bp near remove</code> 대칭</figcaption>
+</figure>
+
+</div>
 
 ---
 

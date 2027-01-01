@@ -95,7 +95,7 @@
 
 대상(`<targets>`) 자리에는 `@e[type=block_display,distance=..5]` 같은 바닐라 선택자나 UUID를 씁니다. 빌드빨리는 **디스플레이·갑옷 거치대·마커만 안전하게 필터링**하므로 실수로 주변 주민·동물·플레이어가 지워지거나 움직일 걱정이 없습니다.
 
-<div class="bp-symmetry" markdown>
+<div class="bp-symmetry bp-symmetry--panel" markdown>
 <div class="bp-sym-col" markdown>
 <span class="bp-sym-badge bp-sym-badge--cli">:material-console: CLI · 명령어 (/bp)</span>
 
@@ -107,7 +107,7 @@
 /bp entity move @e[type=block_display,distance=..5] 0 0.25 0
 /bp entity rotate @e[type=block_display,distance=..5] 22.5 y
 
-# 크기 배율 · 복제 · 내용/속성 교체 · 초기화 · 삭제
+# 크기 배율 · 복제 · 내용/속성 교체 · 초기화 · 삭제 · 아이템 정리
 /bp entity scale @e[type=block_display,limit=1,sort=nearest] 1.5
 /bp entity clone @e[type=armor_stand,limit=1,sort=nearest] 2 0 0
 /bp entity set block @e[type=block_display,limit=1,sort=nearest] spruce_stairs[facing=east]
@@ -116,16 +116,25 @@
 /bp entity edit @e[type=text_display,limit=1,sort=nearest] background=none brightness=15
 /bp entity reset @e[type=block_display,limit=1,sort=nearest]
 /bp entity delete @e[type=text_display,distance=..5]
+/bp near remove entity item 40
 ```
 </div>
 <div class="bp-sym-col" markdown>
-<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · Entities 작업공간</span>
+<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · Entities 작업공간 (전체 인자)</span>
 
-- **좌측 Entities 패널**: 블록·아이템·텍스트·갑옷 거치대 배치, 절대/상대 이동·회전·크기 입력, 관절 슬라이더, 주변 엔티티 거리 목록.
-- **3D 기즈모**: 중심 기준 회전축 강조, 방향별 크기 조절과 AABB 8점 핸들, 단방향 확장과 증분 조절.
+<div class="bp-panel-pair" markdown>
+<div class="bp-panel-dock" markdown>
+<div class="bp-panel-dock-bar"><span>Entities · 전체 패널</span><span>스크롤 ↕</span></div>
+<div class="bp-panel-scroll" markdown>
+![엔티티 작업공간 전체 인자 스크롤 패널](../../assets/images/panel-entity-full.png)
+</div>
+</div>
+<div markdown>
+![빌드빨리 에디터 좌측 Entities 작업공간과 3D 회전 기즈모 및 우측 인스펙터](../../assets/images/shot-entity-gizmo.png)
 
-<div class="bp-sym-scroll" markdown>
-![빌드빨리 에디터 좌측 Entities 작업공간과 주변 엔티티 목록](../../assets/images/shot-entity-gizmo.png)
+- **좌측 Entities 스크롤 패널**: 생성 4종, 복제·삭제·`/summon` 복사, 위치·각도·상대 증분, 토글 5종(`Show Arms`~`Disable Gravity`), 관절 6축(`Head`~`Right Leg`), 포즈 슬롯, `Edit NBT`, 주변 엔티티 목록, `Clear Dropped Items`.
+- **3D 기즈모 & 우측 인스펙터**: 중심 회전축 강조와 실시간 수치 읽기 전용 확인.
+</div>
 </div>
 </div>
 </div>

@@ -66,13 +66,13 @@
 
 모든 미로는 입구에서 모든 방이 정확히 이어지도록 보장됩니다(다층 미로 포함). 선택 영역 없이 바로 세울 때는 `/bp generate maze`, 원기둥·다각형 선택이나 마스크 윤곽에 맞춰 채울 때는 `/bp edit maze`를 씁니다.
 
-<div class="bp-symmetry" markdown>
+<div class="bp-symmetry bp-symmetry--panel" markdown>
 <div class="bp-sym-col" markdown>
 <span class="bp-sym-badge bp-sym-badge--cli">:material-console: CLI · 명령어 (/bp)</span>
 
 ```bash
 # 선택 없이 25×25 원형 미로 + 북/남 입구 + 금 목표 + 빨간 카펫 정답 길
-/bp generate maze stone_bricks,mossy_stone_bricks 25 25 3 1 shape=circle entrances=n,s goal=gold_block path=red_carpet seed=42
+/bp generate maze stone_bricks,mossy_stone_bricks 25 25 3 1 shape=circle height=4 width=2 loops=0.15 levels=1 up=0.02 entrances=n,s goal=gold_block path=red_carpet seed=42
 
 # 동쪽을 향한 반원 미로
 /bp generate maze stone 25 25 3 1 shape=half dir=east at=100,64,100
@@ -80,15 +80,31 @@
 # 선택 영역에 3층 입체 미로 + 사다리 + 난이도 hard + 층별 재질
 /bp edit maze stone_bricks 2 1 levels=3 difficulty=hard climb=ladder goal=gold_block path=red_carpet entrances=s,top:n materials=stone_bricks/mossy_stone_bricks/cracked_stone_bricks
 ```
+
+| GUI 패널 위젯 (`v More` 전체) | 대응 `/bp` 인자 |
+|---|---|
+| `Square / Hexagon / Round / Triangle` | `shape=` |
+| `Size (W x D)` · `Levels` | `<너비> <깊이>` · `levels=` |
+| `Corridor Width` · `Wall thickness` · `Wall height` | `<통로>` · `<벽 두께>` · `height=` |
+| `Doorway width` · `Loops` · `Upward from below` | `width=` · `loops=` · `up=` |
+| `New seed` · `Symmetry` · `Material` | `seed=` · `/bp tool symmetry` · `<패턴>` |
 </div>
 <div class="bp-sym-col" markdown>
-<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · 미로 도구</span>
+<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · 미로 도구 (전체 인자)</span>
 
-- 좌측 도크의 **미로** 도구에서 모양·크기·층 수·고급(`> More`) 옵션을 선택하면 서버와 같은 계산으로 **실시간 미로 미리보기**가 표시됩니다.
-- 미리보기를 켜면 시드가 고정되어 클릭 시 100% 동일한 미로가 생성됩니다.
-
-<div class="bp-sym-scroll" markdown>
+<div class="bp-panel-pair" markdown>
+<div class="bp-panel-dock" markdown>
+<div class="bp-panel-dock-bar"><span>Maze · v More 전체</span><span>스크롤 ↕</span></div>
+<div class="bp-panel-scroll" markdown>
+![미로 도구 전체 인자 스크롤 패널](../../assets/images/panel-maze-full.png)
+</div>
+</div>
+<div markdown>
 ![빌드빨리 에디터 좌측 도크 미로(Maze) 도구 옵션과 원형 미로](../../assets/images/shot-maze-tool.png)
+
+- 좌측 패널을 스크롤하면 모양·크기·층 수·통로·벽 두께·벽 높이·문 너비·순환·위층 비율·시드·대칭·재질까지 **모든 미로 인자**를 확인할 수 있습니다.
+- 미리보기를 켜면 시드가 고정되어 클릭 시 100% 동일한 미로가 생성됩니다.
+</div>
 </div>
 </div>
 </div>

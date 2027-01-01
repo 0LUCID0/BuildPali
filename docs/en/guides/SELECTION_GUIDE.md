@@ -33,6 +33,52 @@ The `/bp selection` category defines the 3D region targeted by `/bp edit`, `/bp 
 
 Toggle wand clicks without unbinding using `/bp selection wand off` and `/bp selection wand on`, or switch wand shape mode with `/bp selection wand mode sphere`.
 
+### CLI ↔ GUI Symmetry: Select Tool (`Box` · `v More` All Parameters)
+
+<div class="bp-symmetry bp-symmetry--panel" markdown>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--cli">:material-console: CLI · Commands (/bp)</span>
+
+```bash
+# Switch drag shape, set corners, clear selection
+/bp selection wand mode sphere
+/bp selection pos1 100 64 200
+/bp selection pos2 ~20 ~18 ~20
+/bp selection clear
+
+# Act on the selection or save as a named region
+/bp edit set stone_bricks
+/bp edit walls oak_planks
+/bp selection region save courtyard
+```
+
+| GUI Widget (`Select · v More`) | Matching `/bp` Command |
+|---|---|
+| `Box` / `Drag shape` | `/bp selection pos1` · `pos2` · `/bp selection wand mode` |
+| `With the selection` | `/bp edit set` · `walls` · `replace` · `hollow` |
+| `Deselect` | `/bp selection clear` |
+| `Combine with the saved region` | `/bp selection region save` & boolean ops |
+| `100% Material` | `<pattern>` argument on edit commands |
+</div>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · Select Tool (All Parameters)</span>
+
+<div class="bp-panel-pair" markdown>
+<div class="bp-panel-dock" markdown>
+<div class="bp-panel-dock-bar"><span>Select · v More</span><span>Scroll ↕</span></div>
+<div class="bp-panel-scroll" markdown>
+![Select tool full-height scrollable parameter panel](../../assets/images/panel-select-full.png)
+</div>
+</div>
+<div markdown>
+![BuildPali Editor Left Dock Select (Box) tool with live 3D selection box](../../assets/images/shot-select-tool.png)
+
+Scroll the docked `Select (Box)` panel to inspect every `v More` option: post-selection action, drag shape, deselect, saved-region boolean combine, and material slot.
+</div>
+</div>
+</div>
+</div>
+
 ---
 
 ## 2. Selection Shapes & Smart Selectors

@@ -59,13 +59,13 @@ Attach `object=true` to curved shapes (sphere, cylinder, cone, torus, dome, elli
 
 Every generated maze guarantees a valid connected path between every room (including across multi-level floors).
 
-<div class="bp-symmetry" markdown>
+<div class="bp-symmetry bp-symmetry--panel" markdown>
 <div class="bp-sym-col" markdown>
 <span class="bp-sym-badge bp-sym-badge--cli">:material-console: CLI · Commands (/bp)</span>
 
 ```bash
 # Circular maze with north/south entrances, gold goal, and red-carpet solution path
-/bp generate maze stone_bricks,mossy_stone_bricks 25 25 3 1 shape=circle entrances=n,s goal=gold_block path=red_carpet seed=42
+/bp generate maze stone_bricks,mossy_stone_bricks 25 25 3 1 shape=circle height=4 width=2 loops=0.15 levels=1 up=0.02 entrances=n,s goal=gold_block path=red_carpet seed=42
 
 # Semicircle maze facing east
 /bp generate maze stone 25 25 3 1 shape=half dir=east at=100,64,100
@@ -73,15 +73,31 @@ Every generated maze guarantees a valid connected path between every room (inclu
 # 3-level selection maze with ladders, hard difficulty, and per-floor wall materials
 /bp edit maze stone_bricks 2 1 levels=3 difficulty=hard climb=ladder goal=gold_block path=red_carpet entrances=s,top:n materials=stone_bricks/mossy_stone_bricks/cracked_stone_bricks
 ```
+
+| GUI Widget (`Maze · v More`) | Matching `/bp` Argument |
+|---|---|
+| `Square / Hexagon / Round / Triangle` | `shape=` |
+| `Size (W x D)` · `Levels` | `<width> <depth>` · `levels=` |
+| `Corridor Width` · `Wall thickness` · `Wall height` | `<corridor>` · `<wall>` · `height=` |
+| `Doorway width` · `Loops` · `Upward from below` | `width=` · `loops=` · `up=` |
+| `New seed` · `Symmetry` · `Material` | `seed=` · `/bp tool symmetry` · `<pattern>` |
 </div>
 <div class="bp-sym-col" markdown>
-<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · Maze Tool</span>
+<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · Maze Tool (All Parameters)</span>
 
-- Select **Maze** in the Left Dock for a live, server-matched 3D ghost preview before clicking to commit.
-- Enabling preview locks the seed so clicking places the exact maze shown.
-
-<div class="bp-sym-scroll" markdown>
+<div class="bp-panel-pair" markdown>
+<div class="bp-panel-dock" markdown>
+<div class="bp-panel-dock-bar"><span>Maze · v More Full</span><span>Scroll ↕</span></div>
+<div class="bp-panel-scroll" markdown>
+![Maze tool full-height scrollable parameter panel](../../assets/images/panel-maze-full.png)
+</div>
+</div>
+<div markdown>
 ![BuildPali Editor Left Dock Maze tool options alongside a circular maze](../../assets/images/shot-maze-tool.png)
+
+- Scroll the Left Dock panel to view **every single maze parameter** (`Shape`, `Size`, `Levels`, `Corridor Width`, `Wall thickness`, `Wall height`, `Doorway width`, `Loops`, `Upward from below`, `New seed`, `Symmetry`, `Material`).
+- Enabling preview locks the seed so clicking places the exact maze shown.
+</div>
 </div>
 </div>
 </div>
