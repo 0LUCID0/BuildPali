@@ -281,7 +281,12 @@ def words(c, s):
          lambda _: s.has((9, 100, 9), "gold_block") or s.has((9, 100, 9), "diamond_block"))
     line("space_in_quotes", """/bp edit set chest{CustomName:'"a b"'}""", lambda _: s.has((9, 100, 9), """chest{CustomName:'"a b"'}"""))
     line("hash_first", "/bp edit replace #logs gold_block", lambda told: told != "", "fill 0 100 0 9 100 9 oak_log")
-    line("at_first", "/bp edit set @stone", lambda told: "@stone" in told)   # no pattern begins with it: the server says so
+    line("at_first", "/bp edit set @stone", lambda told: "Invalid pattern" in told)   # no pattern begins with it
+    for name, text in (("tag", "set #@logs"), ("state", "set oak_stairs[@a=b]"), ("weight", "set weight(1,@stone),stone"),
+                       ("mask", "replace @stone gold_block"), ("mask_tag", "replace #@logs gold_block"),
+                       ("mask_option", "set gold_block mask=@stone"), ("mask_biome", "replace biome(@plains) gold_block")):
+        said = told(c.chat("/bp edit " + text, 2))
+        check(f"vanilla.refuses_a_bad_{name}", s.has((9, 100, 9), "stone") and said != "" and "Non [a-z" not in said, said)
     s.rc.cmd("fill 0 100 0 9 100 9 stone")
     said = c.chat("/bp edit set gold_blo", 3, shot="typed_completion", complete=True)
     check("vanilla.completes_a_pattern", s.has((9, 100, 9), "gold_block"), told(said))
