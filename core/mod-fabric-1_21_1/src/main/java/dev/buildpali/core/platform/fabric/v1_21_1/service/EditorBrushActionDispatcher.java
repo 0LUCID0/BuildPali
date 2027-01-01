@@ -138,7 +138,7 @@ public final class EditorBrushActionDispatcher {
     /** Whether the brush can be made or the shape's pattern read; a brush that cannot says why. */
     static boolean canDo(ServerPlayerEntity player, EditorActionPayload p) {
         if ("configure".equals(p.action())) {
-            if (makeBrush(p) != null) return true;
+            if (makeBrush(player, p) != null) return true;
             configure(player, p);
             return false;
         }
