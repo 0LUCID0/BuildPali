@@ -31,8 +31,10 @@ Paper Bukkit plugin probe for the dedicated-server A/B benchmark harness, compil
 - `claim_mods.py` — Checks with the real permission and claim mods on a dedicated server of our own: LuckPerms, Flan, Open Parties and Claims.
 - `load_and_soak.py` — Multi-player packet load (5/20 bots watching a 4M edit) and bounded soak check against a local Fabric server.
 - `long_run.py` — Hours of players who join, edit, take it back and leave: does a server with BuildPali keep its memory, threads, files and world?
+- `released_jar.py` — Runs the built release jars without the dev environment: a clean server and a real game client in folders of their own, a first edit and its undo typed in the chat.
 - `server_safety.py` — Real dedicated-server checks no JUnit test can make: two players at once, a player without permission or of another version, a flood, a server killed during an edit, and undo after a restart.
 - `we_compat_parity.py` — Compares common we_compat WorldEdit/FAWE command lines cell-by-cell between BuildPali (Fabric) and FAWE (Paper).
+- `wire_tap.py` — Passes a real game client's connection to a local server through and notes what the server sent it: command lists, completions, mod messages.
 
 ## tools/mcp-bridge
 

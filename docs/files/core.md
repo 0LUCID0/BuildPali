@@ -1195,7 +1195,7 @@ Registers and dispatches editor commands.
 
 Adapts typed editing arguments to the game command dispatcher.
 
-- `ArgumentTypeRegistration.java` — Registers custom ArgumentTypes with Fabric API.
+- `ArgumentTypeRegistration.java` — The mod's own argument types, each with the game's type that a client without the mod gets in its place.
 - `AxisArgumentType.java` — Brigadier argument type for the axis keyword set (x, y, z, me, or a direction word meaning its axis: north = z), rejecting coordinates and trailing option tokens cleanly so sibling arguments parse without ambiguity.
 - `BlockIdArgumentType.java` — Brigadier argument type for block identifiers that supports optional namespaces.
 - `DirectionArgumentType.java` — Brigadier argument type accepting cardinal/vertical directions (north, south, east, west, up, down), relative ones (me, forward, back, left, right) and the alias packs' short forms (n, u), rejecting option tokens such...
@@ -1450,6 +1450,7 @@ Hooks game events and rendering for editor behavior.
 - `CommandContextAccessor.java` — The command run in progress: a command issued inside another one only runs after it, unless this is set aside.
 - `CommandLineMixin.java` — Every command (chat, the GUI's command packet, tool and macro commands) passes here: a /bp line with $names is filled and run in its place (with for=(...) once per number), and a /bp tool brush line that binds a brush...
 - `CommandNodeAccessor.java` — The child maps of a command node: Brigadier can add a command but has no call that removes one (dropped aliases).
+- `CommandTreeMixin.java` — The command list a player is sent names only argument types their client knows: one without the mod was disconnected by it.
 - `ContainerClearRecordMixin.java` — /fill and others empty a container before they replace it: /bp run notes it while it is still full.
 - `DecoderHandlerMixin.java` — Universal safety net for DecoderHandler — see docs/guides/networking/PACKET_SPECIFICATION.md §5.
 - `EntitySpawnRecordMixin.java` — An entity put into the world, unlike one that comes with a loading chunk: /bp run undoes only the first.

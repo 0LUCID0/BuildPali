@@ -52,7 +52,8 @@ public final class ArgumentTypeRegistration {
     /** {@code argument} as the player behind {@code source} can read it: itself, or the game's type when their client lacks the mod. */
     @SuppressWarnings("unchecked")
     public static ArgumentBuilder<ServerCommandSource, ?> readable(ArgumentBuilder<ServerCommandSource, ?> argument, ServerCommandSource source) {
-        if (!(argument instanceof RequiredArgumentBuilder<ServerCommandSource, ?> ours)) return argument;
+        if (!(argument instanceof RequiredArgumentBuilder<?, ?> node)) return argument;
+        RequiredArgumentBuilder<ServerCommandSource, ?> ours = (RequiredArgumentBuilder<ServerCommandSource, ?>) node;
         Supplier<ArgumentType<?>> other = FOR_OTHERS.get(ours.getType().getClass());
         ServerPlayerEntity player = source.getPlayer();
         if (other == null || player == null || ServerPlayNetworking.canSend(player, VersionPayload.ID)) return argument;
