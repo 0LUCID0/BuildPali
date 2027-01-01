@@ -83,7 +83,7 @@ final class SettingRows {
             ImGui.setNextItemWidth(SLIDER_W);
             boolean changed = SliderRest.sliderInt("##sl_" + id, v.getData(), min, max, standard);
             ImGui.sameLine(0, GAP);
-            changed |= ImGuiWidgets.editableIntBox("set_" + id, v, min, max, BOX_W);
+            changed |= ImGuiNumberInputs.editableIntBox("set_" + id, v, min, max, BOX_W);
             if (changed) change(() -> set.accept(v.get()));
         });
     }
@@ -93,7 +93,7 @@ final class SettingRows {
         row(id, name, help, value != standard, () -> set.accept(standard), BOX_W + 20f, null, () -> {
             ImInt v = new ImInt(value);
             centreFrame();
-            if (ImGuiWidgets.editableIntBox("set_" + id, v, min, max, BOX_W + 20f)) change(() -> set.accept(v.get()));
+            if (ImGuiNumberInputs.editableIntBox("set_" + id, v, min, max, BOX_W + 20f)) change(() -> set.accept(v.get()));
         });
     }
 
@@ -105,7 +105,7 @@ final class SettingRows {
             ImGui.setNextItemWidth(SLIDER_W);
             boolean changed = SliderRest.sliderFloat("##sl_" + id, v.getData(), min, max, standard);
             ImGui.sameLine(0, GAP);
-            changed |= ImGuiWidgets.editableFloatBox("set_" + id, v, min, max, format, BOX_W);
+            changed |= ImGuiNumberInputs.editableFloatBox("set_" + id, v, min, max, format, BOX_W);
             if (changed) change(() -> set.accept(v.get()));
         });
     }

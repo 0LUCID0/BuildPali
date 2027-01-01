@@ -13,6 +13,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiFit;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiLayoutState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiThemeBridge;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiLayoutBoard;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiPatternBar;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiToolOptionsPanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiToolsetLauncher;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets;
@@ -28,6 +29,7 @@ import imgui.flag.ImGuiCond;
 import imgui.flag.ImGuiStyleVar;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImString;
+import net.minecraft.client.MinecraftClient;
 
 import java.util.List;
 import java.util.Set;
@@ -38,30 +40,83 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGu
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.txt;
 
 /**
- * Renders workspace action tiles, the viewport selection bar, the pinned material bar, and user shortcut tiles.
+ * Renders workspace blocks (actions, shortcuts, material bar, tool launcher) and the viewport selection bar.
+ * <p>Parts: block dispatch · workspace action tiles and viewport selection bar · pinned material bar · user shortcuts
+ * and tool catalog dispatch
  */
 final class WorkspaceBlockWidgets {
 
+    private static final List<BlockId> VIEWPORT_ACTIONS = List.of(BlockId.FILL, BlockId.REPLACE, BlockId.HOLLOW,
+        BlockId.WALLS, BlockId.CUT, BlockId.COPY, BlockId.PASTE, BlockId.CLEAR_SELECTION);
+
     interface Host {
-        boolean onViewportBar(BlockId action);
+        boolean blockVisible(BlockId block);
         boolean isScreenOpen(String screenId);
-        void openScreen(String screenId);
+        boolean openScreen(String screenId);
+        boolean invokeAction(String actionId);
         void openSection(EditorScreenId sectionId);
+        void drawActivityPanel(EditorState st, boolean horizontal);
+        void drawPanelComponent(EditorScreenId panel, EditorState st);
         void saveWorkspaceLayout();
-        void executeShortcut(ShortcutItem shortcut, EditorState st);
         void setLastViewportSelectionBarRect(float[] rect);
         EditorWorkspaceLayout workspaceLayout();
         ImGuiLayoutBoard layoutBoard();
         boolean editingWorkspace();
+        ImGuiToolsetLauncher toolsetLauncher();
         ImGuiToolOptionsPanel toolOptionsPanel();
         Set<String> visibleControlIds();
-        ImString shortcutLabelInput();
-        ImString shortcutCmdInput();
+        MinecraftClient client();
     }
 
-    private WorkspaceBlockWidgets() {}
+    private final ImString shortcutLabelInput = new ImString("", 48);
+    private final ImString shortcutCmdInput = new ImString("/bp ", 128);
 
-    static void drawWorkspaceAction(BlockId id, float size, EditorState st, Host host) {
+    void renderBlock(BlockId id, float availW, boolean horizontal, EditorState st, Host host) {
+        ImGuiLayoutBoard layoutBoard = host.layoutBoard();
+        boolean measure = layoutBoard != null && host.editingWorkspace();
+        if (measure) ImGui.beginGroup();
+        switch (id) {
+            case SELECTION_ACTIONS, GLOBAL_ACTIONS -> {
+                float rowEnd = ImGui.getCursorScreenPos().x + availW;
+                boolean first = true;
+                for (BlockId action : BlockId.values()) {
+                    if (action.parent != id || host.workspaceLayout().placementOf(action) != null) continue;
+                    if (!first && (horizontal || ImGui.getItemRectMax().x + 27f <= rowEnd)) ImGui.sameLine(0, 4f);
+                    drawWorkspaceAction(action, horizontal ? 20f : 24f, st, host);
+                    first = false;
+                }
+            }
+            case ACTIVITY_PANEL -> host.drawActivityPanel(st, horizontal);
+            case MATERIAL_BAR -> drawPinnedMaterialSlot(availW, horizontal, host);
+            case CATEGORIES -> host.toolsetLauncher().draw(host.workspaceLayout(), availW, horizontal, st,
+                host.visibleControlIds(), (item, state) -> executeToolCatalogItem(item, state, host),
+                host::saveWorkspaceLayout);
+            case SHORTCUTS -> drawDynamicShortcutsBlock(availW, horizontal, st, host);
+            case TOOL_OPTIONS -> host.toolOptionsPanel().drawActiveToolOptions(st, horizontal,
+                host.visibleControlIds(), host::openScreen, host::invokeAction);
+            default -> {
+                if (id.panel == null) drawWorkspaceAction(id, horizontal ? 20f : 24f, st, host);
+                else if (!horizontal) host.drawPanelComponent(id.panel, st);
+                else {
+                    if (smallButton(tr(id.langKey))) ImGui.openPopup(id.name());
+                    if (ImGuiFit.beginPopup(id.name())) {
+                        host.drawPanelComponent(id.panel, st);
+                        ImGuiFit.endPopup();
+                    }
+                }
+            }
+        }
+        if (measure) {
+            ImGui.endGroup();
+            layoutBoard.recordBlock(id);
+        }
+    }
+
+    private static boolean onViewportBar(BlockId action, Host host) {
+        return host.workspaceLayout().placementOf(action) == null && !host.blockVisible(action.parent);
+    }
+
+    private void drawWorkspaceAction(BlockId id, float size, EditorState st, Host host) {
         String permission = switch (id) {
             case COPY, CUT, PASTE, ROTATE, FLIP -> "buildpali.clipboard";
             case EXPAND, CLEAR_SELECTION -> "buildpali.selection";
@@ -112,10 +167,10 @@ final class WorkspaceBlockWidgets {
         }
     }
 
-    static void drawViewportSelectionBar(ImGuiLayoutState.Rect vp, EditorState st, List<BlockId> viewportActions, Host host) {
+    void drawViewportSelectionBar(ImGuiLayoutState.Rect vp, EditorState st, Host host) {
         if (st == null || st.selectionPos1 == null || st.selectionPos2 == null) return;
         int count = 2;
-        for (BlockId action : viewportActions) if (host.onViewportBar(action)) count++;
+        for (BlockId action : VIEWPORT_ACTIONS) if (onViewportBar(action, host)) count++;
         float barW = count * 20f + 10f;
         if (vp.width() - 8f < barW) return;
         float barH = 26f;
@@ -132,7 +187,7 @@ final class WorkspaceBlockWidgets {
         ImGui.pushStyleVar(ImGuiStyleVar.WindowPadding, 6f, 4f);
         if (ImGui.begin("##BPVpSelBar", flags)) {
             boolean editLocked = !ClientPermissionStore.has("buildpali.edit");
-            if (host.onViewportBar(BlockId.FILL)) {
+            if (onViewportBar(BlockId.FILL, host)) {
                 drawWorkspaceAction(BlockId.FILL, 18f, st, host);
                 ImGui.sameLine(0, 2f);
             }
@@ -141,8 +196,8 @@ final class WorkspaceBlockWidgets {
                 if (editLocked) ClientPermissionStore.notifyDenied("buildpali.edit");
                 else EditCommandHelper.sendSetCommand("air");
             }
-            for (BlockId action : viewportActions) {
-                if (action == BlockId.FILL || !host.onViewportBar(action)) continue;
+            for (BlockId action : VIEWPORT_ACTIONS) {
+                if (action == BlockId.FILL || !onViewportBar(action, host)) continue;
                 ImGui.sameLine(0, 2f);
                 drawWorkspaceAction(action, 18f, st, host);
             }
@@ -162,13 +217,13 @@ final class WorkspaceBlockWidgets {
         ImGui.popStyleColor();
     }
 
-    static void drawPinnedMaterialSlot(float availW, boolean horizontal, Host host) {
+    private void drawPinnedMaterialSlot(float availW, boolean horizontal, Host host) {
         String mat = CurrentMaterial.get();
         ImGuiContextManager.ensureText(mat);
         host.visibleControlIds().add("material.bar");
         float barH = 18f;
         float patBtnW = horizontal ? 86f : Math.max(76f, availW - 21f);
-        String editedMat = ImGuiWidgets.editablePatternBar("##mat_bar", mat, patBtnW, barH);
+        String editedMat = ImGuiPatternBar.drawEditable("##mat_bar", mat, patBtnW, barH);
         if (editedMat != null) {
             CurrentMaterial.set(editedMat);
         }
@@ -179,7 +234,7 @@ final class WorkspaceBlockWidgets {
         }
     }
 
-    static void drawDynamicShortcutsBlock(float availW, boolean horizontal, EditorState st, Host host) {
+    private void drawDynamicShortcutsBlock(float availW, boolean horizontal, EditorState st, Host host) {
         EditorWorkspaceLayout workspaceLayout = host.workspaceLayout();
         List<ShortcutItem> list = workspaceLayout.shortcuts();
         float tileSz = horizontal ? 18f : 19f;
@@ -195,7 +250,7 @@ final class WorkspaceBlockWidgets {
             if (iconTile("##sc_" + i, GuiIconResources.icon16(icName), tileSz,
                 toolMatch != null ? ImGuiToolsetLauncher.toolTitle(toolMatch) : sc.label(),
                 toolMatch != null ? toolMatch.commandHint() : sc.target(), toolMatch != null && LeftToolCatalog.isItemActive(toolMatch, st))) {
-                host.executeShortcut(sc, st);
+                executeShortcut(sc, st, host);
             }
             if (ImGuiFit.beginPopupContextItem("ctx_sc_" + i)) {
                 if (ImGui.menuItem(tr("gui.layout.move_prev"))) {
@@ -222,25 +277,52 @@ final class WorkspaceBlockWidgets {
             ImGui.openPopup("##BPShortcutAddPopup");
         }
         if (ImGuiFit.beginPopup("##BPShortcutAddPopup")) {
-            ImString labelInput = host.shortcutLabelInput();
-            ImString cmdInput = host.shortcutCmdInput();
             ImGui.setNextItemWidth(100f);
-            ImGui.inputTextWithHint("##sc_lbl", tr("gui.layout.shortcut_label_hint"), labelInput);
+            ImGui.inputTextWithHint("##sc_lbl", tr("gui.layout.shortcut_label_hint"), shortcutLabelInput);
             ImGui.setNextItemWidth(140f);
-            ImGui.inputTextWithHint("##sc_cmd", txt("/bp ..."), cmdInput);
+            ImGui.inputTextWithHint("##sc_cmd", txt("/bp ..."), shortcutCmdInput);
             if (smallButton(tr("gui.common.add") + "##sc_add_confirm")) {
-                String cmd = cmdInput.get().trim();
+                String cmd = shortcutCmdInput.get().trim();
                 if (!cmd.isEmpty()) {
-                    String lbl = labelInput.get().trim();
+                    String lbl = shortcutLabelInput.get().trim();
                     if (lbl.isEmpty()) lbl = cmd;
                     workspaceLayout.addShortcut(new ShortcutItem("cmd:" + cmd, lbl, ShortcutKind.COMMAND, cmd));
                     host.saveWorkspaceLayout();
-                    labelInput.set("");
-                    cmdInput.set("/bp ");
+                    shortcutLabelInput.set("");
+                    shortcutCmdInput.set("/bp ");
                     ImGui.closeCurrentPopup();
                 }
             }
             ImGuiFit.endPopup();
+        }
+    }
+
+    private static void executeToolCatalogItem(ToolItem item, EditorState st, Host host) {
+        if (item == null) return;
+        switch (item.kind()) {
+            case TOOL_ACTION -> host.invokeAction(item.target());
+            case SECTION -> {
+                EditorScreenId sid = EditorScreenId.find(item.target());
+                if (sid != null) host.openSection(sid);
+            }
+            case PICKER -> host.openScreen(EditorScreenId.PICKER.id);
+            default -> LeftToolCatalog.executeNonUi(item, st);
+        }
+    }
+
+    private static void executeShortcut(ShortcutItem sc, EditorState st, Host host) {
+        if (sc == null) return;
+        switch (sc.kind()) {
+            case TOOL -> {
+                ToolItem ti = LeftToolCatalog.find(sc.target());
+                if (ti != null) {
+                    executeToolCatalogItem(ti, st, host);
+                } else {
+                    host.invokeAction(sc.target());
+                }
+            }
+            case COMMAND -> MainScreenCommandRouter.sendPaletteCommand(host.client(), sc.target());
+            case SCREEN -> host.openScreen(sc.target());
         }
     }
 }

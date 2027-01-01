@@ -5,7 +5,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.focus.FocusManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiWindowManager;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiPatternBar;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.EditorKeyActions;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.CommandAssist;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.PaletteEntry;
@@ -92,7 +92,7 @@ final class EditorKeyDispatcher {
                 SelectionGrabHandler.cancelGrab();
                 return true;
             }
-            if (ImGuiWidgets.cancelPatternEdit()) return true;
+            if (ImGuiPatternBar.cancelEdit()) return true;
             if (windowManager.activePopup() == EditorScreenId.COMMAND_PALETTE) {
                 windowManager.closePopup();
                 return true;

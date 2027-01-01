@@ -22,49 +22,101 @@ public final class SliceLayout {
     private SliceLayout() {
     }
 
-    /** A thing in the picture: where (px, relative to the picture), and the game rule it flips or "@drawer" it opens. */
-    public record Spot(String id, int x, int y, int w, int h, String what) {
+    /** A thing in the picture: where (px, relative to the picture), what rule or "@drawer" it targets, its 16px icon, and drawer group. */
+    public record Spot(String id, int x, int y, int w, int h, String what, String icon, String drawerGroup) {
         public boolean drawer() {
             return what.startsWith("@");
         }
     }
 
-    static Spot at(String id, int col, int row, int cols, int rows, String what) {
-        return new Spot(id, col * CELL, row * CELL, cols * CELL, rows * CELL, what);
+    private static final Map<String, String> OWN_RULES = Map.of(
+        "buildpaliDoBlockGravity", "gui.panel.world.rule.gravity",
+        "buildpaliDoTrampleFarmland", "gui.panel.world.rule.trample",
+        "buildpaliPlayerInvulnerability", "gui.panel.world.rule.invulnerable"
+    );
+
+    static Spot rule(String id, int col, int row, int cols, int rows, String rule, String icon) {
+        return new Spot(id, col * CELL, row * CELL, cols * CELL, rows * CELL, rule, icon, null);
+    }
+
+    static Spot drawer(String id, int col, int row, int cols, int rows, String drawerGroup) {
+        return new Spot(id, col * CELL, row * CELL, cols * CELL, rows * CELL, "@" + id, "command", drawerGroup);
     }
 
     /** Hit in this order (later wins where they overlap). */
     public static final List<Spot> SPOTS = List.of(
-        at("regen", 0, 1, 2, 1, "naturalRegeneration"),
-        at("invuln", 2, 1, 1, 1, "buildpaliPlayerInvulnerability"),
-        at("insomnia", 5, 1, 2, 1, "doInsomnia"),
-        at("steve", 1, 2, 1, 2, "@steve"),
-        at("fall", 3, 2, 1, 1, "fallDamage"),
-        at("drown", 0, 3, 1, 2, "drowningDamage"),
-        at("freeze", 2, 3, 1, 1, "freezeDamage"),
-        at("fire_dmg", 3, 3, 1, 1, "fireDamage"),
-        at("trample", 6, 4, 1, 1, "buildpaliDoTrampleFarmland"),
-        at("ticks", 6, 5, 1, 2, "@ticks"),
-        at("snow", 7, 5, 1, 1, "@snow"),
-        at("vines", 4, 6, 1, 8, "doVinesSpread"),
-        at("lava", 0, 9, 1, 1, "lavaSourceConversion"),
-        at("fire_tick", 3, 7, 1, 2, "doFireTick"),
-        at("bed", 6, 10, 2, 1, "@bed"),
-        at("keep", 5, 10, 1, 1, "keepInventory"),
-        at("pearl", 6, 9, 1, 1, "enderPearlsVanishOnDeath"),
-        at("gravity", 1, 11, 1, 1, "buildpaliDoBlockGravity"),
-        at("vines2", 0, 12, 1, 6, "doVinesSpread"),
-        at("mobs", 7, 12, 1, 1, "@mobs"),
-        at("arrow", 3, 13, 1, 1, "projectilesCanBreakBlocks"),
-        at("creeper", 6, 13, 1, 2, "doMobSpawning"),
-        at("drops", 1, 14, 2, 1, "doTileDrops"),
-        at("cart", 4, 14, 1, 1, "doEntityDrops"),
-        at("water", 5, 15, 1, 1, "waterSourceConversion"),
-        at("grief", 6, 15, 1, 1, "mobGriefing"),
-        at("loot", 7, 15, 1, 1, "doMobLoot"),
-        at("server", 2, 18, 1, 1, "@server"),
-        at("craft", 3, 18, 1, 1, "doLimitedCrafting"),
-        at("respawn", 4, 18, 1, 1, "doImmediateRespawn"));
+        rule("regen", 0, 1, 2, 1, "naturalRegeneration", "regen"),
+        rule("invuln", 2, 1, 1, 1, "buildpaliPlayerInvulnerability", "person"),
+        rule("insomnia", 5, 1, 2, 1, "doInsomnia", "winged_block"),
+        drawer("steve", 1, 2, 1, 2, "steve"),
+        rule("fall", 3, 2, 1, 1, "fallDamage", "fall"),
+        rule("drown", 0, 3, 1, 2, "drowningDamage", "droplet"),
+        rule("freeze", 2, 3, 1, 1, "freezeDamage", "snowflake"),
+        rule("fire_dmg", 3, 3, 1, 1, "fireDamage", "sparkles"),
+        rule("trample", 6, 4, 1, 1, "buildpaliDoTrampleFarmland", "rule_growth"),
+        drawer("ticks", 6, 5, 1, 2, "farm"),
+        drawer("snow", 7, 5, 1, 1, "farm"),
+        rule("vines", 4, 6, 1, 8, "doVinesSpread", "rule_growth"),
+        rule("lava", 0, 9, 1, 1, "lavaSourceConversion", "sparkles"),
+        rule("fire_tick", 3, 7, 1, 2, "doFireTick", "sparkles"),
+        drawer("bed", 6, 10, 2, 1, "bed"),
+        rule("keep", 5, 10, 1, 1, "keepInventory", "chest"),
+        rule("pearl", 6, 9, 1, 1, "enderPearlsVanishOnDeath", "globe"),
+        rule("gravity", 1, 11, 1, 1, "buildpaliDoBlockGravity", "gravity"),
+        rule("vines2", 0, 12, 1, 6, "doVinesSpread", "rule_growth"),
+        drawer("mobs", 7, 12, 1, 1, "mobs"),
+        rule("arrow", 3, 13, 1, 1, "projectilesCanBreakBlocks", "target_ray"),
+        rule("creeper", 6, 13, 1, 2, "doMobSpawning", "rule_mobs"),
+        rule("drops", 1, 14, 2, 1, "doTileDrops", "cracked_block"),
+        rule("cart", 4, 14, 1, 1, "doEntityDrops", "blocks"),
+        rule("water", 5, 15, 1, 1, "waterSourceConversion", "pour_bucket"),
+        rule("grief", 6, 15, 1, 1, "mobGriefing", "rule_mobs"),
+        rule("loot", 7, 15, 1, 1, "doMobLoot", "rule_mobs"),
+        drawer("server", 2, 18, 1, 1, "server"),
+        rule("craft", 3, 18, 1, 1, "doLimitedCrafting", "tools"),
+        rule("respawn", 4, 18, 1, 1, "doImmediateRespawn", "spawn"));
+
+    /** Translation key for a diorama spot (drawer heading or gamerule name). */
+    public static String labelKey(Spot s) {
+        if (s.drawer()) return "gui.panel.world.slice." + s.id();
+        return ruleLabelKey(s.what());
+    }
+
+    /** Translation key for a gamerule (BuildPali custom rule or vanilla gamerule). */
+    public static String ruleLabelKey(String rule) {
+        return OWN_RULES.getOrDefault(rule, "gamerule." + rule);
+    }
+
+    /** Detail drawer group id opened by {@code spotId}, or null when the spot toggles a rule directly. */
+    public static String detailOf(String spotId) {
+        for (Spot s : SPOTS) {
+            if (s.id().equals(spotId)) return s.drawerGroup();
+        }
+        return null;
+    }
+
+    /** 16px icon name for a gamerule shown in the quick bar or world icon grid. */
+    public static String iconForRule(String rule) {
+        for (Spot s : SPOTS) {
+            if (!s.drawer() && rule.equals(s.what())) return s.icon();
+        }
+        return "globe";
+    }
+
+    /** Translation key for a detail drawer header. */
+    public static String detailLangKey(String detail) {
+        if (detail == null) return "gui.panel.world.header";
+        return switch (detail) {
+            case "steve" -> "gui.panel.world.slice.steve";
+            case "bed" -> "gui.panel.world.slice.bed";
+            case "farm", "ticks" -> "gui.panel.world.slice.ticks";
+            case "mobs" -> "gui.panel.world.slice.mobs";
+            case "server" -> "gui.panel.world.slice.server";
+            case "clock" -> "gui.panel.world.slice.clock";
+            case "snow" -> "gui.panel.world.slice.snow";
+            default -> "gui.panel.world.header";
+        };
+    }
 
 
     /** The cave's cells (air, or what stands in it). */

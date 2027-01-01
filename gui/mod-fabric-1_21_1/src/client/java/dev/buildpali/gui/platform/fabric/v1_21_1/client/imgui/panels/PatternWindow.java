@@ -167,7 +167,7 @@ public final class PatternWindow {
         visibleControlIds.add("pattern.bar");
         visibleControlIds.add("catalog.search");
         float width = Math.max(120f, ImGui.getContentRegionAvail().x);
-        String typed = ImGuiWidgets.editablePatternBar("##pat_edit_bar", CurrentMaterial.get(), Math.max(40f, width - (mixing ? 3 : 1) * 22f - 2f), 20f);
+        String typed = ImGuiPatternBar.drawEditable("##pat_edit_bar", CurrentMaterial.get(), Math.max(40f, width - (mixing ? 3 : 1) * 22f - 2f), 20f);
         if (typed != null) {
             CurrentMaterial.set(typed);
             sync();

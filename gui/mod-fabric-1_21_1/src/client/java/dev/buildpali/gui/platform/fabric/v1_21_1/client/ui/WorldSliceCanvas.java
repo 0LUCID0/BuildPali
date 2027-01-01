@@ -30,12 +30,6 @@ public final class WorldSliceCanvas {
     public static final List<Spot> SPOTS = SliceLayout.SPOTS;
     private static final int ARC_CX = W / 2, ARC_CY = 92, ARC_RX = 58, ARC_RY = 84;
 
-    private static final Map<String, String> OWN_RULES = Map.of(
-        "buildpaliDoBlockGravity", "gui.panel.world.rule.gravity",
-        "buildpaliDoTrampleFarmland", "gui.panel.world.rule.trample",
-        "buildpaliPlayerInvulnerability", "gui.panel.world.rule.invulnerable"
-    );
-
     private final Function<String, Boolean> ruleOn;
     private final Function<String, Integer> ruleNumber;
     private final BiConsumer<String, Boolean> setRule;
@@ -101,8 +95,7 @@ public final class WorldSliceCanvas {
     }
 
     public static String labelKey(Spot s) {
-        if (s.drawer()) return "gui.panel.world.slice." + s.id();
-        return OWN_RULES.getOrDefault(s.what(), "gamerule." + s.what());
+        return SliceLayout.labelKey(s);
     }
 
     private boolean lit(String id) {

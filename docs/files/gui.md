@@ -341,8 +341,10 @@ The editor's Dear ImGui panels: toolset launcher, tool options, right dock, over
 - `ImGuiMaterialStudios.java` — Renders the Scatter Studio and Multi-Gradient Builder material studio windows.
 - `ImGuiMonitoringPanel.java` — Renders the Right Dock Monitoring panel displaying server TPS and active edit job progress with pause/resume controls.
 - `ImGuiNbtEditorPanel.java` — Renders the Entity NBT and Block Entity (sign lines + pretty-printed SNBT) editor windows.
+- `ImGuiNumberInputs.java` — Provides directly typeable integer, float, 3-axis vector boxes, and labeled stepper sliders with limit clamping.
 - `ImGuiOnboardingModal.java` — Renders the first-run control-scheme onboarding card and confirmation decision modal.
 - `ImGuiOverlayPanels.java` — Coordinates the editor's modal, popup, and studio overlay owners and shared replace/slot helpers.
+- `ImGuiPatternBar.java` — Draws proportional Minecraft block pattern bars with block icons, share percentages, and click-to-edit inline input.
 - `ImGuiPickerPopup.java` — Renders the Brush and Biome searchable picker popup with category filtering.
 - `ImGuiQuickBar.java` — Renders and persists the customizable Right Dock pinned quick bar for world time, weather, capabilities, and gamerules.
 - `ImGuiRightPanels.java` — Coordinates the right dock's dedicated panel owners (quick bar, inspector, entity, library, history, world, monitoring, and AI).
@@ -623,7 +625,7 @@ BuildPali editor screen infrastructure: Dear ImGui BuildPaliEditorScreen, Editor
 - `MainScreenCommandRouter.java` — Handles chat opening, palette command execution, and command dropdown routing for BuildPali screen.
 - `SavedViewBarRenderer.java` — Owns saved-camera-view UI state and rendering (dropdown list, tab bar, overflow menu, save popup, and context menu) extracted from BuildPaliEditorScreen.
 - `VersionNoticeBadge.java` — Renders the top-bar "NEW" version badge, its shimmer timer, and the update details popup.
-- `WorkspaceBlockWidgets.java` — Renders workspace action tiles, the viewport selection bar, the pinned material bar, and user shortcut tiles.
+- `WorkspaceBlockWidgets.java` — Renders workspace blocks (actions, shortcuts, material bar, tool launcher) and the viewport selection bar.
 - `WorkspaceDockRenderer.java` — Renders a side dock's workspace blocks across up to three vertical split panes and optional tab stacks.
 - `WorkspaceFloatingRenderer.java` — Renders floating workspace blocks and the minimize/restore strip shown when both docks are collapsed.
 

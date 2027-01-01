@@ -4,10 +4,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientPermissionSt
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.IconSize;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiContextManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiFit;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiMinecraftOverlay;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiThemeBridge;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockColorHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ControlDensity;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
@@ -18,45 +15,22 @@ import imgui.ImDrawList;
 import imgui.ImGui;
 import imgui.ImVec2;
 import imgui.flag.ImGuiCol;
-import imgui.flag.ImGuiStyleVar;
-import imgui.flag.ImGuiInputTextFlags;
-import imgui.type.ImFloat;
 import imgui.type.ImInt;
-import imgui.type.ImString;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.texture.AbstractTexture;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-
 /**
  * Shared Dear ImGui widgets so every editor panel draws the same surfaces, borders, accent headers, icon tiles and
  * toggles.
  * <p>Icons are 16x16 white line icons drawn from GPU texture IDs.
- * <p>Parts: icon buttons, toggles and tiles · panel headers, banners and toggle rows · pattern bars · stepper sliders
- * and editable number fields · tooltips and translation helpers
+ * <p>Parts: icon buttons, toggles and tiles · panel headers, banners and toggle rows · action and card buttons ·
+ * tooltips, text wrapping and translation helpers
  */
 public final class ImGuiWidgets {
 
-    private static String activePatternEditId = null;
-    private static ImString patternEditBuf = new ImString("", 256);
-    private static boolean focusPatternEditPending = false;
-    private static int patternEditOpenedFrame = -1;
-    private static String activeNumEditId = null;
-    private static ImString numEditBuf = new ImString("", 64);
-
     private ImGuiWidgets() {}
-
-    /** Cancels any active inline material-bar text edit; returns true if one was open. */
-    public static boolean cancelPatternEdit() {
-        if (activePatternEditId == null) return false;
-        activePatternEditId = null;
-        focusPatternEditPending = false;
-        return true;
-    }
 
     public static float[] argbFloats(int argb) {
         return new float[] {
@@ -344,318 +318,6 @@ public final class ImGuiWidgets {
         return picked;
     }
 
-    /**
-     * Proportional Minecraft block pattern bar matching BuildPali's original {@code PatternBar}:
-     * colored block segments, queued 3D Minecraft block icons via {@link ImGuiMinecraftOverlay}, and crisp shares.
-     */
-    public static boolean patternBar(String id, String pattern, float width, float height) {
-        float w = Math.max(40f, width);
-        float h = Math.max(16f, height);
-        ImVec2 pos = ImGui.getCursorScreenPos();
-        boolean clicked = ImGui.invisibleButton(id, w, h);
-        boolean hovered = ImGui.isItemHovered();
-
-        ImDrawList dl = ImGui.getWindowDrawList();
-        int wellBg = EditorStyle.get(EditorStyle.Token.WINDOW_BG);
-        int border = EditorStyle.get(hovered ? EditorStyle.Token.ACCENT : EditorStyle.Token.BORDER);
-        dl.addRectFilled(pos.x, pos.y, pos.x + w, pos.y + h, ImGuiThemeBridge.abgr(wellBg), 2.0f);
-
-        BlockPatternModel model = new BlockPatternModel();
-        model.loadFromPatternString(pattern == null || pattern.isBlank() ? "stone" : pattern);
-        double total = model.getTotalWeight();
-        List<BlockPatternModel.PatternEntry> entries = model.getEntries();
-
-        List<double[]> segs = new ArrayList<>();
-        if (total > 0) {
-            float inner = Math.max(1f, w - 2f);
-            double acc = 0.0;
-            float lastX = 1f;
-            int lastShown = -1;
-            for (int i = 0; i < entries.size(); i++) {
-                if (entries.get(i).getWeight() > 0) lastShown = i;
-            }
-            for (int i = 0; i < entries.size(); i++) {
-                double wt = entries.get(i).getWeight();
-                if (wt <= 0) continue;
-                acc += wt;
-                float right = (i == lastShown) ? (w - 1f) : (1f + Math.round(inner * acc / total));
-                if (right > lastX) {
-                    segs.add(new double[]{i, lastX, right});
-                }
-                lastX = right;
-            }
-        }
-
-        float textH = ImGui.getTextLineHeight();
-        int divCol = ImGuiThemeBridge.abgr(EditorStyle.withAlpha(wellBg, 0xAA));
-        for (double[] s : segs) {
-            int idx = (int) s[0];
-            float sx0 = pos.x + (float) s[1];
-            float sx1 = pos.x + (float) s[2];
-            var entry = entries.get(idx);
-            int color = EditorStyle.withAlpha(BlockColorHelper.getColor(entry.getBlockId()), 0xFF);
-            dl.addRectFilled(sx0, pos.y + 1f, sx1, pos.y + h - 1f, ImGuiThemeBridge.abgr(color), 0f);
-            if ((float) s[2] < w - 1f) {
-                dl.addLine(sx1 - 1f, pos.y + 1f, sx1 - 1f, pos.y + h - 1f, divCol, 1.0f);
-            }
-
-            float segW = sx1 - sx0;
-            float iconPx = Math.min(14f, Math.max(10f, h - 4f));
-            String share = shareText(model, entry.getWeight());
-            ImVec2 ts = ImGui.calcTextSize(txt(share));
-            boolean showText = segW >= ts.x + 4f;
-            boolean showIcon = segW >= iconPx + 4f + (showText ? ts.x + 2f : 0f);
-            float used = (showIcon ? iconPx : 0f) + (showIcon && showText ? 2f : 0f) + (showText ? ts.x : 0f);
-            float left = sx0 + Math.max(2f, (segW - used) * 0.5f);
-            if (showIcon) {
-                float iy = pos.y + (float) Math.floor((h - iconPx) * 0.5f);
-                ImGuiMinecraftOverlay.submitBlock(entry.getBlockId(), left, iy, iconPx);
-                left += iconPx + 2f;
-            }
-            if (showText) {
-                float ty = pos.y + (float) Math.floor((h - textH) * 0.5f);
-                int fg = EditorStyle.contrastTextOn(color);
-                dl.pushClipRect(sx0 + 1f, pos.y + 1f, sx1 - 1f, pos.y + h - 1f, true);
-                dl.addText(left, ty, ImGuiThemeBridge.abgr(fg), txt(share));
-                dl.popClipRect();
-            }
-        }
-        dl.addRect(pos.x, pos.y, pos.x + w, pos.y + h, ImGuiThemeBridge.abgr(border), 2.0f);
-        if (hovered) {
-            tooltip(pattern == null || pattern.isBlank() ? "stone" : pattern, tr("gui.pattern.bar.open_tip"));
-        }
-        return clicked;
-    }
-
-    /**
-     * Click-to-edit material bar: renders {@link #patternBar} until clicked, then swaps inline to a focused
-     * text box. Returns the edited non-blank pattern string on Enter or blur commit, else {@code null}.
-     */
-    public static String editablePatternBar(String id, String pattern, float width, float height) {
-        if (patternEditBuf == null) patternEditBuf = new ImString("", 256);
-        if (!id.equals(activePatternEditId)) {
-            if (patternBar(id, pattern, width, height)) {
-                activePatternEditId = id;
-                patternEditBuf.set(pattern == null ? "" : pattern);
-                focusPatternEditPending = true;
-                patternEditOpenedFrame = ImGui.getFrameCount();
-            }
-            return null;
-        }
-
-        if (focusPatternEditPending) {
-            ImGui.setKeyboardFocusHere();
-            focusPatternEditPending = false;
-        }
-        ImGui.setNextItemWidth(Math.max(40f, width));
-        int flags = ImGuiInputTextFlags.EnterReturnsTrue | ImGuiInputTextFlags.AutoSelectAll;
-        boolean enter = ImGui.inputText("##pat_txt_" + id, patternEditBuf, flags);
-        boolean committed = enter || ImGui.isItemDeactivatedAfterEdit();
-        if (committed) {
-            activePatternEditId = null;
-            String next = patternEditBuf.get().trim();
-            return next.isEmpty() ? null : next;
-        }
-        if (!ImGui.isItemActive() && ImGui.getFrameCount() > patternEditOpenedFrame + 2) {
-            activePatternEditId = null;
-        }
-        return null;
-    }
-
-    private static String shareText(BlockPatternModel m, double weight) {
-        if (BlockPatternModel.integerMode) return String.valueOf(Math.round(weight));
-        double pct = m.getTotalWeight() > 0 ? weight / m.getTotalWeight() * 100.0 : 0.0;
-        return Math.abs(pct - Math.round(pct)) < 0.05 ? Math.round(pct) + "%" : String.format(Locale.ROOT, "%.1f%%", pct);
-    }
-
-    /** A name and, at the right end of its row, a box to type its number in; a long name has its lines to itself. */
-    public static boolean numberRow(String id, String label, ImInt value, int min, int max) {
-        float availW = Math.max(90f, ImGui.getContentRegionAvail().x);
-        float boxW = Math.min(54f, Math.max(40f, availW * 0.34f));
-        float rowStartX = ImGui.getCursorPosX();
-        ImGui.alignTextToFramePadding();
-        boolean boxBeside = ImGui.calcTextSize(txt(label)).x + ImGui.getStyle().getItemSpacingX() + boxW <= availW;
-        ImGui.textUnformatted(wrapped(txt(label), availW));
-        if (boxBeside) ImGui.sameLine();
-        ImGui.setCursorPosX(Math.max(ImGui.getCursorPosX(), rowStartX + availW - boxW));
-        return editableIntBox(id, value, min, max, boxW);
-    }
-
-    /** Labeled integer control with right-aligned directly typeable box + slider and {@code [-]} / {@code [+]} steppers. */
-    public static boolean stepperSliderInt(String id, String label, ImInt value, int min, int max, double... marks) {
-        boolean changed = false;
-        float availW = Math.max(90f, ImGui.getContentRegionAvail().x);
-        if (numberRow("st_" + id, label, value, min, max)) changed = true;
-
-        ImGui.alignTextToFramePadding();
-        if (smallButton("-##dec_" + id)) {
-            if (value.get() > min) {
-                value.set(value.get() - 1);
-                changed = true;
-            }
-        }
-        ImGui.sameLine(0, 4f);
-        float steppers = textWidthOf("-") + textWidthOf("+") + 4f * ImGui.getStyle().getFramePaddingX() + 2f * 4f;
-        ImGui.setNextItemWidth(Math.max(50f, availW - steppers));
-        if (SliderRest.sliderInt("##sl_" + id, value.getData(), min, max, marks)) {
-            changed = true;
-        }
-        ImGui.sameLine(0, 4f);
-        if (smallButton("+##inc_" + id)) {
-            if (value.get() < max) {
-                value.set(value.get() + 1);
-                changed = true;
-            }
-        }
-        return changed;
-    }
-
-    /** Labeled float control with right-aligned directly typeable text box and full-width slider. */
-    public static boolean stepperSliderFloat(String id, String label, ImFloat value, float min, float max, String fmt, double... marks) {
-        boolean changed = floatRow(id, label, value, min, max, fmt);
-        ImGui.setNextItemWidth(Math.max(90f, ImGui.getContentRegionAvail().x));
-        if (SliderRest.sliderFloat("##sl_" + id, value.getData(), min, max, marks)) {
-            changed = true;
-        }
-        return changed;
-    }
-
-    /** {@link #numberRow} for a decimal number. */
-    public static boolean floatRow(String id, String label, ImFloat value, float min, float max, String fmt) {
-        float availW = Math.max(90f, ImGui.getContentRegionAvail().x);
-        float boxW = Math.min(60f, Math.max(44f, availW * 0.36f));
-        float rowStartX = ImGui.getCursorPosX();
-
-        ImGui.alignTextToFramePadding();
-        // a long name has its lines to itself; the box then stands under it, still at the right
-        boolean boxBeside = ImGui.calcTextSize(txt(label)).x + ImGui.getStyle().getItemSpacingX() + boxW <= availW;
-        ImGui.textUnformatted(wrapped(txt(label), availW));
-        if (boxBeside) ImGui.sameLine();
-        float targetX = rowStartX + availW - boxW;
-        if (targetX > ImGui.getCursorPosX()) {
-            ImGui.setCursorPosX(targetX);
-        }
-        return editableFloatBox(id, value, min, max, fmt, boxW);
-    }
-
-    /** Three side-by-side directly typeable float text boxes for 3-axis vectors (e.g., Euler joint rotations). */
-    public static boolean editableFloat3(String id, float[] values, float min, float max, String fmt) {
-        boolean changed = false;
-        float availW = Math.max(120f, ImGui.getContentRegionAvail().x);
-        float eachW = Math.max(36f, (availW - 8f) / 3.0f);
-        for (int k = 0; k < 3; k++) {
-            if (k > 0) ImGui.sameLine(0, 4f);
-            ImGui.setNextItemWidth(eachW);
-            ImString committed = new ImString("", 64);
-            if (editableNumberText("##ef3_" + k + "_" + id, decimal(fmt, values[k]), committed)) {
-                Float parsed = parseFiniteFloat(committed.get());
-                if (parsed != null) {
-                    values[k] = Math.max(min, Math.min(max, parsed));
-                    changed = true;
-                }
-            }
-        }
-        return changed;
-    }
-
-    /** Directly typeable compact decimal box (commits on Enter or focus leave, clamped to {@code [min, max]}). */
-    public static boolean editableFloatBox(String id, ImFloat value, float min, float max, String fmt, float width) {
-        ImGui.setNextItemWidth(width);
-        ImString committed = new ImString("", 64);
-        if (!editableNumberText("##num_" + id, decimal(fmt, value.get()), committed)) return false;
-        Float parsed = parseFiniteFloat(committed.get());
-        if (parsed == null) return false;
-        value.set(Math.max(min, Math.min(max, parsed)));
-        return true;
-    }
-
-    /** Directly typeable compact integer box (commits on Enter or focus leave, clamped to {@code [min, max]}). */
-    public static boolean editableIntBox(String id, ImInt value, int min, int max, float width) {
-        ImGui.setNextItemWidth(width);
-        ImString committed = new ImString("", 64);
-        if (editableNumberText("##num_" + id, String.valueOf(value.get()), committed)) {
-            String raw = committed.get().trim();
-            if (!raw.isEmpty()) {
-                try {
-                    long parsed = Long.parseLong(raw);
-                    if (parsed > max) {
-                        notifyClampedToLimit(max);
-                    }
-                    value.set((int) Math.max(min, Math.min(max, parsed)));
-                    return true;
-                } catch (NumberFormatException ignored) {
-                    try {
-                        double asDouble = Double.parseDouble(raw);
-                        if (Double.isFinite(asDouble)) {
-                            long rounded = Math.round(asDouble);
-                            if (rounded > max) {
-                                notifyClampedToLimit(max);
-                            }
-                            value.set((int) Math.max(min, Math.min(max, rounded)));
-                            return true;
-                        }
-                    } catch (NumberFormatException ignored2) {
-                        // Invalid text restores the current value next frame.
-                    }
-                }
-            }
-        }
-        return false;
-    }
-
-    private static void notifyClampedToLimit(int limit) {
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ToastNotificationManager.getInstance().showToast(
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText.tr("gui.limits.clamped_hint", limit).getString(),
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ToastNotificationManager.ToastType.WARNING
-        );
-    }
-
-    private static boolean editableNumberText(String id, String currentFormatted, ImString outCommitted) {
-        if (numEditBuf == null) numEditBuf = new ImString("", 64);
-        boolean editing = id.equals(activeNumEditId);
-        ImString buf = editing ? numEditBuf : new ImString(currentFormatted, 64);
-        int flags = ImGuiInputTextFlags.CharsDecimal
-            | ImGuiInputTextFlags.EnterReturnsTrue
-            | ImGuiInputTextFlags.AutoSelectAll;
-        // digits end at the box's right edge, so sizes compare at a glance; while typing they start at the left as any text
-        float padX = ImGui.getStyle().getFramePaddingX();
-        if (!editing) padX = Math.max(padX, ImGui.calcItemWidth() - ImGui.calcTextSize(currentFormatted).x - padX);
-        ImGui.pushStyleVar(ImGuiStyleVar.FramePadding, padX, ImGui.getStyle().getFramePaddingY());
-        boolean enter = ImGui.inputText(id, buf, flags);
-        ImGui.popStyleVar();
-        if (ImGui.isItemActivated()) {
-            activeNumEditId = id;
-            numEditBuf.set(buf.get());
-        }
-        if (enter || ImGui.isItemDeactivatedAfterEdit()) {
-            activeNumEditId = null;
-            outCommitted.set(buf.get());
-            return true;
-        }
-        if (editing && !ImGui.isItemActive()) {
-            activeNumEditId = null;
-        }
-        return false;
-    }
-
-    /** {@code value} as {@code fmt} writes it, without the sign of a zero. */
-    static String decimal(String fmt, float value) {
-        String s = String.format(Locale.ROOT, fmt, value);
-        return s.matches("-0(\\.0*)?") ? s.substring(1) : s;
-    }
-
-    private static Float parseFiniteFloat(String text) {
-        if (text == null) return null;
-        String raw = text.trim();
-        if (raw.isEmpty()) return null;
-        try {
-            float parsed = Float.parseFloat(raw);
-            return Float.isFinite(parsed) ? parsed : null;
-        } catch (NumberFormatException e) {
-            return null;
-        }
-    }
-
     /** The height of an {@link #actionTile} and the side of its icon. */
     private static final float ACTION_TILE = 22.0f;
 
@@ -709,29 +371,6 @@ public final class ImGuiWidgets {
         float tx = pos.x + Math.max(4f, (w - ts.x) * 0.5f);
         dl.addText(tx, pos.y + h - ts.y - 6f, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT)), lbl);
         return clicked;
-    }
-
-    /** Renders a compact icon + directly typeable integer box (top bar & compact strips). */
-    public static boolean iconDragInt(String id, Identifier icon, String tooltipTitle, ImInt value, int min, int max, float width) {
-        long glId = iconGlId(icon);
-        if (glId > 0L) {
-            float[] tint = argbFloats(EditorStyle.get(EditorStyle.Token.TEXT_MUTED));
-            ImGui.pushStyleColor(ImGuiCol.Button, 0f, 0f, 0f, 0f);
-            ImGui.pushStyleColor(ImGuiCol.ButtonHovered, 0f, 0f, 0f, 0f);
-            ImGui.pushStyleColor(ImGuiCol.ButtonActive, 0f, 0f, 0f, 0f);
-            ImGui.imageButton("##lbl_" + id, glId, 14f, 14f, 0f, 0f, 1f, 1f,
-                0f, 0f, 0f, 0f, tint[0], tint[1], tint[2], tint[3]);
-            ImGui.popStyleColor(3);
-            if (ImGui.isItemHovered()) {
-                tooltip(tooltipTitle, min + ".." + max);
-            }
-            ImGui.sameLine(0, 4f);
-        }
-        boolean changed = editableIntBox(id, value, min, max, width);
-        if (ImGui.isItemHovered()) {
-            tooltip(tooltipTitle, min + ".." + max);
-        }
-        return changed;
     }
 
     /** A name with its key after it, as every tooltip's first line has them. */
@@ -860,7 +499,7 @@ public final class ImGuiWidgets {
 
     private static final float BUTTON_W = 64f, BUTTON_H = 20f;
 
-    private static float textWidthOf(String label) {
+    static float textWidthOf(String label) {
         int idAt = label.indexOf("##");
         return ImGui.calcTextSize(idAt < 0 ? label : label.substring(0, idAt)).x;
     }
