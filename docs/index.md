@@ -6,34 +6,34 @@ hide:
 
 <div class="bp-hero" markdown>
 
-<span class="bp-hero-eyebrow">:material-cube-scan: Fabric 건축 · 지형 · 객체 · AI 통합 모드</span>
+<p class="bp-hero-meta"><span class="bp-hero-meta-dot" aria-hidden="true"></span>Fabric 건축 · 지형 · 객체 · AI 통합 엔진</p>
 
 # 빌드빨리 (BuildPali)
 
 <p class="bp-hero-lead">
 수백 개의 흩어진 단축 명령 대신 <code>/bp &lt;카테고리&gt; &lt;동작&gt;</code> 한 가지 규칙으로 모든 건축 도구를 통합했습니다.
-<code>Right Shift</code> 3D 에디터 GUI의 버튼·기즈모·브러시까지 똑같은 서버 권위 명령으로 실행됩니다.
+<kbd>Right Shift</kbd> 3D 에디터 GUI의 버튼·기즈모·브러시까지 똑같은 서버 권위 명령으로 실행됩니다.
 </p>
 
 <div class="bp-hero-actions" markdown>
-[:material-rocket-launch: 5분 빠른 시작](guides/user-guides/GETTING_STARTED.md){ .md-button .md-button--primary }
-[:material-monitor-dashboard: 에디터 GUI 둘러보기](guides/user-guides/EDITOR_GUI_GUIDE.md){ .md-button }
-[:material-book-open-variant: 전체 명령어 표](spec/COMMANDS.md){ .md-button }
-[:fontawesome-brands-github: GitHub](https://github.com/0LUCID0/BuildPali){ .md-button }
+[5분 빠른 시작](guides/user-guides/GETTING_STARTED.md){ .md-button .md-button--primary }
+[에디터 GUI 둘러보기](guides/user-guides/EDITOR_GUI_GUIDE.md){ .md-button }
+<span class="bp-hero-links" markdown>[전체 명령어 표](spec/COMMANDS.md) · [GitHub](https://github.com/0LUCID0/BuildPali)</span>
 </div>
 
 <figure class="bp-shot" markdown>
-![빌드빨리 통합 에디터 GUI — 좌측 도구 작업공간, 중앙 3D 선택 상자와 기즈모, 우측 월드·작업 도크, 하단 상태바](assets/images/shot-editor-hero.png)
-<figcaption>클릭하여 확대 — 실제 게임 안에서 실행 중인 빌드빨리 통합 에디터 GUI(선택 상자, 3축 기즈모, 뷰포트 선택 바, 명령 팔레트)</figcaption>
+![빌드빨리 통합 에디터 GUI — 좌측 도구 작업공간, 중앙 3D 선택 상자와 기즈모, 우측 월드·작업 도크, 하단 상태바](assets/images/shot-editor-hero.png#only-dark)
+![빌드빨리 통합 에디터 GUI — 좌측 도구 작업공간, 중앙 3D 선택 상자와 기즈모, 우측 월드·작업 도크, 하단 상태바](assets/images/shot-editor-hero-light.png#only-light)
+<figcaption>실제 게임 안에서 실행 중인 빌드빨리 통합 에디터 GUI — 클릭하여 원본 해상도로 확대</figcaption>
 </figure>
 
 </div>
 
 <div class="bp-stats">
-  <div class="bp-stat"><strong>18개</strong><span>체계적인 /bp 카테고리</span></div>
-  <div class="bp-stat"><strong>1 : 1</strong><span>명령어 ↔ GUI 완전 대칭</span></div>
+  <div class="bp-stat"><strong>18</strong><span>체계적인 /bp 카테고리</span></div>
+  <div class="bp-stat"><strong>1:1</strong><span>명령어 ↔ GUI 대칭</span></div>
   <div class="bp-stat"><strong>40+</strong><span>브러시 · 조형 · 생성 도구</span></div>
-  <div class="bp-stat"><strong>5종</strong><span>.nbt · .schem · .litematic · .schematic · .bpobj</span></div>
+  <div class="bp-stat"><strong>5</strong><span>설계도 포맷 (.nbt · .schem · .litematic · .schematic · .bpobj)</span></div>
 </div>
 
 ---
@@ -74,7 +74,8 @@ WorldEdit은 명령어만, Axiom은 화면 조작만 제공합니다. 빌드빨�
 **상단바 팔레트 아이콘 또는 재료 칸 클릭**
 
 <div class="bp-sym-scroll" markdown>
-![패턴 편집기 화면](assets/images/shot-editor-pattern-panel.png)
+![패턴 편집기 화면](assets/images/shot-editor-pattern-panel.png#only-dark)
+![패턴 편집기 화면](assets/images/shot-editor-pattern-panel-light.png#only-light)
 </div>
 
 블록 검색·색상/형태 필터·슬롯 1~6을 골라 `Save $`로 저장하면 채팅의 `$이름`과 즉시 공유됩니다(이미지 클릭 시 확대).
@@ -109,11 +110,13 @@ WorldEdit은 명령어만, Axiom은 화면 조작만 제공합니다. 빌드빨�
 <div class="bp-panel-dock" markdown>
 <div class="bp-panel-dock-bar"><span>Maze · v More 전체</span><span>스크롤 ↕</span></div>
 <div class="bp-panel-scroll" markdown>
-![미로 도구 전체 인자 스크롤 패널](assets/images/panel-maze-full.png)
+![미로 도구 전체 인자 스크롤 패널](assets/images/panel-maze-full.png#only-dark)
+![미로 도구 전체 인자 스크롤 패널](assets/images/panel-maze-full-light.png#only-light)
 </div>
 </div>
 <div markdown>
-![미로 도구 전체 뷰포트 화면](assets/images/shot-maze-tool.png)
+![미로 도구 전체 뷰포트 화면](assets/images/shot-maze-tool.png#only-dark)
+![미로 도구 전체 뷰포트 화면](assets/images/shot-maze-tool-light.png#only-light)
 
 좌측 패널을 아래로 스크롤해 `v More`로 펼친 **모든 미로 인자**를 확인하세요. 클릭하면 원본 해상도로 확대됩니다.
 </div>
@@ -155,11 +158,13 @@ WorldEdit은 명령어만, Axiom은 화면 조작만 제공합니다. 빌드빨�
 <div class="bp-panel-dock" markdown>
 <div class="bp-panel-dock-bar"><span>Entities · 전체 패널</span><span>스크롤 ↕</span></div>
 <div class="bp-panel-scroll" markdown>
-![엔티티 작업공간 전체 인자 스크롤 패널](assets/images/panel-entity-full.png)
+![엔티티 작업공간 전체 인자 스크롤 패널](assets/images/panel-entity-full.png#only-dark)
+![엔티티 작업공간 전체 인자 스크롤 패널](assets/images/panel-entity-full-light.png#only-light)
 </div>
 </div>
 <div markdown>
-![엔티티 작업공간 3D 기즈모 및 우측 인스펙터](assets/images/shot-entity-gizmo.png)
+![엔티티 작업공간 3D 기즈모 및 우측 인스펙터](assets/images/shot-entity-gizmo.png#only-dark)
+![엔티티 작업공간 3D 기즈모 및 우측 인스펙터](assets/images/shot-entity-gizmo-light.png#only-light)
 
 생성·좌표·회전·토글 5종·관절 6축·포즈 슬롯·NBT·주변 목록까지 좌측 패널을 스크롤해 전체 인자를 확인하세요.
 </div>
@@ -182,17 +187,20 @@ WorldEdit은 명령어만, Axiom은 화면 조작만 제공합니다. 빌드빨�
 <div class="bp-carousel" markdown>
 
 <figure markdown>
-![에디터 명령 팔레트(Ctrl+P)](assets/images/shot-editor-palette.png)
+![에디터 명령 팔레트(Ctrl+P)](assets/images/shot-editor-palette.png#only-dark)
+![에디터 명령 팔레트(Ctrl+P)](assets/images/shot-editor-palette-light.png#only-light)
 <figcaption><strong>명령 팔레트 (Ctrl+P)</strong> — 도구·패널·별칭 검색과 <code>/bp</code> 명령 즉시 실행</figcaption>
 </figure>
 
 <figure markdown>
-![선택 도구(Box)와 고급 옵션 펼침 화면](assets/images/shot-select-tool.png)
+![선택 도구(Box)와 고급 옵션 펼침 화면](assets/images/shot-select-tool.png#only-dark)
+![선택 도구(Box)와 고급 옵션 펼침 화면](assets/images/shot-select-tool-light.png#only-light)
 <figcaption><strong>selection</strong> — 좌측 <code>Box</code> 도구 <code>v More</code> 고급 옵션과 3D 선택 영역 외곽선</figcaption>
 </figure>
 
 <figure markdown>
-![조각 도구(Sculpt Raise)와 브러시 반경 미리보기](assets/images/shot-sculpt-tool.png)
+![조각 도구(Sculpt Raise)와 브러시 반경 미리보기](assets/images/shot-sculpt-tool.png#only-dark)
+![조각 도구(Sculpt Raise)와 브러시 반경 미리보기](assets/images/shot-sculpt-tool-light.png#only-light)
 <figcaption><strong>near · tool</strong> — 좌측 <code>Sculpt › Raise</code> 전체 옵션과 실시간 브러시 링</figcaption>
 </figure>
 
@@ -217,7 +225,8 @@ WorldEdit은 명령어만, Axiom은 화면 조작만 제공합니다. 빌드빨�
 </figure>
 
 <figure markdown>
-![에디터 우측 Library / Schematics 도크](assets/images/shot-editor-blueprints.png)
+![에디터 우측 Library / Schematics 도크](assets/images/shot-editor-blueprints.png#only-dark)
+![에디터 우측 Library / Schematics 도크](assets/images/shot-editor-blueprints-light.png#only-light)
 <figcaption><strong>schematic · history</strong> — 우측 Library 도크의 설계도·클립보드·기록·내보내기 관리</figcaption>
 </figure>
 
@@ -398,9 +407,9 @@ WorldEdit은 명령어만, Axiom은 화면 조작만 제공합니다. 빌드빨�
 
     청크 조명 재계산·사전 생성, 벽 통과·층 이동과 나침반, 비동기 작업 큐 일시정지/취소, 고속 모드·출력 제어.
 
-    [:octicons-arrow-right-24: 자동화·월드 가이드](guides/user-guides/AUTOMATION_AND_WORLD_GUIDE.md#월드-관리-bp-world)
+    [:octicons-arrow-right-24: 자동화·월드 가이드](guides/user-guides/AUTOMATION_AND_WORLD_GUIDE.md#3-월드-관리-bp-world)
 
--   :material-creation:{ .lg .middle } <span class="bp-cat">ai</span> **AI 에이전트 · MCP 서버**
+-   :material-console:{ .lg .middle } <span class="bp-cat">ai</span> **AI 에이전트 · MCP 서버**
 
     ---
 

@@ -3,7 +3,8 @@
 BuildPali's integrated Dear ImGui Editor lets you sculpt, select, inspect, and transform worlds with 3D gizmos while staying **1:1 symmetrical with the server-authoritative `/bp` command engine**.
 
 <figure class="bp-shot" markdown>
-![BuildPali Editor GUI in action](../../assets/images/shot-editor-hero.png)
+![BuildPali Editor GUI in action](../../assets/images/shot-editor-hero.png#only-dark)
+![BuildPali Editor GUI in action](../../assets/images/shot-editor-hero-light.png#only-light)
 <figcaption>Click to zoom — Left Tools Dock, 3D Viewport with Selection Box &amp; 3-Axis Gizmo, Selection Bar, Right World &amp; Jobs Dock, and Status Bar</figcaption>
 </figure>
 
@@ -75,37 +76,44 @@ BuildPali's integrated Dear ImGui Editor lets you sculpt, select, inspect, and t
 <div class="bp-carousel" markdown>
 
 <figure markdown>
-![Command Palette (Ctrl+P)](../../assets/images/shot-editor-palette.png)
+![Command Palette (Ctrl+P)](../../assets/images/shot-editor-palette.png#only-dark)
+![Command Palette (Ctrl+P)](../../assets/images/shot-editor-palette-light.png#only-light)
 <figcaption><strong>1. Command Palette (Ctrl+P)</strong> — search tools, panels, aliases, or execute <code>/bp</code> inline</figcaption>
 </figure>
 
 <figure markdown>
-![Pattern Editor window](../../assets/images/shot-editor-pattern-panel.png)
+![Pattern Editor window](../../assets/images/shot-editor-pattern-panel.png#only-dark)
+![Pattern Editor window](../../assets/images/shot-editor-pattern-panel-light.png#only-light)
 <figcaption><strong>2. Pattern Editor</strong> — category/shape/color filters, <code>Keep/Hand/Clip</code>, slots 1–6 &amp; <code>$preset</code> saving</figcaption>
 </figure>
 
 <figure markdown>
-![Right Dock Library / Schematics panel](../../assets/images/shot-editor-blueprints.png)
+![Right Dock Library / Schematics panel](../../assets/images/shot-editor-blueprints.png#only-dark)
+![Right Dock Library / Schematics panel](../../assets/images/shot-editor-blueprints-light.png#only-light)
 <figcaption><strong>3. Right Dock Library</strong> — Schematics, Clipboard &amp; History tabs with exports and search</figcaption>
 </figure>
 
 <figure markdown>
-![Left Dock Select (Box) tool options](../../assets/images/shot-select-tool.png)
+![Left Dock Select (Box) tool options](../../assets/images/shot-select-tool.png#only-dark)
+![Left Dock Select (Box) tool options](../../assets/images/shot-select-tool-light.png#only-light)
 <figcaption><strong>4. Left Dock Select (Box) Tool</strong> — <code>v More</code> expanded with selection action, drag shape, region combine &amp; material</figcaption>
 </figure>
 
 <figure markdown>
-![Left Dock Sculpt (Raise) tool options](../../assets/images/shot-sculpt-tool.png)
+![Left Dock Sculpt (Raise) tool options](../../assets/images/shot-sculpt-tool.png#only-dark)
+![Left Dock Sculpt (Raise) tool options](../../assets/images/shot-sculpt-tool-light.png#only-light)
 <figcaption><strong>5. Left Dock Sculpt (Raise) Tool</strong> — radius, strength, mask, symmetry &amp; live 3D brush ring</figcaption>
 </figure>
 
 <figure markdown>
-![Left Dock Maze tool options](../../assets/images/shot-maze-tool.png)
+![Left Dock Maze tool options](../../assets/images/shot-maze-tool.png#only-dark)
+![Left Dock Maze tool options](../../assets/images/shot-maze-tool-light.png#only-light)
 <figcaption><strong>6. Left Dock Maze Tool</strong> — shape, dimensions, levels &amp; expanded <code>v More</code> maze controls</figcaption>
 </figure>
 
 <figure markdown>
-![Left Dock Entities workspace](../../assets/images/shot-entity-gizmo.png)
+![Left Dock Entities workspace](../../assets/images/shot-entity-gizmo.png#only-dark)
+![Left Dock Entities workspace](../../assets/images/shot-entity-gizmo-light.png#only-light)
 <figcaption><strong>7. Left Dock Entities Workspace</strong> — 3D rotation gizmo, armor stand joints &amp; Right Dock <code>Inspector / Entities</code></figcaption>
 </figure>
 
@@ -129,7 +137,8 @@ Each docked panel below is a **full-height, top-to-bottom capture** with `v More
 <div class="bp-panel-dock" markdown>
 <div class="bp-panel-dock-bar"><span>Select · v More</span><span>Scroll ↕</span></div>
 <div class="bp-panel-scroll" markdown>
-![Select tool full-height scrollable parameter panel](../../assets/images/panel-select-full.png)
+![Select tool full-height scrollable parameter panel](../../assets/images/panel-select-full.png#only-dark)
+![Select tool full-height scrollable parameter panel](../../assets/images/panel-select-full-light.png#only-light)
 </div>
 </div>
 <figcaption><strong>Select (Box)</strong> — mirrors <code>/bp selection</code> &amp; <code>/bp edit</code></figcaption>
@@ -139,7 +148,8 @@ Each docked panel below is a **full-height, top-to-bottom capture** with `v More
 <div class="bp-panel-dock" markdown>
 <div class="bp-panel-dock-bar"><span>Sculpt · v More</span><span>Scroll ↕</span></div>
 <div class="bp-panel-scroll" markdown>
-![Sculpt tool full-height scrollable parameter panel](../../assets/images/panel-sculpt-full.png)
+![Sculpt tool full-height scrollable parameter panel](../../assets/images/panel-sculpt-full.png#only-dark)
+![Sculpt tool full-height scrollable parameter panel](../../assets/images/panel-sculpt-full-light.png#only-light)
 </div>
 </div>
 <figcaption><strong>Sculpt (Raise)</strong> — mirrors <code>/bp near sculpt</code> &amp; <code>/bp tool</code></figcaption>
@@ -149,7 +159,8 @@ Each docked panel below is a **full-height, top-to-bottom capture** with `v More
 <div class="bp-panel-dock" markdown>
 <div class="bp-panel-dock-bar"><span>Maze · v More</span><span>Scroll ↕</span></div>
 <div class="bp-panel-scroll" markdown>
-![Maze tool full-height scrollable parameter panel](../../assets/images/panel-maze-full.png)
+![Maze tool full-height scrollable parameter panel](../../assets/images/panel-maze-full.png#only-dark)
+![Maze tool full-height scrollable parameter panel](../../assets/images/panel-maze-full-light.png#only-light)
 </div>
 </div>
 <figcaption><strong>Maze</strong> — mirrors <code>/bp generate maze</code> &amp; <code>/bp edit maze</code></figcaption>
@@ -159,7 +170,8 @@ Each docked panel below is a **full-height, top-to-bottom capture** with `v More
 <div class="bp-panel-dock" markdown>
 <div class="bp-panel-dock-bar"><span>Entities · Full</span><span>Scroll ↕</span></div>
 <div class="bp-panel-scroll" markdown>
-![Entities workspace full-height scrollable parameter panel](../../assets/images/panel-entity-full.png)
+![Entities workspace full-height scrollable parameter panel](../../assets/images/panel-entity-full.png#only-dark)
+![Entities workspace full-height scrollable parameter panel](../../assets/images/panel-entity-full-light.png#only-light)
 </div>
 </div>
 <figcaption><strong>Entities</strong> — mirrors <code>/bp entity</code> &amp; <code>/bp near remove</code></figcaption>

@@ -6,33 +6,33 @@ hide:
 
 <div class="bp-hero" markdown>
 
-<span class="bp-hero-eyebrow">:material-cube-scan: Fabric Minecraft Building · Sculpting · Objects · AI Suite</span>
+<p class="bp-hero-meta"><span class="bp-hero-meta-dot" aria-hidden="true"></span>Fabric Minecraft Building · Sculpting · Objects · AI Engine</p>
 
 # BuildPali
 
 <p class="bp-hero-lead">
-Replace hundreds of scattered shorthand commands with one clean grammar: <code>/bp &lt;category&gt; &lt;action&gt;</code>.
-Every button, 3D gizmo drag, and brush stroke in the <code>Right Shift</code> Editor GUI executes the exact same server-authoritative command.
+Replace hundreds of scattered shorthand commands with one grammar: <code>/bp &lt;category&gt; &lt;action&gt;</code>.
+Every button, 3D gizmo drag, and brush stroke in the <kbd>Right Shift</kbd> Editor GUI runs the exact same server-authoritative command.
 </p>
 
 <div class="bp-hero-actions" markdown>
-[:material-rocket-launch: 5-Minute Quickstart](guides/GETTING_STARTED.md){ .md-button .md-button--primary }
-[:material-monitor-dashboard: Explore Editor GUI](guides/EDITOR_GUI_GUIDE.md){ .md-button }
-[:material-book-open-variant: Command Reference](reference/COMMANDS.md){ .md-button }
-[:fontawesome-brands-github: GitHub](https://github.com/0LUCID0/BuildPali){ .md-button }
+[5-Minute Quickstart](guides/GETTING_STARTED.md){ .md-button .md-button--primary }
+[Explore Editor GUI](guides/EDITOR_GUI_GUIDE.md){ .md-button }
+<span class="bp-hero-links" markdown>[Command Reference](reference/COMMANDS.md) · [GitHub](https://github.com/0LUCID0/BuildPali)</span>
 </div>
 
 <figure class="bp-shot" markdown>
-![BuildPali Editor GUI — left tools workspace, 3D viewport with selection box and gizmo, right world dock, and bottom status bar](../assets/images/shot-editor-hero.png)
-<figcaption>Click to zoom — BuildPali's integrated in-game Editor GUI with selection box, 3-axis gizmo, selection bar, and Command Palette (Ctrl+P)</figcaption>
+![BuildPali Editor GUI — left tools workspace, 3D viewport with selection box and gizmo, right world dock, and bottom status bar](../assets/images/shot-editor-hero.png#only-dark)
+![BuildPali Editor GUI — left tools workspace, 3D viewport with selection box and gizmo, right world dock, and bottom status bar](../assets/images/shot-editor-hero-light.png#only-light)
+<figcaption>BuildPali's integrated in-game 3D Editor GUI — click to inspect at full resolution</figcaption>
 </figure>
 
 </div>
 
 <div class="bp-stats">
-  <div class="bp-stat"><strong>18</strong><span>Organized /bp Categories</span></div>
-  <div class="bp-stat"><strong>1 : 1</strong><span>CLI ↔ GUI Mirror Symmetry</span></div>
-  <div class="bp-stat"><strong>40+</strong><span>Brushes, Wands &amp; Sculpt Tools</span></div>
+  <div class="bp-stat"><strong>18</strong><span>Organized command categories</span></div>
+  <div class="bp-stat"><strong>1:1</strong><span>CLI ↔ GUI mirror symmetry</span></div>
+  <div class="bp-stat"><strong>40+</strong><span>Brushes, wands &amp; sculpt tools</span></div>
   <div class="bp-stat"><strong>5</strong><span>Formats (.nbt · .schem · .litematic · .schematic · .bpobj)</span></div>
 </div>
 
@@ -74,7 +74,8 @@ WorldEdit gives you commands only; Axiom gives you a visual editor only. BuildPa
 **Click the Top Bar Palette Icon or Material Bar**
 
 <div class="bp-sym-scroll" markdown>
-![BuildPali Pattern Editor window](../assets/images/shot-editor-pattern-panel.png)
+![BuildPali Pattern Editor window](../assets/images/shot-editor-pattern-panel.png#only-dark)
+![BuildPali Pattern Editor window](../assets/images/shot-editor-pattern-panel-light.png#only-light)
 </div>
 
 Filter by category, shape, or color swatch, store slots 1–6, and click `Save $` to sync immediately with chat `$variables` (click image to zoom).
@@ -109,11 +110,13 @@ Filter by category, shape, or color swatch, store slots 1–6, and click `Save $
 <div class="bp-panel-dock" markdown>
 <div class="bp-panel-dock-bar"><span>Maze · v More Full</span><span>Scroll ↕</span></div>
 <div class="bp-panel-scroll" markdown>
-![Maze tool full-height scrollable parameter panel](../assets/images/panel-maze-full.png)
+![Maze tool full-height scrollable parameter panel](../assets/images/panel-maze-full.png#only-dark)
+![Maze tool full-height scrollable parameter panel](../assets/images/panel-maze-full-light.png#only-light)
 </div>
 </div>
 <div markdown>
-![BuildPali Maze tool options and circular maze](../assets/images/shot-maze-tool.png)
+![BuildPali Maze tool options and circular maze](../assets/images/shot-maze-tool.png#only-dark)
+![BuildPali Maze tool options and circular maze](../assets/images/shot-maze-tool-light.png#only-light)
 
 Scroll the docked panel vertically to inspect **every single `v More` maze parameter**, or click either image to zoom full-resolution.
 </div>
@@ -155,11 +158,13 @@ Scroll the docked panel vertically to inspect **every single `v More` maze param
 <div class="bp-panel-dock" markdown>
 <div class="bp-panel-dock-bar"><span>Entities · Full Panel</span><span>Scroll ↕</span></div>
 <div class="bp-panel-scroll" markdown>
-![Entities workspace full-height scrollable parameter panel](../assets/images/panel-entity-full.png)
+![Entities workspace full-height scrollable parameter panel](../assets/images/panel-entity-full.png#only-dark)
+![Entities workspace full-height scrollable parameter panel](../assets/images/panel-entity-full-light.png#only-light)
 </div>
 </div>
 <div markdown>
-![BuildPali Entities workspace with 3D gizmo and Right Dock inspector](../assets/images/shot-entity-gizmo.png)
+![BuildPali Entities workspace with 3D gizmo and Right Dock inspector](../assets/images/shot-entity-gizmo.png#only-dark)
+![BuildPali Entities workspace with 3D gizmo and Right Dock inspector](../assets/images/shot-entity-gizmo-light.png#only-light)
 
 Scroll vertically through spawn buttons, coordinates, turn, all 5 toggles, all 6 joint XYZ fields, pose slots, NBT editor, and nearby entities.
 </div>
@@ -182,17 +187,20 @@ Scroll vertically through spawn buttons, coordinates, turn, all 5 toggles, all 6
 <div class="bp-carousel" markdown>
 
 <figure markdown>
-![Editor Command Palette (Ctrl+P)](../assets/images/shot-editor-palette.png)
+![Editor Command Palette (Ctrl+P)](../assets/images/shot-editor-palette.png#only-dark)
+![Editor Command Palette (Ctrl+P)](../assets/images/shot-editor-palette-light.png#only-light)
 <figcaption><strong>Command Palette (Ctrl+P)</strong> — search tools, panels, aliases, or execute <code>/bp</code> inline</figcaption>
 </figure>
 
 <figure markdown>
-![Select tool (Box) with expanded advanced controls](../assets/images/shot-select-tool.png)
+![Select tool (Box) with expanded advanced controls](../assets/images/shot-select-tool.png#only-dark)
+![Select tool (Box) with expanded advanced controls](../assets/images/shot-select-tool-light.png#only-light)
 <figcaption><strong>selection</strong> — Left Dock <code>Box</code> tool with <code>v More</code> expanded and live 3D outline</figcaption>
 </figure>
 
 <figure markdown>
-![Sculpt tool (Raise) with live brush ring preview](../assets/images/shot-sculpt-tool.png)
+![Sculpt tool (Raise) with live brush ring preview](../assets/images/shot-sculpt-tool.png#only-dark)
+![Sculpt tool (Raise) with live brush ring preview](../assets/images/shot-sculpt-tool-light.png#only-light)
 <figcaption><strong>near · tool</strong> — Left Dock <code>Sculpt › Raise</code> full parameters and live terrain brush ring</figcaption>
 </figure>
 
@@ -217,7 +225,8 @@ Scroll vertically through spawn buttons, coordinates, turn, all 5 toggles, all 6
 </figure>
 
 <figure markdown>
-![Editor Right Dock Library / Schematics panel](../assets/images/shot-editor-blueprints.png)
+![Editor Right Dock Library / Schematics panel](../assets/images/shot-editor-blueprints.png#only-dark)
+![Editor Right Dock Library / Schematics panel](../assets/images/shot-editor-blueprints-light.png#only-light)
 <figcaption><strong>schematic · history</strong> — Right Dock Library for Schematics, Clipboard, History &amp; exports</figcaption>
 </figure>
 
@@ -400,7 +409,7 @@ Scroll vertically through spawn buttons, coordinates, turn, all 5 toggles, all 6
 
     [:octicons-arrow-right-24: World & System Guide](guides/AUTOMATION_AND_WORLD_GUIDE.md#3-world-management-bp-world-rapid-navigation-bp-navigate)
 
--   :material-creation:{ .lg .middle } <span class="bp-cat">ai</span> **AI Agent & MCP Server**
+-   :material-console:{ .lg .middle } <span class="bp-cat">ai</span> **AI Agent & MCP Server**
 
     ---
 

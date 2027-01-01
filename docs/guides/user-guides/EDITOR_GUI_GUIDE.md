@@ -3,7 +3,8 @@
 빌드빨리(BuildPali) 에디터는 마인크래프트 안에서 마우스와 3D 기즈모로 건축하되, **모든 화면 조작이 서버의 정식 `/bp` 명령과 1:1로 대칭되도록 설계**된 통합 작업 공간입니다.
 
 <figure class="bp-shot" markdown>
-![빌드빨리 에디터 GUI 실제 실행 화면](../../assets/images/shot-editor-hero.png)
+![빌드빨리 에디터 GUI 실제 실행 화면](../../assets/images/shot-editor-hero.png#only-dark)
+![빌드빨리 에디터 GUI 실제 실행 화면](../../assets/images/shot-editor-hero-light.png#only-light)
 <figcaption>클릭하여 확대 — 좌측 도구·재료 도크, 중앙 선택 상자와 3축 기즈모, 뷰포트 선택 바, 우측 월드·작업 도크, 하단 상태바</figcaption>
 </figure>
 
@@ -77,37 +78,44 @@
 <div class="bp-carousel" markdown>
 
 <figure markdown>
-![명령 팔레트(Ctrl+P)](../../assets/images/shot-editor-palette.png)
+![명령 팔레트(Ctrl+P)](../../assets/images/shot-editor-palette.png#only-dark)
+![명령 팔레트(Ctrl+P)](../../assets/images/shot-editor-palette-light.png#only-light)
 <figcaption><strong>1. 명령 팔레트 (Ctrl+P)</strong> — 도구·패널·별칭 검색과 <code>/bp</code> 명령 직접 실행</figcaption>
 </figure>
 
 <figure markdown>
-![패턴 편집기](../../assets/images/shot-editor-pattern-panel.png)
+![패턴 편집기](../../assets/images/shot-editor-pattern-panel.png#only-dark)
+![패턴 편집기](../../assets/images/shot-editor-pattern-panel-light.png#only-light)
 <figcaption><strong>2. 패턴 편집기</strong> — 색상·형태·카테고리 필터, <code>Keep/Hand/Clip</code>, 슬롯 1~6, <code>$프리셋</code> 저장</figcaption>
 </figure>
 
 <figure markdown>
-![우측 Library / Schematics 도크](../../assets/images/shot-editor-blueprints.png)
+![우측 Library / Schematics 도크](../../assets/images/shot-editor-blueprints.png#only-dark)
+![우측 Library / Schematics 도크](../../assets/images/shot-editor-blueprints-light.png#only-light)
 <figcaption><strong>3. 우측 Library 도크</strong> — 설계도(Schematics), 클립보드, 기록 탭과 내보내기·검색</figcaption>
 </figure>
 
 <figure markdown>
-![좌측 Select 도구](../../assets/images/shot-select-tool.png)
+![좌측 Select 도구](../../assets/images/shot-select-tool.png#only-dark)
+![좌측 Select 도구](../../assets/images/shot-select-tool-light.png#only-light)
 <figcaption><strong>4. 좌측 Select (Box) 도구</strong> — <code>v More</code>로 펼친 영역 조작·저장 영역 결합·재질 전체 옵션</figcaption>
 </figure>
 
 <figure markdown>
-![좌측 Sculpt 도구](../../assets/images/shot-sculpt-tool.png)
+![좌측 Sculpt 도구](../../assets/images/shot-sculpt-tool.png#only-dark)
+![좌측 Sculpt 도구](../../assets/images/shot-sculpt-tool-light.png#only-light)
 <figcaption><strong>5. 좌측 Sculpt (Raise) 도구</strong> — 반경·강도·마스크·대칭 전체 옵션과 월드 브러시 링 미리보기</figcaption>
 </figure>
 
 <figure markdown>
-![좌측 Maze 도구](../../assets/images/shot-maze-tool.png)
+![좌측 Maze 도구](../../assets/images/shot-maze-tool.png#only-dark)
+![좌측 Maze 도구](../../assets/images/shot-maze-tool-light.png#only-light)
 <figcaption><strong>6. 좌측 Maze 도구</strong> — 모양·크기·층 수와 <code>v More</code> 고급 미로 인자</figcaption>
 </figure>
 
 <figure markdown>
-![좌측 Entities 작업공간](../../assets/images/shot-entity-gizmo.png)
+![좌측 Entities 작업공간](../../assets/images/shot-entity-gizmo.png#only-dark)
+![좌측 Entities 작업공간](../../assets/images/shot-entity-gizmo-light.png#only-light)
 <figcaption><strong>7. 좌측 Entities 작업공간</strong> — 3D 회전 기즈모, 갑옷 거치대 관절, 우측 <code>Inspector / Entities</code> 동시 표시</figcaption>
 </figure>
 
@@ -132,7 +140,8 @@
 <div class="bp-panel-dock" markdown>
 <div class="bp-panel-dock-bar"><span>Select · v More</span><span>스크롤 ↕</span></div>
 <div class="bp-panel-scroll" markdown>
-![Select 도구 전체 인자 스크롤 패널](../../assets/images/panel-select-full.png)
+![Select 도구 전체 인자 스크롤 패널](../../assets/images/panel-select-full.png#only-dark)
+![Select 도구 전체 인자 스크롤 패널](../../assets/images/panel-select-full-light.png#only-light)
 </div>
 </div>
 <figcaption><strong>Select (Box)</strong> — <code>/bp selection</code> · <code>/bp edit</code> 대칭</figcaption>
@@ -142,7 +151,8 @@
 <div class="bp-panel-dock" markdown>
 <div class="bp-panel-dock-bar"><span>Sculpt · v More</span><span>스크롤 ↕</span></div>
 <div class="bp-panel-scroll" markdown>
-![Sculpt 도구 전체 인자 스크롤 패널](../../assets/images/panel-sculpt-full.png)
+![Sculpt 도구 전체 인자 스크롤 패널](../../assets/images/panel-sculpt-full.png#only-dark)
+![Sculpt 도구 전체 인자 스크롤 패널](../../assets/images/panel-sculpt-full-light.png#only-light)
 </div>
 </div>
 <figcaption><strong>Sculpt (Raise)</strong> — <code>/bp near sculpt</code> · <code>/bp tool</code> 대칭</figcaption>
@@ -152,7 +162,8 @@
 <div class="bp-panel-dock" markdown>
 <div class="bp-panel-dock-bar"><span>Maze · v More</span><span>스크롤 ↕</span></div>
 <div class="bp-panel-scroll" markdown>
-![Maze 도구 전체 인자 스크롤 패널](../../assets/images/panel-maze-full.png)
+![Maze 도구 전체 인자 스크롤 패널](../../assets/images/panel-maze-full.png#only-dark)
+![Maze 도구 전체 인자 스크롤 패널](../../assets/images/panel-maze-full-light.png#only-light)
 </div>
 </div>
 <figcaption><strong>Maze</strong> — <code>/bp generate maze</code> · <code>/bp edit maze</code> 대칭</figcaption>
@@ -162,7 +173,8 @@
 <div class="bp-panel-dock" markdown>
 <div class="bp-panel-dock-bar"><span>Entities · 전체</span><span>스크롤 ↕</span></div>
 <div class="bp-panel-scroll" markdown>
-![Entities 패널 전체 인자 스크롤 패널](../../assets/images/panel-entity-full.png)
+![Entities 패널 전체 인자 스크롤 패널](../../assets/images/panel-entity-full.png#only-dark)
+![Entities 패널 전체 인자 스크롤 패널](../../assets/images/panel-entity-full-light.png#only-light)
 </div>
 </div>
 <figcaption><strong>Entities</strong> — <code>/bp entity</code> · <code>/bp near remove</code> 대칭</figcaption>

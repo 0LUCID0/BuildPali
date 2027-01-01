@@ -1,4 +1,4 @@
-// Interactive image lightbox zoom, showcase carousel controls, and 1:1 bilingual language switcher for BuildPali's MkDocs Material docs.
+// Interactive native <dialog> image lightbox, showcase carousel controls, and 1:1 bilingual language switcher for BuildPali's MkDocs Material docs.
 (function () {
   const SHARED_GUIDES = new Set([
     "GETTING_STARTED",
@@ -77,7 +77,6 @@
     const enLink = document.querySelector('.md-select__link[hreflang="en"]');
     if (!koLink || !enLink) return;
 
-    // Remember configured base paths once so SPA navigation can recompute cleanly
     if (!koLink.dataset.bpBasePath) {
       koLink.dataset.bpBasePath = normalizeBasePath(koLink.getAttribute("href"), "/BuildPali/");
     }
@@ -105,31 +104,104 @@
     }
   }
 
-  function initLightbox() {
-    let modal = document.getElementById("bp-lightbox");
-    if (!modal) {
-      modal = document.createElement("div");
-      modal.id = "bp-lightbox";
-      modal.className = "bp-lightbox";
-      modal.setAttribute("role", "dialog");
-      modal.setAttribute("aria-modal", "true");
-      modal.innerHTML =
-        '<button type="button" class="bp-lightbox-close" aria-label="Close">&times;</button>' +
-        '<div class="bp-lightbox-stage"><img alt="" /><p class="bp-lightbox-caption"></p></div>';
-      document.body.appendChild(modal);
+  let supportsDisplayTransition;
+  function canTransitionDisplay() {
+    if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+    if (!window.CSS?.supports?.("transition-behavior", "allow-discrete") || !document.body) {
+      return false;
+    }
+    const probe = document.createElement("div");
+    probe.style.cssText = "transition: display 1s allow-discrete !important; display: block;";
+    document.body.appendChild(probe);
+    getComputedStyle(probe).display;
+    probe.style.display = "none";
+    supportsDisplayTransition = getComputedStyle(probe).display === "block";
+    probe.remove();
+    return supportsDisplayTransition;
+  }
 
-      const close = () => modal.classList.remove("is-open");
-      modal.querySelector(".bp-lightbox-close").addEventListener("click", close);
-      modal.addEventListener("click", (e) => {
-        if (e.target === modal) close();
+  function supportsTopLayerExit() {
+    return Boolean(window.CSS?.supports?.("overlay", "auto") && canTransitionDisplay());
+  }
+
+  async function closeTopLayer(dialog) {
+    if (!dialog.open) return;
+    if (!supportsTopLayerExit()) {
+      dialog.setAttribute("data-closing", "");
+      const animations = dialog.getAnimations({ subtree: true });
+      if (animations.length > 0) {
+        await Promise.race([
+          Promise.allSettled(animations.map((a) => a.finished)),
+          new Promise((r) => setTimeout(r, 400)),
+        ]);
+      }
+      if (!dialog.hasAttribute("data-closing")) return;
+      dialog.removeAttribute("data-closing");
+    }
+    dialog.close();
+  }
+
+  function initLightbox() {
+    let dialog = document.getElementById("bp-lightbox");
+    if (!dialog) {
+      dialog = document.createElement("dialog");
+      dialog.id = "bp-lightbox";
+      dialog.className = "bp-lightbox";
+      dialog.setAttribute("closedby", "any");
+      dialog.setAttribute("aria-labelledby", "bp-lightbox-caption");
+      dialog.innerHTML =
+        '<div class="bp-lightbox-bar">' +
+        '<p id="bp-lightbox-caption" class="bp-lightbox-caption"></p>' +
+        '<button type="button" class="bp-lightbox-close" aria-label="Close image preview" autofocus>&times;</button>' +
+        "</div>" +
+        '<div class="bp-lightbox-stage"><img alt="" /></div>';
+      document.body.appendChild(dialog);
+
+      dialog.querySelector(".bp-lightbox-close").addEventListener("click", () => closeTopLayer(dialog));
+
+      dialog.addEventListener("cancel", (event) => {
+        if (!supportsTopLayerExit()) {
+          event.preventDefault();
+          closeTopLayer(dialog);
+        }
       });
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && modal.classList.contains("is-open")) close();
+
+      dialog.addEventListener("close", () => {
+        dialog.removeAttribute("data-closing");
+        dialog.returnValue = "";
       });
+
+      // Fallback for browsers without native <dialog closedby="any">
+      if (!("closedBy" in HTMLDialogElement.prototype)) {
+        const outside = (e) => {
+          const r = dialog.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        let pressedOutside = false;
+        dialog.addEventListener("pointerdown", (e) => {
+          pressedOutside = outside(e);
+        });
+        dialog.addEventListener("pointerup", (e) => {
+          if (pressedOutside && outside(e)) closeTopLayer(dialog);
+        });
+      }
     }
 
-    const modalImg = modal.querySelector("img");
-    const modalCap = modal.querySelector(".bp-lightbox-caption");
+    const modalImg = dialog.querySelector("img");
+    const modalCap = dialog.querySelector("#bp-lightbox-caption");
+
+    const openImage = (img) => {
+      modalImg.src = img.currentSrc || img.src;
+      modalImg.alt = img.alt || "";
+      const isTall = img.naturalHeight > img.naturalWidth * 1.8;
+      dialog.classList.toggle("is-tall", isTall);
+      const fig = img.closest("figure");
+      const cap = fig ? fig.querySelector("figcaption") : null;
+      modalCap.textContent = cap ? cap.textContent.trim() : img.alt || "Image preview";
+      dialog.removeAttribute("data-closing");
+      if (!dialog.open) dialog.showModal();
+      dialog.scrollTop = 0;
+    };
 
     document
       .querySelectorAll(
@@ -139,17 +211,13 @@
         if (img.dataset.bpZoomBound) return;
         img.dataset.bpZoomBound = "1";
         img.classList.add("bp-zoomable");
-        img.addEventListener("click", () => {
-          modalImg.src = img.currentSrc || img.src;
-          modalImg.alt = img.alt || "";
-          const isTall = img.naturalHeight > img.naturalWidth * 1.8;
-          modal.classList.toggle("is-tall", isTall);
-          const fig = img.closest("figure");
-          const cap = fig ? fig.querySelector("figcaption") : null;
-          modalCap.textContent = cap ? cap.textContent.trim() : img.alt || "";
-          modal.classList.add("is-open");
-          const stage = modal.querySelector(".bp-lightbox-stage");
-          if (stage) stage.scrollTop = 0;
+        img.setAttribute("tabindex", "0");
+        img.addEventListener("click", () => openImage(img));
+        img.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openImage(img);
+          }
         });
       });
   }

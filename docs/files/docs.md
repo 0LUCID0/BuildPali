@@ -27,22 +27,34 @@
 - `gui-5zone-map.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
 - `mask-pattern-pipeline.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
 - `object-entity-flow.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
+- `panel-entity-full-light.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `panel-entity-full.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
+- `panel-maze-full-light.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `panel-maze-full.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
+- `panel-sculpt-full-light.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `panel-sculpt-full.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
+- `panel-select-full-light.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `panel-select-full.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `shot-clipboard-paste.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `shot-edit-patterns.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
+- `shot-editor-blueprints-light.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `shot-editor-blueprints.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
+- `shot-editor-hero-light.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `shot-editor-hero.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
+- `shot-editor-palette-light.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `shot-editor-palette.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
+- `shot-editor-pattern-panel-light.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `shot-editor-pattern-panel.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
+- `shot-entity-gizmo-light.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `shot-entity-gizmo.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `shot-generate-shapes.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
+- `shot-maze-tool-light.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `shot-maze-tool.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `shot-near-sculpt.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `shot-object-entity.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
+- `shot-sculpt-tool-light.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `shot-sculpt-tool.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
+- `shot-select-tool-light.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `shot-select-tool.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 
 ## docs/assets/images/en

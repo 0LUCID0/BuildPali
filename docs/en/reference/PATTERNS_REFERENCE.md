@@ -8,7 +8,8 @@ A **Pattern** defines *what blocks to place* across every block-placing category
   <span class="bp-scroll-frame-hint">Scroll · Click to zoom</span>
 </div>
 <div class="bp-scroll-viewport" markdown>
-![BuildPali Pattern Editor window with block filters, color swatches, slots 1 to 6, and preset saving](../../assets/images/shot-editor-pattern-panel.png)
+![BuildPali Pattern Editor window with block filters, color swatches, slots 1 to 6, and preset saving](../../assets/images/shot-editor-pattern-panel.png#only-dark)
+![BuildPali Pattern Editor window with block filters, color swatches, slots 1 to 6, and preset saving](../../assets/images/shot-editor-pattern-panel-light.png#only-light)
 </div>
 <figcaption>Category, shape, and color filters, Keep/Hand/Hotbar/Biome/Clip helpers, reusable slots, and <code>$preset</code> packs stay synced with chat <code>$variables</code></figcaption>
 </figure>

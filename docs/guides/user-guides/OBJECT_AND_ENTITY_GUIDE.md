@@ -126,11 +126,13 @@
 <div class="bp-panel-dock" markdown>
 <div class="bp-panel-dock-bar"><span>Entities · 전체 패널</span><span>스크롤 ↕</span></div>
 <div class="bp-panel-scroll" markdown>
-![엔티티 작업공간 전체 인자 스크롤 패널](../../assets/images/panel-entity-full.png)
+![엔티티 작업공간 전체 인자 스크롤 패널](../../assets/images/panel-entity-full.png#only-dark)
+![엔티티 작업공간 전체 인자 스크롤 패널](../../assets/images/panel-entity-full-light.png#only-light)
 </div>
 </div>
 <div markdown>
-![빌드빨리 에디터 좌측 Entities 작업공간과 3D 회전 기즈모 및 우측 인스펙터](../../assets/images/shot-entity-gizmo.png)
+![빌드빨리 에디터 좌측 Entities 작업공간과 3D 회전 기즈모 및 우측 인스펙터](../../assets/images/shot-entity-gizmo.png#only-dark)
+![빌드빨리 에디터 좌측 Entities 작업공간과 3D 회전 기즈모 및 우측 인스펙터](../../assets/images/shot-entity-gizmo-light.png#only-light)
 
 - **좌측 Entities 스크롤 패널**: 생성 4종, 복제·삭제·`/summon` 복사, 위치·각도·상대 증분, 토글 5종(`Show Arms`~`Disable Gravity`), 관절 6축(`Head`~`Right Leg`), 포즈 슬롯, `Edit NBT`, 주변 엔티티 목록, `Clear Dropped Items`.
 - **3D 기즈모 & 우측 인스펙터**: 중심 회전축 강조와 실시간 수치 읽기 전용 확인.

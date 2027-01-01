@@ -24,7 +24,8 @@
 Manage Schematics, Clipboard slots, History, blueprint search, and 3D/schematic exports in one panel—with automatic OS clipboard detection for `bpstruct1:...` share codes.
 
 <div class="bp-sym-scroll" markdown>
-![BuildPali Editor Right Dock Library / Schematics panel](../../assets/images/shot-editor-blueprints.png)
+![BuildPali Editor Right Dock Library / Schematics panel](../../assets/images/shot-editor-blueprints.png#only-dark)
+![BuildPali Editor Right Dock Library / Schematics panel](../../assets/images/shot-editor-blueprints-light.png#only-light)
 </div>
 </div>
 </div>

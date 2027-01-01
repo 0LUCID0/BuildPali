@@ -89,11 +89,13 @@ Every generated maze guarantees a valid connected path between every room (inclu
 <div class="bp-panel-dock" markdown>
 <div class="bp-panel-dock-bar"><span>Maze · v More Full</span><span>Scroll ↕</span></div>
 <div class="bp-panel-scroll" markdown>
-![Maze tool full-height scrollable parameter panel](../../assets/images/panel-maze-full.png)
+![Maze tool full-height scrollable parameter panel](../../assets/images/panel-maze-full.png#only-dark)
+![Maze tool full-height scrollable parameter panel](../../assets/images/panel-maze-full-light.png#only-light)
 </div>
 </div>
 <div markdown>
-![BuildPali Editor Left Dock Maze tool options alongside a circular maze](../../assets/images/shot-maze-tool.png)
+![BuildPali Editor Left Dock Maze tool options alongside a circular maze](../../assets/images/shot-maze-tool.png#only-dark)
+![BuildPali Editor Left Dock Maze tool options alongside a circular maze](../../assets/images/shot-maze-tool-light.png#only-light)
 
 - Scroll the Left Dock panel to view **every single maze parameter** (`Shape`, `Size`, `Levels`, `Corridor Width`, `Wall thickness`, `Wall height`, `Doorway width`, `Loops`, `Upward from below`, `New seed`, `Symmetry`, `Material`).
 - Enabling preview locks the seed so clicking places the exact maze shown.

@@ -85,11 +85,13 @@ Append `at=aim` to target the distant surface under your crosshair instead of st
 <div class="bp-panel-dock" markdown>
 <div class="bp-panel-dock-bar"><span>Sculpt · v More</span><span>Scroll ↕</span></div>
 <div class="bp-panel-scroll" markdown>
-![Sculpt tool full-height scrollable parameter panel](../../assets/images/panel-sculpt-full.png)
+![Sculpt tool full-height scrollable parameter panel](../../assets/images/panel-sculpt-full.png#only-dark)
+![Sculpt tool full-height scrollable parameter panel](../../assets/images/panel-sculpt-full-light.png#only-light)
 </div>
 </div>
 <div markdown>
-![BuildPali Editor Left Dock Sculpt (Raise) tool with blue brush ring](../../assets/images/shot-sculpt-tool.png)
+![BuildPali Editor Left Dock Sculpt (Raise) tool with blue brush ring](../../assets/images/shot-sculpt-tool.png#only-dark)
+![BuildPali Editor Left Dock Sculpt (Raise) tool with blue brush ring](../../assets/images/shot-sculpt-tool-light.png#only-light)
 
 Scroll the docked **Sculpt** panel to view radius, iterations/strength, mask, `Open Deform Studio`, symmetry, and material alongside the live blue 3D brush ring.
 </div>

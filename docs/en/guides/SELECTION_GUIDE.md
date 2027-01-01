@@ -67,11 +67,13 @@ Toggle wand clicks without unbinding using `/bp selection wand off` and `/bp sel
 <div class="bp-panel-dock" markdown>
 <div class="bp-panel-dock-bar"><span>Select · v More</span><span>Scroll ↕</span></div>
 <div class="bp-panel-scroll" markdown>
-![Select tool full-height scrollable parameter panel](../../assets/images/panel-select-full.png)
+![Select tool full-height scrollable parameter panel](../../assets/images/panel-select-full.png#only-dark)
+![Select tool full-height scrollable parameter panel](../../assets/images/panel-select-full-light.png#only-light)
 </div>
 </div>
 <div markdown>
-![BuildPali Editor Left Dock Select (Box) tool with live 3D selection box](../../assets/images/shot-select-tool.png)
+![BuildPali Editor Left Dock Select (Box) tool with live 3D selection box](../../assets/images/shot-select-tool.png#only-dark)
+![BuildPali Editor Left Dock Select (Box) tool with live 3D selection box](../../assets/images/shot-select-tool-light.png#only-light)
 
 Scroll the docked `Select (Box)` panel to inspect every `v More` option: post-selection action, drag shape, deselect, saved-region boolean combine, and material slot.
 </div>

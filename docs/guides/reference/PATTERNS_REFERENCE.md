@@ -8,7 +8,8 @@
   <span class="bp-scroll-frame-hint">스크롤 · 클릭하여 확대</span>
 </div>
 <div class="bp-scroll-viewport" markdown>
-![빌드빨리 에디터 패턴 편집기 — 단일/혼합 블록, 색상·형태 필터, 슬롯 1~6, $프리셋 저장](../../assets/images/shot-editor-pattern-panel.png)
+![빌드빨리 에디터 패턴 편집기 — 단일/혼합 블록, 색상·형태 필터, 슬롯 1~6, $프리셋 저장](../../assets/images/shot-editor-pattern-panel.png#only-dark)
+![빌드빨리 에디터 패턴 편집기 — 단일/혼합 블록, 색상·형태 필터, 슬롯 1~6, $프리셋 저장](../../assets/images/shot-editor-pattern-panel-light.png#only-light)
 </div>
 <figcaption>색상·형태·카테고리 필터, Keep/Hand/Hotbar/Biome/Clip 단축 버튼, <code>$프리셋</code> 저장과 팩 공유가 명령어 <code>$이름</code>과 완전히 동기화됩니다</figcaption>
 </figure>

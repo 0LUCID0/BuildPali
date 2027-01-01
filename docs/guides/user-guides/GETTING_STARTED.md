@@ -58,7 +58,8 @@
 4. ++ctrl+z++로 되돌리거나 하단 상태바의 `/bp` 명령을 클릭해 복사합니다.
 
 <div class="bp-sym-scroll" markdown>
-![빌드빨리 에디터 GUI 첫 화면](../../assets/images/shot-editor-hero.png)
+![빌드빨리 에디터 GUI 첫 화면](../../assets/images/shot-editor-hero.png#only-dark)
+![빌드빨리 에디터 GUI 첫 화면](../../assets/images/shot-editor-hero-light.png#only-light)
 </div>
 </div>
 </div>

@@ -111,11 +111,13 @@ Target selectors (`@e[...]`) or UUIDs safely filter to displays, armor stands, a
 <div class="bp-panel-dock" markdown>
 <div class="bp-panel-dock-bar"><span>Entities · Full Panel</span><span>Scroll ↕</span></div>
 <div class="bp-panel-scroll" markdown>
-![Entities workspace full-height scrollable parameter panel](../../assets/images/panel-entity-full.png)
+![Entities workspace full-height scrollable parameter panel](../../assets/images/panel-entity-full.png#only-dark)
+![Entities workspace full-height scrollable parameter panel](../../assets/images/panel-entity-full-light.png#only-light)
 </div>
 </div>
 <div markdown>
-![BuildPali Editor Left Entities workspace with 3D rotation gizmo and Right Dock inspector](../../assets/images/shot-entity-gizmo.png)
+![BuildPali Editor Left Entities workspace with 3D rotation gizmo and Right Dock inspector](../../assets/images/shot-entity-gizmo.png#only-dark)
+![BuildPali Editor Left Entities workspace with 3D rotation gizmo and Right Dock inspector](../../assets/images/shot-entity-gizmo-light.png#only-light)
 
 - **Scrollable Left Entities Panel**: 4 spawn types, Duplicate/Delete/Copy `/summon`, Position/Turn/Relative, all 5 toggles (`Show Arms`–`Disable Gravity`), all 6 joint XYZ sliders (`Head`–`Right Leg`), saved pose slots, `Edit NBT`, nearby entity list, and `Clear Dropped Items`.
 - **3D Gizmos & Right Inspector**: Center-pivot axis highlighting plus live read-only inspection.

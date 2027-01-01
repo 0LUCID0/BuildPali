@@ -96,11 +96,13 @@
 <div class="bp-panel-dock" markdown>
 <div class="bp-panel-dock-bar"><span>Maze · v More 전체</span><span>스크롤 ↕</span></div>
 <div class="bp-panel-scroll" markdown>
-![미로 도구 전체 인자 스크롤 패널](../../assets/images/panel-maze-full.png)
+![미로 도구 전체 인자 스크롤 패널](../../assets/images/panel-maze-full.png#only-dark)
+![미로 도구 전체 인자 스크롤 패널](../../assets/images/panel-maze-full-light.png#only-light)
 </div>
 </div>
 <div markdown>
-![빌드빨리 에디터 좌측 도크 미로(Maze) 도구 옵션과 원형 미로](../../assets/images/shot-maze-tool.png)
+![빌드빨리 에디터 좌측 도크 미로(Maze) 도구 옵션과 원형 미로](../../assets/images/shot-maze-tool.png#only-dark)
+![빌드빨리 에디터 좌측 도크 미로(Maze) 도구 옵션과 원형 미로](../../assets/images/shot-maze-tool-light.png#only-light)
 
 - 좌측 패널을 스크롤하면 모양·크기·층 수·통로·벽 두께·벽 높이·문 너비·순환·위층 비율·시드·대칭·재질까지 **모든 미로 인자**를 확인할 수 있습니다.
 - 미리보기를 켜면 시드가 고정되어 클릭 시 100% 동일한 미로가 생성됩니다.

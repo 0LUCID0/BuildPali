@@ -58,7 +58,8 @@ BuildPali runs **commands and the Editor GUI on the exact same server engine**. 
 4. Press ++ctrl+z++ to undo, or click the last `/bp` command in the bottom status bar to copy it.
 
 <div class="bp-sym-scroll" markdown>
-![BuildPali Editor GUI overview](../../assets/images/shot-editor-hero.png)
+![BuildPali Editor GUI overview](../../assets/images/shot-editor-hero.png#only-dark)
+![BuildPali Editor GUI overview](../../assets/images/shot-editor-hero-light.png#only-light)
 </div>
 </div>
 </div>

@@ -108,11 +108,13 @@ pos1 (모서리 1) ────────────┐
 <div class="bp-panel-dock" markdown>
 <div class="bp-panel-dock-bar"><span>Select · v More</span><span>스크롤 ↕</span></div>
 <div class="bp-panel-scroll" markdown>
-![Select 도구 전체 인자 스크롤 패널](../../assets/images/panel-select-full.png)
+![Select 도구 전체 인자 스크롤 패널](../../assets/images/panel-select-full.png#only-dark)
+![Select 도구 전체 인자 스크롤 패널](../../assets/images/panel-select-full-light.png#only-light)
 </div>
 </div>
 <div markdown>
-![에디터 좌측 Select(Box) 도구와 3D 선택 영역 외곽선](../../assets/images/shot-select-tool.png)
+![에디터 좌측 Select(Box) 도구와 3D 선택 영역 외곽선](../../assets/images/shot-select-tool.png#only-dark)
+![에디터 좌측 Select(Box) 도구와 3D 선택 영역 외곽선](../../assets/images/shot-select-tool-light.png#only-light)
 
 좌측 `Select (Box)` 패널을 스크롤하면 선택 직후 동작, 드래그 형태, 선택 해제, 저장된 영역 결합, 재질 슬롯까지 모든 옵션을 확인할 수 있습니다.
 </div>

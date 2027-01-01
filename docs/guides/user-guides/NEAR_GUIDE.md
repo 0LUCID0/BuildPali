@@ -107,11 +107,13 @@
 <div class="bp-panel-dock" markdown>
 <div class="bp-panel-dock-bar"><span>Sculpt · v More</span><span>스크롤 ↕</span></div>
 <div class="bp-panel-scroll" markdown>
-![Sculpt 도구 전체 인자 스크롤 패널](../../assets/images/panel-sculpt-full.png)
+![Sculpt 도구 전체 인자 스크롤 패널](../../assets/images/panel-sculpt-full.png#only-dark)
+![Sculpt 도구 전체 인자 스크롤 패널](../../assets/images/panel-sculpt-full-light.png#only-light)
 </div>
 </div>
 <div markdown>
-![에디터 좌측 Sculpt(Raise) 도구와 파란 브러시 링 미리보기](../../assets/images/shot-sculpt-tool.png)
+![에디터 좌측 Sculpt(Raise) 도구와 파란 브러시 링 미리보기](../../assets/images/shot-sculpt-tool.png#only-dark)
+![에디터 좌측 Sculpt(Raise) 도구와 파란 브러시 링 미리보기](../../assets/images/shot-sculpt-tool-light.png#only-light)
 
 좌측 **Sculpt** 도구에서 반경·반복/강도·마스크·대칭·재질과 `Open Deform Studio`까지 한눈에 조절하며 파란 브러시 링으로 적용 범위를 미리 확인합니다.
 </div>

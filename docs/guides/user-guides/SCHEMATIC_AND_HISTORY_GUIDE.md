@@ -24,7 +24,8 @@
 설계도·클립보드·기록 탭, 썸네일 브라우저, 3D/설계도 내보내기, 검색을 한 패널에서 다루며 OS 클립보드의 공유 코드(`bpstruct1:...`)도 자동 감지합니다.
 
 <div class="bp-sym-scroll" markdown>
-![빌드빨리 에디터 우측 도크 Library / Schematics 패널](../../assets/images/shot-editor-blueprints.png)
+![빌드빨리 에디터 우측 도크 Library / Schematics 패널](../../assets/images/shot-editor-blueprints.png#only-dark)
+![빌드빨리 에디터 우측 도크 Library / Schematics 패널](../../assets/images/shot-editor-blueprints-light.png#only-light)
 </div>
 </div>
 </div>
