@@ -480,7 +480,7 @@ public final class ImGuiEntityPanels {
         }
         if (count == 1) {
             ImGui.sameLine(0, gap);
-            if (iconTile("##ent_sum", GuiIconResources.icon16("code"), btnSz, tr("gui.entity.gizmo.copy_summon"), null, false)) {
+            if (iconTile("##ent_sum", GuiIconResources.icon16("command"), btnSz, tr("gui.entity.gizmo.copy_summon"), null, false)) {
                 MinecraftClient.getInstance().keyboard.setClipboard(String.format(Locale.ROOT, "/summon %s %.3f %.3f %.3f",
                     Registries.ENTITY_TYPE.getId(e.getType()), e.getX(), e.getY(), e.getZ()));
                 st.showToast(tr("gui.entity.gizmo.copied_summon"), false);
