@@ -915,7 +915,7 @@ BuildPali의 "됨"과 "일부" 가운데 58줄은 코드로만 확인했습니�
 | 한 사람이 여러 편집을 줄 세우기 | 확인 못 함 | 일부 [F12] | 안 됨 [G-menu] | 됨 · NF-04 |  |
 | 땅 보호: WorldGuard | 확인 못 함 | 됨 [F13] | 확인 못 함 | 안 됨 · FEATURES | Paper 플러그인입니다 |
 | 땅 보호: PlotSquared·Towny·GriefPrevention | 확인 못 함 | 됨 [F13] | 확인 못 함 | 안 됨 · FEATURES | Paper 플러그인입니다 |
-| 땅 보호: Fabric 보호 모드 | 확인 못 함 | 안 됨 [F22] | 확인 못 함 | 됨 · ADM-LAND-01 | Common Protection API를 쓰는 모드와 Open Parties and Claims(ADM-LAND-07) |
+| 땅 보호: Fabric 보호 모드 | 확인 못 함 | 안 됨 [F22] | 확인 못 함 | 됨 · ADM-LAND-01 | Common Protection API를 쓰는 모드, Flan, Open Parties and Claims(ADM-LAND-07) |
 | 쓸 수 없는 블록 정하기 | 됨 [W2] | 됨 [F12] | 확인 못 함 | 안 됨 · 코드에서 못 찾음 |  |
 | 위험한 NBT 막기 | 됨 [S10] | 됨 [F12] | 확인 못 함 | 됨 · CMD-PERM-02 |  |
 | 명령 기록 파일 | 됨 [W2] | 확인 못 함 | 확인 못 함 | 일부 · ADM-LOG-01 | 로그 수준을 올려 남깁니다. 명령만 적는 파일은 없습니다 |

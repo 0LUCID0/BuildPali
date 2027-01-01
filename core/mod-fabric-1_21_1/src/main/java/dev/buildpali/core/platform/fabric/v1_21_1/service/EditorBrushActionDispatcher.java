@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.history.LastToolEdit;
 import dev.buildpali.core.logic.edit.ImagePalette;
 import dev.buildpali.core.logic.edit.paint.BlockPicture;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
@@ -87,6 +88,7 @@ public final class EditorBrushActionDispatcher {
     private EditorBrushActionDispatcher() {}
 
     static boolean throttled(ServerPlayerEntity player) {
+        if (LastToolEdit.runningFor(player)) return false;
         long paid = paidAfter(PAID_AT.getOrDefault(player.getUuid(), 0L), System.currentTimeMillis());
         if (paid < 0) return true;
         PAID_AT.put(player.getUuid(), paid);
@@ -112,6 +114,7 @@ public final class EditorBrushActionDispatcher {
             case "sel_pos2"     -> EditorOpActionDispatcher.setSel(player, p, 2);
             case "apply"        -> {
                 if (throttled(player)) return;
+                LastToolEdit.dabbed(player, p);
                 if ("shape".equals(p.tool())) applyShape(player, p);
                 else applyBrush(player, p);
             }
@@ -130,6 +133,22 @@ public final class EditorBrushActionDispatcher {
     private static void sendImagePreview(ServerPlayerEntity player, ImageBrush brush) {
         List<String> rows = brush == null ? List.of() : brush.preview(player.getUuidAsString(), IMAGE_PREVIEW_SIDE);
         ServerPlayNetworking.send(player, new SelectionCustomPayloads.RegistryIdsPayload("image_brush", rows));
+    }
+
+    /** Whether the brush can be made or the shape's pattern read; a brush that cannot says why. */
+    static boolean canDo(ServerPlayerEntity player, EditorActionPayload p) {
+        if ("configure".equals(p.action())) {
+            if (makeBrush(player, p) != null) return true;
+            configure(player, p);
+            return false;
+        }
+        if (!"shape".equals(p.tool()) || !"apply".equals(p.action())) return true;
+        try {
+            PatternParser.parse(p.block() == null || p.block().isBlank() ? "stone" : p.block(), ShapeBlockResolver::resolveBlock);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     static void configure(ServerPlayerEntity player, EditorActionPayload p) {

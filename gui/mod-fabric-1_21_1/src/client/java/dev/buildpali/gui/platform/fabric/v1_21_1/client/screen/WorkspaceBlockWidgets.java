@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import java.util.Map;
 import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
@@ -68,6 +69,8 @@ final class WorkspaceBlockWidgets {
         ImGuiToolsetLauncher toolsetLauncher();
         ImGuiToolOptionsPanel toolOptionsPanel();
         Set<String> visibleControlIds();
+
+        Map<String, String> controlTexts();
         MinecraftClient client();
     }
 
@@ -96,7 +99,7 @@ final class WorkspaceBlockWidgets {
                 host::saveWorkspaceLayout);
             case SHORTCUTS -> drawDynamicShortcutsBlock(availW, horizontal, st, host);
             case TOOL_OPTIONS -> host.toolOptionsPanel().drawActiveToolOptions(st, horizontal,
-                host.visibleControlIds(), host::openScreen, host::invokeAction);
+                host.visibleControlIds(), host::openScreen, host::invokeAction, host.controlTexts());
             default -> {
                 if (id.panel == null) drawWorkspaceAction(id, horizontal ? 20f : 24f, st, host);
                 else if (!horizontal) host.drawPanelComponent(id.panel, st);

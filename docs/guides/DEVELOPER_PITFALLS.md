@@ -89,7 +89,7 @@
 - `getChunkSkyLight()`는 null일 수 있습니다(ScalableLux, Moonrise).
 - `ServerLightingProvider.enqueue`는 예외를 던질 수 있습니다(Moonrise).
 - 빛 대기열이 비어 보여도 아직 계산 중일 수 있습니다.
-- 자세한 내용은 [모드 호환성 4절](MOD_COMPATIBILITY.md#4-빛-엔진-대체-모드)을 보세요.
+- 자세한 내용은 [모드 호환성(개발자용) 3절](MOD_COMPATIBILITY_INTERNALS.md#3-빛-엔진-대체-모드)을 보세요.
 
 ---
 
@@ -110,7 +110,7 @@
 
 ### 같은 코드를 건드리는 다른 모드와 겹치지 않는 믹스인을 쓴다
 - **규칙:** 다른 모드(Axiom 등)도 거는 코드(낙하 블록, 농지 밟기, 플레이어 피해)에는 취소만 하는 HEAD 주입을 씁니다. 같은 호출에 `@Redirect`를 두 모드가 걸면 충돌합니다.
-- 다른 모드가 메서드를 통째로 바꾸면, 그 안으로 들어가는 믹스인은 플러그인에서 뺍니다([모드 호환성 3절](MOD_COMPATIBILITY.md#3-믹스인-플러그인-함께-깔린-모드에-따라-믹스인-고르기)).
+- 다른 모드가 메서드를 통째로 바꾸면, 그 안으로 들어가는 믹스인은 플러그인에서 뺍니다([모드 호환성(개발자용) 2절](MOD_COMPATIBILITY_INTERNALS.md#2-믹스인-플러그인-함께-깔린-모드에-따라-믹스인-고르기)).
 
 ### 다른 모듈이 새 라이브러리를 쓰면 전체 모드 실행에도 올라가야 한다
 - **있었던 일:** gui가 imgui-java를 `implementation` + `include`로 넣었지만, 전체 모드 실행(`runAllModsClient`, IDE의 All BuildPali Mods Client)은 다른 모듈을 출력 폴더로만 클래스패스에 넣습니다. 그래서 편집기 키를 누르자 `NoClassDefFoundError: imgui/type/ImString`으로 게임이 꺼졌습니다. gui 단독 `runClient`에서는 문제가 없었습니다.

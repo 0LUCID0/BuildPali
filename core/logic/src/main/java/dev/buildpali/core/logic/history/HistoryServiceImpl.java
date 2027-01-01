@@ -901,6 +901,41 @@ public class HistoryServiceImpl implements BranchHistoryService {
         }
     }
 
+    @Override
+    public boolean dropUnchanged(String sourceId, WorldAccess world) {
+        SourceHistory h = histories.get(sourceId);
+        if (h == null) return false;
+        Node newest;
+        ChangeSet changes;
+        synchronized (h.lock) {
+            newest = h.cursor;
+            changes = newest.changeSet;
+        }
+        if (changes == null || !changedNothing(changes, world)) return false;
+        synchronized (h.lock) {
+            if (h.cursor != newest || !newest.children.isEmpty()) return false;
+            h.cursor = newest.parent;
+            h.cursor.children.remove(newest);
+            h.redoBranchIndex = -1;
+            HistoryPersistence.deleteFile(newest);
+        }
+        persistence.saveListsSoon(h);
+        return true;
+    }
+
+    /** Whether every cell of {@code cs} holds the block it had, data included; entities and biomes count as a change. */
+    private static boolean changedNothing(ChangeSet cs, WorldAccess world) {
+        List<ChangeSetImpl> leaves = leavesOrNull(cs);
+        if (leaves == null) return false;
+        for (ChangeSetImpl leaf : leaves) {
+            if (!leaf.getEntityChangesInternal().isEmpty()) return false;
+            for (Map.Entry<BlockPos3i, ChangeSetImpl.BlockChange> c : leaf.getBlockChangesInternal().entrySet()) {
+                if (!BlockChangeTable.sameBlock(c.getValue().getBefore(), world.getBlock(c.getKey()))) return false;
+            }
+        }
+        return true;
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────────
 
     /** Pick which child to move to on redo. */

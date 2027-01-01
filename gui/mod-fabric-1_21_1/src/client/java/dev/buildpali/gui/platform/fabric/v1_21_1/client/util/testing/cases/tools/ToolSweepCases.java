@@ -1218,7 +1218,7 @@ public final class ToolSweepCases {
                 st.shapePreviewMaterial = "gold_block";
             }, 0,
             () -> clickTop(C, 2, 1, 9),
-            () -> TextToolLogic.place(regionMin(D).add(2, 1, 9)), 1);
+            () -> TextToolLogic.place(regionMin(D).add(2, 1, 9), TextToolLogic.facing()), 1);
 
         // feature: the default feature on the floor: its trunk stands on the clicked block, all of it above the floor
         single(CASES, "row.feature", "quick.tool.feature", () -> { }, () -> clickTop(C, 6, 1, 6), d -> {

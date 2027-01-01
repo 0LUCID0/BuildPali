@@ -485,6 +485,8 @@
       if (!el) {
         el = document.createElement("div");
         el.className = "bp-pg-tile";
+        el.tabIndex = 0;
+        el.setAttribute("role", "button");
         parent.appendChild(el);
         map.set(key, el);
       }
@@ -696,6 +698,8 @@
           el.innerHTML = isList
             ? `${iconSpan(iconBase, item.icon, iconSz)}<span class="bp-pg-tile-lbl">${escHtml(item.name[lang])}</span>${showCmd ? `<span class="bp-pg-tile-cmd">${escHtml(item.hint.replace("/bp ", ""))}</span>` : ""}`
             : iconSpan(iconBase, item.icon, iconSz);
+          el.setAttribute("aria-label", item.name[lang]);
+          el.setAttribute("aria-pressed", String(active));
         } else {
           el.classList.toggle("is-active", active);
         }
@@ -711,6 +715,8 @@
           el.innerHTML = isList
             ? `${iconSpan(iconBase, pref.icon, iconSz)}<span class="bp-pg-tile-lbl">${escHtml(folderLabel(entry))}</span><span class="bp-pg-tile-chev">${open ? "v" : ">"}</span>`
             : `${iconSpan(iconBase, pref.icon, iconSz)}<span class="bp-pg-folder-corner" aria-hidden="true"></span>`;
+          el.setAttribute("aria-label", folderLabel(entry));
+          el.setAttribute("aria-expanded", String(open));
         } else {
           el.classList.toggle("is-active", active);
           el.classList.toggle("is-open", open);
@@ -1236,6 +1242,29 @@
           return;
         }
       }
+    });
+
+    // Keyboard: Enter or Space does what a click does; Escape closes the open folder
+    canvasEl.addEventListener("keydown", (e) => {
+      const tile = e.target.closest(".bp-pg-tile");
+      if (!tile || draggingId) return;
+      const folderTile = topNodes.get(openFolderId);
+      if (e.key === "Escape" && targetFolderOpen) {
+        targetFolderOpen = false;
+        folderTile?.focus();
+        return;
+      }
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      if (e.repeat) return;
+      const keyOf = (map) => [...map].find(([, el]) => el === tile)?.[0];
+      const childId = keyOf(childNodes);
+      draggingId = childId ?? keyOf(topNodes);
+      draggingKind = childId ? "TOOL" : findEntry(draggingId)?.kind;
+      dragSourceFolderId = childId ? openFolderId : null;
+      handleCleanClick();
+      resetDrag();
+      if (childId) folderTile?.focus();
     });
 
     canvasEl.addEventListener("pointermove", (e) => {

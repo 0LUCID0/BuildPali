@@ -1,4 +1,5 @@
 ---
+title: BuildPali documentation
 hide:
   - navigation
   - toc

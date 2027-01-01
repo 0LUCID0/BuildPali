@@ -14,7 +14,6 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -138,6 +137,7 @@ public final class FabricLandProtectionService {
         }
         final GameProfile profile = player.getGameProfile();
         final OpacClaims.Claims opac = OpacClaims.of(world, player);
+        final boolean asksEachBlock = !CommonProtection.getProviderIds().isEmpty();
         return new LandProtectionChecker() {
             @Override
             public boolean canModify(int x, int y, int z) {
@@ -149,9 +149,9 @@ public final class FabricLandProtectionService {
 
             @Override
             public boolean mayProtectBox(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
-                return CommonProtection.isAreaProtected(
-                    world, new Box(minX, minY, minZ, maxX + 1.0, maxY + 1.0, maxZ + 1.0))
-                    || opac != null && opac.mayProtect(minX, minZ, maxX, maxZ);
+                // not CommonProtection.isAreaProtected: Flan 1.12.9 says no for a box with somebody's claim in it, and
+                // whole sections were written over the claim; only its answer for a single block holds
+                return asksEachBlock || opac != null && opac.mayProtect(minX, minZ, maxX, maxZ);
             }
         };
     }

@@ -19,7 +19,7 @@ public final class PathCases {
 
     private PathCases() {}
 
-    private static final int REGION_OF_COMMANDS = 456;
+    private static final int REGION_OF_COMMANDS = 462;
     private static final String PLAIN = "grass_block air air air air air";
 
     /** The slope's ground (floor at y 1, a plateau at y 4 from x 9), and one step up to y 2 at x 6 to 8, z 0 to 4. */
