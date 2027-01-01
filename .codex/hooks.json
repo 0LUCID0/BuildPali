@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node 'C:\\Users\\kjm28\\아무거나\\Workspace\\projects\\buildpali\\.codex\\hooks\\pre-command-guard.js'",
+            "command": "node -e \"require(require('child_process').execSync('git rev-parse --show-toplevel').toString().trim()+'/.codex/hooks/pre-command-guard.js')\"",
             "timeout": 20,
             "statusMessage": "Checking command against repo guards"
           }
@@ -19,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node 'C:\\Users\\kjm28\\아무거나\\Workspace\\projects\\buildpali\\.codex\\hooks\\post-edit-check.js'",
+            "command": "node -e \"require(require('child_process').execSync('git rev-parse --show-toplevel').toString().trim()+'/.codex/hooks/post-edit-check.js')\"",
             "timeout": 20
           }
         ]

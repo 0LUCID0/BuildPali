@@ -126,6 +126,7 @@
 | `/bp edit remap material` | `<from> <opts>`<br>`<from> <to> <opts>` | Change one material family to another, keeping each block's form |
 | `/bp edit replace` | `<from> <to> <opts>` | Replace blocks |
 | `/bp edit replace pairs` | `<pairs>` | Several replacements in one pass: from to from to ... |
+| `/bp edit revolve` | `<count>` | Revolve selection around the Y axis into evenly spaced copies |
 | `/bp edit rotate` | `<angle> <axis> <opts>`<br>`<angle> <opts>` | Rotate selection in place (displays: any angle, as display entities) |
 | `/bp edit scatter` | `<pattern> <density> <opts>` | Scatter the pattern on top of the ground across the selection |
 | `/bp edit set` | `<pattern> <opts>` | Fill with blocks |
@@ -338,6 +339,15 @@
 | `/bp object target` |  | Select the object you look at |
 | `/bp object use` | `<id> <opts>` | Select by ID or number; with a type (tree kind=oak) every object of that type |
 
+## query
+
+| Command | Arguments | Description |
+| --- | --- | --- |
+| `/bp query biomes` |  | List biome distribution inside the selection |
+| `/bp query blocks where` | `<mask>` | Count and list blocks matching a mask in the selection |
+| `/bp query history` |  | Query edit history entries |
+| `/bp query objects` |  | List scanned objects in the current session |
+
 ## run
 
 | Command | Arguments | Description |
@@ -377,19 +387,19 @@
 | `/bp selection chunks` |  | The chunks the selection covers |
 | `/bp selection clear` |  | Clear selection |
 | `/bp selection connected` | `<limit> <opts>`<br>`<opts>` | Select the connected blocks of the kind you look at (magic select) |
-| `/bp selection contract` | `<amount> <dir>` | Contract selection |
+| `/bp selection contract` | `<amount> <dir>`<br>`<opts>` | Contract selection |
 | `/bp selection count` | `<pattern>` | Count blocks |
 | `/bp selection cylinder` | `<radius> <height> <opts>` | Select a cylinder around you (or at=x,y,z) |
 | `/bp selection distribution` | `<opts>` | Block distribution |
 | `/bp selection ellipsoid` | `<rx> <ry> <rz> <opts>` | Select an ellipsoid around you (or at=x,y,z) |
-| `/bp selection expand` | `<amount> <dir>` | Expand selection |
+| `/bp selection expand` | `<amount> <dir>`<br>`<opts>` | Expand selection |
 | `/bp selection expand max down` |  | Expand selection down to the world bottom |
 | `/bp selection expand max up` |  | Expand selection up to the world top |
 | `/bp selection expand max vertical` |  | Expand selection to full world height |
 | `/bp selection face` | `<limit>` | Select the connected face of the block you look at |
 | `/bp selection grow` | `<amount>` | Grow the box to take in the blocks touching it |
 | `/bp selection info` |  | Show selection info |
-| `/bp selection inset` | `<amount>` | Inset selection |
+| `/bp selection inset` | `<amount> <sides>` | Inset selection |
 | `/bp selection intersect` |  | Keep only where the selection and the stored region overlap |
 | `/bp selection lasso add` | `<point>` | Add a lasso point (where you stand, or x z) |
 | `/bp selection lasso clear` |  | Clear the lasso's points |
@@ -397,7 +407,7 @@
 | `/bp selection lasso3d add` | `<point>` | Add a point to the 3D lasso |
 | `/bp selection lasso3d clear` |  | Clear the 3D lasso's points |
 | `/bp selection lasso3d finish` |  | Close the 3D lasso into a selection |
-| `/bp selection outset` | `<amount>` | Outset selection |
+| `/bp selection outset` | `<amount> <sides>` | Outset selection |
 | `/bp selection pos1` | `<point>` | Set the first corner: where you stand, or me, aim (the block you look at), pos2 or x y z |
 | `/bp selection pos2` | `<point>` | Set the second corner: where you stand, or me, aim (the block you look at), pos1 or x y z |
 | `/bp selection refine box` |  | Make the selection the box round it |

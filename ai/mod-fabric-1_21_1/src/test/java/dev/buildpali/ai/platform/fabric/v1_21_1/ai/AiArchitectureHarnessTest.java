@@ -34,8 +34,7 @@ public class AiArchitectureHarnessTest {
     private static final String MODEL_NAME = "qwen2.5-coder:7b";
     private static boolean ollamaAvailable = false;
 
-    private static final File BRAIN_DIR = new File("C:/Users/kjm28/.gemini/antigravity/brain/7d27d430-f83b-4b1a-8107-0669abfd5f59");
-    private static final File MC_RUN_DIR = new File("C:/Users/kjm28/아무거나/Workspace/projects/.gradle/mc-run");
+    private static final File OUT_DIR = new File("build/ai-snapshots");
 
     @BeforeAll
     static void checkOllamaAvailability() {
@@ -107,17 +106,10 @@ public class AiArchitectureHarnessTest {
         assertTrue(totalVoxels > 100, "Watchtower should contain substantial voxels (got " + totalVoxels + ")");
 
         // 5. 3D 아이소메트릭 스냅샷 렌더링
-        File brainOut = new File(BRAIN_DIR, "ai_generated_architecture_eval.png");
-        File mcRunOut = new File(MC_RUN_DIR, "ai_generated_architecture_eval.png");
+        File snapshot = new File(OUT_DIR, "ai_generated_architecture_eval.png");
+        VoxelIsometricSnapshotRenderer.renderToFile(world, snapshot, 800, 800);
+        System.out.println("Snapshot: " + snapshot.getAbsolutePath());
 
-        VoxelIsometricSnapshotRenderer.renderToFile(world, brainOut, 800, 800);
-        VoxelIsometricSnapshotRenderer.renderToFile(world, mcRunOut, 800, 800);
-
-        System.out.println("=== In-Game Snapshot Rendered ===");
-        System.out.println("Brain Artifact: " + brainOut.getAbsolutePath());
-        System.out.println("MC Run Dir    : " + mcRunOut.getAbsolutePath());
-
-        assertTrue(brainOut.exists(), "Snapshot must be generated in brain dir");
-        assertTrue(brainOut.length() > 5000, "Rendered image must have non-trivial size");
+        assertTrue(snapshot.length() > 5000, "Rendered image must have non-trivial size");
     }
 }

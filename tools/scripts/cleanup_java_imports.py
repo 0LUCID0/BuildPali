@@ -15,7 +15,7 @@ import re
 import sys
 from collections import defaultdict
 
-GUI_PATH = r"c:\Users\kjm28\아무거나\Workspace\projects\buildpali\gui\mod-fabric-1_21_1\src\client\java"
+GUI_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "gui", "mod-fabric-1_21_1", "src", "client", "java")
 
 FQR_PATTERN = re.compile(
     r'(?<!["\w])'

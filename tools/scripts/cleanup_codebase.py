@@ -24,8 +24,7 @@ def find_workspace():
             return current
         current = os.path.dirname(current)
         
-    # 4. Fallback to hardcoded path
-    return r"c:\Users\kjm28\아무거나\Workspace\projects\buildpali"
+    sys.exit("No settings.gradle.kts above this script or the current folder: pass the workspace path")
 
 def optimize_imports(file_path):
     if not os.path.exists(file_path):
