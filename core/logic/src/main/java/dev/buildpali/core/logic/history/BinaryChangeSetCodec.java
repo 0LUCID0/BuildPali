@@ -29,12 +29,12 @@ import java.util.zip.InflaterInputStream;
  * Atomic, zlib-compressed binary serializer for {@link ChangeSetImpl} and {@link CompoundChangeSet}.
  *
  * <p>Parts: file header and atomic write · simple and compound change sets · palette-compressed sections ·
- * single-cell changes as one varint block · blocks and entity data
+ * single-cell changes as one varint block · kept cells as bits · blocks and entity data
  */
 final class BinaryChangeSetCodec {
 
     private static final int MAGIC = 0x42504831; // "BPH1"
-    static final byte VERSION = 5;
+    static final byte VERSION = 6;
     private static final byte DATA_NONE = 0;
     private static final byte DATA_SNBT = 1;
     private static final byte DATA_RAW = 2;
@@ -248,6 +248,45 @@ final class BinaryChangeSetCodec {
             writeEntityData(out, ec.before);
             writeEntityData(out, ec.after);
         }
+        writeKept(out, impl.kept().layers());
+    }
+
+    private static void writeKept(DataOutputStream out, Map<Long, KeptCells.Layer> sections) throws IOException {
+        List<Block> blocks = new ArrayList<Block>();
+        IdentityHashMap<Block, Integer> ids = new IdentityHashMap<Block, Integer>();
+        int layers = 0;
+        for (KeptCells.Layer first : sections.values()) {
+            for (KeptCells.Layer l = first; l != null; l = l.next) {
+                registerBlock(l.block, blocks, ids);
+                layers++;
+            }
+        }
+        out.writeInt(blocks.size());
+        for (Block b : blocks) writeBlock(out, b);
+        out.writeInt(layers);
+        for (Map.Entry<Long, KeptCells.Layer> e : sections.entrySet()) {
+            for (KeptCells.Layer l = e.getValue(); l != null; l = l.next) {
+                out.writeLong(e.getKey());
+                out.writeInt(indexOf(l.block, ids));
+                out.writeBoolean(l.bits == KeptCells.ALL);
+                if (l.bits != KeptCells.ALL) for (long word : l.bits) out.writeLong(word);
+            }
+        }
+    }
+
+    private static void readKept(DataInputStream in, ReadScratch scratch, KeptCells into) throws IOException {
+        Block[] blocks = new Block[in.readInt()];
+        for (int i = 0; i < blocks.length; i++) blocks[i] = readBlock(in, scratch);
+        for (int left = in.readInt(); left > 0; left--) {
+            long section = in.readLong();
+            Block block = blocks[in.readInt()];
+            long[] bits = KeptCells.ALL;
+            if (!in.readBoolean()) {
+                bits = new long[64];
+                for (int w = 0; w < 64; w++) bits[w] = in.readLong();
+            }
+            into.put(section, block, bits);
+        }
     }
 
     private static ChangeSetImpl readSimple(DataInputStream in) throws IOException {
@@ -322,7 +361,9 @@ final class BinaryChangeSetCodec {
         }
 
         BlockChangeTable table = BlockChangeTable.fromDecodedPages(sections, unifiedPalette, kp, bp, ap, pages, sparseCount);
-        return ChangeSetImpl.fromDecoded(id, desc != null ? desc : "", sourceId, ts, table, entities).madeIn(worldName);
+        ChangeSetImpl read = ChangeSetImpl.fromDecoded(id, desc != null ? desc : "", sourceId, ts, table, entities).madeIn(worldName);
+        readKept(in, scratch, read.kept());
+        return read;
     }
 
     private static long zigZag(long v) {

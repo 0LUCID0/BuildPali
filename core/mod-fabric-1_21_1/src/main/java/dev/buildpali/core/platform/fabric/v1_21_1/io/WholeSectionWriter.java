@@ -35,7 +35,12 @@ final class WholeSectionWriter {
                                 boolean markClientUpdate, IntArrayList deferredClearSys) {
         ChunkSection old = chunk.getSection(si);
         boolean oldEmpty = old.isEmpty();
-        if (oldEmpty && st.isAir()) return 0;
+        boolean keep = changes != null && changes.wantsKept(baseX, baseY, baseZ, baseX + 15, baseY + 15, baseZ + 15);
+        Block there = keep ? FabricWorldAccess.BLOCK_OF_STATE.computeIfAbsent(st, FabricWorldAccess::blockOf) : null;
+        if (oldEmpty && st.isAir()) {
+            if (keep) changes.keptBox(baseX, baseY, baseZ, baseX + 15, baseY + 15, baseZ + 15, there);
+            return 0;
+        }
         if (!oldEmpty && old.hasAny(BlockState::hasBlockEntity)) return -1;
 
         var chunks = h.world.getChunkManager();
@@ -43,7 +48,10 @@ final class WholeSectionWriter {
 
         BlockState first = oldEmpty ? Blocks.AIR.getDefaultState() : old.getBlockState(0, 0, 0);
         if (oldEmpty || !old.hasAny(s -> s != first)) {
-            if (first == st) return 0;
+            if (first == st) {
+                if (keep) changes.keptBox(baseX, baseY, baseZ, baseX + 15, baseY + 15, baseZ + 15, there);
+                return 0;
+            }
             boolean deferSectionStatus = false;
             if (lighting != SideEffects.State.OFF) {
                 bp.set(baseX, baseY, baseZ);
@@ -80,7 +88,16 @@ final class WholeSectionWriter {
         int[] changedCount = new int[1];
         int palSize = scanLiveSection(h, old, st, null, null, changedCount);
         int changed = changedCount[0];
-        if (changed == 0) return 0;
+        if (changed == 0) {   // one block after all, only its palette still names others
+            if (keep) changes.keptBox(baseX, baseY, baseZ, baseX + 15, baseY + 15, baseZ + 15, there);
+            return 0;
+        }
+        if (keep && changed < 4096) {
+            for (int i = 0; i < 4096; i++) {
+                if (h.localPaletteScratch[h.sectionIndexScratch[i] & 0xFFFF] != st) continue;
+                changes.kept(PackedPos.pack(baseX + (i & 15), baseY + (i >> 8), baseZ + (i >> 4 & 15)), there);
+            }
+        }
 
         boolean poi = poiTarget || old.hasAny(PointOfInterestTypes::isPointOfInterest);
         if (changed >= FabricBulkPlacementHelper.SECTION_BULK_THRESHOLD) {
@@ -288,10 +305,17 @@ final class WholeSectionWriter {
             palSize = scanLiveSection(h, live, null, prep.afterStates, prep.afterIndices, changedCount);
             changed = changedCount[0];
         }
-        if (changed == 0) return 0;
-        if (changed < FabricBulkPlacementHelper.SECTION_BULK_THRESHOLD) return -1;
-
         int bx = prep.sectionX << 4, by = prep.sectionY << 4, bz = prep.sectionZ << 4;
+        if (changed > 0 && changed < FabricBulkPlacementHelper.SECTION_BULK_THRESHOLD) return -1;
+        if (changed < 4096 && changes != null && changes.wantsKept(bx, by, bz, bx + 15, by + 15, bz + 15)) {
+            for (int i = 0; i < 4096; i++) {
+                BlockState was = uniform ? first : h.localPaletteScratch[h.sectionIndexScratch[i] & 0xFFFF];
+                if (was != prep.afterStates[prep.afterIndices == null ? 0 : prep.afterIndices[i] & 0xFFFF]) continue;
+                changes.kept(PackedPos.pack(bx + (i & 15), by + (i >> 8), bz + (i >> 4 & 15)),
+                    FabricWorldAccess.BLOCK_OF_STATE.computeIfAbsent(was, FabricWorldAccess::blockOf));
+            }
+        }
+        if (changed == 0) return 0;
         var chunks = h.world.getChunkManager();
         var light = chunks.getLightingProvider();
         BlockPos.Mutable bp = new BlockPos.Mutable();

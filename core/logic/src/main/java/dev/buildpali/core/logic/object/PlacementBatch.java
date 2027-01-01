@@ -29,7 +29,7 @@ public final class PlacementBatch {
         this.left = left;
     }
 
-    /** The cells that change. */
+    /** The cells that change, and those an object newly stands on that hold its block already. */
     public Map<BlockPos3i, Block> writes() { return writes; }
 
     /** Where each object then stands, in the order of the bakes given. */
@@ -46,6 +46,7 @@ public final class PlacementBatch {
     public static PlacementBatch of(List<VoxelObjectPlacement> from, List<VoxelObjectBaker.Bake> to, Function<BlockPos3i, Block> world) {
         Map<BlockPos3i, Block> then = new LinkedHashMap<>();
         for (int i = from.size() - 1; i >= 0; i--) then.putAll(from.get(i).removal());
+        Set<BlockPos3i> lifted = new HashSet<>(then.keySet());
         Function<BlockPos3i, Block> view = p -> {
             Block b = then.get(p);
             return b != null ? b : world.apply(p);
@@ -56,7 +57,12 @@ public final class PlacementBatch {
             then.putAll(plan.writes());
             after.add(plan.after());
         }
-        return new PlacementBatch(changes(then, world), after, 0);
+        Map<BlockPos3i, Block> writes = changes(then, world);
+        // new ground that holds the object's block already is the object's too: written, so that it is remembered
+        then.forEach((p, b) -> {
+            if (!lifted.contains(p)) writes.put(p, b);
+        });
+        return new PlacementBatch(writes, after, 0);
     }
 
     /**

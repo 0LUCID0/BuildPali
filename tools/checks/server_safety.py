@@ -3,7 +3,7 @@
 Parts:
 - Server: one of our own folder and world, started from the built core jar
 - Player: the benchmark's bot plus raw BuildPali packets
-- permissions, packets, other_version, two_players, restart, broken_step, half_saved, kill: the checks, each printing PASS or FAIL with what was seen
+- permissions, packets, other_version, two_players, same_block, restart, broken_step, half_saved, kill: the checks, each printing PASS or FAIL with what was seen
 """
 import argparse
 import glob
@@ -56,14 +56,14 @@ class Player(Mc1211Bot):
 
 
 class Server:
-    def __init__(self, folder, java):
-        self.folder, self.java, self.runs = folder, java, 0
+    def __init__(self, folder, java, heap="4g"):
+        self.folder, self.java, self.heap, self.runs = folder, java, heap, 0
         self.proc = self.rc = self.log = None
 
     def start(self):
         self.runs += 1
         self.proc, self.log = bench.start_server(self.java, self.folder, "fabric-server-launch.jar",
-                                                 ["-Xms1g", "-Xmx4g"], f"console-{self.runs}.log")
+                                                 ["-Xms1g", "-Xmx" + self.heap], f"console-{self.runs}.log")
         self.rc = bench.RconClient("127.0.0.1", bench.RCON_PORT, RCON_PASSWORD)
 
     def stop(self):
@@ -228,6 +228,58 @@ def two_players(s):
     back = s.wait(60, lambda: s.has(hi, "air") and s.has(lo, "air") and s.has((64, 160, 64), "air"))
     check("two.undo_from_another_dimension", back and s.has((64, 160, 64), "obsidian", "the_nether"))
     s.rc.cmd("execute in the_nether run forceload remove all")
+    a.close()
+    b.close()
+    time.sleep(1)
+
+
+def same_block(s):
+    """What one player set stays when the other, who had set the same block there before, undoes (CMD-HISTORY-03)."""
+    a, b = s.player("Alice", op=True), s.player("Bob", op=True)
+    # B covers the last two thirds of A's place and as much again beyond it: cells of both, of A only and of B only
+    for size, step, lo, hi in (("small", 3, (0, 130, 0), (5, 130, 1)), ("medium", 16, (0, 130, 0), (31, 161, 31)),
+                               ("large", 32, (0, 130, 0), (95, 190, 127))):
+        both, end = (lo[0] + step, lo[1], lo[2]), (hi[0] + step, hi[1], hi[2])
+        y, z = (lo[1] + hi[1]) // 2, (lo[2] + hi[2]) // 2
+        shared = [both, hi, ((both[0] + hi[0]) // 2, y, z)]
+        told = len(texts(b))
+        done = edit(s, a, lo, hi, "gold_block")
+        time.sleep(2)
+        done &= edit(s, b, both, end, "gold_block")
+        time.sleep(3)   # its history step is closed
+        check(f"same.{size}.both_edits_done", done and all(s.has(c, "gold_block") for c in shared), str(texts(b)[told:])[-300:])
+        a.bp("history undo")
+        gone = s.wait(60, lambda: s.has(lo, "air") and s.has((both[0] - 1, hi[1], hi[2]), "air"))
+        time.sleep(3)
+        kept = [c for c in shared if s.has(c, "gold_block")]
+        check(f"same.{size}.undo_keeps_what_the_other_set", gone and kept == shared and s.has(end, "gold_block"),
+              f"gone={gone} kept={len(kept)} of {len(shared)}")
+        b.bp("history undo")
+        s.wait(60, lambda: s.has(end, "air"))
+        time.sleep(2)
+        check(f"same.{size}.the_others_undo_gives_the_start_back", all(s.has(c, "air") for c in shared + [end]))
+        select(a, lo, end)   # empty again for the next size
+        a.bp("edit set air")
+        time.sleep(4)
+    # a shape is written by another route than a filled box: the same rule, block by block and large
+    at = (64, 160, 64)
+    for size, radius in (("small_shape", 2), ("large_shape", 28)):
+        cells = [at, (at[0] + radius - 1, at[1], at[2]), (at[0], at[1] - radius + 1, at[2])]
+        for p in (a, b):
+            s.rc.cmd(f"execute in overworld run tp {p.username} {at[0]} {at[1]} {at[2]}")
+            time.sleep(0.5)
+            p.payload(WIRE + "editor_action", b"".join(map(pack_string, ("shape", "apply", "sphere", "gold_block")))
+                      + struct.pack(">ii", radius, radius) + struct.pack(">Q", (at[0] << 38) | (at[2] << 12) | at[1]) + pack_string(""))
+            done = s.wait(20, lambda: all(s.has(c, "gold_block") for c in cells))
+            time.sleep(3)
+        check(f"same.{size}.both_edits_done", done, str(texts(b)[-3:])[-300:])
+        a.bp("history undo")
+        time.sleep(5)
+        kept = [c for c in cells if s.has(c, "gold_block")]
+        check(f"same.{size}.undo_keeps_what_the_other_set", kept == cells, f"kept={len(kept)} of {len(cells)}; A told {texts(a)[-2:]}")
+        b.bp("history undo")
+        check(f"same.{size}.the_others_undo_gives_the_start_back", s.wait(20, lambda: all(s.has(c, "air") for c in cells)))
+        time.sleep(1)
     a.close()
     b.close()
     time.sleep(1)
@@ -476,7 +528,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--work-dir", default=os.path.join(os.path.expanduser("~"), "dev-out", "bp-server-safety"))
     p.add_argument("--ready-server", default=os.path.join(os.path.expanduser("~"), "dev-out", "bp-bench-ab", "fabric"))
-    p.add_argument("--only", default="permissions,packets,other_version,two_players,restart,broken_step,half_saved,kill")
+    p.add_argument("--only", default="permissions,packets,other_version,two_players,same_block,restart,broken_step,half_saved,kill")
     p.add_argument("--accept-eula", action="store_true")
     args = p.parse_args()
     if not args.accept_eula:

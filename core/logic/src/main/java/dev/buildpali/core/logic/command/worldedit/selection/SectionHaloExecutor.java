@@ -167,7 +167,8 @@ final class SectionHaloExecutor {
                                     continue;
                                 }
                                 Block out = ((SingleBlockPattern) pattern).getBlock();
-                                if (out == null || (passCurrentToPattern && BulkBlockWriter.sameBlock(out, worldBlock))) {
+                                // the same block is sent on too: the writer knows whether those cells have to be remembered
+                                if (out == null || (passCurrentToPattern && out == worldBlock)) {
                                     continue;
                                 }
                                 totalMatched += sectionVolume;
