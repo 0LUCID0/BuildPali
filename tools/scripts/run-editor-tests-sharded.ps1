@@ -34,7 +34,7 @@ param(
     [switch]$GuiOnly,
     [switch]$IncludeAuditOnLastShard,
 
-    [string]$JavaHome = "C:\Users\kjm28\.jdks\temurin-25.0.5",
+    [string]$JavaHome = $(if ($env:JAVA_HOME) { $env:JAVA_HOME } else { Join-Path $env:USERPROFILE ".jdks\temurin-25.0.5" }),
     [string]$RunDir = ""
 )
 

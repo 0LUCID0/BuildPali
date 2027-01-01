@@ -1159,7 +1159,7 @@ def format_report(suite: str, repeats: int, infos: dict, rows: list) -> str:
 
 def main():
     p = argparse.ArgumentParser(description="Dedicated-server A/B benchmark for BuildPali vs FAWE")
-    p.add_argument("--work-dir", default=r"C:\Users\kjm28\dev-out\bp-bench-ab")
+    p.add_argument("--work-dir", default=os.path.join(os.path.expanduser("~"), "dev-out", "bp-bench-ab"))
     p.add_argument("--suite", choices=("small", "large", "all", "work", "real"), default="small")
     p.add_argument("--rotate", action="store_true", help="rotate the measured set/undo pairs by round")
     p.add_argument("--inner-reps", type=int, default=1, help="repeat the measured pairs this many times per round")

@@ -15,6 +15,15 @@
 | 자동화 등록 | `register_docs_cleanup_task.ps1` | Windows 작업 스케줄러에 정리 작업 등록 |
 | 데이터셋 큐레이션 | `build_balanced_dataset.py` | 외부 샘플을 균형(train/val/test) 매니페스트로 생성 |
 | ML 환경 설정 | `setup_ml_env.ps1` | 오프라인 건축 모델 학습용 Python 환경 생성 |
+| 코드 정리·감사 보조 | `audit_all_typecasts.py`, `generate_full_cast_inventory.py`, `clean_redundant_casts.py`, `remove_redundant_typecasts.py` | 불필요한 Java 캐스트 감사·목록화·제거 보조 |
+| 코드 정리·감사 보조 | `cleanup_codebase.py`, `cleanup_java_imports.py`, `refactor_slider_rows.py`, `strip_broken_emoji.py`, `safe_git_revert.py` | 코드·import·슬라이더·깨진 이모지 정리 및 안전 되돌리기 보조 |
+
+## 관련 도구 디렉터리
+
+- `tools/audit/`: Tree-Sitter Java AST·의존성 그래프 정적 감사 도구(`bp_audit.py`, `bp_audit_rules.py`, 회귀 테스트 `test_bp_audit.py`)
+- `tools/checks/`: 전용 서버 안전(`server_safety.py`), 5/20명 패킷 부하·소크(`load_and_soak.py`), `we_compat` FAWE 패리티(`we_compat_parity.py`) 검증
+- `tools/bench/`: 전용 서버 A/B 벤치마크(`dedicated_ab_bench.py`, `fawe_bench.py`, `mc1211_bot.py`, `score_vs_fawe.py`)
+- `tools/reach.py`: GUI 모듈 미도달 클래스 정적 검사
 
 > 이 프로젝트는 Windows 개발 환경 기준입니다. 스크립트는 PowerShell(`.ps1`) / 배치(`.bat`) /
 > 크로스플랫폼 Python(`.py`)으로 제공하며, 중복되는 Unix `.sh` 사본은 두지 않습니다.

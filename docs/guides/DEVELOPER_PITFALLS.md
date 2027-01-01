@@ -42,9 +42,21 @@
 - **이유:** 작업 스레드에서 블록 하나를 읽는 데 약 3ms가 걸립니다. 모든 패턴에 지금 블록을 주었더니 set이 25~70배 느려졌습니다.
 - 패턴이 null이나 지금 블록을 돌려주면 "그대로 두기"로 보고 아무것도 쓰지 않습니다.
 
-### `FabricBlockImpl.equals`는 블록 id만 비교한다
-- **생긴 일:** `Block.equals`로 키를 잡은 캐시와 팔레트가 계단의 상태들을 하나로 합쳤습니다.
-- **규칙:** 상태까지 구분해야 하면 동일성(identity)으로 비교합니다. `SimpleBlock`은 값 비교라 괜찮습니다.
+### `Block` 구현체 간 동등성 비교는 속성과 데이터 키까지 확인한다
+- **생긴 일:** 과거 `FabricBlockImpl.equals`가 id만 비교할 때 `Block.equals`로 키를 잡은 캐시·팔레트와 `BatchQueuePumpController`의 수직 박스 병합이 계단·원목 등의 블록 상태를 하나로 덮어썼습니다.
+- **규칙:** `FabricBlockImpl.equals`는 이제 id·속성·데이터 키 부재까지 비교하지만, 구현체(`PlatformBlock`, `SimpleBlock` 등)가 섞이는 코어 로직에서는 `BatchQueuePumpController.sameBlockState`처럼 id·속성·데이터 키를 모두 비교하거나 참조 동일성(identity)으로 구분합니다.
+
+### 월드 높이 상한은 `getHeight()`가 아니라 `getTopY()`다
+- **생긴 일:** `SessionBrushContext.isWithinBounds`가 `pos.getY() < mcWorld.getHeight()`를 써서 오버월드(`bottomY=-64`, `height=384`, `topY=320`)에서 Y=320..383을 유효 범위로 오판했습니다.
+- **규칙:** Y 좌표 상한 비교는 항상 `world.getTopY()`(또는 `world.isInBuildLimit`)를 씁니다. `getHeight()`는 총 높이(칸 수)이지 최대 Y 좌표가 아닙니다.
+
+### 음수 Y(`-64..-1`)를 "표면 없음" 센티널로 쓰지 않는다
+- **생긴 일:** `MeshDeformHeightmapAlgorithms`, `MeshDeform3DAlgorithms`, `MeshDeformCommandHandler`, `ServerSculptHandler`가 표면 없음 센티널로 `-1`과 `surfY < 0`을 써서 오버월드 음수 고도(`-64..-1`) 지형 변형이 0블록으로 조용히 건너뛰어졌습니다.
+- **규칙:** 표면 없음은 `null` 또는 `MeshDeformEngine.NO_SURFACE`(`Integer.MIN_VALUE`)로 나타내고, 유효 범위는 `world.getBottomY()` 이상으로 판정합니다.
+
+### 영역 부피와 한도 추정은 64비트 `long`으로 계산한다
+- **생긴 일:** `BlockCountEstimator`와 `CuboidShape`가 `sizeX * sizeY * sizeZ`를 32비트 `int`로 곱해 `2^31` 이상 선택 영역이 음수로 오버플로되었고, `ServerPreflightManager.holdOverLimit`의 `blocks <= limit` 검사를 우회했습니다.
+- **규칙:** 좌표 차·면적·부피 계산은 `long` 포화 연산(`BlockCountEstimator.estimateLong`)으로 수행하고, 프리플라이트/보안 검사의 예외 처리는 Fail-Open 대신 Fail-Closed로 거절합니다.
 
 ### 선택 상자 밖에 쓰는 새 명령은 `JobFootprint.UNKNOWN`으로 둔다
 - **이유:** `IN_SELECTION` 목록에 든 명령만 "선택 상자 +1칸 안에만 쓴다"고 칩니다. 상자 밖에 쓰는 명령을 여기 넣으면, 겹치는 작업이 동시에 돌아 결과가 실행 순서에 따라 달라집니다.
@@ -91,6 +103,10 @@
 ### 바닐라 생성은 덮어쓰기 층을 거친다
 - **규칙:** 새 생성 경로도 `OverlayStructureWorld`로 생성하고 세션으로 씁니다. ServerWorld에 바로 생성하면 되돌릴 수 없습니다.
 - 청크 섹션에 직접 쓰는 지형지물(`OreFeature`)은 `VanillaGeneration.writesChunksDirectly`로 거절합니다.
+
+### `DecoderHandlerMixin`은 서버 수신(C2S) 패킷의 예외를 막지 않는다
+- **이유:** `DecoderHandler`는 클라이언트(S2C)와 서버(C2S) 양쪽에서 동작합니다. 서버 수신 측에서 추가 바이트 `IOException`을 취소하면 잘못된 클라이언트 프레임이 연결 해제되지 않고 남은 바이트가 다음 패킷으로 재디코딩됩니다.
+- **규칙:** `DecoderHandlerMixin`은 `NetworkSide.SERVERBOUND`일 때 즉시 반환해 바닐라 연결 해제를 유지합니다.
 
 ### 같은 코드를 건드리는 다른 모드와 겹치지 않는 믹스인을 쓴다
 - **규칙:** 다른 모드(Axiom 등)도 거는 코드(낙하 블록, 농지 밟기, 플레이어 피해)에는 취소만 하는 HEAD 주입을 씁니다. 같은 호출에 `@Redirect`를 두 모드가 걸면 충돌합니다.

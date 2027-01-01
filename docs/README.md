@@ -84,5 +84,6 @@
 | [`ai/logic/src/main/resources/ai/prompts/README.md`](../ai/logic/src/main/resources/ai/prompts/README.md) | AI 프롬프트 리소스 폴더 |
 | [`ml/README.md`](../ml/README.md) | Minecraft 없이 모델을 만드는 오프라인 ML 작업 공간 |
 | [MCP 브리지 실행 안내](../tools/mcp-bridge/README.md) | stdio 클라이언트 연결과 로컬 HTTP 서버 설정 |
+| [`tools/audit/bp_audit.py`](../tools/audit/bp_audit.py) | Tree-Sitter Java AST·의존성 그래프 정적 감사 도구(전체/증분·baseline·JSON/Markdown)와 회귀 테스트(`test_bp_audit.py`) |
 | [`tools/scripts/README.md`](../tools/scripts/README.md) | 자동화 스크립트 목록과 사용법 |
 | [`AGENTS.md`](../AGENTS.md) · [`.agents/`](../.agents) | AI 에이전트 작업 규칙(모든 에이전트가 읽는 한 파일. `CLAUDE.md`는 이 파일을 불러오기만 함)과 필요할 때 읽는 스킬(빌드 관리 `bp-build`, GUI 점검, 문구·번역 `bp-i18n`, 디버깅 `bp-debugging`, 테스트 설계 `bp-testing`, 변경 리뷰 `bp-review`). Claude Code는 `.claude/skills/`만 읽으므로(gitignore 됨) 새 기기에서는 `New-Item -ItemType Junction -Path .claude\skills\<이름> -Target .agents\skills\<이름>`으로 연결합니다 |

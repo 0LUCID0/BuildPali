@@ -467,8 +467,8 @@ def prepare(folder, ready):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--work-dir", default=r"C:\Users\kjm28\dev-out\bp-server-safety")
-    p.add_argument("--ready-server", default=r"C:\Users\kjm28\dev-out\bp-bench-ab\fabric")
+    p.add_argument("--work-dir", default=os.path.join(os.path.expanduser("~"), "dev-out", "bp-server-safety"))
+    p.add_argument("--ready-server", default=os.path.join(os.path.expanduser("~"), "dev-out", "bp-bench-ab", "fabric"))
     p.add_argument("--only", default="permissions,packets,other_version,two_players,restart,broken_step,half_saved,kill")
     p.add_argument("--accept-eula", action="store_true")
     args = p.parse_args()

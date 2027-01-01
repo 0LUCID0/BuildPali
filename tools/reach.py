@@ -1,5 +1,3 @@
-import os, re, json, sys, collections
-
 """Classes in the GUI module that nothing reaches from the mod's entry points.
 
 Run: python tools/reach.py  (from anywhere; it finds the repo from its own path)
@@ -7,6 +5,8 @@ A single reference is not enough to call a class live — clusters reference onl
 from the client initializer, both mixin configs, and every GUI class the core module names. Mentions inside
 comments do not count (a package-info that {@link}s a class does not keep it alive).
 """
+
+import os, re, json, sys, collections
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))).replace("\\", "/")
 SRC_DIRS = [("gui/common/src/main/java", "main"), ("gui/mod-fabric-1_21_1/src/main/java", "main"),
@@ -19,7 +19,8 @@ for d, kind in SRC_DIRS:
         for n in names:
             if n.endswith(".java"):
                 p = os.path.join(base, n).replace("\\", "/")
-                files[p] = (kind, open(p, encoding="utf-8", errors="replace").read())
+                with open(p, encoding="utf-8", errors="replace") as fh:
+                    files[p] = (kind, fh.read())
 
 # top-level class per file (by file name), main sources only
 owner = {}

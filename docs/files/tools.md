@@ -8,7 +8,8 @@
 
 ## tools/audit
 
-- `bp_audit.py` — Tree-Sitter Java AST and dependency-graph static analyzer for BuildPali Minecraft runtime risks.
+- `bp_audit.py` — CLI runner, incremental reverse-dependency discovery, baseline diffing, and reporting for BuildPali static audit.
+- `bp_audit_rules.py` — Tree-Sitter Java AST and cross-file dependency rule implementations for bp_audit.
 - `test_bp_audit.py` — Regression tests (positive violations and Minecraft-exempt clean fixtures) for tools/audit/bp_audit.py.
 
 ## tools/bench

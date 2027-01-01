@@ -147,7 +147,7 @@ def read_server_props(server_dir):
 
 def main():
     p = argparse.ArgumentParser(description="5/20-player packet load and bounded soak check")
-    p.add_argument("--server-dir", default=r"C:\Users\kjm28\dev-out\bp-bench-ab\fabric")
+    p.add_argument("--server-dir", default=os.path.join(os.path.expanduser("~"), "dev-out", "bp-bench-ab", "fabric"))
     p.add_argument("--cycles", type=int, default=30)
     p.add_argument("--accept-eula", action="store_true")
     args = p.parse_args()

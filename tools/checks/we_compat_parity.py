@@ -114,8 +114,8 @@ def run_suite(label, server_dir, jar, jvm_args, is_fabric):
 
 def main():
     p = argparse.ArgumentParser(description="we_compat parity check vs FAWE")
-    p.add_argument("--fabric-dir", default=r"C:\Users\kjm28\dev-out\bp-bench-ab\fabric")
-    p.add_argument("--paper-dir", default=r"C:\Users\kjm28\dev-out\bp-bench-ab\paper")
+    p.add_argument("--fabric-dir", default=os.path.join(os.path.expanduser("~"), "dev-out", "bp-bench-ab", "fabric"))
+    p.add_argument("--paper-dir", default=os.path.join(os.path.expanduser("~"), "dev-out", "bp-bench-ab", "paper"))
     p.add_argument("--accept-eula", action="store_true")
     args = p.parse_args()
     if not args.accept_eula:
