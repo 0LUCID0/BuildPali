@@ -32,6 +32,10 @@ Paper Bukkit plugin probe for the dedicated-server A/B benchmark harness, compil
 - `server_safety.py` — Real dedicated-server checks no JUnit test can make: two players at once, a player without permission or of another version, a flood, a server killed during an edit, and undo after a restart.
 - `we_compat_parity.py` — Compares common we_compat WorldEdit/FAWE command lines cell-by-cell between BuildPali (Fabric) and FAWE (Paper).
 
+## tools/docs
+
+- `repo_links.py` — MkDocs hook: links from a site page to a repository file the site leaves out open that file on GitHub instead of a 404.
+
 ## tools/mcp-bridge
 
 - `README.md` — BuildPali MCP stdio-to-HTTP Bridge
