@@ -291,20 +291,35 @@ def vanilla(c, s):
     tap = WireTap()
     there = join(c, s, tap)
     check("vanilla.joins_without_permission", there, types_sent(tap))
+    check("vanilla.no_word_of_the_ai_without_its_permission", there and "/bp ai" not in c.text() and "ai.join" not in c.text())
     op(s)
     check("vanilla.only_the_games_types", bool(tap.trees) and SCORE_HOLDER in types_sent(tap)[-1]
           and max(types_sent(tap)[-1]) < OWN_TYPES_FROM, types_sent(tap))
     first_edit(c, s, "vanilla", there and "Tester" in s.rc.cmd("list"))
     words(c, s)
     ours = [name for name in tap.channels if "buildpali" in name]
+    for text in ("/bp ai status", "/bp ai config", "/bp ai module", "/bp ai plan status", "/bp schematic verify stop"):
+        c.chat(text, 2)
+    raw = sorted(key for key in our_keys() if re.search(r"(?<![\w.])" + re.escape(key) + r"(?![\w.])", c.text()))
+    check("vanilla.reads_words_not_keys", bool(our_keys()) and not raw, raw)
     check("vanilla.no_messages_of_ours", not ours and bool(tap.trees), f"ours={sorted(set(ours))} others={sorted(set(tap.channels))}")
     leave(c, s, "vanilla")
     there = join(c, s, tap)   # an operator already: the list with /bp is sent during the login
     check("vanilla.only_the_games_types_at_login", bool(tap.trees) and SCORE_HOLDER in types_sent(tap)[0]
           and max(types_sent(tap)[0]) < OWN_TYPES_FROM, types_sent(tap))
+    check("vanilla_operator.told_of_the_ai_in_words", "Use /bp ai" in c.text())
     first_edit(c, s, "vanilla_operator", there)
     leave(c, s, "vanilla_operator")
     tap.close()
+
+
+def our_keys():
+    """Every language key of ours with a dot in it."""
+    keys = set()
+    for path in glob.glob(os.path.join(bench.REPO_ROOT, "*", "mod-fabric-1_21_1", "src", "main", "resources", "assets", "*", "lang", "en_us.json")):
+        with open(path, encoding="utf-8") as f:
+            keys.update(k for k in json.load(f) if "." in k)
+    return keys
 
 
 def client_only(c, s):

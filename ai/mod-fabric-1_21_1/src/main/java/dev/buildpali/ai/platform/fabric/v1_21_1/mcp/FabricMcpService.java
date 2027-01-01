@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.mcp;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import dev.buildpali.api.spi.CoreServices;
 import com.google.gson.JsonObject;
 import dev.buildpali.ai.logic.mcp.AccessKeys;
@@ -294,15 +295,15 @@ public class FabricMcpService {
             ServerPlayerEntity owner = s.getPlayerManager().getPlayer(UUID.fromString(p.getCaller().getOwnerId()));
             if (owner == null) return;
             Text what = p.getCommandLine() != null ? Text.literal("/" + p.getCommandLine())
-                : Text.translatable("ai.mcp.proposed.blocks", p.getDescription(), String.valueOf(p.getChangeCount()));
-            owner.sendMessage(Text.translatable("ai.mcp.proposed", p.getCaller().getName(), what)
+                : LocalizationService.translated("ai.mcp.proposed.blocks", p.getDescription(), String.valueOf(p.getChangeCount()));
+            owner.sendMessage(LocalizationService.translated("ai.mcp.proposed", p.getCaller().getName(), what)
                 .append(" ").append(button("ai.mcp.proposed.apply", "/bp ai mcp apply " + p.getProposalId(), Formatting.GREEN))
                 .append(" ").append(button("ai.mcp.proposed.reject", "/bp ai mcp reject " + p.getProposalId(), Formatting.RED)), false);
         });
     }
 
     private static Text button(String key, String command, Formatting color) {
-        return Text.translatable(key).styled(st -> st.withColor(color)
+        return LocalizationService.translated(key).styled(st -> st.withColor(color)
             .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command))
             .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Text.literal(command))));
     }

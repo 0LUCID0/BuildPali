@@ -25,6 +25,8 @@ import org.gradle.api.GradleException
  *  26. Classes nobody names, language keys nobody uses, @Deprecated code (core, api, terrain, 3dio, ai)
  *  27. a packet name written out instead of WireFormat.id (the name carries the number of its format)
  *  28. Version-independent modules (api, core/logic, gui/common) must not import Minecraft, loader, ImGui, or LWJGL
+ *  29. Messages to a client sent past ModClients, which asks whether the client takes them
+ *  30. Text.translatable of our own keys on the server: a client without the mod shows the key
  * Judgement calls (do the docs describe what the code does, are the expected values right) stay in docs/AUDITS.md.
  */
 
@@ -1122,6 +1124,14 @@ tasks.register("staticAudit") {
         fileTree(root) { include("*/mod-fabric-*/src/main/java/**/*.java") }.filter { it.name != "ModClients.java" }.forEach { f ->
             if (Regex("""\bServerPlayNetworking\.(send|canSend)\(""").containsMatchIn(f.readText()))
                 problems += "${f.relativeTo(root).path.replace('\\', '/')}: sends to a client past ModClients"
+        }
+
+        // 30. A server's text goes out with its words (LocalizationService.translated or msg): a game without the mod has
+        // none for our keys. The game's own keys are fine.
+        fileTree(root) { include("*/mod-fabric-*/src/main/java/**/*.java") }.filter { it.name != "LocalizationService.java" }.forEach { f ->
+            Regex("""Text\.translatable\((?!"commands\.|[\w.()]*getTranslationKey\()""").findAll(f.readText()).forEach { _ ->
+                problems += "${f.relativeTo(root).path.replace('\\', '/')}: Text.translatable shows its key without the mod; use LocalizationService.translated"
+            }
         }
 
         if (problems.isNotEmpty()) {

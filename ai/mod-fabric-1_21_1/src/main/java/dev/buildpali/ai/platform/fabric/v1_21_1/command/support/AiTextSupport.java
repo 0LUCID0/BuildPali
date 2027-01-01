@@ -1,8 +1,8 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.support;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import java.util.Locale;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 
 /**
@@ -89,7 +89,7 @@ public final class AiTextSupport {
         String displayCmd = cmd == null ? "" : cmd.trim();
         if (displayCmd.startsWith("/")) displayCmd = displayCmd.substring(1).trim();
         if (displayCmd.startsWith("bp ")) displayCmd = displayCmd.substring(3).trim();
-        return String.format(Locale.ROOT, "[AI] (%d/%d) %s... /bp %s", stepNum, totalSteps, Text.translatable(action).getString(), displayCmd);
+        return String.format(Locale.ROOT, "[AI] (%d/%d) %s... /bp %s", stepNum, totalSteps, LocalizationService.translated(action).getString(), displayCmd);
     }
 
     public static int findGroundLevel(ServerWorld world, BlockPos pos) {

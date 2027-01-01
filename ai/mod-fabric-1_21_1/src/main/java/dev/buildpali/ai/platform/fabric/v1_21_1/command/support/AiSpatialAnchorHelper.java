@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.support;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.spi.SelectionAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
@@ -7,7 +8,6 @@ import net.minecraft.block.BlockState;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.text.Text;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
@@ -325,26 +325,26 @@ public final class AiSpatialAnchorHelper {
             if (shouldBeAerial) {
                 if (heightAboveGround >= 5) {
                     LOG.debug("[AI ANCHOR] Aerial structure detected - keeping aerial Y={} (ground+{})", y, heightAboveGround);
-                    source.sendFeedback(() -> Text.translatable("ai.anchor.aerial_keep"), false);
+                    source.sendFeedback(() -> LocalizationService.translated("ai.anchor.aerial_keep"), false);
                     return anchor;
                 } else {
                     int aerialY = groundY + 20;
                     LOG.debug("[AI ANCHOR] Aerial structure but near ground - adjusting height: Y={} -> Y={}", y, aerialY);
-                    source.sendFeedback(() -> Text.translatable("ai.anchor.aerial_lift"), false);
+                    source.sendFeedback(() -> LocalizationService.translated("ai.anchor.aerial_lift"), false);
                     return new int[] {x, aerialY, z};
                 }
             } else {
                 if (heightAboveGround < 10) {
                     if (y != groundY) {
                         LOG.debug("[AI ANCHOR] Ground structure - adjusting to ground: Y={} -> Y={}", y, groundY);
-                        source.sendFeedback(() -> Text.translatable("ai.anchor.ground_adjust"), false);
+                        source.sendFeedback(() -> LocalizationService.translated("ai.anchor.ground_adjust"), false);
                     }
                     return new int[] {x, groundY, z};
                 } else {
                     final int delta = heightAboveGround;
                     LOG.debug("[AI ANCHOR] Ground structure but in air - adjusting to ground: Y={} -> Y={} (-{} blocks)",
                             y, groundY, heightAboveGround);
-                    source.sendFeedback(() -> Text.translatable("ai.anchor.ground_lower", delta), false);
+                    source.sendFeedback(() -> LocalizationService.translated("ai.anchor.ground_lower", delta), false);
                     return new int[] {x, groundY, z};
                 }
             }

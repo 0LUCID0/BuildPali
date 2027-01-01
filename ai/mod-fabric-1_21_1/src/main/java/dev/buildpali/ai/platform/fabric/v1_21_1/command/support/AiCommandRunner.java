@@ -1,4 +1,5 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.support;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import net.minecraft.server.MinecraftServer;
 
@@ -134,11 +135,11 @@ public final class AiCommandRunner {
             rt.getHistory().recordBuildSession(playerId, "AI Build", cmds);
             List<String> failures = batchFailures.remove(playerId);
             rt.getSession(playerId).noteForNextTurn(resultNote(successCount, totalCommands, failures == null ? List.of() : failures));
-            String updatingMsg = Text.translatable("ai.run.updating").getString();
+            String updatingMsg = LocalizationService.translated("ai.run.updating").getString();
             AiChatEventBridge.sendStatus(player, turnId, updatingMsg);
             if (!structured) {
-                source.sendFeedback(() -> Text.translatable("ai.run.finished_summary", successCount, totalCommands), false);
-                source.sendFeedback(() -> Text.translatable("ai.run.updating"), false);
+                source.sendFeedback(() -> LocalizationService.translated("ai.run.finished_summary", successCount, totalCommands), false);
+                source.sendFeedback(() -> LocalizationService.translated("ai.run.updating"), false);
             }
 
             // let the last async edits settle, then apply final updates on the server thread.
@@ -148,12 +149,12 @@ public final class AiCommandRunner {
                 try {
                     source.getServer().getCommandManager().executeWithPrefix(source, "/bp history compound end");
                 } catch (Exception ignored) {}
-                String donePlain = Text.translatable("ai.run.finished_summary_plain", successCount, totalCommands).getString();
+                String donePlain = LocalizationService.translated("ai.run.finished_summary_plain", successCount, totalCommands).getString();
                 AiChatEventBridge.sendDone(player, turnId, successCount, totalCommands, donePlain);
                 if (structured) {
-                    source.sendFeedback(() -> Text.translatable("ai.run.finished_summary", successCount, totalCommands), false);
+                    source.sendFeedback(() -> LocalizationService.translated("ai.run.finished_summary", successCount, totalCommands), false);
                 } else {
-                    source.sendFeedback(() -> Text.translatable("ai.run.update_done"), false);
+                    source.sendFeedback(() -> LocalizationService.translated("ai.run.update_done"), false);
                 }
                 commandExecutors.remove(playerId);
                 AiContextSupport.initialAnchorStrings.remove(playerId);
@@ -170,14 +171,14 @@ public final class AiCommandRunner {
         double progress = (index * 100.0) / totalCmds;
         ServerPlayerEntity player = source.getPlayer();
         if (player != null) {
-            player.sendMessage(Text.translatable("ai.run.progress_actionbar",
+            player.sendMessage(LocalizationService.translated("ai.run.progress_actionbar",
                 index + 1, totalCmds, String.format("%.0f", progress)), true);
         }
 
         if (cmd == null || cmd.isBlank()) {
             LOG.warn("Command is null or blank, skipping");
             if (!AiChatEventBridge.supportsStructured(player)) {
-                source.sendFeedback(() -> Text.translatable("ai.cmd.skip_no_offset", originalCmd), false);
+                source.sendFeedback(() -> LocalizationService.translated("ai.cmd.skip_no_offset", originalCmd), false);
             }
             source.getServer().execute(() ->
                 executeNextCommand(source, cmds, nextIndex, playerId, rt, autoExecute, completedCommands, totalCmds, turnId));
@@ -192,7 +193,7 @@ public final class AiCommandRunner {
         LOG.debug("{}", progressMsg);
 
         if (autoExecute) {
-            AiChatEventBridge.sendProgress(player, turnId, nextIndex, totalCmds, Text.translatable(AiTextSupport.actionKey(cmd)).getString());
+            AiChatEventBridge.sendProgress(player, turnId, nextIndex, totalCmds, LocalizationService.translated(AiTextSupport.actionKey(cmd)).getString());
             // a fresh executor per command: a late scheduled completion can only touch this command's latch, never the next one's
             final AiCommandExecutor executor = new AiCommandExecutor(COMMAND_EXECUTOR_TIMEOUT_MS);
             commandExecutors.put(playerId, executor);
@@ -205,7 +206,7 @@ public final class AiCommandRunner {
             } catch (Exception e) {
                 LOG.error("Error executing command: {}", cmd, e);
                 executor.markFailed(e);   // preserves the failure; do not markCompleted() after (it would clear the error)
-                Text execErr = Text.translatable("ai.run.exec_error", cmd, AiErrorText.of(e));
+                Text execErr = LocalizationService.translated("ai.run.exec_error", cmd, AiErrorText.of(e));
                 AiChatEventBridge.sendStatus(player, turnId, execErr.getString());
                 if (!AiChatEventBridge.supportsStructured(player)) {
                     source.sendError(execErr);
@@ -244,9 +245,9 @@ public final class AiCommandRunner {
         } else {
             rt.setPending(playerId, cmds.subList(index, cmds.size()), turnId);
             if (!AiChatEventBridge.supportsStructured(player)) {
-                source.sendFeedback(() -> Text.translatable("ai.run.confirm"), false);
-                source.sendFeedback(() -> Text.translatable("ai.run.next_command", cmd), false);
-                source.sendFeedback(() -> Text.translatable("ai.run.approve_reject"), false);
+                source.sendFeedback(() -> LocalizationService.translated("ai.run.confirm"), false);
+                source.sendFeedback(() -> LocalizationService.translated("ai.run.next_command", cmd), false);
+                source.sendFeedback(() -> LocalizationService.translated("ai.run.approve_reject"), false);
             }
         }
     }
@@ -290,7 +291,7 @@ public final class AiCommandRunner {
             if (cleanCmd.isEmpty()) {
                 LOG.warn("Empty command: {}", cmd);
                 executor.markFailed(new IllegalArgumentException("Empty command"));
-                source.sendError(Text.translatable("ai.run.empty_command", cmd));
+                source.sendError(LocalizationService.translated("ai.run.empty_command", cmd));
                 return;
 
             }
@@ -317,7 +318,7 @@ public final class AiCommandRunner {
 
             String refused = AiCommandPolicy.refused(source.getServer().getCommandManager().getDispatcher(), source, cleanCmd);
             if (refused != null) {
-                source.sendError(Text.translatable("ai.cmd.not_allowed", refused));
+                source.sendError(LocalizationService.translated("ai.cmd.not_allowed", refused));
                 executor.markFailed(new SecurityException("the AI may not run " + refused));
                 return;
             }
@@ -388,7 +389,7 @@ public final class AiCommandRunner {
         } catch (Exception e) {
             LOG.error("Command execution failed: {} ({})", cmd, e.getClass().getName(), e);
             executor.markFailed(e);
-            source.sendError(Text.translatable("ai.run.exec_failed", AiErrorText.of(e)));
+            source.sendError(LocalizationService.translated("ai.run.exec_failed", AiErrorText.of(e)));
         }
     }
 

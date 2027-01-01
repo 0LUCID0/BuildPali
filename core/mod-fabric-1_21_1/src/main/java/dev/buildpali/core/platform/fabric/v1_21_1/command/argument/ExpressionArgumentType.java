@@ -1,11 +1,11 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.argument;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
-import net.minecraft.text.Text;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -21,7 +21,7 @@ public final class ExpressionArgumentType implements ArgumentType<String> {
 
     private static final ExpressionArgumentType INSTANCE = new ExpressionArgumentType();
     private static final SimpleCommandExceptionType EMPTY_EXPRESSION =
-        new SimpleCommandExceptionType(Text.translatable("msg.arg.empty_expression"));
+        new SimpleCommandExceptionType(LocalizationService.translated("msg.arg.empty_expression"));
     private static final Collection<String> EXAMPLES = Arrays.asList(
         "y-=2",
         "y+=sin(x/5)*3",

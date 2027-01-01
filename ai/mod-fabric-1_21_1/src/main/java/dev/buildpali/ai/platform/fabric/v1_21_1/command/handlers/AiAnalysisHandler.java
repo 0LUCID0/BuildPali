@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.ai.logic.analysis.SymmetryAnalysis;
@@ -13,7 +14,6 @@ import net.minecraft.registry.Registries;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.text.Text;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
@@ -33,14 +33,14 @@ public final class AiAnalysisHandler {
         ServerPlayerEntity player = source.getPlayer();
 
         if (player == null) {
-            source.sendError(Text.translatable("ai.common.players_only"));
+            source.sendError(LocalizationService.translated("ai.common.players_only"));
             return 0;
         }
 
         HitResult hitResult = player.raycast(20.0, 0.0f, false);
 
         if (hitResult.getType() != HitResult.Type.BLOCK) {
-            source.sendError(Text.translatable("ai.analysis.look_at_block"));
+            source.sendError(LocalizationService.translated("ai.analysis.look_at_block"));
             return 0;
         }
 
@@ -63,8 +63,8 @@ public final class AiAnalysisHandler {
             ServerCommandSource source,
             BlockPos pos,
             TreeAnalyzer.AnalysisResult result) {
-        source.sendFeedback(() -> Text.translatable("ai.analysis.tree.header"), false);
-        source.sendFeedback(() -> Text.translatable("ai.analysis.tree.pos", pos.getX(), pos.getY(), pos.getZ()), false);
+        source.sendFeedback(() -> LocalizationService.translated("ai.analysis.tree.header"), false);
+        source.sendFeedback(() -> LocalizationService.translated("ai.analysis.tree.pos", pos.getX(), pos.getY(), pos.getZ()), false);
 
         String typeColor;
         String typeKey;
@@ -83,11 +83,11 @@ public final class AiAnalysisHandler {
                 break;
         }
 
-        source.sendFeedback(() -> Text.translatable("ai.analysis.tree.type", typeColor, Text.translatable(typeKey)), false);
-        source.sendFeedback(() -> Text.translatable("ai.analysis.tree.confidence",
+        source.sendFeedback(() -> LocalizationService.translated("ai.analysis.tree.type", typeColor, LocalizationService.translated(typeKey)), false);
+        source.sendFeedback(() -> LocalizationService.translated("ai.analysis.tree.confidence",
                 String.format("%.1f", result.getConfidence() * 100)), false);
-        source.sendFeedback(() -> Text.translatable("ai.analysis.tree.reason", result.getReason()), false);
-        source.sendFeedback(() -> Text.translatable("ai.analysis.divider"), false);
+        source.sendFeedback(() -> LocalizationService.translated("ai.analysis.tree.reason", result.getReason()), false);
+        source.sendFeedback(() -> LocalizationService.translated("ai.analysis.divider"), false);
     }
 
     private static void addResultToAiSession(

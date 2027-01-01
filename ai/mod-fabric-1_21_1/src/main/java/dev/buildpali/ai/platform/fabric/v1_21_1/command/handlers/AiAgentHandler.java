@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiErrorText;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
@@ -61,7 +62,7 @@ public final class AiAgentHandler {
             return true;
         }
         if (!structured) {
-            source.sendFeedback(() -> Text.translatable("ai.agent.autoexec_denied"), false);
+            source.sendFeedback(() -> LocalizationService.translated("ai.agent.autoexec_denied"), false);
         }
         return false;
     }
@@ -76,21 +77,21 @@ public final class AiAgentHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendError(Text.translatable("ai.common.players_only"));
+            source.sendError(LocalizationService.translated("ai.common.players_only"));
             return 0;
         }
         List<WorldObjectScanner.DetectedObject> objects = WorldObjectScanner.scan(player.getServerWorld(), player.getBlockPos());
         if (objects.isEmpty()) {
-            source.sendFeedback(() -> Text.translatable("ai.scan.none"), false);
+            source.sendFeedback(() -> LocalizationService.translated("ai.scan.none"), false);
             return Command.SINGLE_SUCCESS;
         }
-        source.sendFeedback(() -> Text.translatable("ai.scan.header", objects.size()), false);
+        source.sendFeedback(() -> LocalizationService.translated("ai.scan.header", objects.size()), false);
         BlockPos from = player.getBlockPos();
         int i = 1;
         for (WorldObjectScanner.DetectedObject o : objects) {
             final int idx = i++;
             final String line = o.describe(from);
-            source.sendFeedback(() -> Text.translatable("ai.scan.entry", idx, line), false);
+            source.sendFeedback(() -> LocalizationService.translated("ai.scan.entry", idx, line), false);
         }
         return Command.SINGLE_SUCCESS;
     }
@@ -104,14 +105,14 @@ public final class AiAgentHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendError(Text.translatable("ai.common.players_only"));
+            source.sendError(LocalizationService.translated("ai.common.players_only"));
             return 0;
         }
 
         AiRuntime r = rt();
         AiConfig cfg = r.getConfig();
         if (!cfg.hasApiKey()) {
-            source.sendError(Text.translatable(
+            source.sendError(LocalizationService.translated(
                     cfg.isUseLocalLlm() ? "ai.common.api_local_missing" : "ai.common.api_openai_missing",
                     r.getLoader().getConfigPath().toString()));
             return 0;
@@ -120,14 +121,14 @@ public final class AiAgentHandler {
         BlockPos from = player.getBlockPos();
         List<WorldObjectScanner.DetectedObject> objects = WorldObjectScanner.scan(player.getServerWorld(), from);
         if (objects.isEmpty()) {
-            source.sendFeedback(() -> Text.translatable("ai.scan.none"), false);
+            source.sendFeedback(() -> LocalizationService.translated("ai.scan.none"), false);
             return Command.SINGLE_SUCCESS;
         }
 
         String playerId = player.getUuidAsString();
         String worldKey = player.getServerWorld().getRegistryKey().getValue().toString();
         String localeCode = AiContextSupport.getPlayerLocaleCode(player);
-        source.sendFeedback(() -> Text.translatable("ai.objectify.progress", objects.size()), false);
+        source.sendFeedback(() -> LocalizationService.translated("ai.objectify.progress", objects.size()), false);
 
         var server = source.getServer();
         CompletableFuture.runAsync(() -> {
@@ -137,18 +138,18 @@ public final class AiAgentHandler {
                 AiObjectInference.remember(playerId, worldKey, labelled, from);
                 server.execute(() -> {
                     if (player.isDisconnected()) return;
-                    source.sendFeedback(() -> Text.translatable("ai.objectify.header", labelled.size()), false);
+                    source.sendFeedback(() -> LocalizationService.translated("ai.objectify.header", labelled.size()), false);
                     int i = 1;
                     for (AiObjectInference.LabeledObject lo : labelled) {
                         final int idx = i++;
                         final String line = lo.describe(from);
-                        source.sendFeedback(() -> Text.translatable("ai.scan.entry", idx, line), false);
+                        source.sendFeedback(() -> LocalizationService.translated("ai.scan.entry", idx, line), false);
                     }
                 });
             } catch (Exception e) {
                 server.execute(() -> {
                     if (player.isDisconnected()) return;
-                    source.sendError(Text.translatable("ai.common.failed", AiErrorText.of(e)));
+                    source.sendError(LocalizationService.translated("ai.common.failed", AiErrorText.of(e)));
                 });
             }
         }).exceptionally(t -> {
@@ -163,23 +164,23 @@ public final class AiAgentHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendError(Text.translatable("ai.common.players_only"));
+            source.sendError(LocalizationService.translated("ai.common.players_only"));
             return 0;
         }
         final String label = name == null ? "" : name.trim();
         if (label.isEmpty()) {
-            source.sendError(Text.translatable("ai.object.name_required"));
+            source.sendError(LocalizationService.translated("ai.object.name_required"));
             return 0;
         }
         int[] b = AiContextSupport.getSelectionBounds(player);
         if (b == null || b.length != 6) {
-            source.sendError(Text.translatable("ai.object.no_selection"));
+            source.sendError(LocalizationService.translated("ai.object.no_selection"));
             return 0;
         }
         WorldObjectScanner.DetectedObject obj =
                 WorldObjectScanner.fromRegion(player.getServerWorld(), b[0], b[1], b[2], b[3], b[4], b[5]);
         if (obj == null) {
-            source.sendError(Text.translatable("ai.object.region_invalid"));
+            source.sendError(LocalizationService.translated("ai.object.region_invalid"));
             return 0;
         }
         BlockPos from = player.getBlockPos();
@@ -187,7 +188,7 @@ public final class AiAgentHandler {
         AiObjectInference.add(player.getUuidAsString(), worldKey,
                 new AiObjectInference.LabeledObject(obj, label), from);
         final String line = obj.describe(from);
-        source.sendFeedback(() -> Text.translatable("ai.object.added", label, line), false);
+        source.sendFeedback(() -> LocalizationService.translated("ai.object.added", label, line), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -196,20 +197,20 @@ public final class AiAgentHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendError(Text.translatable("ai.common.players_only"));
+            source.sendError(LocalizationService.translated("ai.common.players_only"));
             return 0;
         }
         final String label = name == null ? "" : name.trim();
         if (label.isEmpty()) {
-            source.sendError(Text.translatable("ai.object.name_required"));
+            source.sendError(LocalizationService.translated("ai.object.name_required"));
             return 0;
         }
         int removed = AiObjectInference.remove(player.getUuidAsString(), label);
         if (removed == 0) {
-            source.sendFeedback(() -> Text.translatable("ai.object.remove_none", label), false);
+            source.sendFeedback(() -> LocalizationService.translated("ai.object.remove_none", label), false);
             return 0;
         }
-        source.sendFeedback(() -> Text.translatable("ai.object.removed", removed, label), false);
+        source.sendFeedback(() -> LocalizationService.translated("ai.object.removed", removed, label), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -218,25 +219,25 @@ public final class AiAgentHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendError(Text.translatable("ai.common.players_only"));
+            source.sendError(LocalizationService.translated("ai.common.players_only"));
             return 0;
         }
         List<String> lines = AiObjectInference.recent(player.getUuidAsString());
         if (lines.isEmpty()) {
-            source.sendFeedback(() -> Text.translatable("ai.object.list_none"), false);
+            source.sendFeedback(() -> LocalizationService.translated("ai.object.list_none"), false);
             return Command.SINGLE_SUCCESS;
         }
-        source.sendFeedback(() -> Text.translatable("ai.object.list_header", lines.size()), false);
+        source.sendFeedback(() -> LocalizationService.translated("ai.object.list_header", lines.size()), false);
         int i = 1;
         for (String line : lines) {
             final int idx = i++;
-            source.sendFeedback(() -> Text.translatable("ai.scan.entry", idx, line), false);
+            source.sendFeedback(() -> LocalizationService.translated("ai.scan.entry", idx, line), false);
         }
         return Command.SINGLE_SUCCESS;
     }
 
     private static Text missingApiKeyText(AiConfig cfg, AiRuntime r) {
-        return Text.translatable(
+        return LocalizationService.translated(
                 cfg.isUseLocalLlm() ? "ai.common.api_local_missing" : "ai.common.api_openai_missing",
                 r.getLoader().getConfigPath().toString());
     }
@@ -259,10 +260,10 @@ public final class AiAgentHandler {
                     AiContextSupport.sendAiChatMessage(source, prose);
                 }
             } else {
-                String noCmdMsg = Text.translatable("ai.agent.no_commands").getString();
+                String noCmdMsg = LocalizationService.translated("ai.agent.no_commands").getString();
                 AiChatEventBridge.sendReply(player, turnId, noCmdMsg, List.of(), false, "");
                 if (!structured) {
-                    source.sendFeedback(() -> Text.translatable("ai.agent.no_commands"), false);
+                    source.sendFeedback(() -> LocalizationService.translated("ai.agent.no_commands"), false);
                 }
             }
             return;
@@ -270,7 +271,7 @@ public final class AiAgentHandler {
 
         String displayReply = !prose.isEmpty()
                 ? prose
-                : Text.translatable("ai.agent.plan_ready", cmds.size()).getString();
+                : LocalizationService.translated("ai.agent.plan_ready", cmds.size()).getString();
         boolean autoExec = effectiveAutoExecute(source, cfg, structured);
         AiChatEventBridge.sendReply(player, turnId, displayReply, cmds, !autoExec, jobId);
         if (!structured) {
@@ -289,7 +290,7 @@ public final class AiAgentHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendError(Text.translatable("ai.common.players_only"));
+            source.sendError(LocalizationService.translated("ai.common.players_only"));
             return 0;
         }
         String playerId = player.getUuidAsString();
@@ -297,7 +298,7 @@ public final class AiAgentHandler {
         List<String> cmds = r.consumePending(playerId);
         String turnId = r.consumePendingTurnId(playerId);
         if (cmds == null || cmds.isEmpty()) {
-            source.sendFeedback(() -> Text.translatable("ai.approve.none"), false);
+            source.sendFeedback(() -> LocalizationService.translated("ai.approve.none"), false);
             return 0;
         }
         if (turnId == null || turnId.isBlank()) {
@@ -306,7 +307,7 @@ public final class AiAgentHandler {
         String jobId = "ai_approve_" + playerId + "_" + System.currentTimeMillis();
         AiCommandRunner.executeCommandsSequentially(source, cmds, playerId, r, true, turnId, jobId);
         if (!AiChatEventBridge.supportsStructured(player)) {
-            source.sendFeedback(() -> Text.translatable("ai.approve.executed", cmds.size()), false);
+            source.sendFeedback(() -> LocalizationService.translated("ai.approve.executed", cmds.size()), false);
         }
         return Command.SINGLE_SUCCESS;
     }
@@ -315,7 +316,7 @@ public final class AiAgentHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendError(Text.translatable("ai.common.players_only"));
+            source.sendError(LocalizationService.translated("ai.common.players_only"));
             return 0;
         }
         AiRuntime r = rt();
@@ -335,9 +336,9 @@ public final class AiAgentHandler {
 
         String context = AiContextSupport.buildContext(source);
         String localeCode = AiContextSupport.getPlayerLocaleCode(player);
-        AiChatEventBridge.sendStatus(player, turnId, Text.translatable("ai.chat.progress").getString());
+        AiChatEventBridge.sendStatus(player, turnId, LocalizationService.translated("ai.chat.progress").getString());
         if (!structured) {
-            source.sendFeedback(() -> Text.translatable("ai.chat.progress"), false);
+            source.sendFeedback(() -> LocalizationService.translated("ai.chat.progress"), false);
         }
 
         var server = source.getServer();
@@ -349,14 +350,14 @@ public final class AiAgentHandler {
 
                 server.execute(() -> {
                     if (player.isDisconnected()) return;
-                    String reply = raw.isEmpty() ? Text.translatable("ai.chat.empty").getString() : raw;
+                    String reply = raw.isEmpty() ? LocalizationService.translated("ai.chat.empty").getString() : raw;
                     AiChatEventBridge.sendReply(player, turnId, reply, List.of(), false, "");
                     AiContextSupport.handleChatResponse(source, raw);
                 });
             } catch (Exception e) {
                 server.execute(() -> {
                     if (player.isDisconnected()) return;
-                    Text errText = Text.translatable("ai.common.failed", AiErrorText.of(e));
+                    Text errText = LocalizationService.translated("ai.common.failed", AiErrorText.of(e));
                     AiChatEventBridge.sendError(player, turnId, errText.getString());
                     source.sendError(errText);
                 });
@@ -373,7 +374,7 @@ public final class AiAgentHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendError(Text.translatable("ai.common.players_only"));
+            source.sendError(LocalizationService.translated("ai.common.players_only"));
             return 0;
         }
         return agentWithPrompt(ctx, prompt);
@@ -383,7 +384,7 @@ public final class AiAgentHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendError(Text.translatable("ai.common.players_only"));
+            source.sendError(LocalizationService.translated("ai.common.players_only"));
             return 0;
         }
 
@@ -433,7 +434,7 @@ public final class AiAgentHandler {
         String context = AiContextSupport.buildContext(source);
         String localeCode = AiContextSupport.getPlayerLocaleCode(player);
 
-        AiChatEventBridge.sendStatus(player, turnId, Text.translatable("ai.agent.planning").getString());
+        AiChatEventBridge.sendStatus(player, turnId, LocalizationService.translated("ai.agent.planning").getString());
 
         int[] resolvedAnchor = AiContextSupport.resolveAnchor(source);
         if (resolvedAnchor != null) {
@@ -444,7 +445,7 @@ public final class AiAgentHandler {
             AiContextSupport.initialAnchorStrings.put(playerId, anchorString);
             LOG.debug("Initial anchor stored for player {}: {}", playerId, anchorString);
             if (!structured) {
-                source.sendFeedback(() -> Text.translatable("ai.agent.anchor_set",
+                source.sendFeedback(() -> LocalizationService.translated("ai.agent.anchor_set",
                         initialAnchor[0], initialAnchor[1], initialAnchor[2]), false);
             }
         } else {
@@ -452,7 +453,7 @@ public final class AiAgentHandler {
         }
 
         if (!structured) {
-            source.sendFeedback(() -> Text.translatable("ai.agent.planning"), false);
+            source.sendFeedback(() -> LocalizationService.translated("ai.agent.planning"), false);
         }
 
         var server = source.getServer();
@@ -491,7 +492,7 @@ public final class AiAgentHandler {
             } catch (Exception e) {
                 server.execute(() -> {
                     if (player.isDisconnected()) return;
-                    Text errText = Text.translatable("ai.common.failed", AiErrorText.of(e));
+                    Text errText = LocalizationService.translated("ai.common.failed", AiErrorText.of(e));
                     AiChatEventBridge.sendError(player, turnId, errText.getString());
                     source.sendError(errText);
                 });
@@ -508,7 +509,7 @@ public final class AiAgentHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendError(Text.translatable("ai.common.players_only"));
+            source.sendError(LocalizationService.translated("ai.common.players_only"));
             return 0;
         }
 
@@ -544,7 +545,7 @@ public final class AiAgentHandler {
         ToolRegistry registry = ToolRegistry.createDefault();
         MasterSubagentOrchestrator orchestrator = new MasterSubagentOrchestrator(registry);
 
-        Text startMsg = Text.translatable("ai.orchestrate.start", prompt);
+        Text startMsg = LocalizationService.translated("ai.orchestrate.start", prompt);
         AiChatEventBridge.sendStatus(player, turnId, startMsg.getString());
         if (!structured) {
             source.sendFeedback(() -> startMsg, false);
@@ -577,7 +578,7 @@ public final class AiAgentHandler {
                 LOG.error("Master orchestration failed", e);
                 server.execute(() -> {
                     if (player.isDisconnected()) return;
-                    Text errText = Text.translatable("ai.orchestrate.failed", AiErrorText.of(e));
+                    Text errText = LocalizationService.translated("ai.orchestrate.failed", AiErrorText.of(e));
                     AiChatEventBridge.sendError(player, turnId, errText.getString());
                     source.sendError(errText);
                 });

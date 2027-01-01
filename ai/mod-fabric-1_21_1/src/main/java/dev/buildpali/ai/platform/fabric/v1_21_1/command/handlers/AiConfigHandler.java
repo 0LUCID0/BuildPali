@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 
@@ -8,7 +9,6 @@ import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiConfig;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiRuntime;
 
 import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.text.Text;
 
 
 /** /bp ai configuration 서브커맨드 핸들러 (i18n). */
@@ -37,7 +37,7 @@ public final class AiConfigHandler {
                 "ai.config.help.localCacheTtl"
         };
         for (String k : keys) {
-            src.sendFeedback(() -> Text.translatable(k), false);
+            src.sendFeedback(() -> LocalizationService.translated(k), false);
         }
         return Command.SINGLE_SUCCESS;
     }
@@ -54,7 +54,7 @@ public final class AiConfigHandler {
         ServerCommandSource src = ctx.getSource();
         Boolean parsed = parseToggle(enabled);
         if (parsed == null) {
-            src.sendError(Text.translatable("ai.config.toggle.invalid", enabled));
+            src.sendError(LocalizationService.translated("ai.config.toggle.invalid", enabled));
             return 0;
         }
         AiRuntime r = rt();
@@ -62,7 +62,7 @@ public final class AiConfigHandler {
         boolean useLocal = parsed;
         cfg.setUseLocalLlm(useLocal);
         r.saveConfig();
-        src.sendFeedback(() -> Text.translatable(useLocal ? "ai.config.useLocal.on" : "ai.config.useLocal.off"), false);
+        src.sendFeedback(() -> LocalizationService.translated(useLocal ? "ai.config.useLocal.on" : "ai.config.useLocal.off"), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -71,8 +71,8 @@ public final class AiConfigHandler {
         AiRuntime r = rt();
         r.getConfig().setModel(modelName);
         r.saveConfig();
-        src.sendFeedback(() -> Text.translatable("ai.config.model.set", modelName), false);
-        src.sendFeedback(() -> Text.translatable("ai.config.model.hint"), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.config.model.set", modelName), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.config.model.hint"), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -81,14 +81,14 @@ public final class AiConfigHandler {
         AiRuntime r = rt();
         String trimmed = normalizeModelName(modelName);
         if (trimmed.isEmpty()) {
-            src.sendError(Text.translatable("ai.config.localModel.empty"));
+            src.sendError(LocalizationService.translated("ai.config.localModel.empty"));
             return 0;
         }
         r.getConfig().setLocalLlmModel(trimmed);
         r.saveConfig();
-        src.sendFeedback(() -> Text.translatable("ai.config.localModel.set", trimmed), false);
-        src.sendFeedback(() -> Text.translatable("ai.config.localModel.pullHint", trimmed), false);
-        src.sendFeedback(() -> Text.translatable("ai.config.localModel.quoteHint"), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.config.localModel.set", trimmed), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.config.localModel.pullHint", trimmed), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.config.localModel.quoteHint"), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -98,8 +98,8 @@ public final class AiConfigHandler {
         r.getConfig().setOpenAiApiKey(apiKey);
         r.saveConfig();
         String masked = apiKey.length() > 10 ? apiKey.substring(0, 10) + "..." : "***";
-        src.sendFeedback(() -> Text.translatable("ai.config.apiKey.set", masked), false);
-        src.sendFeedback(() -> Text.translatable("ai.config.apiKey.hint"), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.config.apiKey.set", masked), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.config.apiKey.hint"), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -109,15 +109,15 @@ public final class AiConfigHandler {
         try {
             double temp = Double.parseDouble(tempStr);
             if (temp < 0 || temp > 1) {
-                src.sendError(Text.translatable("ai.config.temp.range"));
+                src.sendError(LocalizationService.translated("ai.config.temp.range"));
                 return 0;
             }
             r.getConfig().setTemperature(temp);
             r.saveConfig();
-            src.sendFeedback(() -> Text.translatable("ai.config.temp.set", temp), false);
+            src.sendFeedback(() -> LocalizationService.translated("ai.config.temp.set", temp), false);
             return Command.SINGLE_SUCCESS;
         } catch (NumberFormatException e) {
-            src.sendError(Text.translatable("ai.config.number.invalid", "0.4"));
+            src.sendError(LocalizationService.translated("ai.config.number.invalid", "0.4"));
             return 0;
         }
     }
@@ -126,14 +126,14 @@ public final class AiConfigHandler {
         ServerCommandSource src = ctx.getSource();
         Boolean parsed = parseToggle(enabled);
         if (parsed == null) {
-            src.sendError(Text.translatable("ai.config.toggle.invalid", enabled));
+            src.sendError(LocalizationService.translated("ai.config.toggle.invalid", enabled));
             return 0;
         }
         AiRuntime r = rt();
         boolean autoExec = parsed;
         r.getConfig().setAutoExecute(autoExec);
         r.saveConfig();
-        src.sendFeedback(() -> Text.translatable(autoExec ? "ai.config.autoExec.on" : "ai.config.autoExec.off"), false);
+        src.sendFeedback(() -> LocalizationService.translated(autoExec ? "ai.config.autoExec.on" : "ai.config.autoExec.off"), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -143,15 +143,15 @@ public final class AiConfigHandler {
         try {
             long seconds = Long.parseLong(secondsStr);
             if (seconds < 0 || seconds > 86400) {
-                src.sendError(Text.translatable("ai.config.ttl.range"));
+                src.sendError(LocalizationService.translated("ai.config.ttl.range"));
                 return 0;
             }
             r.getConfig().setLocalModelsCacheTtlSeconds(seconds);
             r.saveConfig();
-            src.sendFeedback(() -> Text.translatable("ai.config.ttl.set", seconds), false);
+            src.sendFeedback(() -> LocalizationService.translated("ai.config.ttl.set", seconds), false);
             return Command.SINGLE_SUCCESS;
         } catch (NumberFormatException e) {
-            src.sendError(Text.translatable("ai.config.number.invalid", "300"));
+            src.sendError(LocalizationService.translated("ai.config.number.invalid", "300"));
             return 0;
         }
     }
@@ -162,7 +162,7 @@ public final class AiConfigHandler {
         try {
             int tokens = Integer.parseInt(tokensStr);
             if (tokens < 128 || tokens > 16384) {
-                src.sendError(Text.translatable("ai.config.tokens.range"));
+                src.sendError(LocalizationService.translated("ai.config.tokens.range"));
                 return 0;
             }
             r.getConfig().setMaxTokens(tokens);
@@ -172,10 +172,10 @@ public final class AiConfigHandler {
             else if (tokens <= 1024) sizeKey = "ai.config.tokens.medium";
             else if (tokens <= 2048) sizeKey = "ai.config.tokens.large";
             else sizeKey = "ai.config.tokens.xlarge";
-            src.sendFeedback(() -> Text.translatable("ai.config.tokens.set", tokens, Text.translatable(sizeKey)), false);
+            src.sendFeedback(() -> LocalizationService.translated("ai.config.tokens.set", tokens, LocalizationService.translated(sizeKey)), false);
             return Command.SINGLE_SUCCESS;
         } catch (NumberFormatException e) {
-            src.sendError(Text.translatable("ai.config.number.invalid", "1024"));
+            src.sendError(LocalizationService.translated("ai.config.number.invalid", "1024"));
             return 0;
         }
     }
@@ -184,14 +184,14 @@ public final class AiConfigHandler {
         ServerCommandSource src = ctx.getSource();
         Boolean parsed = parseToggle(enabled);
         if (parsed == null) {
-            src.sendError(Text.translatable("ai.config.toggle.invalid", enabled));
+            src.sendError(LocalizationService.translated("ai.config.toggle.invalid", enabled));
             return 0;
         }
         AiRuntime r = rt();
         boolean enable = parsed;
         r.getConfig().setEnableChainOfThought(enable);
         r.saveConfig();
-        src.sendFeedback(() -> Text.translatable(enable ? "ai.config.cot.on" : "ai.config.cot.off"), false);
+        src.sendFeedback(() -> LocalizationService.translated(enable ? "ai.config.cot.on" : "ai.config.cot.off"), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -199,14 +199,14 @@ public final class AiConfigHandler {
         ServerCommandSource src = ctx.getSource();
         Boolean parsed = parseToggle(enabled);
         if (parsed == null) {
-            src.sendError(Text.translatable("ai.config.toggle.invalid", enabled));
+            src.sendError(LocalizationService.translated("ai.config.toggle.invalid", enabled));
             return 0;
         }
         AiRuntime r = rt();
         boolean enable = parsed;
         r.getConfig().setEnableFewShot(enable);
         r.saveConfig();
-        src.sendFeedback(() -> Text.translatable(enable ? "ai.config.fewshot.on" : "ai.config.fewshot.off"), false);
+        src.sendFeedback(() -> LocalizationService.translated(enable ? "ai.config.fewshot.on" : "ai.config.fewshot.off"), false);
         return Command.SINGLE_SUCCESS;
     }
 

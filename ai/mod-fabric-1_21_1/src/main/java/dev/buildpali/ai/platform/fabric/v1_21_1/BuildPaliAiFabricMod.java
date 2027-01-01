@@ -1,4 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1;
+import dev.buildpali.api.platform.PermissionUtil;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import dev.buildpali.ai.logic.pipeline.PromptLoader;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpRegistry;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpRegistry.CategoryHelp;
@@ -11,7 +13,6 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
 
 
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiRuntime;
@@ -96,12 +97,13 @@ public class BuildPaliAiFabricMod implements ModInitializer {
                     ServerPlayerEntity player = handler.getPlayer();
                     if (player == null) return;
                     String uuid = player.getUuidAsString();
-                    if (uuid == null || !aiRuntime.markJoinGuideShown(uuid)) return;
+                    if (uuid == null || !PermissionUtil.hasPermission(player.getCommandSource(), "buildpali.ai", 2)) return;
+                    if (!aiRuntime.markJoinGuideShown(uuid)) return;
 
                     server.execute(() -> {
                         try {
                             player.sendMessage(
-                                Text.translatable("ai.join.guide"),
+                                LocalizationService.translated("ai.join.guide"),
                                 false
                             );
                         } catch (Throwable ignored) {}
@@ -116,7 +118,7 @@ public class BuildPaliAiFabricMod implements ModInitializer {
                                     server.execute(() -> {
                                         try {
                                             player.sendMessage(
-                                                Text.translatable("ai.join.local_models", models.size(), summary),
+                                                LocalizationService.translated("ai.join.local_models", models.size(), summary),
                                                 false
                                             );
                                         } catch (Throwable ignored) {}

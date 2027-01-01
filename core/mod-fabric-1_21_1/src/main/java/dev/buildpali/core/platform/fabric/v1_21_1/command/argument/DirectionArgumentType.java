@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.argument;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import com.mojang.brigadier.StringReader;
 import dev.buildpali.core.logic.command.syntax.CommandVariables;
 import com.mojang.brigadier.arguments.ArgumentType;
@@ -27,7 +28,7 @@ public final class DirectionArgumentType implements ArgumentType<String> {
     /** The words come from the direction keyword set; only canonical words are suggested. */
     private static final List<String> SUGGESTIONS = dev.buildpali.core.logic.type.Direction.SET.canonicalWords();
     private static final DynamicCommandExceptionType INVALID_DIRECTION =
-        new DynamicCommandExceptionType(v -> Text.translatable("msg.arg.invalid_direction", v));
+        new DynamicCommandExceptionType(v -> LocalizationService.translated("msg.arg.invalid_direction", v));
 
     private DirectionArgumentType() {}
 

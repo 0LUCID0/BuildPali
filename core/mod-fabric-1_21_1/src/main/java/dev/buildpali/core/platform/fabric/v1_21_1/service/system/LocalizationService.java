@@ -3,6 +3,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.service.system;
 import dev.buildpali.api.msg.InputException;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
+import net.minecraft.util.Language;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -28,6 +29,14 @@ public final class LocalizationService {
         "cells", "voxels", "placed", "removed", "skipped", "woken", "used", "objects", "trees", "remaining",
         "entries", "mappings", "points", "more", "waiting", "queued", "running", "active", "jobs", "workers");
     private static final Pattern WHOLE_NUMBER = Pattern.compile("-?\\d{4,}");
+
+    /**
+     * The text of {@code key} (its %s filled with {@code args}) in the reader's own language, and in this server's words
+     * for a client without the mod, which would show the key.
+     */
+    public static MutableText translated(String key, Object... args) {
+        return Text.translatableWithFallback(key, Language.getInstance().get(key, null), args);
+    }
 
     // Lightweight message helper used by many command sites
     public static MutableText msg(String key, Object... args) {

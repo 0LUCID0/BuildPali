@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.support;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiServerException;
 import dev.buildpali.api.command.syntax.CommandValidation;
 import net.minecraft.text.Text;
@@ -26,26 +27,26 @@ public final class AiErrorText {
         }
         if (cause instanceof AiServerException server) return ofStatus(server);
         for (Throwable t = cause; t != null; t = t.getCause()) {
-            if (t instanceof HttpTimeoutException) return Text.translatable("ai.error.timeout");
+            if (t instanceof HttpTimeoutException) return LocalizationService.translated("ai.error.timeout");
             if (t instanceof ConnectException || t instanceof UnknownHostException || t instanceof UnresolvedAddressException) {
-                return Text.translatable("ai.error.unreachable");
+                return LocalizationService.translated("ai.error.unreachable");
             }
         }
-        if (cause == null) return Text.translatable("ai.error.unknown", "?");
+        if (cause == null) return LocalizationService.translated("ai.error.unknown", "?");
         String message = cause.getMessage();
         return message == null || message.isBlank()
-            ? Text.translatable("ai.error.unknown", cause.getClass().getSimpleName()) : Text.literal(message);
+            ? LocalizationService.translated("ai.error.unknown", cause.getClass().getSimpleName()) : Text.literal(message);
     }
 
     /** Why {@code refused} cannot run: where, what may stand there and an example, each only when known. */
     public static Text of(CommandValidation.Result refused) {
-        var text = refused.message.isEmpty() ? Text.translatable("ai.error.command") : Text.literal(refused.message);
-        if (refused.position >= 0) text.append(Text.translatable("ai.error.command.at", refused.position + 1));
+        var text = refused.message.isEmpty() ? LocalizationService.translated("ai.error.command") : Text.literal(refused.message);
+        if (refused.position >= 0) text.append(LocalizationService.translated("ai.error.command.at", refused.position + 1));
         if (!refused.expected.isEmpty()) {
-            text.append(Text.translatable("ai.error.command.expected",
+            text.append(LocalizationService.translated("ai.error.command.expected",
                 String.join(", ", refused.expected.subList(0, Math.min(8, refused.expected.size())))));
         }
-        if (!refused.example.isEmpty()) text.append(Text.translatable("ai.error.command.example", refused.example));
+        if (!refused.example.isEmpty()) text.append(LocalizationService.translated("ai.error.command.example", refused.example));
         return text;
     }
 
@@ -58,6 +59,6 @@ public final class AiErrorText {
             case 429 -> "ai.error.limit";
             default -> server.status() >= 500 ? "ai.error.server" : "ai.error.request";
         };
-        return Text.translatable(key, server.status(), said);
+        return LocalizationService.translated(key, server.status(), said);
     }
 }

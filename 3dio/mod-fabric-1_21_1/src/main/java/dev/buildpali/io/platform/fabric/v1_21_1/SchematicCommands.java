@@ -1,4 +1,5 @@
 package dev.buildpali.io.platform.fabric.v1_21_1;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerNetworkHandler;
 import java.nio.file.Files;
@@ -141,7 +142,7 @@ public class SchematicCommands {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) {
             ctx.getSource().sendFeedback(() ->
-                Text.translatable("schem.verify.player_only"), false);
+                LocalizationService.translated("schem.verify.player_only"), false);
             return 0;
         }
 
@@ -153,7 +154,7 @@ public class SchematicCommands {
             if (pos1 != null) anchor = new BlockPos(pos1.getX(), pos1.getY(), pos1.getZ());
             if (anchor == null) {
                 anchor = player.getBlockPos();
-                player.sendMessage(Text.translatable("schem.verify.fallback_pos",
+                player.sendMessage(LocalizationService.translated("schem.verify.fallback_pos",
                     anchor.getX(), anchor.getY(), anchor.getZ()), false);
             }
         }
@@ -164,7 +165,7 @@ public class SchematicCommands {
 
         Path file = tryFind(dir, fileName);
         if (file == null) {
-            player.sendMessage(Text.translatable("schem.verify.file_not_found", fileName), false);
+            player.sendMessage(LocalizationService.translated("schem.verify.file_not_found", fileName), false);
             return 0;
         }
 
@@ -186,12 +187,12 @@ public class SchematicCommands {
                 });
             }
         } catch (Exception e) {
-            player.sendMessage(Text.translatable("schem.verify.load_failed", e.getMessage()), false);
+            player.sendMessage(LocalizationService.translated("schem.verify.load_failed", e.getMessage()), false);
             return 0;
         }
 
         if (blocks.isEmpty()) {
-            player.sendMessage(Text.translatable("schem.verify.empty"), false);
+            player.sendMessage(LocalizationService.translated("schem.verify.empty"), false);
             return 0;
         }
 
@@ -228,7 +229,7 @@ public class SchematicCommands {
 
         final int total = rawMap.size();
         final BlockPos finalAnchor = anchor;
-        player.sendMessage(Text.translatable("schem.verify.started",
+        player.sendMessage(LocalizationService.translated("schem.verify.started",
             file.getFileName().toString(),
             total,
             finalAnchor.getX(), finalAnchor.getY(), finalAnchor.getZ()), false);
@@ -239,12 +240,12 @@ public class SchematicCommands {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) return 0;
         VisualizerNetworkHandler.clearVerification(player);
-        player.sendMessage(Text.translatable("schem.verify.stopped"), false);
+        player.sendMessage(LocalizationService.translated("schem.verify.stopped"), false);
         return 1;
     }
 
     private static int executeVerifyStatus(CommandContext<ServerCommandSource> ctx) {
-        ctx.getSource().sendFeedback(() -> Text.translatable("schem.verify.status"), false);
+        ctx.getSource().sendFeedback(() -> LocalizationService.translated("schem.verify.status"), false);
         return 1;
     }
 

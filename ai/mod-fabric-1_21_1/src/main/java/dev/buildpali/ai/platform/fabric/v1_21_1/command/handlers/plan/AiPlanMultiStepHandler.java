@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.plan;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiErrorText;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
@@ -33,7 +34,7 @@ public final class AiPlanMultiStepHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendError(Text.translatable("ai.common.players_only"));
+            source.sendError(LocalizationService.translated("ai.common.players_only"));
             return 0;
         }
 
@@ -41,22 +42,22 @@ public final class AiPlanMultiStepHandler {
         AiConfig cfg = r.getConfig();
         if (!cfg.hasApiKey()) {
             source.sendError(cfg.isUseLocalLlm()
-                    ? Text.translatable("ai.plan.large.local_missing", r.getLoader().getConfigPath().toString())
-                    : Text.translatable("ai.plan.large.openai_missing"));
+                    ? LocalizationService.translated("ai.plan.large.local_missing", r.getLoader().getConfigPath().toString())
+                    : LocalizationService.translated("ai.plan.large.openai_missing"));
             return 0;
         }
 
         ServerWorld world = source.getWorld();
         PlanState state = PlanState.get(world);
         if (state.isFinal() && !force) {
-            source.sendError(Text.translatable("ai.plan.large.final_locked"));
+            source.sendError(LocalizationService.translated("ai.plan.large.final_locked"));
             return 0;
         }
 
         String context = AiContextSupport.buildContext(source);
         String localeCode = AiContextSupport.getPlayerLocaleCode(player);
 
-        source.sendFeedback(() -> Text.translatable("ai.plan.large.creating"), false);
+        source.sendFeedback(() -> LocalizationService.translated("ai.plan.large.creating"), false);
 
         var server = source.getServer();
         CompletableFuture.runAsync(() -> {
@@ -74,7 +75,7 @@ public final class AiPlanMultiStepHandler {
                     AiPlanPresentationHelper.sendLargePlanIntro(player, goal, steps);
                 });
             } catch (Exception e) {
-                server.execute(() -> source.sendError(Text.translatable("ai.common.failed", AiErrorText.of(e))));
+                server.execute(() -> source.sendError(LocalizationService.translated("ai.common.failed", AiErrorText.of(e))));
             }
         });
 
@@ -85,7 +86,7 @@ public final class AiPlanMultiStepHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendError(Text.translatable("ai.common.players_only"));
+            source.sendError(LocalizationService.translated("ai.common.players_only"));
             return 0;
         }
 
@@ -93,19 +94,19 @@ public final class AiPlanMultiStepHandler {
         PlanState state = PlanState.get(world);
 
         if (!state.isMultiStepMode()) {
-            source.sendError(Text.translatable("ai.plan.exec.not_multi"));
+            source.sendError(LocalizationService.translated("ai.plan.exec.not_multi"));
             return 0;
         }
 
         if (!state.hasNextStep()) {
-            source.sendFeedback(() -> Text.translatable("ai.plan.exec.all_done"), false);
+            source.sendFeedback(() -> LocalizationService.translated("ai.plan.exec.all_done"), false);
             return 0;
         }
 
         AiRuntime r = rt();
         AiConfig cfg = r.getConfig();
         if (!cfg.hasApiKey()) {
-            source.sendError(Text.translatable("ai.plan.exec.api_needed"));
+            source.sendError(LocalizationService.translated("ai.plan.exec.api_needed"));
             return 0;
         }
 
@@ -118,11 +119,11 @@ public final class AiPlanMultiStepHandler {
         String userFeedback = state.getUserFeedback();
         boolean stepAuto = state.isStepAutoExecute();
 
-        source.sendFeedback(() -> Text.translatable("ai.plan.exec.step_running", stepNum, totalSteps), false);
-        source.sendFeedback(() -> Text.translatable("ai.plan.exec.step_desc", currentStepDesc), false);
+        source.sendFeedback(() -> LocalizationService.translated("ai.plan.exec.step_running", stepNum, totalSteps), false);
+        source.sendFeedback(() -> LocalizationService.translated("ai.plan.exec.step_desc", currentStepDesc), false);
 
         if (userFeedback != null && !userFeedback.isEmpty()) {
-            source.sendFeedback(() -> Text.translatable("ai.plan.exec.user_hint", userFeedback), false);
+            source.sendFeedback(() -> LocalizationService.translated("ai.plan.exec.user_hint", userFeedback), false);
         }
 
         String context = AiContextSupport.buildContext(source);
@@ -137,12 +138,12 @@ public final class AiPlanMultiStepHandler {
                 List<String> commands = res.commands();
 
                 if (commands.isEmpty()) {
-                    server.execute(() -> source.sendError(Text.translatable("ai.plan.exec.no_cmds")));
+                    server.execute(() -> source.sendError(LocalizationService.translated("ai.plan.exec.no_cmds")));
                     return;
                 }
 
                 server.execute(() -> {
-                    player.sendMessage(Text.translatable("ai.plan.exec.generated", commands.size()), false);
+                    player.sendMessage(LocalizationService.translated("ai.plan.exec.generated", commands.size()), false);
 
                     if (userFeedback != null && !userFeedback.isEmpty()) {
                         PlanState.get(world).clearUserFeedback();
@@ -150,11 +151,11 @@ public final class AiPlanMultiStepHandler {
 
                     boolean useAuto = stepAuto || cfg.isAutoExecute();
                     if (!useAuto) {
-                        player.sendMessage(Text.translatable("ai.plan.exec.divider"), false);
+                        player.sendMessage(LocalizationService.translated("ai.plan.exec.divider"), false);
                         for (String cmd : commands) {
-                            player.sendMessage(Text.translatable("ai.plan.exec.cmd_line", cmd), false);
+                            player.sendMessage(LocalizationService.translated("ai.plan.exec.cmd_line", cmd), false);
                         }
-                        player.sendMessage(Text.translatable("ai.plan.exec.divider"), false);
+                        player.sendMessage(LocalizationService.translated("ai.plan.exec.divider"), false);
                     }
 
                     if (useAuto) {
@@ -165,20 +166,20 @@ public final class AiPlanMultiStepHandler {
                             previousContext.isEmpty() ? newContext : previousContext + "\n" + newContext
                         );
 
-                        player.sendMessage(Text.translatable("ai.plan.exec.step_done", stepNum), false);
+                        player.sendMessage(LocalizationService.translated("ai.plan.exec.step_done", stepNum), false);
                         if (state.hasNextStep()) {
-                            player.sendMessage(Text.translatable("ai.plan.exec.next_hint"), false);
+                            player.sendMessage(LocalizationService.translated("ai.plan.exec.next_hint"), false);
                         } else {
-                            player.sendMessage(Text.translatable("ai.plan.exec.all_done_short"), false);
+                            player.sendMessage(LocalizationService.translated("ai.plan.exec.all_done_short"), false);
                         }
                     } else {
                         r.setPending(playerId, commands);
-                        player.sendMessage(Text.translatable("ai.plan.exec.approve_hint"), false);
-                        player.sendMessage(Text.translatable("ai.plan.exec.reject_hint"), false);
+                        player.sendMessage(LocalizationService.translated("ai.plan.exec.approve_hint"), false);
+                        player.sendMessage(LocalizationService.translated("ai.plan.exec.reject_hint"), false);
                     }
                 });
             } catch (Exception e) {
-                server.execute(() -> source.sendError(Text.translatable("ai.common.failed", AiErrorText.of(e))));
+                server.execute(() -> source.sendError(LocalizationService.translated("ai.common.failed", AiErrorText.of(e))));
             }
         });
 
@@ -189,7 +190,7 @@ public final class AiPlanMultiStepHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendError(Text.translatable("ai.common.players_only"));
+            source.sendError(LocalizationService.translated("ai.common.players_only"));
             return 0;
         }
 
@@ -197,12 +198,12 @@ public final class AiPlanMultiStepHandler {
         PlanState state = PlanState.get(world);
 
         if (!state.isMultiStepMode()) {
-            source.sendError(Text.translatable("ai.plan.exec.not_multi"));
+            source.sendError(LocalizationService.translated("ai.plan.exec.not_multi"));
             return 0;
         }
 
         if (!state.hasNextStep()) {
-            source.sendFeedback(() -> Text.translatable("ai.plan.next.at_last"), false);
+            source.sendFeedback(() -> LocalizationService.translated("ai.plan.next.at_last"), false);
             return 0;
         }
 
@@ -213,13 +214,13 @@ public final class AiPlanMultiStepHandler {
             int stepNum = state.getCurrentStepNumber();
             int totalSteps = state.getTotalSteps();
 
-            player.sendMessage(Text.translatable("ai.plan.next.divider"), false);
-            player.sendMessage(Text.translatable("ai.plan.next.advance", stepNum, totalSteps), false);
-            player.sendMessage(Text.translatable("ai.plan.exec.step_desc", nextDesc), false);
-            player.sendMessage(Text.translatable("ai.plan.next.exec_hint"), false);
-            player.sendMessage(Text.translatable("ai.plan.next.divider"), false);
+            player.sendMessage(LocalizationService.translated("ai.plan.next.divider"), false);
+            player.sendMessage(LocalizationService.translated("ai.plan.next.advance", stepNum, totalSteps), false);
+            player.sendMessage(LocalizationService.translated("ai.plan.exec.step_desc", nextDesc), false);
+            player.sendMessage(LocalizationService.translated("ai.plan.next.exec_hint"), false);
+            player.sendMessage(LocalizationService.translated("ai.plan.next.divider"), false);
         } else {
-            player.sendMessage(Text.translatable("ai.plan.next.all_done"), false);
+            player.sendMessage(LocalizationService.translated("ai.plan.next.all_done"), false);
             state.resetMultiStep();
         }
 
@@ -230,7 +231,7 @@ public final class AiPlanMultiStepHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendError(Text.translatable("ai.common.players_only"));
+            source.sendError(LocalizationService.translated("ai.common.players_only"));
             return 0;
         }
 
@@ -238,9 +239,9 @@ public final class AiPlanMultiStepHandler {
         PlanState state = PlanState.get(world);
 
         if (!state.isMultiStepMode()) {
-            source.sendFeedback(() -> Text.translatable("ai.plan.status.not_multi"), false);
+            source.sendFeedback(() -> LocalizationService.translated("ai.plan.status.not_multi"), false);
             if (state.hasPlan()) {
-                AiPlanPresentationHelper.sendPlanSummary(source, state, Text.translatable("ai.plan.current"));
+                AiPlanPresentationHelper.sendPlanSummary(source, state, LocalizationService.translated("ai.plan.current"));
             }
             return Command.SINGLE_SUCCESS;
         }
@@ -249,43 +250,43 @@ public final class AiPlanMultiStepHandler {
         int total = state.getTotalSteps();
         List<String> allSteps = state.getAllSteps();
 
-        player.sendMessage(Text.translatable("ai.plan.next.divider"), false);
-        player.sendMessage(Text.translatable("ai.plan.status.header"), false);
-        player.sendMessage(Text.translatable("ai.plan.next.divider"), false);
-        player.sendMessage(Text.translatable("ai.plan.status.goal", state.getGoal()), false);
-        player.sendMessage(Text.translatable("ai.plan.status.progress", current, total), false);
+        player.sendMessage(LocalizationService.translated("ai.plan.next.divider"), false);
+        player.sendMessage(LocalizationService.translated("ai.plan.status.header"), false);
+        player.sendMessage(LocalizationService.translated("ai.plan.next.divider"), false);
+        player.sendMessage(LocalizationService.translated("ai.plan.status.goal", state.getGoal()), false);
+        player.sendMessage(LocalizationService.translated("ai.plan.status.progress", current, total), false);
         player.sendMessage(Text.literal(""), false);
 
         if (current > 1) {
-            player.sendMessage(Text.translatable("ai.plan.status.completed"), false);
+            player.sendMessage(LocalizationService.translated("ai.plan.status.completed"), false);
             for (int i = Math.max(0, current - 3); i < current; i++) {
                 if (i < allSteps.size()) {
-                    player.sendMessage(Text.translatable("ai.plan.status.completed_entry", (i + 1), allSteps.get(i)), false);
+                    player.sendMessage(LocalizationService.translated("ai.plan.status.completed_entry", (i + 1), allSteps.get(i)), false);
                 }
             }
         }
 
         if (state.hasNextStep()) {
-            player.sendMessage(Text.translatable("ai.plan.status.current"), false);
-            player.sendMessage(Text.translatable("ai.plan.status.current_entry", current, state.getCurrentStepDescription()), false);
+            player.sendMessage(LocalizationService.translated("ai.plan.status.current"), false);
+            player.sendMessage(LocalizationService.translated("ai.plan.status.current_entry", current, state.getCurrentStepDescription()), false);
         }
 
         if (current < total) {
-            player.sendMessage(Text.translatable("ai.plan.status.next"), false);
+            player.sendMessage(LocalizationService.translated("ai.plan.status.next"), false);
             for (int i = current; i < Math.min(current + 2, total); i++) {
                 if (i < allSteps.size()) {
-                    player.sendMessage(Text.translatable("ai.plan.status.next_entry", (i + 1), allSteps.get(i)), false);
+                    player.sendMessage(LocalizationService.translated("ai.plan.status.next_entry", (i + 1), allSteps.get(i)), false);
                 }
             }
         }
 
         player.sendMessage(Text.literal(""), false);
         if (state.hasNextStep()) {
-            player.sendMessage(Text.translatable("ai.plan.next.exec_hint"), false);
+            player.sendMessage(LocalizationService.translated("ai.plan.next.exec_hint"), false);
         } else {
-            player.sendMessage(Text.translatable("ai.plan.status.done"), false);
+            player.sendMessage(LocalizationService.translated("ai.plan.status.done"), false);
         }
-        player.sendMessage(Text.translatable("ai.plan.next.divider"), false);
+        player.sendMessage(LocalizationService.translated("ai.plan.next.divider"), false);
 
         return Command.SINGLE_SUCCESS;
     }
@@ -294,7 +295,7 @@ public final class AiPlanMultiStepHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendError(Text.translatable("ai.common.players_only"));
+            source.sendError(LocalizationService.translated("ai.common.players_only"));
             return 0;
         }
 
@@ -302,14 +303,14 @@ public final class AiPlanMultiStepHandler {
         PlanState state = PlanState.get(world);
 
         if (!state.isMultiStepMode()) {
-            source.sendError(Text.translatable("ai.plan.exec.not_multi"));
+            source.sendError(LocalizationService.translated("ai.plan.exec.not_multi"));
             return 0;
         }
 
         state.setUserFeedback(message);
-        player.sendMessage(Text.translatable("ai.plan.feedback.saved"), false);
-        player.sendMessage(Text.translatable("ai.plan.feedback.content", message), false);
-        player.sendMessage(Text.translatable("ai.plan.feedback.applied"), false);
+        player.sendMessage(LocalizationService.translated("ai.plan.feedback.saved"), false);
+        player.sendMessage(LocalizationService.translated("ai.plan.feedback.content", message), false);
+        player.sendMessage(LocalizationService.translated("ai.plan.feedback.applied"), false);
 
         return Command.SINGLE_SUCCESS;
     }
@@ -318,7 +319,7 @@ public final class AiPlanMultiStepHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendError(Text.translatable("ai.common.players_only"));
+            source.sendError(LocalizationService.translated("ai.common.players_only"));
             return 0;
         }
 
@@ -326,21 +327,21 @@ public final class AiPlanMultiStepHandler {
         PlanState state = PlanState.get(world);
 
         if (!state.isMultiStepMode()) {
-            source.sendError(Text.translatable("ai.plan.exec.not_multi"));
+            source.sendError(LocalizationService.translated("ai.plan.exec.not_multi"));
             return 0;
         }
 
         Boolean parsed = AiConfigHandler.parseToggle(enabled);
         if (parsed == null) {
-            source.sendError(Text.translatable("ai.config.toggle.invalid", enabled));
+            source.sendError(LocalizationService.translated("ai.config.toggle.invalid", enabled));
             return 0;
         }
         boolean auto = parsed;
         state.setStepAutoExecute(auto);
 
-        player.sendMessage(Text.translatable("ai.plan.setauto.set",
-                Text.translatable(auto ? "ai.plan.setauto.on" : "ai.plan.setauto.off")), false);
-        player.sendMessage(Text.translatable(auto ? "ai.plan.setauto.on_hint" : "ai.plan.setauto.off_hint"), false);
+        player.sendMessage(LocalizationService.translated("ai.plan.setauto.set",
+                LocalizationService.translated(auto ? "ai.plan.setauto.on" : "ai.plan.setauto.off")), false);
+        player.sendMessage(LocalizationService.translated(auto ? "ai.plan.setauto.on_hint" : "ai.plan.setauto.off_hint"), false);
 
         return Command.SINGLE_SUCCESS;
     }
@@ -349,7 +350,7 @@ public final class AiPlanMultiStepHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendError(Text.translatable("ai.common.players_only"));
+            source.sendError(LocalizationService.translated("ai.common.players_only"));
             return 0;
         }
 
@@ -358,22 +359,22 @@ public final class AiPlanMultiStepHandler {
 
         if (!cfg.hasApiKey()) {
             source.sendError(cfg.isUseLocalLlm()
-                    ? Text.translatable("ai.common.api_local_missing", r.getLoader().getConfigPath().toString())
-                    : Text.translatable("ai.common.api_openai_missing", r.getLoader().getConfigPath().toString()));
+                    ? LocalizationService.translated("ai.common.api_local_missing", r.getLoader().getConfigPath().toString())
+                    : LocalizationService.translated("ai.common.api_openai_missing", r.getLoader().getConfigPath().toString()));
             return 0;
         }
 
         ServerWorld world = source.getWorld();
         PlanState state = PlanState.get(world);
         if (state.isFinal()) {
-            source.sendError(Text.translatable("ai.plan.large.final_locked"));
+            source.sendError(LocalizationService.translated("ai.plan.large.final_locked"));
             return 0;
         }
 
         String context = AiContextSupport.buildContext(source);
         String localeCode = AiContextSupport.getPlayerLocaleCode(player);
 
-        source.sendFeedback(() -> Text.translatable("ai.plan.large.creating"), false);
+        source.sendFeedback(() -> LocalizationService.translated("ai.plan.large.creating"), false);
 
         var server = source.getServer();
         CompletableFuture.runAsync(() -> {
@@ -391,7 +392,7 @@ public final class AiPlanMultiStepHandler {
                     AiPlanPresentationHelper.sendLargePlanIntro(player, goal, steps);
                 });
             } catch (Exception e) {
-                server.execute(() -> source.sendError(Text.translatable("ai.common.failed", AiErrorText.of(e))));
+                server.execute(() -> source.sendError(LocalizationService.translated("ai.common.failed", AiErrorText.of(e))));
             }
         });
 
