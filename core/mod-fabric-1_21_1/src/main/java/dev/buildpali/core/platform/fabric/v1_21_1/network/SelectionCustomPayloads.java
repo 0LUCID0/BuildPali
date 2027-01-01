@@ -65,8 +65,10 @@ public final class SelectionCustomPayloads {
                         }
                     }
                     buf.writeBoolean(payload == null || payload.clipboard());
+                    buf.writeBoolean(payload == null || payload.whole());
                 } catch (Throwable t) {
                     buf.writeInt(0);
+                    buf.writeBoolean(true);
                     buf.writeBoolean(true);
                 }
             },
@@ -80,7 +82,7 @@ public final class SelectionCustomPayloads {
                         map.put(p, id);
                     }
                     boolean clipboard = !buf.isReadable() || buf.readBoolean();
-                    return new GhostPacketPayload(map, clipboard);
+                    return new GhostPacketPayload(map, clipboard, !buf.isReadable() || buf.readBoolean());
                 } catch (Throwable t) {
                     return new GhostPacketPayload(Map.of());
                 }
@@ -96,10 +98,11 @@ public final class SelectionCustomPayloads {
      *                  false: a transient snapshot of the selection for a move/clone
      *                  drag. Both used to share one store, so a drag replaced what
      *                  the paste preview showed.
+     * @param whole     false when blocks are missing: too many, or in chunks that are not loaded
      */
-    public record GhostPacketPayload(Map<BlockPos, Integer> blocks, boolean clipboard) implements CustomPayload {
+    public record GhostPacketPayload(Map<BlockPos, Integer> blocks, boolean clipboard, boolean whole) implements CustomPayload {
         public GhostPacketPayload(Map<BlockPos, Integer> blocks) {
-            this(blocks, true);
+            this(blocks, true, true);
         }
 
         @Override public Id<? extends CustomPayload> getId() { return GHOST_ID; }

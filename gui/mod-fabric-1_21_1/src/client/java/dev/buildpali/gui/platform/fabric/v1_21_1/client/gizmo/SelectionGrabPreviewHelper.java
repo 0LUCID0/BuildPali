@@ -85,17 +85,6 @@ public final class SelectionGrabPreviewHelper {
         };
     }
 
-    public static int[] builderCloneOffset(Axis grabbedAxis, int builderPendingBlocks) {
-        String bt = EditorState.get().builderTool;
-        if (!"clone".equals(bt) || grabbedAxis == Axis.NONE || builderPendingBlocks == 0) return null;
-        return switch (grabbedAxis) {
-            case X -> new int[]{builderPendingBlocks, 0, 0};
-            case Y -> new int[]{0, builderPendingBlocks, 0};
-            case Z -> new int[]{0, 0, builderPendingBlocks};
-            default -> null;
-        };
-    }
-
     public static int[] builderGhostOffset(Axis grabbedAxis, int builderPendingBlocks) {
         String bt = EditorState.get().builderTool;
         if (!("move".equals(bt) || "clone".equals(bt))) return null;

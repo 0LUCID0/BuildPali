@@ -36,12 +36,16 @@ public final class ServerEditorActionHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-editor-actions");
     private static final RateLimiter PROTECTION_LOOKS = ProtectionPreviewLimit.limiter();
+    /** The editor asks once as a drag begins: nobody begins four a second for long. */
+    private static final RateLimiter DRAG_LOOKS = new RateLimiter(2, 4);
 
     private ServerEditorActionHandler() {}
 
-    /** Forgets how many looks at protected land a player who left has taken. */
+    /** Forgets how many looks at protected land and dragged selections a player who left has taken. */
     public static void forgetPlayer(java.util.UUID id) {
-        if (id != null) PROTECTION_LOOKS.forget(id);
+        if (id == null) return;
+        PROTECTION_LOOKS.forget(id);
+        DRAG_LOOKS.forget(id);
     }
 
     /** How much of the sender's packet limit {@code p} takes: what reads many blocks or files at once takes more. */
@@ -124,6 +128,8 @@ public final class ServerEditorActionHandler {
                 return;
             }
             if ("builder".equals(p.tool()) && "snapshot".equals(p.action())) {
+                // no answer: the editor drags the selection's box without its blocks
+                if (!DRAG_LOOKS.take(player.getUuid(), 1, System.nanoTime() / 1_000_000L)) return;
                 if (!PermissionService.hasPermission(player.getCommandSource(), "buildpali.edit", 2)) return;
                 try {
                     var sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());

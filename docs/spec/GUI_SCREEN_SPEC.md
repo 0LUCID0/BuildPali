@@ -398,6 +398,7 @@
 | GS-GHOST-09 | 블록 고스트와 색 고스트는 지형에 가려진다 | 수동 | `GhostMesh`, `GhostRemovals` |
 | GS-GHOST-10 | 고스트 칸 수가 한도(설정에서 바꿈)를 넘으면 블록 고스트를 바깥 표면의 단색과 테두리로 바꿔 그리고, 상태 색은 그대로 둔다 | 수동 | `GhostMesh`, `EditorSettingsState` |
 | GS-GHOST-11 | 큰 고스트를 바꿔 그리는 동안 상태바에 한 줄로 알린다 | 수동 | `GhostMesh`, `EditorHudRenderer` |
+| GS-GHOST-12 | 선택을 끌 때의 블록 미리보기는 이미 불러온 청크의 비지 않은 섹션만 읽고(최대 100만 칸, 블록 5,000개), 청크를 불러오거나 만들지 않는다. 빠진 블록이 있으면 선택의 상자를 함께 그리고 상태바에 알리며, 이동 자체는 선택 전체에 적용된다 | `LoadedCellsTest` | `LoadedCells`, `ShapeBiomeGhostHelper`, `SelectionBoxRenderer`, `ClipboardGhostStore` |
 
 ## 8. 단축키 (기본값)
 

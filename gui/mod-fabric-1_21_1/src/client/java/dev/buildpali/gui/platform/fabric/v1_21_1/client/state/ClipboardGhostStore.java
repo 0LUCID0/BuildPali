@@ -30,7 +30,25 @@ public final class ClipboardGhostStore {
     private static final AtomicReference<Map<BlockPos, Integer>> DRAG =
             new AtomicReference<>(Collections.emptyMap());
 
+    private static volatile boolean dragWhole = true;
+
     private ClipboardGhostStore() {}
+
+    /** A snapshot for a drag; {@code whole} is false when the server left blocks out. */
+    public static void setDragBlocks(Map<BlockPos, Integer> blocks, boolean whole) {
+        dragWhole = whole;
+        setBlocks(blocks, false);
+    }
+
+    /** Whether the drag's ghost shows a part of the blocks. */
+    public static boolean isDragPartial() {
+        return !dragWhole && !DRAG.get().isEmpty();
+    }
+
+    /** Whether {@link #getDragBlocks()} is the whole selection: else its box has to show where the rest lands. */
+    public static boolean isDragWhole() {
+        return dragWhole && !DRAG.get().isEmpty();
+    }
 
     /** Clipboard contents (older senders without the flag). */
     public static void setBlocks(Map<BlockPos, Integer> blocks) {

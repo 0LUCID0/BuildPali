@@ -2741,6 +2741,7 @@
   "gui.state.voxel_active": "복셀 오브젝트 선택됨: %s (%,d블록)",
   "gui.status.active_tool_tooltip": "활성 뷰포트 도구\n좌클릭 드래그로 적용 · 우클릭 드래그로 시점 이동 · Esc로 취소",
   "gui.status.cmd_copy_tip": "최근 실행한 명령 (클릭하여 복사)",
+  "gui.status.ghost_partial": "미리보기에 일부만 표시",
   "gui.status.ghost_simplified": "큰 고스트 단순화 (%,d > %,d)",
   "gui.status.land_unchecked": "땅 보호 확인 안 됨",
   "gui.status.land_unchecked_tip": "미리보기는 가장 낮은 모서리부터 한 변 %d칸까지만 확인합니다.\n나머지에 남의 땅이 있을 수 있습니다. 편집할 때는 모든 블록을 확인합니다.",
