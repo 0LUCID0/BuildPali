@@ -1,5 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import net.minecraft.util.math.BlockPos;
+import java.util.List;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.LastToolEdit;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.integration.SystemCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.autocomplete.BiomeAutocomplete;
@@ -131,13 +134,15 @@ final class EditorActionDispatcher {
                 case "gradient" -> st.activateGradientTool();
                 case "sweep" -> QuickToolRegistry.armBrush(st, "sweep");
                 case "path" -> st.activatePathTool();
+                case "slope" -> st.activateSlopeTool();
                 default -> st.activateLineTool();
             }
             return true;
         }
         if ("panel.path.build".equals(actionId)) {
             if (!st.pathPoints.isEmpty()) {
-                GuiEditorPackets.path(new ArrayList<>(st.pathPoints), CurrentMaterial.get(), st.pathThickness, st.pathTension);
+                List<BlockPos> points = new ArrayList<>(st.pathPoints);
+                LastToolEdit.run(() -> GuiEditorPackets.path(points, CurrentMaterial.get(), st.pathThickness, st.pathTension));
             }
             return true;
         }

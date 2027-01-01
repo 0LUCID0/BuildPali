@@ -40,7 +40,8 @@ public final class LandProtectionCases {
     /** One claim of somebody else's: nobody else may break or place in it. */
     record Claim(Box box) implements ProtectionProvider {
         @Override public boolean isProtected(World world, BlockPos pos) { return box.contains(pos.toCenterPos()); }
-        @Override public boolean isAreaProtected(World world, Box area) { return box.intersects(area); }
+        /** Wrong on purpose, as Flan answers: an edit may not rely on the question about a whole box. */
+        @Override public boolean isAreaProtected(World world, Box area) { return false; }
         @Override public boolean canBreakBlock(World w, BlockPos pos, GameProfile who, PlayerEntity player) { return !isProtected(w, pos); }
         @Override public boolean canPlaceBlock(World w, BlockPos pos, GameProfile who, PlayerEntity player) { return !isProtected(w, pos); }
     }

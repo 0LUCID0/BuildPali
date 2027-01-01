@@ -123,8 +123,15 @@ Every generated maze guarantees a valid connected path between every room (inclu
 /bp generate path point
 /bp generate path point 110 72 200
 /bp generate path line stone_bricks 0.5 2
-/bp generate path surface loft oak_planks 1
+/bp generate path surface smart oak_planks 1
 /bp generate path clear
+
+# Slope between the selection's two ground blocks: fills below, cuts above
+/bp generate slope 5
+# Only the surface in stone bricks, smoothed with their slabs and stairs
+/bp generate slope 5 stone_bricks smooth=true
+# Fill only, upright sides (sides= blocks out per block of height, 0..8, default 1)
+/bp generate slope 3 cut=false sides=0
 
 # Image & Map Art (files placed in buildpali/heightmaps/, PNG/JPG/BMP/GIF)
 /bp generate image sunset 128 wall=true dither=diffuse

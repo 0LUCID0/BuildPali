@@ -45,7 +45,7 @@ public final class ObjectScanCommandHandler {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         var region = player == null ? null
             : SelectionCombine.current(BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString()));
-        if (region == null) return executeScan(ctx, Math.min(15, EditLimits.searchRadius()), null);
+        if (region == null) return executeScan(ctx, Math.min(15, EditLimits.of(ctx.getSource()).maxSearchRadius()), null);
         BlockPos3i a = region.getMinimumPoint(), b = region.getMaximumPoint();
         say(ctx.getSource(), "msg.object.scanning_selection");
         return scan(ctx.getSource(), player, new ObjectScanService.Area(

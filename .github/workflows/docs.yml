@@ -10,6 +10,7 @@ on:
       - "docs/**"
       - "mkdocs.yml"
       - "mkdocs.en.yml"
+      - "tools/docs/**"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 

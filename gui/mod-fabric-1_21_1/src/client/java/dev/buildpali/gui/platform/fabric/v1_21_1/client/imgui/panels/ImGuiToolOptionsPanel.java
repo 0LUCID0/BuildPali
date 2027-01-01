@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels;
 
+import imgui.flag.ImGuiHoveredFlags;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.LastToolEdit;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild;
@@ -58,7 +60,8 @@ public final class ImGuiToolOptionsPanel {
         boolean horizontal,
         Set<String> visibleControlIds,
         Consumer<String> openScreen,
-        Predicate<String> invokeAction
+        Predicate<String> invokeAction,
+        Map<String, String> controlTexts
     ) {
         if (st == null) return;
         if ("paste_place".equals(st.activeTool)) {
@@ -108,6 +111,8 @@ public final class ImGuiToolOptionsPanel {
             ImGui.sameLine(0, 4f);
         }
 
+        if (!horizontal) drawLastEdit(st, visibleControlIds, controlTexts);
+
         Runnable symmetry = () -> drawSymmetrySection(st);
         switch (toolKey) {
             case "select" -> selectionOptions.drawSelectOptions(st, active, horizontal, advOpen);
@@ -125,6 +130,26 @@ public final class ImGuiToolOptionsPanel {
             default -> brushOptions.drawGenericFallback(st, horizontal, advOpen, openScreen, symmetry);
         }
     }
+
+    /** The last edit of this tool takes the values below: shown once there is one, usable once a value differs. */
+    private static void drawLastEdit(EditorState st, Set<String> visibleControlIds, Map<String, String> controlTexts) {
+        if (!LastToolEdit.ofToolInHand(st)) return;
+        boolean on = LastToolEdit.canApply(st);
+        String name = tr("gui.tools.last_edit.apply") + "##last_edit_apply";
+        if (!on) ImGui.beginDisabled();
+        boolean pressed = on ? ImGuiWidgets.primaryButton(name) : ImGuiWidgets.secondaryButton(name);
+        if (!on) ImGui.endDisabled();
+        visibleControlIds.add(LAST_EDIT);
+        controlTexts.put(LAST_EDIT, (on ? "on " : "off ") + (ImGui.getItemRectMinX() + ImGui.getItemRectMaxX()) / 2f + " "
+            + (ImGui.getItemRectMinY() + ImGui.getItemRectMaxY()) / 2f);
+        if (ImGui.isItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) {
+            ImGuiWidgets.tooltip(tr(on ? "gui.tools.last_edit.hint" : "gui.tools.last_edit.off"), null);
+        }
+        if (pressed) LastToolEdit.apply(st);
+    }
+
+    /** The button's id for the harness: whether it can be pressed, and where it is. */
+    private static final String LAST_EDIT = "tool.last_edit";
 
     private void drawSymmetrySection(EditorState st) {
         String name = tr("gui.symmetry.header") + (st.anyMirror() ? " (" + st.mirrorSummary() + ")" : "");
@@ -219,6 +244,7 @@ public final class ImGuiToolOptionsPanel {
             case "gradient" -> "gui.line.mode.gradient";
             case "sweep" -> "gui.line.mode.sweep";
             case "path" -> "gui.line.mode.path";
+            case "slope" -> "gui.line.mode.slope";
             default -> "gui.line.mode.line";
         };
     }
@@ -231,7 +257,7 @@ public final class ImGuiToolOptionsPanel {
         if (QuickToolRegistry.isSelectionTool(active)) return "select";
         if ("shape".equals(active)) return "shape";
         if ("line".equals(active) || "catenary".equals(active) || "gradient".equals(active)
-            || "path".equals(active) || ("left_brush".equals(active) && "sweep".equals(st.brushType))) {
+            || "path".equals(active) || "slope".equals(active) || ("left_brush".equals(active) && "sweep".equals(st.brushType))) {
             return "line";
         }
         if ("biome_paint".equals(active) || "clentaminator".equals(active)) return "biome";

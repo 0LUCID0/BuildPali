@@ -50,7 +50,17 @@
 |---|---|---|---|
 | `unknownMappingPolicy` | enum | `WARN_AND_FALLBACK` | `.schematic` 구형 숫자 ID 매핑 실패 시 처리 정책 |
 | `unknownMappingFallback` | string | `"minecraft:air"` | 매핑 실패 시 대체할 블록 ID |
-| `groupLimits` | object | `{}` | 권한 그룹(`buildpali.limits.<그룹>`)별 작업량·반경 한도 표 |
+| `groupLimits` | object | `{}` | 권한 그룹(`buildpali.limits.<그룹>`)별 한도 표 |
+
+`groupLimits`의 한 줄은 그룹 이름과 그 그룹의 한도입니다. 적지 않은 한도는 서버 값을 그대로 씁니다.
+```json
+"groupLimits": {
+  "builder": { "maxBlocksPerEdit": 2000000, "maxBrushRadius": 32, "maxUndoSteps": 50, "maxJobs": 4 }
+}
+```
+- 쓸 수 있는 한도: `maxBlocksPerEdit`(편집 한 번의 블록 수), `maxBrushRadius`, `maxShapeRadius`, `maxSearchRadius`, `maxWorkloadRadius`, `maxBiomeRadius`, `maxUndoSteps`(되돌릴 수 있는 단계), `maxJobs`(실행 중이거나 기다리는 편집 수)
+- 권한 모드에서 `buildpali.limits.builder`를 허용하면 그 그룹에 듭니다. OP 레벨로는 들지 않습니다.
+- 그룹이 여럿이면 한도마다 가장 큰 값을 씁니다. 그룹이 없으면 서버 값을 쓰며, 편집 한 번의 블록 수와 편집 수에는 한도가 없습니다.
 
 ---
 

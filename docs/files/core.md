@@ -452,6 +452,10 @@ Replaces material identifiers and reports unmapped blocks.
 
 Terrain operations written once over an area (which columns, how strongly): a brush passes its circle, an edit command passes the selection (COMMAND_STRUCTURE_DESIGN 2.9), so the brush and the command cannot drift apart.
 
+- `BlockForms.java` — The slab and the stairs made of a full block's material, when the game has them.
+- `GroundColumn.java` — The ground under a place: what counts as ground (plants, trees and water do not) and where it is in a column.
+- `SlopePlane.java` — The shape of a slope between two points: which columns lie on it, how high its surface is there, and how far a column beside it is.
+- `SmoothTop.java` — The block that ends one column of a sloping surface: a full block, a bottom slab or stairs, whichever lies closest to the height wanted in the column's four quarters.
 - `SmoothingField.java` — The numbers behind surface smoothing, kept apart from the block rules in SurfaceSmoothing: a signed distance field from occupancy, a Taubin low-pass that leaves planes and broad curves alone, and the cut level that ke...
 - `SurfaceSmoothing.java` — Smooths a surface's small defects (a lone raised or missing block, uneven terrace steps) without shrinking it, keeping edges and materials: the one rule behind the smooth brush and edit smooth (SMOOTH_BRUSH_DESIGN).
 - `TerrainArea.java` — Which columns or cells a terrain operation works on and how strongly in each: a brush's circle, square or sphere (weakening toward its rim by a falloff), or a selection's box (even, fading over edge border columns).
@@ -465,6 +469,7 @@ Terrain operations written once over an area (which columns, how strongly): a br
 - `TerrainPaint.java` — Puts a terrain operation's material at a position: a brush's one block, or an edit command's pattern.
 - `TerrainRaise.java` — Raises or lowers the ground: each column's top block is copied amount blocks upward, or that many blocks are cleared from the top, scaled by the column's strength.
 - `TerrainScatter.java` — Scatters a material on the ground: each column, with chance density times its strength, gets the material on the free cell above its top block.
+- `TerrainSlope.java` — Makes a slope between two points: fills the ground that lies below it and cuts what stands above, with banks beside it, and covers it with the ground's own layers or a given surface.
 - `TerrainSplatter.java` — Splatters a material through the cells: each cell gets it with chance intensity times its strength, jittered by half either way.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/expression
@@ -934,10 +939,13 @@ Regression tests for core logic edit remap behavior.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/terrain
 
+- `GroundColumnTest.java` — What counts as ground and where a column's ground is found.
+- `SmoothTopTest.java` — Which block ends a column of a sloping surface.
 - `SmoothingFieldParallelTest.java` — Checks that the smoothing field's sweeps give bit-identical results on one core and on all cores, so spreading them out never changes which blocks a smooth moves.
 - `SurfaceSmoothingTest.java` — Checks surface smoothing on the defects it is for (lone bumps and pits, rough slopes) and on what it must keep: flat ground, round shapes, box edges, thin walls and pillars, volume, block entities, fluids and ground l...
 - `TerrainOperationsTest.java` — Checks the terrain operations over a selection's box: the whole height searched, the edge fade, and each result.
 - `TerrainRaiseTest.java` — Checks the raise operation over a selection's box: even strength, the edge fade, and the full height searched.
+- `TerrainSlopeTest.java` — The slope between two points, on a small world of stone with dirt and grass on it.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/expression
 
@@ -1255,6 +1263,7 @@ Runs procedural geometry generation commands.
 - `GenExecutionHelper.java` — Helper for delegating procedural generation commands to ShapeCommand execution.
 - `GenMazeAndShapeCommandHandler.java` — Command registrations for edit maze and generate maze, blob, tree and text: edit maze fills the selection, while generators build at a point.
 - `GenPathCommandHandler.java` — Registers /bp generate path: points kept per player, then a line or a surface through them, or through the points given inline with points= (what the GUI path tools send).
+- `GenSlopeCommandHandler.java` — /bp generate slope: shapes the ground into a slope between the selection's two corners, or the two points given with points= (what the editor's slope tool sends).
 - `GenTerrainCommandHandler.java` — Command registrations for gen heightmap and near biome: terrain made at a point rather than in the selection.
 - `GenVanillaStructureCommandHandler.java` — Command registrations and handlers for vanilla structure/feature generation and image placement.
 - `MeshDeformCommandHandler.java` — Handles smooth falloff-weighted mesh deformation commands.
@@ -1571,6 +1580,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.history .
 - `HistoryCompoundSession.java` — Manages atomic compound history recording for multi-step edits, macros, or AI jobs.
 - `HistoryRollback.java` — FastAsyncWorldEdit's //history rollback: another player's recent edits, taken back.
 - `KeptSteps.java` — What the undo steps kept over a restart need of Minecraft: the steps that are not blocks, and whether a block's data is still what the edit put there.
+- `LastToolEdit.java` — Runs the player's last edit with an editor tool again with other values: undone first, one step in the history, and put back when it cannot run.
 - `ToolHistoryService.java` — Per-player undo/redo stack for tool and brush changes: bound brushes and their attributes, tool bindings, target/range/tracemask settings, symmetry planes, and pinned seeds.
 - `UnifiedHistoryService.java` — Unified history service that tracks both block edits and selection changes.
 
@@ -1601,9 +1611,10 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.selection .
 
 Package dev.buildpali.core.platform.fabric.v1_21_1.service.system .
 
-- `FabricLandProtectionService.java` — Fabric adapter for Patbox's Common Protection API (eu.pb4:common-protection-api).
+- `FabricLandProtectionService.java` — Whose land an edit would write on: Patbox's Common Protection API (eu.pb4:common-protection-api), which most claim mods answer, and OpacClaims for the one that does not.
 - `JobControlService.java` — Service facilitating player job control (stopping, pausing, resuming, cancelling).
 - `LocalizationService.java` — Turns language keys into display text with filled arguments, and groups long block counts with separators.
+- `OpacClaims.java` — Asks Open Parties and Claims whose land a block is on, through its public API: it does not answer the Common Protection API that FabricLandProtectionService asks the other claim mods with.
 - `PermissionService.java` — Whether a command source may use a BuildPali permission node, through the Fabric Permissions API every permission mod answers on Fabric (LuckPerms and others; the API is bundled in BuildPali, so it is there without on...
 - `PermissionSyncService.java` — Evaluates and pushes BuildPali permission summaries (§9.5) to connected editor clients on join, handshake, and whenever permissions or land protection settings change.
 - `PlayerOutput.java` — Applies each player's OutputPolicy across alias expansion hints, edit results, progress updates, and errors.

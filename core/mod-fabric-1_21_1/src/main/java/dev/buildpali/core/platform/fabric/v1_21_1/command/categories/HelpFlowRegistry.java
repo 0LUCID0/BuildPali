@@ -90,6 +90,7 @@ final class HelpFlowRegistry {
         flow("clipboard info").related("history clipboard list");
         flow("clipboard clear").related("schematic clear");
         flow("clipboard share").prev("clipboard copy").related("schematic code");
+        flow("clipboard received").next("clipboard paste").related("clipboard share");
 
         // ---- history
         flow("history undo").next("history redo").related("history list", "history info");
@@ -185,6 +186,7 @@ final class HelpFlowRegistry {
         flow("generate path").related("tool brush spline");
         flow("generate path point").next("generate path line").related("generate path list", "generate path clear");
         flow("generate path line").next("history undo");
+        flow("generate slope").prev("selection").next("history undo").related("edit smooth", "generate path");
         flow("near sculpt").next("history undo").related("tool brush deform", "edit deform");
 
         // ---- schem: the clipboard and object files
@@ -335,6 +337,12 @@ final class HelpFlowRegistry {
         flow("custom alias clear").related("custom alias delete");
         flow("custom alias export").next("custom alias import").related("custom alias list");
         flow("custom alias import").next("custom alias list").related("custom alias export");
+
+        // ---- query
+        flow("query blocks where").prev("selection").next("edit replace").related("query biomes");
+        flow("query biomes").prev("selection").related("query blocks where");
+        flow("query history").next("history undo").related("history list");
+        flow("query objects").prev("object scan").next("object use").related("object list");
 
         // ---- compound history & object archives
         flow("history compound").prev("edit").next("history undo");

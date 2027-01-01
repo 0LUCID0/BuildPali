@@ -30,6 +30,7 @@
 
     "panel.line.mode.line": { name: { ko: "직선", en: "Line" }, icon: "line", cmd: "/bp edit line stone_bricks 1", group: "edit", hint: "/bp edit line" },
     "panel.line.mode.path": { name: { ko: "곡선 경로", en: "Path" }, icon: "path", cmd: "/bp generate path line stone_bricks 0.5 2", group: "edit", hint: "/bp tool brush spline" },
+    "panel.line.mode.slope": { name: { ko: "비탈", en: "Slope" }, icon: "wedge", cmd: "/bp generate slope 5 smooth=true", group: "edit", hint: "/bp generate slope" },
     "panel.line.mode.catenary": { name: { ko: "현수선", en: "Catenary" }, icon: "catenary", cmd: "/bp tool brush catenary oak_fence 0.35 1", group: "edit", hint: "/bp tool brush catenary" },
     "panel.line.mode.gradient": { name: { ko: "그라디언트", en: "Gradient" }, icon: "gradient", cmd: "/bp edit set #gradient[dither=blue](deepslate_tiles,stone_bricks,calcite)", group: "edit", hint: "/bp edit set" },
     "panel.line.mode.sweep": { name: { ko: "스윕", en: "Sweep" }, icon: "sweep", cmd: "/bp tool brush sweep stone_bricks 2", group: "edit", hint: "/bp tool brush sweep" },
@@ -55,7 +56,7 @@
       { id: "folder:terrain", kind: "FOLDER", label: { ko: "지형", en: "Terrain" }, items: ["brush:noise", "brush:heightmap", "brush:surface"] },
       { id: "folder:scatter", kind: "FOLDER", label: { ko: "흩뿌리기", en: "Scatter" }, items: ["brush:scatter", "brush:splatter"] },
       { id: "folder:shape", kind: "FOLDER", label: { ko: "도형", en: "Shape" }, items: ["shape:sphere", "shape:dome", "shape:cylinder", "shape:cuboid", "shape:torus"] },
-      { id: "folder:line", kind: "FOLDER", label: { ko: "선/곡선", en: "Line" }, items: ["panel.line.mode.line", "panel.line.mode.path", "panel.line.mode.catenary", "panel.line.mode.gradient", "panel.line.mode.sweep"] },
+      { id: "folder:line", kind: "FOLDER", label: { ko: "선/곡선", en: "Line" }, items: ["panel.line.mode.line", "panel.line.mode.path", "panel.line.mode.slope", "panel.line.mode.catenary", "panel.line.mode.gradient", "panel.line.mode.sweep"] },
       { id: "folder:biome", kind: "FOLDER", label: { ko: "바이옴", en: "Biome" }, items: ["quick.tool.biome", "panel.world.mode.clent"] },
       { id: "quick.tool.text", kind: "TOOL", items: ["quick.tool.text"] },
       { id: "quick.tool.feature", kind: "TOOL", items: ["quick.tool.feature"] },
@@ -484,6 +485,8 @@
       if (!el) {
         el = document.createElement("div");
         el.className = "bp-pg-tile";
+        el.tabIndex = 0;
+        el.setAttribute("role", "button");
         parent.appendChild(el);
         map.set(key, el);
       }
@@ -695,6 +698,8 @@
           el.innerHTML = isList
             ? `${iconSpan(iconBase, item.icon, iconSz)}<span class="bp-pg-tile-lbl">${escHtml(item.name[lang])}</span>${showCmd ? `<span class="bp-pg-tile-cmd">${escHtml(item.hint.replace("/bp ", ""))}</span>` : ""}`
             : iconSpan(iconBase, item.icon, iconSz);
+          el.setAttribute("aria-label", item.name[lang]);
+          el.setAttribute("aria-pressed", String(active));
         } else {
           el.classList.toggle("is-active", active);
         }
@@ -710,6 +715,8 @@
           el.innerHTML = isList
             ? `${iconSpan(iconBase, pref.icon, iconSz)}<span class="bp-pg-tile-lbl">${escHtml(folderLabel(entry))}</span><span class="bp-pg-tile-chev">${open ? "v" : ">"}</span>`
             : `${iconSpan(iconBase, pref.icon, iconSz)}<span class="bp-pg-folder-corner" aria-hidden="true"></span>`;
+          el.setAttribute("aria-label", folderLabel(entry));
+          el.setAttribute("aria-expanded", String(open));
         } else {
           el.classList.toggle("is-active", active);
           el.classList.toggle("is-open", open);
@@ -1235,6 +1242,29 @@
           return;
         }
       }
+    });
+
+    // Keyboard: Enter or Space does what a click does; Escape closes the open folder
+    canvasEl.addEventListener("keydown", (e) => {
+      const tile = e.target.closest(".bp-pg-tile");
+      if (!tile || draggingId) return;
+      const folderTile = topNodes.get(openFolderId);
+      if (e.key === "Escape" && targetFolderOpen) {
+        targetFolderOpen = false;
+        folderTile?.focus();
+        return;
+      }
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      if (e.repeat) return;
+      const keyOf = (map) => [...map].find(([, el]) => el === tile)?.[0];
+      const childId = keyOf(childNodes);
+      draggingId = childId ?? keyOf(topNodes);
+      draggingKind = childId ? "TOOL" : findEntry(draggingId)?.kind;
+      dragSourceFolderId = childId ? openFolderId : null;
+      handleCleanClick();
+      resetDrag();
+      if (childId) folderTile?.focus();
     });
 
     canvasEl.addEventListener("pointermove", (e) => {

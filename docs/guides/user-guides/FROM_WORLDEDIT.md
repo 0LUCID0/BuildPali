@@ -103,7 +103,7 @@ WorldEdit 이름을 받는 별칭 묶음 `we_compat`이 모드에 들어 있고 
 
 ### 2.2 명령 하나에 경로 하나
 
-WorldEdit에는 `//cyl`과 `//cylinder`, `/brush s`와 `/brush sphere`처럼 같은 일을 하는 이름이 여럿입니다. BuildPali 트리는 같은 일에 경로를 하나만 둡니다(`cylinder`, `sphere`, `extinguish`, `jumpto`, `superpickaxe`). 짧은 이름은 1절의 별칭이 받습니다. 이 규칙은 하네스 `docs.command_tree_shape`와 `CommandTreeLint`가 지킵니다(명세 `CMD-TREE-01`).
+WorldEdit에는 `//cyl`과 `//cylinder`, `/brush s`와 `/brush sphere`처럼 같은 일을 하는 이름이 여럿입니다. BuildPali 트리는 같은 일에 경로를 하나만 둡니다(`cylinder`, `sphere`, `extinguish`, `jumpto`, `superpickaxe`). 짧은 이름은 1절의 별칭이 받습니다.
 
 ### 2.3 옵션: `이름=값`과 한 글자 플래그
 

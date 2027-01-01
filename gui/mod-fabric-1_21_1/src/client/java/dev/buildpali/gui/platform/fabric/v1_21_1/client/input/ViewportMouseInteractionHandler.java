@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.LastToolEdit;
 import dev.buildpali.gui.common.camera.ViewportBindings;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraController;
@@ -70,7 +71,7 @@ public final class ViewportMouseInteractionHandler {
         if (!isInCenterArea(mouseX, mouseY, vp.x, vp.y, vp.width, vp.height)) return;
         st.strokePaintActive = true;
         StrokeSurface.begin();
-        GuiEditorPackets.strokeBegin();
+        LastToolEdit.strokeBegins();
     }
 
     public void endStrokeIfActive() {
@@ -78,7 +79,7 @@ public final class ViewportMouseInteractionHandler {
         if (!st.strokePaintActive) return;
         st.strokePaintActive = false;
         StrokeSurface.end();
-        GuiEditorPackets.strokeEnd();
+        LastToolEdit.strokeEnds();
     }
 
     public boolean handleItemDropIntoViewport(double mouseX, double mouseY, int button) {

@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.LastToolEdit;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.common.layout.ViewportBounds;
@@ -14,6 +15,7 @@ import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.FeatureToolLogic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.GradientToolLogic;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.SlopeToolLogic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.StructureToolLogic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.TextToolLogic;
 import java.util.concurrent.ThreadLocalRandom;
@@ -73,6 +75,21 @@ public final class ActiveToolExecutionHandler {
                 return true;
             }
 
+            case "slope": {
+                // the first click is one end, the second the other: the slope the preview shows is made
+                BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
+                BlockPos at = SlopeToolLogic.point(client.world, bhr.getBlockPos());
+                if (state.slopeStart == null) {
+                    state.slopeStart = at;
+                    state.showToast(Text.translatable("gui.tool_state.slope_end").getString(), false);
+                } else {
+                    GuiEditorPackets.bpCommand(SlopeToolLogic.command(state, state.slopeStart, at));
+                    state.slopeStart = null;
+                }
+                return true;
+            }
+
             case "lasso_select": {
                 // the press starts a loop on the viewport; the drag draws it; letting go selects what is seen in it
                 state.activeStrokeSelMode = SelectionModeResolver.resolveForCurrentInput(state);
@@ -113,14 +130,8 @@ public final class ActiveToolExecutionHandler {
                 } else {
                     BlockPos end = bhr.getBlockPos();
                     String pat = state.linePattern == null || state.linePattern.isBlank() ? "stone" : state.linePattern.trim();
-                    if (state.pathThickness > 0) {
-                        GuiEditorPackets.path(java.util.List.of(state.lineStart, end), pat, state.pathThickness, 0.0);
-                    } else {
-                        // 임시 선택 영역 지정 후 edit line 실행
-                        GuiEditorPackets.selectPos(1, state.lineStart);
-                        GuiEditorPackets.selectPos(2, end);
-                        GuiEditorPackets.bpCommand("edit line " + pat);
-                    }
+                    BlockPos start = state.lineStart;
+                    LastToolEdit.run(() -> sendLine(state, start, end));
                     state.showToast(Text.translatable("gui.toast.line_done", pat).getString(), false);
                     state.lineStart = null;
                 }
@@ -166,14 +177,17 @@ public final class ActiveToolExecutionHandler {
                     state.catenaryStart = bhr.getBlockPos();
                     // the rope's brush, holding this end: the pattern, the slack as the amount in hundredths (it went
                     // into the pattern's text, "chain 1.20", which is no pattern: no rope brush, the last brush painted)
-                    String pat = state.catenaryPattern == null || state.catenaryPattern.isBlank() ? "chain" : state.catenaryPattern.trim();
-                    GuiEditorPackets.configureBrush("catenary", pat, state.catenaryThickness, (int) Math.round(state.catenarySlack * 100), "");
+                    sendRopeBrush(state);
                     GuiEditorPackets.applyBrush(state.catenaryStart, "");
                     state.showToast(GuiText.tr("gui.toast.catenary_start", state.catenaryStart.getX(), state.catenaryStart.getY(), state.catenaryStart.getZ()).getString(), false);
                 } else {
                     // the other end, on its own click (both sent at the second click, the server's apply limit dropped one)
-                    BlockPos end = bhr.getBlockPos();
-                    GuiEditorPackets.applyBrush(end, "");
+                    BlockPos start = state.catenaryStart, end = bhr.getBlockPos();
+                    LastToolEdit.run(() -> GuiEditorPackets.applyBrush(end, ""), () -> {
+                        sendRopeBrush(state);
+                        GuiEditorPackets.applyBrush(start, "");
+                        GuiEditorPackets.applyBrush(end, "");
+                    });
                     state.showToast(GuiText.tr("gui.toast.catenary_done", state.catenarySlack).getString(), false);
                     state.catenaryStart = null;
                 }
@@ -205,7 +219,7 @@ public final class ActiveToolExecutionHandler {
                 // freehand draw puts blocks against the face it touches, not into the block
                 if ("draw".equals(state.brushType)) p = p.offset(bhr.getSide());
                 StrokeSurface.capture(p, brushReach(state));
-                GuiEditorPackets.applyBrush(p, EditorState.get().brushMask);
+                LastToolEdit.dab(p);
                 state.tryConsumeDragPaint(p.asLong());
                 return true;
             }
@@ -220,9 +234,7 @@ public final class ActiveToolExecutionHandler {
 
                 BlockPos pos = bhr.getBlockPos().offset(bhr.getSide());
                 StrokeSurface.capture(pos, shapeReach(state));
-                GuiEditorPackets.applyShape(
-                    state.shapePreviewType, state.shapePreviewMaterial,
-                    state.shapePreviewRadius, (int) Math.round(state.shapePreviewHeight), pos);
+                LastToolEdit.dab(pos);
                 // 스트로크 시작점을 드래그 스로틀에 등록 → 첫 드래그 프레임에서 중복 적용 방지
                 state.tryConsumeDragPaint(pos.asLong());
                 return true;
@@ -283,7 +295,7 @@ public final class ActiveToolExecutionHandler {
                 }
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
                 BlockPos p = bhr.getBlockPos();
-                GuiEditorPackets.applyBiome(state.biomeToolId, p, state.biomeToolRadius);
+                LastToolEdit.run(() -> GuiEditorPackets.applyBiome(state.biomeToolId, p, state.biomeToolRadius));
                 state.tryConsumeDragPaint(p.asLong());
                 return true;
             }
@@ -295,7 +307,7 @@ public final class ActiveToolExecutionHandler {
                 }
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
                 BlockPos p = bhr.getBlockPos();
-                GuiEditorPackets.clentaminate(state.clentMode, state.clentOption(), state.clentRadius, state.clentDensity, p);
+                LastToolEdit.run(() -> GuiEditorPackets.clentaminate(state.clentMode, state.clentOption(), state.clentRadius, state.clentDensity, p));
                 state.tryConsumeDragPaint(p.asLong());
                 return true;
             }
@@ -304,14 +316,16 @@ public final class ActiveToolExecutionHandler {
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
                 BlockPos p = bhr.getBlockPos().offset(bhr.getSide());
-                GuiEditorPackets.bpCommand(StructureToolLogic.placeCommand(state.structureId, p));
+                LastToolEdit.run(() -> GuiEditorPackets.bpCommand(StructureToolLogic.placeCommand(state.structureId, p)));
                 return true;
             }
 
             case "text_place": {
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
-                TextToolLogic.place(bhr.getBlockPos());
+                BlockPos anchor = bhr.getBlockPos();
+                String facing = TextToolLogic.facing();   // the reader's side as the text was placed, wherever they look later
+                LastToolEdit.run(() -> TextToolLogic.place(anchor, facing));
                 return true;
             }
 
@@ -319,7 +333,7 @@ public final class ActiveToolExecutionHandler {
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
                 BlockPos p = bhr.getBlockPos().offset(bhr.getSide());   // on the face clicked, as a tree is planted
-                GuiEditorPackets.bpCommand(FeatureToolLogic.placeCommand(state.featureId, p));
+                LastToolEdit.run(() -> GuiEditorPackets.bpCommand(FeatureToolLogic.placeCommand(state.featureId, p)));
                 return true;
             }
 
@@ -330,7 +344,7 @@ public final class ActiveToolExecutionHandler {
                 }
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
                 BlockPos p = bhr.getBlockPos().offset(bhr.getSide()); // 지면 위에 심기
-                GuiEditorPackets.applyTree(state.treePlantType, p);
+                LastToolEdit.run(() -> GuiEditorPackets.applyTree(state.treePlantType, p));
                 state.tryConsumeDragPaint(p.asLong());
                 return true;
             }
@@ -375,9 +389,7 @@ public final class ActiveToolExecutionHandler {
                 if (!state.shapePreviewActive) return true;
                 if (state.tryConsumeDragPaint(adj.asLong())) {
                     StrokeSurface.capture(adj, shapeReach(state));
-                    GuiEditorPackets.applyShape(
-                        state.shapePreviewType, state.shapePreviewMaterial,
-                        state.shapePreviewRadius, (int) Math.round(state.shapePreviewHeight), adj);
+                    LastToolEdit.dab(adj);
                 }
                 return true;
             }
@@ -386,7 +398,7 @@ public final class ActiveToolExecutionHandler {
                 BlockPos at = "draw".equals(state.brushType) ? adj : hit;
                 if (state.tryConsumeDragPaint(at.asLong())) {
                     StrokeSurface.capture(at, brushReach(state));
-                    GuiEditorPackets.applyBrush(at, EditorState.get().brushMask);
+                    LastToolEdit.dab(at);
                 }
                 return true;
             }
@@ -420,25 +432,42 @@ public final class ActiveToolExecutionHandler {
             }
             case "biome_paint": {
                 if (state.tryConsumeDragPaint(hit.asLong())) {
-                    GuiEditorPackets.applyBiome(state.biomeToolId, hit, state.biomeToolRadius);
+                    LastToolEdit.run(() -> GuiEditorPackets.applyBiome(state.biomeToolId, hit, state.biomeToolRadius));
                 }
                 return true;
             }
             case "clentaminator": {
                 if (state.tryConsumeDragPaint(hit.asLong())) {
-                    GuiEditorPackets.clentaminate(state.clentMode, state.clentOption(), state.clentRadius, state.clentDensity, hit);
+                    LastToolEdit.run(() -> GuiEditorPackets.clentaminate(state.clentMode, state.clentOption(), state.clentRadius, state.clentDensity, hit));
                 }
                 return true;
             }
             case "tree_plant": {
                 if (state.tryConsumeDragPaint(adj.asLong())) {
-                    GuiEditorPackets.applyTree(state.treePlantType, adj);
+                    LastToolEdit.run(() -> GuiEditorPackets.applyTree(state.treePlantType, adj));
                 }
                 return true;
             }
             default:
                 return false;
         }
+    }
+
+    /** The line tool's two ends with its thickness and pattern: a thin one is the line between the selection's corners. */
+    private static void sendLine(EditorState state, BlockPos start, BlockPos end) {
+        String pat = state.linePattern == null || state.linePattern.isBlank() ? "stone" : state.linePattern.trim();
+        if (state.pathThickness > 0) {
+            GuiEditorPackets.path(java.util.List.of(start, end), pat, state.pathThickness, 0.0);
+            return;
+        }
+        GuiEditorPackets.selectPos(1, start);
+        GuiEditorPackets.selectPos(2, end);
+        GuiEditorPackets.bpCommand("edit line " + pat);
+    }
+
+    private static void sendRopeBrush(EditorState state) {
+        String pat = state.catenaryPattern == null || state.catenaryPattern.isBlank() ? "chain" : state.catenaryPattern.trim();
+        GuiEditorPackets.configureBrush("catenary", pat, state.catenaryThickness, (int) Math.round(state.catenarySlack * 100), "");
     }
 
     /**

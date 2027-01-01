@@ -1297,7 +1297,7 @@ public final class EntityCases {
                 o = t.getList("translation", NbtElement.FLOAT_TYPE);
             Quaternionf q = new Quaternionf(l.getFloat(0), l.getFloat(1), l.getFloat(2), l.getFloat(3));
             Vector3f east = q.transform(new Vector3f(1, 0, 0));
-            Vector3f middle = q.transform(new Vector3f(s.getFloat(0) / 2, 0, s.getFloat(2) / 2))
+            Vector3f middle = q.transform(new Vector3f(s.getFloat(0) / 2, s.getFloat(1) / 2, s.getFloat(2) / 2))
                 .add(o.getFloat(0), o.getFloat(1), o.getFloat(2));
             double a = Math.toRadians(degrees);
             boolean ok = Math.abs(east.x - Math.cos(a)) < 0.01 && Math.abs(east.z - Math.sin(a)) < 0.01

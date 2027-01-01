@@ -296,6 +296,12 @@ public class PlayerWorkQueue {
         return controlManager.end(jobId, keep, running);
     }
 
+    /** This player's jobs running or waiting; none for a further job of the edit this thread is issuing (it is one). */
+    public int jobsAhead() {
+        OneEdit issuing = ISSUING.get();
+        return issuing != null && issuing.owner() == this ? 0 : running.size() + waitingQueue.size();
+    }
+
     // ========== Job Lifecycle ==========
 
     /**

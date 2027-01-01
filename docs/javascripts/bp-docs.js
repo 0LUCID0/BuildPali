@@ -212,6 +212,8 @@
         img.dataset.bpZoomBound = "1";
         img.classList.add("bp-zoomable");
         img.setAttribute("tabindex", "0");
+        img.setAttribute("role", "button");
+        img.setAttribute("aria-haspopup", "dialog");
         img.addEventListener("click", () => openImage(img));
         img.addEventListener("keydown", (e) => {
           if (e.key === "Enter" || e.key === " ") {

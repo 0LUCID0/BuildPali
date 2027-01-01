@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.history.LastToolEdit;
 import dev.buildpali.core.logic.edit.ImagePalette;
 import dev.buildpali.core.logic.edit.paint.BlockPicture;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
@@ -87,6 +88,7 @@ public final class EditorBrushActionDispatcher {
     private EditorBrushActionDispatcher() {}
 
     static boolean throttled(ServerPlayerEntity player) {
+        if (LastToolEdit.runningFor(player)) return false;
         long paid = paidAfter(PAID_AT.getOrDefault(player.getUuid(), 0L), System.currentTimeMillis());
         if (paid < 0) return true;
         PAID_AT.put(player.getUuid(), paid);
@@ -112,6 +114,7 @@ public final class EditorBrushActionDispatcher {
             case "sel_pos2"     -> EditorOpActionDispatcher.setSel(player, p, 2);
             case "apply"        -> {
                 if (throttled(player)) return;
+                LastToolEdit.dabbed(player, p);
                 if ("shape".equals(p.tool())) applyShape(player, p);
                 else applyBrush(player, p);
             }
@@ -132,10 +135,26 @@ public final class EditorBrushActionDispatcher {
         ServerPlayNetworking.send(player, new SelectionCustomPayloads.RegistryIdsPayload("image_brush", rows));
     }
 
+    /** Whether the brush can be made or the shape's pattern read; a brush that cannot says why. */
+    static boolean canDo(ServerPlayerEntity player, EditorActionPayload p) {
+        if ("configure".equals(p.action())) {
+            if (makeBrush(player, p) != null) return true;
+            configure(player, p);
+            return false;
+        }
+        if (!"shape".equals(p.tool()) || !"apply".equals(p.action())) return true;
+        try {
+            PatternParser.parse(p.block() == null || p.block().isBlank() ? "stone" : p.block(), ShapeBlockResolver::resolveBlock);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
     static void configure(ServerPlayerEntity player, EditorActionPayload p) {
         BrushManager mgr = BrushCommandExecutor.getBrushManager();
         if (mgr == null) return;
-        BrushTool brush = makeBrush(p);
+        BrushTool brush = makeBrush(player, p);
         if (brush == null && "script".equals(p.brushType())) {
             String b = p.block() == null ? "" : p.block();
             Object why = ScriptBrush.checkError(b.indexOf('|') < 0 ? b : b.substring(b.indexOf('|') + 1));
@@ -163,8 +182,8 @@ public final class EditorBrushActionDispatcher {
         }
     }
 
-    static BrushTool makeBrush(EditorActionPayload p) {
-        int r = Math.clamp(p.radius(), 0, EditLimits.brushRadius());   // the server's brush limit (config)
+    static BrushTool makeBrush(ServerPlayerEntity player, EditorActionPayload p) {
+        int r = Math.clamp(p.radius(), 0, EditLimits.of(player).maxBrushRadius());   // the server's brush limit (config)
         int amt = Math.clamp(p.amount(), 1, 32);
         String block = p.block() == null || p.block().isBlank() ? "stone" : p.block();
         return switch (p.brushType() == null ? "sphere" : p.brushType()) {
@@ -339,7 +358,7 @@ public final class EditorBrushActionDispatcher {
         // the same shapes the client's ghost previews (EditorShapes: one place for both)
         List<Shape> shapes = new ArrayList<>();
         for (SymmetryState.Center at : SymmetryState.centers(player.getUuid(), pos)) {
-            shapes.add(EditorShapes.at(shapeType, Math.clamp(p.radius(), 1, EditLimits.shapeRadius()), p.amount(), at.pos(), at.flippedY()));
+            shapes.add(EditorShapes.at(shapeType, Math.clamp(p.radius(), 1, EditLimits.of(player).maxShapeRadius()), p.amount(), at.pos(), at.flippedY()));
         }
 
         Pattern pattern;

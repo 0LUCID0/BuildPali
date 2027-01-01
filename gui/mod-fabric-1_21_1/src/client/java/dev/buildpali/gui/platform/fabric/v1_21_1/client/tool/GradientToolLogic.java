@@ -61,8 +61,15 @@ public final class GradientToolLogic {
 
     /** Chooses optimal horizontal facings for turned stops along the run from {@code a} to {@code b}. */
     public static List<String> oriented(EditorState st, BlockPos a, BlockPos b, List<String> stops) {
-        if (st.gradientSphere || st.selectionPos1 == null || st.selectionPos2 == null || stops == null || a == null || b == null) return stops;
-        Direction shown = shownFace(st.selectionPos1, st.selectionPos2);
+        return oriented(st, a, b, stops, shownFace(st));
+    }
+
+    private static Direction shownFace(EditorState st) {
+        return st.selectionPos1 == null || st.selectionPos2 == null ? null : shownFace(st.selectionPos1, st.selectionPos2);
+    }
+
+    private static List<String> oriented(EditorState st, BlockPos a, BlockPos b, List<String> stops, Direction shown) {
+        if (st.gradientSphere || shown == null || stops == null || a == null || b == null) return stops;
         Direction run = Direction.getFacing(b.getX() - a.getX(), b.getY() - a.getY(), b.getZ() - a.getZ());
         if (run.getAxis() == shown.getAxis() || a.equals(b)) return stops;
         FaceFeatures.Edge toward = edgeFor(shown, run);
@@ -152,8 +159,12 @@ public final class GradientToolLogic {
             st.showToast(Text.translatable("gui.toast.gradient_too_long").getString(), true);
             return;
         }
-        if (st.gradientFill) GuiEditorPackets.op("set", pattern);
-        else GuiEditorPackets.op("replace", pattern, 1, "", "existing()");
+        Direction shown = shownFace(st);   // as it is seen now: its next run may find another selection or camera
+        LastToolEdit.run(() -> {
+            String now = pattern(st, a, b, oriented(st, a, b, GradientGhost.stops(st, a, b), shown));
+            if (st.gradientFill) GuiEditorPackets.op("set", now);
+            else GuiEditorPackets.op("replace", now, 1, "", "existing()");
+        });
         st.showToast(GuiText.tr("gui.toast.gradient_tool_done", stops.size()).getString(), false);
     }
 }

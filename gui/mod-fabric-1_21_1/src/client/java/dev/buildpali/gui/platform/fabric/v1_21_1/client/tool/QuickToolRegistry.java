@@ -59,13 +59,14 @@ public final class QuickToolRegistry {
         new QuickTool("quick.tool.line", "line", "gui.tools.line",
             st -> "line".equals(st.activeTool) || "catenary".equals(st.activeTool) || "gradient".equals(st.activeTool)
                 || ("left_brush".equals(st.activeTool) && "sweep".equals(st.brushType))
-                || "path".equals(st.activeTool),
+                || "path".equals(st.activeTool) || "slope".equals(st.activeTool),
             st -> {
                 st.deactivateActiveTool();
                 switch (lastLineTool) {
                     case "catenary" -> st.activateCatenaryTool();
                     case "gradient" -> st.activateGradientTool();
                     case "path" -> st.activatePathTool();
+                    case "slope" -> st.activateSlopeTool();
                     case "sweep" -> {
                         st.brushType = "sweep";
                         BrushToolLogic.armBrushPaint(st);
@@ -167,7 +168,8 @@ public final class QuickToolRegistry {
     }
 
     public static void rememberLineMode(String mode) {
-        if ("line".equals(mode) || "catenary".equals(mode) || "gradient".equals(mode) || "sweep".equals(mode) || "path".equals(mode)) {
+        if ("line".equals(mode) || "catenary".equals(mode) || "gradient".equals(mode) || "sweep".equals(mode) || "path".equals(mode)
+            || "slope".equals(mode)) {
             lastLineTool = mode;
         }
     }

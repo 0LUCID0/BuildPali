@@ -265,7 +265,7 @@ public final class EntityCommands {
         int[] at = OptionsArgument.at(ctx, options);
         if (at == OptionsArgument.INVALID_POS) return 0;
         Vec3d centre = at == null ? player.getPos() : Vec3d.ofCenter(new BlockPos(at[0], at[1], at[2]));
-        double reach = Math.min(radius, EditLimits.searchRadius());
+        double reach = Math.min(radius, EditLimits.of(player).maxSearchRadius());
         List<Entity> found = new ArrayList<>(player.getServerWorld().getOtherEntities(null, Box.of(centre, reach * 2, reach * 2, reach * 2),
             e -> DisplayEdits.isManagedEntity(e) && e.squaredDistanceTo(centre) <= reach * reach));
         found.sort(Comparator.comparingDouble(e -> e.squaredDistanceTo(centre)));

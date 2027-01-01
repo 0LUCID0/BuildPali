@@ -1,6 +1,8 @@
 # 명령 참조
 
-> `./gradlew commandRef`가 만든 파일입니다. 손으로 고치지 마세요. 명령 경로는 하네스 `docs.command_tree_dump`가 쓴 `docs/spec/command-tree.txt`, 설명은 게임 안 도움말(`help.cmd.*`, 한국어)이 원본입니다. 하네스 클라이언트는 core·gui·3dio만 실으므로 ai·terrain 명령은 아직 없습니다. 사용법과 예시는 [명령 안내](../guides/user-guides/COMMAND_GUIDE.md)에 있습니다.
+<!-- ./gradlew commandRef가 docs/spec/command-tree.txt와 게임 안 도움말(help.cmd.*)로 만든 파일입니다. 손으로 고치지 마세요. -->
+
+모든 `/bp` 명령과 인자, 게임 안 도움말의 설명입니다. 사용법과 예시는 [명령 안내](../guides/user-guides/COMMAND_GUIDE.md)에 있습니다. 선택 모듈인 `ai`와 `terrain`의 명령은 [AI 가이드](../guides/ai/AI_AGENT_GUIDE.md)와 [생성 가이드](../guides/user-guides/GENERATE_GUIDE.md)에 있습니다.
 
 ## clipboard
 
@@ -185,6 +187,7 @@
 | `/bp generate path point` | `<point>` | 점 추가 (서 있는 곳 또는 준 점) |
 | `/bp generate path surface` | `<type> <pattern> <opts>`<br>`<type> <pattern> <thickness> <opts>` | 점들을 지나는 곡면 (또는 points=x,y,z;...) |
 | `/bp generate pyramid` | `<pattern> <size> <opts>` | 피라미드 만들기 |
+| `/bp generate slope` | `<width> <opts>`<br>`<width> <pattern> <opts>` | 선택의 두 점(또는 points=x,y,z;x,y,z)을 잇는 비탈: 아래는 메우고 위는 깎습니다 |
 | `/bp generate sphere` | `<pattern> <radius> <opts>` | 구 만들기 |
 | `/bp generate structure` | `<id> <opts>` | 바닐라 구조물 놓기 |
 | `/bp generate text` | `<pattern> <text> <opts>` | 블록 글자 |

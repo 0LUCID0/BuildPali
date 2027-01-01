@@ -149,7 +149,7 @@ public final class NearBrushCommands {
             source.sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
             return 0;
         }
-        int radius = r(ctx), max = EditLimits.brushRadius();
+        int radius = r(ctx), max = EditLimits.of(ctx.getSource()).maxBrushRadius();
         if (radius > max) {
             source.sendError(BuildPaliCoreFabricMod.msg("arg.number.radius_over_limit",
                 "radius", String.valueOf(radius), "max", String.valueOf(max)));

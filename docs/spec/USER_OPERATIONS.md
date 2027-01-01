@@ -358,6 +358,8 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-GEN-CURVE-01 | `generate path point [점]`은 플레이어별 점을 더하고(`list`·`clear`), `generate path line <패턴> [장력 0~1] [두께]`는 점들을 잇는 곡선을, `generate path surface <smart·flat·bezier·catmull> <패턴> [두께]`는 점들을 지나는 면을 만든다. 둘 다 `points=x,y,z;...`(32개까지)로 저장된 점 대신 준 점을 쓰며, GUI 경로·면 도구는 자기 점을 이렇게 넘긴다 | `GenPathPointsTest`, `EditorOpCommandTest` | `CurveCommandHandler`, `GenPathCommandHandler`, `EditorOpActionDispatcher` |
+| CMD-GEN-SLOPE-01 | `generate slope <너비> [패턴]`은 선택의 두 점(또는 `points=x,y,z;x,y,z`)의 땅을 잇는 비탈을 만든다. 표면보다 낮은 땅은 메우고 높은 땅은 깎으며, `fill=false`와 `cut=false`로 하나씩 끈다. 옆면은 높이 1칸마다 `sides=`칸(0~8, 기본 1, 0은 수직) 밖으로 나가다 원래 땅과 만나면 끝난다. 패턴이 없으면 그 땅의 층(잔디·흙·돌)을 그대로 쓰고, 패턴은 비탈의 표면에만 쓴다. `smooth=true`는 같은 재료의 반 블록과 계단이 있을 때 그것으로 표면을 다듬는다. 전체가 되돌리기 한 번이고, 한 번에 바꿀 수 있는 수를 넘으면 아무것도 바꾸지 않고 그 수를 알린다 | `TerrainSlopeTest`, `SmoothTopTest`, `gen.slope_fills_and_cuts` | `TerrainSlope`, `SlopePlane`, `SmoothTop`, `GenSlopeCommandHandler` |
+| CMD-GEN-SLOPE-02 | 땅을 찾을 때 식물, 나무, 물, 공기는 땅이 아니다. 이 기준은 한곳에 있고 땅을 따라가는 명령이 함께 쓴다 | `GroundColumnTest`, `TerrainSlopeTest` | `GroundColumn`, `TerrainSlope` |
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
@@ -900,6 +902,7 @@
 | ADM-LAND-04 | 땅 보호 모드가 있는데 남의 땅이 지켜지지 않으면(보호를 껐거나 Open Parties and Claims가 연결되지 않음) 서버 시작 로그와, 서버를 관리하는 플레이어가 들어올 때의 채팅으로 알린다 | `FabricLandProtectionServiceTest` | `FabricLandProtectionService`, `CoreLifecycleBootstrap` |
 | ADM-LAND-05 | `navigate up`·`ceil`은 발밑 유리를 남의 땅에 놓지 않고, 놓을 수 없으면 옮기지 않고 이유를 알린다 | `protection.on_by_itself` | `FabricLandProtectionService`, `NavVerticalHandler` |
 | ADM-LAND-06 | 엔티티는 서 있는 칸으로 판단해, 남의 땅에 있는 엔티티는 옮기거나 고치거나 지우지 않고 남의 땅으로 옮기거나 복사하거나 붙여 넣지도 않으며, 건너뛴 개수를 알린다 | `protection.on_by_itself` | `FabricLandProtectionService`, `DisplayEdits`, `EntityHistory`, `EntityCopies` |
+| ADM-LAND-07 | Open Parties and Claims가 지키는 땅은 그 모드의 공개 API에 물어, 다른 땅 보호 모드와 똑같이 편집·붙여넣기·되돌리기·엔티티 편집이 건너뛴다. 그 API의 메서드가 없으면 경고 한 번과 함께 연결하지 않는다 | `수동` | `OpacClaims`, `FabricLandProtectionService` |
 
 ### 함께 쓰는 모드
 
@@ -928,3 +931,4 @@
 | ADM-CFG-07 | 되돌리기 기록은 월드 폴더의 `historyDiskPath`(기본 `buildpali/history`, 절대 경로면 그 아래 월드 이름 폴더) 안 `steps`에 남고, 서버가 시작할 때 플레이어마다 되돌릴 단계와 다시 할 단계를 불러온다. 파일이 없거나 잘린 단계는 그 단계만 빠지고 앞뒤가 이어지며, 크기는 맞지만 내용이 깨진 단계는 되돌릴 차례에 건너뛴다(CMD-HISTORY-18). 목록을 읽을 수 없으면 그 플레이어의 기록만 잊는다 | `KeptHistoryTest`, `수동` | `HistoryStore`, `HistoryServiceImpl`, `BuildPaliCoreFabricMod` |
 | ADM-CFG-08 | 디스크의 되돌리기 기록은 `historyKeepDays`(기본 30, 1~3650)일이 지나거나 모두 합쳐 `historyMaxDiskMb`(기본 1024, 16~1048576 MiB)를 넘으면 가장 오래된 단계부터 잊는다. 편집할 때마다, 그리고 월드를 열 때 적용한다. 가장 새 단계 하나는 크기와 상관없이 남는다 | `KeptHistoryTest` | `HistoryServiceImpl`, `BuildPaliConfig`, `SysConfig` |
 | ADM-CFG-09 | 이름 붙인 스냅샷은 기록 폴더의 `snapshots`에 남아 서버를 다시 켜도 쓸 수 있고, 저절로 지워지지 않는다. 모두 합쳐 `historyMaxDiskMb`에 닿으면 새 스냅샷을 이유와 함께 거절한다 | `KeptHistoryTest` | `SnapshotManager`, `SnapshotFiles`, `HistorySnapshotHandler` |
+| ADM-CFG-10 | `buildpali.limits.<그룹>`이 있는 플레이어는 설정 `groupLimits`의 그 그룹 한도(편집 한 번의 블록 수, 반경 다섯 가지, 되돌리기 단계 수, 실행·대기 편집 수)를 따르고, 그룹이 여럿이면 한도마다 가장 큰 값을 쓴다. 한도를 넘는 편집은 실행하지 않고 어느 한도인지 알리며, `/bp system job confirm`으로도 넘지 못한다 | `GroupLimitsTest`, 수동 | `EditLimits`, `GroupLimits`, `ServerPreflightManager`, `NumberArguments` |

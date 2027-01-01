@@ -1,4 +1,5 @@
 ---
+title: 빌드빨리 문서
 hide:
   - navigation
   - toc

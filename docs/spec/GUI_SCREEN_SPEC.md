@@ -164,6 +164,10 @@
 | GS-TOOL-07 | 조각 모드의 한 획은 되돌리기 한 번이고, 있던 블록을 상태와 데이터까지 돌려놓는다. 재료는 `/bp near sculpt`와 같이 패턴이라 상태를 적을 수 있고, 모르는 블록이면 아무것도 바꾸지 않고 알린다. 경사 칠하기는 평평한 곳에 재료를, 가파른 곳에 재료에 맞는 바위를 칠한다 | `tools.sculpt_keeps_states`, `tools.sculpt_mode` | `ServerSculptHandler`, `MeshDeformEngine`, `MeshDeformCommandHandler`, `SculptModeHandler` |
 | GS-TOOL-08 | 상자를 끄는 동안 모서리는 아무리 빨리 움직여도 커서를 따라가고, 서버 응답이 상자를 앞 단계로 되돌리지 않는다. 놓으면 놓은 자리를 서버에 보내고, 그 뒤에는 서버의 선택을 따른다 | `CoreEditorViewTest`, `row.select.box` | `ActiveToolExecutionHandler`, `MouseInputRouter`, `CoreEditorView` |
 | GS-TOOL-09 | 브러시·도형·바이옴 획은 아무리 빨리 끝내도 버튼을 놓은 자리까지 칠한다. 끄는 동안 보내는 횟수는 그대로다 | `brush.stroke_ends_at_release`, `EditorApplyPaceTest` | `ActiveToolExecutionHandler`, `MouseInputRouter`, `EditorBrushActionDispatcher` |
+| GS-TOOL-10 | 도구로 편집한 뒤 그 도구의 값을 바꾸면 도구 옵션 맨 위의 '방금 것에 적용'이 켜진다. 누르면 방금 편집을 되돌리고 같은 자리에 지금 값으로 다시 해서, 되돌리기 한 번이면 전부 사라진다. 여러 번 눌러도 같다 | `tools.last_edit` | `LastToolEdit`, `ImGuiToolOptionsPanel` |
+| GS-TOOL-11 | 그 뒤에 다른 편집이나 되돌리기를 했거나 다른 차원에 있으면 '방금 것에 적용'은 꺼져 있고, 서버도 거절한다. 그 편집을 되돌려 다시 마지막이 되거나 돌아오면 켜진다 | `tools.last_edit`, `tools.last_edit_refused`, `tools.last_edit_dimension` | `LastToolEdit` |
+| GS-TOOL-12 | 새 값을 서버가 거절하거나 새 값으로 바뀌는 블록이 없으면 방금 편집이 그대로 남고 그렇다고 알린다. 되돌리기 기록은 방금 편집 하나이고, 편집의 크기와 상관없다 | `tools.last_edit_refused`, `tools.last_edit_nothing`, `HistoryServiceImplTest` | `LastToolEdit` |
+| GS-TOOL-13 | '방금 것에 적용'은 그 편집을 할 때의 선택 영역에 다시 하고, 그 뒤에 바꾼 선택은 그대로 둔다. 아직 진행 중인 편집이면 끝나기를 기다린다 | `tools.last_edit_selection`, `tools.last_edit_running` | `LastToolEdit` |
 | GS-ICON-01 | 같은 도구·브러시·도형은 도구 목록, 도구 옵션, 선택기, 팔레트에서 같은 아이콘이고, 한 목록 안에서 아이콘이 겹치지 않는다 | `ToolIconsTest`, `ui.icons_distinct` | `ToolIcons`, `LeftToolCatalog`, `QuickToolRegistry` |
 | GS-ICON-02 | 같은 화면과 패널은 우측 도크, 배치 편집, 팔레트에서 같은 아이콘이다 | `ToolIconsTest`, `ui.icons_distinct` | `PanelIcons`, `PaletteCatalog`, `ImGuiLayoutBoard` |
 | GS-ICON-03 | 코드가 부르는 아이콘은 모두 그림 파일이 있다 | `staticAudit`, `ui.icons_load` | `GuiIconResources`, `ToolIcons`, `PanelIcons` |
@@ -820,7 +824,7 @@
 |---|---|---|---|
 | 선택 (`quick.tool.select`) | 모드(`box`/`magic`/`free`/`lasso`/`ruler`), 합치기(`new`/`add`/`sub`/`intersect`), 해제 버튼 | 마술봉 범위(`faces`/`all`)·최대 블록(`50,000`, `1–500,000`)·닿는 거리·표면만, 다듬기, 자 초기화 | `maxSelectionVolume` |
 | 도형 (`quick.tool.shape`) | 모양(`sphere`/`dome`/`cylinder`/`cuboid`/`torus`, 기본 `sphere`), 반경(`5`, `1–한도`), 속 비우기(`false`) | 벽 두께(`1–16`), 높이(`5`, `1–한도`), 조준 위치(`target`/`player`) | `ServerLimits.shapeRadius()` |
-| 선 (`quick.tool.line`) | 모드(`line`/`catenary`/`gradient`/`sweep`/`path`), 두께(`1`, `1–32`), 초기화 버튼 | 현수선 처짐(`0.0–5.0`), 경로 장력(`0.0–1.0`)·곡면 생성 | `ServerLimits.shapeRadius()` |
+| 선 (`quick.tool.line`) | 모드(`line`/`catenary`/`gradient`/`sweep`/`path`/`slope`), 두께(`1`, `1–32`), 초기화 버튼 | 현수선 처짐(`0.0–5.0`), 경로 장력(`0.0–1.0`)·곡면 생성. 비탈: 너비(`1–128`), 옆면 기울기(`0–8`), 메우기·깎기·매끈하게·표면 재료 | `ServerLimits.shapeRadius()` |
 | 조각 (`quick.brush.sculpt`) | 프리셋(`smooth`/`raise`/`lower`/`flatten`/`erode`/`deform`), 반경(`5`, `1–한도`), 반복(`1`, `1–64`) | 마스크(문법 입력+조립 모달), 변형 수식 입력·스튜디오 열기 | `ServerLimits.brushRadius()` |
 | 지형 (`quick.brush.terrain`) | 프리셋(`noise`/`heightmap`/`surface`/`snow`/`image`), 반경(`5`, `1–한도`), 깊이(`4`, `1–64`) | 높이맵/이미지 파일 경로·모드(`raise`/`erase`/`flatten`)·회전, 마스크, 대칭 | `ServerLimits.brushRadius()` |
 | 칠하기 (`quick.brush.paint`) | 모드(`paint`/`replace`/`draw`), 반경(`5`, `1–한도`), 기본 마스크 칩(고른 것만/빼고·현재 블록 추가) | 칠하기 깊이(`1–16`), 고급 마스크 문법·조립 모달, 대칭 | `ServerLimits.brushRadius()` |

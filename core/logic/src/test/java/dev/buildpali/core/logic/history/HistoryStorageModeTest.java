@@ -96,6 +96,31 @@ class HistoryStorageModeTest {
     }
 
     @Test
+    void eachPlayerKeepsAsManyEditsAsTheirOwnLimit() {
+        HistoryServiceImpl history = new HistoryServiceImpl(5) {
+            @Override
+            protected int maxDepth(String sourceId) {
+                return "few".equals(sourceId) ? 2 : super.maxDepth(sourceId);
+            }
+        };
+        try {
+            FakeWorld world = new FakeWorld();
+            for (String player : new String[] {"few", "p1"}) {
+                for (int i = 0; i < 8; i++) {
+                    ChangeSetImpl cs = new ChangeSetImpl("edit-" + i, player);
+                    cs.recordBlockChange(new BlockPos3i(i, 64, player.length()), AIR, STONE);
+                    world.setBlock(new BlockPos3i(i, 64, player.length()), STONE);
+                    history.record(player, cs);
+                }
+            }
+            assertEquals(2, history.undo("few", 100, world));
+            assertEquals(5, history.undo("p1", 100, world));
+        } finally {
+            history.shutdown();
+        }
+    }
+
+    @Test
     void hybridModeSpillsOldEntriesAsynchronouslyByCountAndBytes(@TempDir Path diskDir) throws Exception {
         HistoryServiceImpl history = new HistoryServiceImpl(
                 4, HistoryStorageMode.HYBRID, diskDir, 2, 16L * 1024L);

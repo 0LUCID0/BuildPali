@@ -91,7 +91,7 @@ public final class Clentaminator {
         String ground = (opt.isEmpty() || opt.contains("tall") || opt.contains(":grown")) ? "grass_block" : opt;
         boolean tall = opt.contains("tall");
         boolean grown = opt.endsWith(":grown");
-        int r = Math.max(1, Math.min(EditLimits.brushRadius(), radius));
+        int r = Math.max(1, Math.min(EditLimits.of(player).maxBrushRadius(), radius));
         int chance = Math.max(1, Math.min(100, density));
         String playerId = player.getUuidAsString();
         long seed = SessionEditRunner.seedFor(playerId);

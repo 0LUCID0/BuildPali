@@ -4,6 +4,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.FaceTableCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.HistoryCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.MultiPlayerCases;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.LastToolEditCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.LightFillCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.LightPlacementCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.PatternMaskCases;
@@ -34,6 +35,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.FormatCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.GenCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.ObjectCases;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.SlopeCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.SchemCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.ToolCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.ToolSweepCases;
@@ -421,7 +423,9 @@ final class HarnessRegistry {
         LandProtectionCases.add(sweep);
         VersionCases.add(sweep);
         MultiPlayerCases.add(sweep);
+        LastToolEditCases.add(sweep);
         ObjectCases.add(sweep);
+        SlopeCases.add(sweep);
         BlockEntityPolicyCases.add(sweep);
         AiRunnerCases.add(sweep);
         GoldenRunCases.add(sweep);

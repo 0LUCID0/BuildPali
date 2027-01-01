@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.LastToolEdit;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.ItemPropertiesPanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.PanelContentRenderer;
@@ -53,7 +54,7 @@ public final class KeyboardInputRouter {
             if (state.shapePreviewActive || !"".equals(state.activeTool)) {
                 if (state.strokePaintActive) {
                     state.strokePaintActive = false;
-                    GuiEditorPackets.strokeEnd();
+                    LastToolEdit.strokeEnds();
                 }
                 state.deactivateActiveTool();
                 return true;
