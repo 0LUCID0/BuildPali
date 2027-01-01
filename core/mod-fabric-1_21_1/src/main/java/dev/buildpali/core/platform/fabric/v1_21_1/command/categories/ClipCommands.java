@@ -68,13 +68,9 @@ public final class ClipCommands {
             (ctx, o) -> BasicClipboardActionHandler.executeCut(ctx, o.flag("entities"))));
         // cut's -b and paste's -n were accepted and did nothing; they are refused until they work
 
-        // /bp clipboard paste [skipair=true|-a] [origin=true|-o] [moveselection=true|-s] [at=]
+        // /bp clipboard paste [skipair=true|-a] [origin=true|-o] [corner=true] [moveselection=true|-s] [at=]
         clip.then(OptionsArgument.attach(CommandManager.literal("paste"),
-            OptionsArgument.declare(
-                "at", CommandOptions.Kind.WHOLE,
-                "skipair", CommandOptions.Kind.BOOLEAN,
-                "origin", CommandOptions.Kind.BOOLEAN,
-                "moveselection", CommandOptions.Kind.BOOLEAN),
+            BasicClipboardActionHandler.PASTE_OPTIONS,
             (ctx, o) -> BasicClipboardActionHandler.executePaste(ctx, o)));
 
         // ========== CLIPBOARD TRANSFORMATION ==========
