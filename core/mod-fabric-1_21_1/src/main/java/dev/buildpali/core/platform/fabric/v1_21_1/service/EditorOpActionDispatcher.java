@@ -439,7 +439,7 @@ final class EditorOpActionDispatcher {
     private static void runOp(ServerPlayerEntity player, String op, EditorActionPayload p) {
         BlockPos c = p.center();
         String cmd = EditorOpLine.of(op, p.block(), p.brushType(), p.mask(), p.amount(),
-            "clentaminate".equals(op) ? Math.min(p.radius(), EditLimits.brushRadius()) : p.radius(),
+            "clentaminate".equals(op) ? Math.min(p.radius(), EditLimits.of(player).maxBrushRadius()) : p.radius(),
             c == null ? null : BlockPos3i.of(c.getX(), c.getY(), c.getZ()));
         if (cmd == null) return;
         var server = player.getServer();

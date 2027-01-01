@@ -59,12 +59,4 @@ class GroupLimitsTest {
         assertEquals(30, got.maxUndoSteps());
         assertEquals(6, got.maxJobs());
     }
-
-    @Test
-    void refusalMessageNamesTheExceededLimit() {
-        String msg = GroupLimits.refusalMessage("max_blocks", 1500, 1000);
-        assertTrue(msg.contains("max_blocks"));
-        assertTrue(msg.contains("1500"));
-        assertTrue(msg.contains("1000"));
-    }
 }

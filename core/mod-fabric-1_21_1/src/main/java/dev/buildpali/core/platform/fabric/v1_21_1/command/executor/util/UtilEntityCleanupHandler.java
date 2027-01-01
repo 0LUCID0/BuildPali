@@ -46,7 +46,7 @@ public final class UtilEntityCleanupHandler {
                 ? new Vec3d(center.getX() + 0.5, center.getY() + 0.5, center.getZ() + 0.5)
                 : player.getPos();
 
-            double searchRadius = radius <= 0 ? EditLimits.searchRadius() : radius;
+            double searchRadius = radius <= 0 ? EditLimits.of(ctx.getSource()).maxSearchRadius() : radius;
             var box = new Box(
                 c.x - searchRadius, c.y - searchRadius, c.z - searchRadius,
                 c.x + searchRadius, c.y + searchRadius, c.z + searchRadius
@@ -66,11 +66,11 @@ public final class UtilEntityCleanupHandler {
     }
 
     public static int executeRemove(CommandContext<ServerCommandSource> ctx) {
-        return executeRemove(ctx, EditLimits.searchRadius(), null);
+        return executeRemove(ctx, EditLimits.of(ctx.getSource()).maxSearchRadius(), null);
     }
 
     public static int executeRemove(CommandContext<ServerCommandSource> ctx, BlockPos3i center) {
-        return executeRemove(ctx, EditLimits.searchRadius(), center);
+        return executeRemove(ctx, EditLimits.of(ctx.getSource()).maxSearchRadius(), center);
     }
 
     public static int executeRemove(CommandContext<ServerCommandSource> ctx, int radius, BlockPos3i center) {
@@ -83,7 +83,7 @@ public final class UtilEntityCleanupHandler {
             Vec3d c = center != null
                 ? new Vec3d(center.getX() + 0.5, center.getY() + 0.5, center.getZ() + 0.5)
                 : player.getPos();
-            double searchRadius = radius <= 0 ? EditLimits.searchRadius() : radius;
+            double searchRadius = radius <= 0 ? EditLimits.of(ctx.getSource()).maxSearchRadius() : radius;
 
             var box = new Box(
                 c.x - searchRadius, c.y - searchRadius, c.z - searchRadius,

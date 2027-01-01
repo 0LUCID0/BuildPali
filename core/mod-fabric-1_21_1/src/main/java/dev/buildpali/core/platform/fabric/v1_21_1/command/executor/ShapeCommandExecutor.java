@@ -46,6 +46,7 @@ import dev.buildpali.core.logic.expression.ExpressionBudget;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushExtras;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBindings;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Placement;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.ServerPreflightManager;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PlayerOutput;
 import dev.buildpali.core.logic.edit.PlayerEditState;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService;
@@ -130,6 +131,7 @@ public final class ShapeCommandExecutor {
             }
 
             final String finalCmd = cmd;
+            if (ServerPreflightManager.overGroupLimit(source, finalCmd, boxOverride)) return 0;
             final int[] finalCoords = extractedCoords;
             // Read the selection now, on the server thread: the job may start later (queued
             // behind others, or just a cold start) and by then the player may already have

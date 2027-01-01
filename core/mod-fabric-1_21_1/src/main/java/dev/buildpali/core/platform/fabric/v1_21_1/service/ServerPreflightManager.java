@@ -5,6 +5,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.OwnedBuilder;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.ServerSelectionCoordinator;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.ServerBuilder;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.UtilCommands;
 import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
@@ -75,11 +76,11 @@ public final class ServerPreflightManager {
             if (READ_ONLY.contains(word)) return false;
             String id = player.getUuidAsString();
             int limit = UtilCommands.getPlayerLimit(OwnedBuilder.answersFor(player));
-            if (limit < 0) return false;   // unlimited
             long blocks = (boxOverride != null && boxOverride.length == 2)
                 ? BlockCountEstimator.estimateLong(command, boxOverride[0], boxOverride[1])
                 : BlockCountEstimator.estimateLong(command, ServerSelectionCoordinator.getPlayerSelection(id));
-            if (blocks <= limit) return false;
+            if (EditLimits.refuses(source, blocks, 0)) return true;   // its group's limit: no confirming past it
+            if (limit < 0 || blocks <= limit) return false;
             if (ServerBuilder.is(player) || player instanceof OwnedBuilder) {   // nobody there to confirm
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.preflight.refused",
                     "desc", command, "blocks", String.valueOf(blocks), "max", String.valueOf(limit)));
@@ -96,32 +97,15 @@ public final class ServerPreflightManager {
         }
     }
 
-    /**
-     * 작업량이 설정된 최대 볼륨을 초과하는 경우 확인 대기 큐에 등록합니다.
-     * @return 큐에 등록되었으면 true (즉시 실행 중지), 등록 불필요 시 false (즉시 진행 가능)
-     */
-    public static boolean queuePreflightAction(ServerPlayerEntity player, String description, long blocks, Runnable action) {
-        if (player == null) return false;
-        try {
-            long max = EditLimits.forPlayer(player).maxBlocksPerEdit();
-            if (blocks <= max) {
-                return false; // No preflight required
-            }
-            if (player instanceof OwnedBuilder) {   // it must not confirm for its owner
-                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.preflight.refused",
-                    "desc", description, "blocks", String.valueOf(blocks), "max", String.valueOf(max)), false);
-                return true;
-            }
-            String pid = player.getUuidAsString();
-            // TTL 60s for confirmation
-            PENDING_ACTIONS.put(pid, new PendingAction(action, description, blocks, 60_000L));
-            CompassService.sendCompassMessage(player, "msg.preflight.required", "desc", description, "blocks", String.valueOf(blocks), "max", String.valueOf(max));
-            CompassService.sendCompassMessage(player, "msg.preflight.how_to_confirm", "cmd", "/bp system job confirm");
-            return true;
-        } catch (Throwable t) {
-            LOGGER.warn("Preflight action queueing failed for '{}'; refusing fail-closed", description, t);
-            return true;
-        }
+    /** Whether an edit about to be queued is over the limits of the player's group; the player is told which one. */
+    public static boolean overGroupLimit(ServerCommandSource source, String command, BlockPos3i[] boxOverride) {
+        ServerPlayerEntity player = source.getPlayer();
+        if (player == null || READ_ONLY.contains(command.trim().split("\\s+", 2)[0])) return false;
+        String id = player.getUuidAsString();
+        long blocks = boxOverride != null && boxOverride.length == 2
+            ? BlockCountEstimator.estimateLong(command, boxOverride[0], boxOverride[1])
+            : BlockCountEstimator.estimateLong(command, ServerSelectionCoordinator.getPlayerSelection(id));
+        return EditLimits.refuses(source, blocks, PlayerWorkQueue.getOrCreate(id).jobsAhead());
     }
 
     /**

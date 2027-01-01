@@ -253,7 +253,7 @@ public final class UtilCommandExecutor {
         int[] at = OptionsArgument.at(ctx, options);
         if (at == OptionsArgument.INVALID_POS) return 0;
         BlockPos3i center = at == null ? null : BlockPos3i.of(at[0], at[1], at[2]);
-        return UtilEntityCleanupHandler.executeRemove(ctx, EditLimits.searchRadius(), center);
+        return UtilEntityCleanupHandler.executeRemove(ctx, EditLimits.of(ctx.getSource()).maxSearchRadius(), center);
     }
 
     public static int executeCalc(CommandContext<ServerCommandSource> ctx) {

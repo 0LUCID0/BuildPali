@@ -12,6 +12,7 @@ import dev.buildpali.core.logic.command.alias.CommandAliasRegistry;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 import dev.buildpali.core.logic.history.HistoryServiceImpl;
 import dev.buildpali.core.logic.history.HistoryStorageMode;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EditLimits;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.KeptSteps;
 import dev.buildpali.core.logic.history.SnapshotManager;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -139,10 +140,6 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
     }
 
     // ========== Preflight & Limit Delegation ==========
-
-    public static boolean queuePreflightAction(ServerPlayerEntity player, String description, int blocks, Runnable action) {
-        return ServerPreflightManager.queuePreflightAction(player, description, blocks, action);
-    }
 
     public static boolean confirmPendingAction(ServerPlayerEntity player) {
         return ServerPreflightManager.confirmPendingAction(player);
@@ -383,6 +380,11 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
             @Override
             protected void stepAdded(String sourceId) {
                 UnifiedHistoryService.recordBlockEdit(sourceId);
+            }
+
+            @Override
+            protected int maxDepth(String sourceId) {
+                return EditLimits.undoSteps(getServer(), sourceId);
             }
         };
         staticHistoryService = this.historyService;

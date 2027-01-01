@@ -66,7 +66,7 @@ public final class NearSculptCommandHandler {
             deformNode.then(OptionsArgument.attach(
                 CommandManager.literal(opName).then(radiusNode),
                 OptionsArgument.AT_MASK,
-                (ctx, o) -> runDeform(ctx, o, opName, Math.min(10, EditLimits.brushRadius()),
+                (ctx, o) -> runDeform(ctx, o, opName, Math.min(10, EditLimits.of(ctx.getSource()).maxBrushRadius()),
                     5.0, "cosine", null)));
         }
 

@@ -87,7 +87,7 @@ public final class ScrollActions {
                 var manager = BuildPaliCoreFabricMod.getBrushManager();
                 BrushTool brush = manager == null ? null : manager.getPlayerBrush(player.getUuidAsString(), itemId);
                 if (brush == null) return false;
-                brush.setSize(Math.max(0, Math.min(EditLimits.brushRadius(), brush.getSize() + step)));
+                brush.setSize(Math.max(0, Math.min(EditLimits.of(player).maxBrushRadius(), brush.getSize() + step)));
                 player.sendMessage(BuildPaliCoreFabricMod.msg("msg.scroll.size", "size", String.valueOf(brush.getSize())), true);
             }
             case RANGE -> {

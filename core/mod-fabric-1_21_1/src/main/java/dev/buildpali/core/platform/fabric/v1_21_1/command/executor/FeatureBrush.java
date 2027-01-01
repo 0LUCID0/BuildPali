@@ -30,7 +30,7 @@ public final class FeatureBrush implements BrushTool {
 
     /** @param density percent (1-100) of the columns under the brush that get a try */
     public FeatureBrush(int radius, String featureId, int density) {
-        this.size = Math.clamp(radius, 1, dev.buildpali.core.platform.fabric.v1_21_1.service.EditLimits.brushRadius());
+        this.size = Math.clamp(radius, 1, dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.MAX_BRUSH_RADIUS);
         this.featureId = featureId == null || featureId.isBlank() ? "minecraft:oak" : featureId.trim();
         this.density = Math.clamp(density, 1, 100);
     }

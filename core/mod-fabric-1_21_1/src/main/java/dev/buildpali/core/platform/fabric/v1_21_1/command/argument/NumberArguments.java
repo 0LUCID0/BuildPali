@@ -24,11 +24,11 @@ public final class NumberArguments {
 
     /** The tallest world a dimension type can declare (Minecraft's own limit for {@code height}). */
     public static final int MAX_WORLD_HEIGHT = 4064;
-    /** Hard tree ceiling for brush size; runtime checks clamp/reject against {@link EditLimits#brushRadius()}. */
+    /** Hard tree ceiling for brush size; runtime checks clamp/reject against the player's limit ({@link EditLimits#of}). */
     public static final int MAX_BRUSH_RADIUS = 128;
-    /** Hard tree ceiling for search distance; runtime checks reject above {@link EditLimits#searchRadius()}. */
+    /** Hard tree ceiling for search distance; runtime checks reject above the player's limit ({@link EditLimits#of}). */
     public static final int MAX_SEARCH_RADIUS = 512;
-    /** Hard tree ceiling for workload-bounded tools; runtime checks reject above {@link EditLimits#workloadRadius()}. */
+    /** Hard tree ceiling for workload-bounded tools; runtime checks reject above the player's limit ({@link EditLimits#of}). */
     public static final int MAX_WORKLOAD_RADIUS = 512;
     /** Maximum radius for stroke/item brushes that permit 0 (point-only mode). */
     public static final int MAX_STROKE_RADIUS = 16;
@@ -54,41 +54,41 @@ public final class NumberArguments {
         return h;
     }
 
-    /** An integer brush radius (1..{@value #MAX_BRUSH_RADIUS}); runtime checked against {@link EditLimits#brushRadius()}. */
+    /** An integer brush radius (1..{@value #MAX_BRUSH_RADIUS}); runtime checked against the player's limit ({@link EditLimits#of}). */
     public static IntegerArgumentType brushRadius() {
         return IntegerArgumentType.integer(1, MAX_BRUSH_RADIUS);
     }
 
-    /** Reads an integer brush radius and refuses values above {@link EditLimits#brushRadius()}. */
+    /** Reads an integer brush radius and refuses values above the player's limit ({@link EditLimits#of}). */
     public static int brushRadius(CommandContext<ServerCommandSource> ctx, String name) throws CommandSyntaxException {
         int r = IntegerArgumentType.getInteger(ctx, name);
-        int max = EditLimits.brushRadius();
+        int max = EditLimits.of(ctx.getSource()).maxBrushRadius();
         if (r > max) throw RADIUS_OVER_LIMIT.create(r, max);
         return r;
     }
 
-    /** An integer brush radius allowing 0 (0..{@value #MAX_BRUSH_RADIUS}); runtime checked against {@link EditLimits#brushRadius()}. */
+    /** An integer brush radius allowing 0 (0..{@value #MAX_BRUSH_RADIUS}); runtime checked against the player's limit ({@link EditLimits#of}). */
     public static IntegerArgumentType brushRadiusZeroable() {
         return IntegerArgumentType.integer(0, MAX_BRUSH_RADIUS);
     }
 
-    /** Reads a 0-allowed brush radius and refuses values above {@link EditLimits#brushRadius()}. */
+    /** Reads a 0-allowed brush radius and refuses values above the player's limit ({@link EditLimits#of}). */
     public static int brushRadiusZeroable(CommandContext<ServerCommandSource> ctx, String name) throws CommandSyntaxException {
         int r = IntegerArgumentType.getInteger(ctx, name);
-        int max = EditLimits.brushRadius();
+        int max = EditLimits.of(ctx.getSource()).maxBrushRadius();
         if (r > max) throw RADIUS_OVER_LIMIT.create(r, max);
         return r;
     }
 
-    /** A decimal brush radius (1..{@value #MAX_BRUSH_RADIUS}); runtime checked against {@link EditLimits#brushRadius()}. */
+    /** A decimal brush radius (1..{@value #MAX_BRUSH_RADIUS}); runtime checked against the player's limit ({@link EditLimits#of}). */
     public static DoubleArgumentType brushRadiusDouble() {
         return DoubleArgumentType.doubleArg(1, MAX_BRUSH_RADIUS);
     }
 
-    /** Reads a decimal brush radius and refuses values above {@link EditLimits#brushRadius()}. */
+    /** Reads a decimal brush radius and refuses values above the player's limit ({@link EditLimits#of}). */
     public static double brushRadiusDouble(CommandContext<ServerCommandSource> ctx, String name) throws CommandSyntaxException {
         double r = DoubleArgumentType.getDouble(ctx, name);
-        int max = EditLimits.brushRadius();
+        int max = EditLimits.of(ctx.getSource()).maxBrushRadius();
         if (r > max) throw RADIUS_OVER_LIMIT.create(r == Math.rint(r) ? String.valueOf((long) r) : String.valueOf(r), max);
         return r;
     }
@@ -98,7 +98,7 @@ public final class NumberArguments {
         return IntegerArgumentType.integer(0, MAX_STROKE_RADIUS);
     }
 
-    /** A search radius around a point (1..{@value #MAX_SEARCH_RADIUS}); runtime checked against {@link EditLimits#searchRadius()}. */
+    /** A search radius around a point (1..{@value #MAX_SEARCH_RADIUS}); runtime checked against the player's limit ({@link EditLimits#of}). */
     public static IntegerArgumentType searchRadius() {
         return IntegerArgumentType.integer(1, MAX_SEARCH_RADIUS);
     }
@@ -108,32 +108,32 @@ public final class NumberArguments {
         return IntegerArgumentType.integer(0, MAX_SEARCH_RADIUS);
     }
 
-    /** Reads a search radius and refuses values above {@link EditLimits#searchRadius()}. */
+    /** Reads a search radius and refuses values above the player's limit ({@link EditLimits#of}). */
     public static int searchRadius(CommandContext<ServerCommandSource> ctx, String name) throws CommandSyntaxException {
         return readSearchRadius(ctx, name);
     }
 
-    /** Reads a 0-allowed search radius and refuses values above {@link EditLimits#searchRadius()}. */
+    /** Reads a 0-allowed search radius and refuses values above the player's limit ({@link EditLimits#of}). */
     public static int searchRadiusZeroable(CommandContext<ServerCommandSource> ctx, String name) throws CommandSyntaxException {
         return readSearchRadius(ctx, name);
     }
 
     private static int readSearchRadius(CommandContext<ServerCommandSource> ctx, String name) throws CommandSyntaxException {
         int r = IntegerArgumentType.getInteger(ctx, name);
-        int max = EditLimits.searchRadius();
+        int max = EditLimits.of(ctx.getSource()).maxSearchRadius();
         if (r > max) throw RADIUS_OVER_LIMIT.create(r, max);
         return r;
     }
 
-    /** A workload-bounded radius (1..{@value #MAX_WORKLOAD_RADIUS}); runtime checked against {@link EditLimits#workloadRadius()}. */
+    /** A workload-bounded radius (1..{@value #MAX_WORKLOAD_RADIUS}); runtime checked against the player's limit ({@link EditLimits#of}). */
     public static IntegerArgumentType workloadRadius() {
         return IntegerArgumentType.integer(1, MAX_WORKLOAD_RADIUS);
     }
 
-    /** Reads a workload radius and refuses values above {@link EditLimits#workloadRadius()}. */
+    /** Reads a workload radius and refuses values above the player's limit ({@link EditLimits#of}). */
     public static int workloadRadius(CommandContext<ServerCommandSource> ctx, String name) throws CommandSyntaxException {
         int r = IntegerArgumentType.getInteger(ctx, name);
-        int max = EditLimits.workloadRadius();
+        int max = EditLimits.of(ctx.getSource()).maxWorkloadRadius();
         if (r > max) throw RADIUS_OVER_LIMIT.create(r, max);
         return r;
     }

@@ -1387,6 +1387,8 @@
   "msg.pos2.set": "{prefix} §aPos2: §f{x}, {y}, {z}",
   "msg.prefix": "§6[BP]§r",
   "msg.preflight.executed": "{prefix} §aRunning: §f{desc} §7({blocks} blocks)",
+  "msg.limit.blocks": "{prefix} §cOne edit may change at most {max} blocks in your group (maxBlocksPerEdit): this one has {blocks}",
+  "msg.limit.jobs": "{prefix} §cYour group may have {max} edits running or waiting at once (maxJobs): try again when one is done",
   "msg.preflight.expired": "{prefix} §cThe edit waiting for confirmation expired",
   "msg.preflight.how_to_confirm": "{prefix} §eRun §f{cmd} §ewithin 60s to go ahead",
   "msg.preflight.none": "{prefix} §7No pending operation to confirm",
