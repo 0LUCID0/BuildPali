@@ -187,6 +187,7 @@ def every_edit(s):
         s.rc.cmd("clone 0 84 0 31 99 31 0 184 0")
         s.rc.cmd("clone 0 100 0 31 115 31 0 200 0")
 
+    s.rc.cmd("fill 22 104 22 26 108 26 emerald_block")   # 125 blocks in the air: an object
     copy_of_now()
     # without a group the same edits run: the check means something only then
     lp(s, "creategroup small")
@@ -200,14 +201,28 @@ def every_edit(s):
     said(p, "schematic save limited")
     said(p, "history snapshot save limited", 2)
     s.rc.cmd("fill 0 120 0 9 120 9 stone")
-    select(p, lo, hi)
+    select(p, (0, 99, 0), (9, 99, 9))
+
+    def dab():
+        before = len(p.messages())
+        editor_dab(p, "brush", "gold_block", (12, 104, 12))
+        time.sleep(2)
+        return texts(p)[before:]
+
+    def moved():
+        select(p, (22, 104, 22), (26, 108, 26))
+        told = said(p, "object scan", 3) + said(p, "object use 1") + said(p, "object move 0 3 0", 3)
+        select(p, (0, 99, 0), (9, 99, 9))
+        return told
     edits = {
         "paste": "clipboard paste at=2,102,2",
         "schematic": "schematic paste limited",
-        "stack": "clipboard stack 3 up",
+        "stack": "edit stack 3 up",
         "near": "near replace dirt gold_block 12 at=12,99,12",
         "forest": "edit forest oak 1 box=0,99,0..31,115,31",
-        "scatter": "near scatter stone 12 1 at=12,99,12",
+        "scatter": "edit scatter stone 1",
+        "brush": dab,
+        "object": moved,
         "regenerate": "edit regenerate box=0,90,0..9,99,9",
         "shape": "generate sphere stone 6 at=12,108,12",
         "snapshot": "history snapshot restore limited",
@@ -218,7 +233,7 @@ def every_edit(s):
             lp(s, "user Nora parent add small")
             time.sleep(2.2)
         for name, line in edits.items():
-            told = said(p, line, 4 if name == "regenerate" else 2)
+            told = line() if callable(line) else said(p, line, 4 if name == "regenerate" else 2)
             same = untouched() and untouched(84, 99)
             if name == "snapshot":
                 same = s.has((0, 120, 0), "stone")
