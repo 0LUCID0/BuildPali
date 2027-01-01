@@ -448,6 +448,57 @@ def cost_opac(s):   # Ann's land is one chunk inside the edit and the look
     cost(s, "cost_opac", lambda ann: stand_and(s, ann, "/oclaims claim"))
 
 
+def editor_asks(p, tool, action, block):
+    """One editor action without a place (EditorActionPayload)."""
+    p.payload(base.WIRE + "editor_action", b"".join(map(pack_string, (tool, action, "sphere", block)))
+              + struct.pack(">ii", 1, 1) + packed(0, 0, 0) + pack_string(""))
+
+
+def cost_drag(s):
+    """The preview of a dragged selection that is mostly empty: how long it holds the server, and whether it makes land.
+    Then the editor's filter of a selection by a mask."""
+    s.rc.cmd("gamerule doMobSpawning false")
+    s.rc.cmd("gamerule randomTickSpeed 0")
+    s.rc.sock.settimeout(600)   # a preview may hold the server for minutes
+    for x in range(0, 720, 240):
+        for z in range(0, 720, 240):
+            s.rc.cmd(f"forceload add {x} {z} {min(x + 239, 719)} {min(z + 239, 719)}")
+    s.wait(300, lambda: all("passed" in s.rc.cmd(f"execute if loaded {x} 100 {z}").lower()
+                            for x in range(8, 720, 120) for z in range(8, 720, 120)))
+    bea = s.player("Bea", op=True)
+    time.sleep(3)
+    print(f"     drag: resting: longest wait {longest_wait(s, lambda: False, 5)} ms", flush=True)
+    s.rc.cmd("fill 190 210 190 195 215 195 gold_block")   # 216 blocks far from the lowest corner
+    s.rc.cmd("fill 690 210 690 695 215 695 gold_block")
+    for name, lo, hi, want in (("4M", (0, 120, 0), (199, 219, 199), 216),
+                               ("100M", (0, 120, 0), (706, 319, 706), 432),
+                               ("4M_not_loaded", (8000, 120, 0), (8199, 219, 199), 0),
+                               ("100M_not_loaded", (4096, 120, 0), (4802, 319, 706), 0)):
+        select(bea, lo, hi)
+        for look in range(1 if want == 0 else 3):
+            before = len(bea.mod_messages)
+            editor_asks(bea, "builder", "snapshot", "stone")
+            worst = longest_wait(s, lambda: any(n.endswith("visualizer_ghost") for n, _ in bea.mod_messages[before:]), 120)
+            got = [(size - 5) // 12 for n, size in bea.mod_messages[before:] if n.endswith("visualizer_ghost")]
+            print(f"     drag: {name}: longest wait {worst} ms, blocks shown {got}", flush=True)
+            time.sleep(1)
+        check(f"drag.{name}_shows_its_blocks", got == [want], got)
+        check(f"drag.{name}_holds_the_server_under_a_tick", worst < 50, worst)
+    s.rc.cmd("save-all flush")
+    time.sleep(3)
+    region = os.path.join(s.folder, "world", "region")
+    made = [f for f in os.listdir(region) if re.match(r"r\.(8|9|15|16)\.", f)]
+    check("drag.makes_no_land", not made, made)
+    select(bea, (0, 120, 0), (199, 319, 199))   # 8 million
+    for mask in ("gold_block", "stone", "air"):
+        for look in range(2):
+            editor_asks(bea, "op", "sel_filter", mask)
+            print(f"     filter: 8M by {mask}: longest wait {longest_wait(s, lambda: False, 4)} ms, {texts(bea)[-1:]}", flush=True)
+            select(bea, (0, 120, 0), (199, 319, 199))
+    bea.close()
+    time.sleep(1)
+
+
 def claims(s, name, claim, unclaim):
     """Edits of Bea, an operator without the bypass, into the land of Ann: x 32..47, z 32..47, an edit over x 24..55."""
     s.rc.cmd("fill 24 100 32 55 104 47 air")
@@ -633,7 +684,7 @@ def main():
     s = base.Server(args.work_dir, base.bench.resolve_java21(""))
     for part in args.only.split(","):
         mods = {"together": list(JARS), "flan": ["flan", "ai"], "opac": ["opac", "ai"], "cost_without": [],
-                "cost_flan": ["flan"], "cost_flan_inside": ["flan"], "cost_opac": ["opac"], "without": [], "program": ["luckperms", "ai"], "every_edit": ["luckperms"]}.get(part, [part])
+                "cost_flan": ["flan"], "cost_flan_inside": ["flan"], "cost_opac": ["opac"], "cost_drag": [], "without": [], "program": ["luckperms", "ai"], "every_edit": ["luckperms"]}.get(part, [part])
         put_mods(args.work_dir, args.mods_from, mods)
         config = os.path.join(args.work_dir, "config", "buildpali-core.json")
         os.makedirs(os.path.dirname(config), exist_ok=True)
@@ -662,7 +713,7 @@ def main():
 
 
 PARTS = {"luckperms": luckperms, "every_edit": every_edit, "program": program, "flan": flan, "together": together, "opac": opac, "without": without,
-         "cost_without": cost_without, "cost_flan": cost_flan, "cost_flan_inside": cost_flan_inside, "cost_opac": cost_opac}
+         "cost_without": cost_without, "cost_flan": cost_flan, "cost_flan_inside": cost_flan_inside, "cost_opac": cost_opac, "cost_drag": cost_drag}
 
 if __name__ == "__main__":
     main()
