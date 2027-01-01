@@ -34,6 +34,7 @@ Globs are relative to this folder. A `FILES.md` in a deeper folder is checked fi
 - `docs/assets/images/*.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
 - `docs/assets/images/en/*.svg` — English architectural and workflow diagrams embedded in the English user guides.
 - `docs/assets/images/*.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
+- `docs/assets/icons16/*.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
 - `.vscode/settings.json` — Workspace settings for VS Code users (Java build-configuration updates and null analysis).
 - `.codex/hooks.json` — Hook configuration for the Codex agent: which scripts run before commands and after edits.
 - `.codex/hooks/*.js` — Codex agent hooks: guard risky commands, check edits, refresh the graphify graph.

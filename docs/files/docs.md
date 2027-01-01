@@ -19,6 +19,57 @@
 
 - `logo.svg` — Vector BuildPali cube logo and favicon for the MkDocs Material documentation header.
 
+## docs/assets/icons16
+
+- `armor_stand.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `arrow_down.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `arrow_up.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `biome.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `block.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `catenary.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `close.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `code.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `cube.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `cylinder.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `disconnect.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `dome.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `erosion.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `fill.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `flatten.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `flower.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `freehand.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `gradient.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `grid.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `heightmap.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `house.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `lasso.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `line.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `list_view.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `lower.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `magic.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `marquee.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `mask.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `maze.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `palette.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `path.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `raise.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `refresh.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `roller.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `roller_swap.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `ruler.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `scatter.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `sphere.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `splatter.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `surface.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `sweep.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `sword.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `terrain_noise.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `text.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `tools.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `torus.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `tree.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `wave_smooth.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+
 ## docs/assets/images
 
 - `cli-gui-symmetry.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
