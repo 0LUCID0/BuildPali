@@ -19,7 +19,6 @@ import net.minecraft.registry.Registries;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.ThreadLocalRandom;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.actionTile;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiNumberInputs.editableIntBox;
@@ -143,8 +142,17 @@ final class ImGuiGeneratorToolOptions {
             }
             ImGuiFit.endChild();
         }
-        if (!isPaint && smallButton(tr("gui.feature.reroll_seed") + "##ft_reroll")) {
-            st.rerollTreeSalt();
+        if (!isPaint) {
+            ImString ftSeed = new ImString(st.treePlantSalt == 0L ? "" : String.valueOf(st.treePlantSalt), 24);
+            if (ImGuiNumberInputs.seedPicker("ft_seed", tr("gui.seed.label"), ftSeed,
+                tr("gui.seed.auto_hint"), tr("gui.seed.reroll_tip"), tr("gui.seed.clear_tip"))) {
+                String raw = ftSeed.get().trim();
+                if (raw.isEmpty()) {
+                    st.treePlantSalt = 0L;
+                } else {
+                    try { st.treePlantSalt = Long.parseLong(raw); } catch (NumberFormatException ignored) {}
+                }
+            }
         }
         ImInt dens = new ImInt(Math.max(1, st.brushAmount));
         if (stepperSliderInt("ft_dens", tr("gui.feature.density"), dens, 1, 64)) {
@@ -312,8 +320,14 @@ final class ImGuiGeneratorToolOptions {
         if (stepperSliderInt("mz_br", tr("gui.panel.gen.maze_braid"), br, 0, 100)) ms.braid = br.get();
         ImInt up = new ImInt(ms.up);
         if (stepperSliderInt("mz_up", tr("gui.maze.up_mode"), up, 0, 8)) ms.up = up.get();
-        if (smallButton((ms.seed == null || ms.seed.isBlank() ? tr("gui.maze.new_seed_first") : tr("gui.maze.new_seed", ms.seed)) + "##mz_seed")) {
-            ms.seed = String.valueOf(Math.abs(ThreadLocalRandom.current().nextInt(1_000_000)));
+        ImString mzSeed = new ImString(ms.seed == null ? "" : ms.seed, 24);
+        if (ImGuiNumberInputs.seedPicker("mz_seed", tr("gui.seed.label"), mzSeed,
+            tr("gui.seed.auto_hint"), tr("gui.seed.reroll_tip"), tr("gui.seed.clear_tip"))) {
+            String nextSeed = mzSeed.get().trim();
+            ms.seed = nextSeed;
+            if (!nextSeed.isEmpty()) {
+                MazePreview.seedTyped();
+            }
         }
         drawSymmetry.run();
     }

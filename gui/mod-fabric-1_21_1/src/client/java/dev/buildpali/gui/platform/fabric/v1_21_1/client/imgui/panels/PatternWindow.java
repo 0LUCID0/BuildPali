@@ -346,6 +346,12 @@ public final class PatternWindow {
                     model.setNoiseScale(sc.get());
                     commit();
                 }
+                ImString ns = new ImString(model.getNoiseSeed(), 24);
+                if (ImGuiNumberInputs.seedPicker("pat_nseed", tr("gui.seed.label"), ns,
+                    tr("gui.seed.auto_hint"), tr("gui.seed.reroll_tip"), tr("gui.seed.clear_tip"))) {
+                    model.setNoiseSeed(ns.get());
+                    commit();
+                }
             }
             case LINEAR -> {
                 String[] dims = {"1D", "2D", "3D"};

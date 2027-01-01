@@ -131,6 +131,14 @@ class BlockPatternModelShareTest {
         BlockPatternModel perlin = of("noise(perlin,weight(60,stone_bricks),weight(40,mossy_stone_bricks),size=12)");
         assertEquals(BlockPatternModel.PatternType.PERLIN, perlin.getPatternType());
         assertEquals(12.0, perlin.getNoiseScale(), 1e-4);
+        assertEquals("", perlin.getNoiseSeed());
+        assertEquals("noise(perlin,weight(60,stone_bricks),weight(40,mossy_stone_bricks),size=12)", perlin.toPatternString());
+        perlin.setNoiseSeed("42");
+        assertEquals("42", perlin.getNoiseSeed());
+        assertEquals("noise(perlin,weight(60,stone_bricks),weight(40,mossy_stone_bricks),size=12,seed=42)", perlin.toPatternString());
+        assertEquals("42", of(perlin.toPatternString()).getNoiseSeed());
+        perlin.setNoiseSeed("");
+        assertEquals("", perlin.getNoiseSeed());
         assertEquals("noise(perlin,weight(60,stone_bricks),weight(40,mossy_stone_bricks),size=12)", perlin.toPatternString());
 
         BlockPatternModel simplex = of("noise(simplex,weight(70,dirt),weight(30,coarse_dirt),size=8)");

@@ -1649,6 +1649,53 @@ dialog.bp-lightbox.is-tall .bp-lightbox-stage img {
   cursor: pointer;
 }
 
+.bp-pg-seed-ctrls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.bp-pg-seed-input {
+  width: 92px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 5px;
+  border: 1px solid var(--bp-hairline-strong);
+  background: var(--bp-bg-deep);
+  color: var(--bp-text-primary);
+  font-family: var(--md-code-font-family);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bp-pg-seed-input:focus-visible {
+  outline: 2px solid var(--bp-accent);
+  outline-offset: 1px;
+}
+
+.bp-pg-seed-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  border: 1px solid var(--bp-hairline);
+  background: var(--bp-bg-raised);
+  color: var(--bp-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.bp-pg-seed-icon:hover:not(:disabled) {
+  border-color: var(--bp-hairline-strong);
+  color: var(--bp-text-primary);
+}
+
+.bp-pg-seed-icon:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .bp-playground input[type="range"] {
   --slider-track-size: 6px;
   --slider-thumb-size: 14px;

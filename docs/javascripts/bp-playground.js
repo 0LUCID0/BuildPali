@@ -96,7 +96,9 @@
       wallHeight: "벽 높이",
       loops: "순환 비율 (Loops)",
       seed: "시드",
-      newSeed: "새 시드",
+      seedAuto: "자동",
+      newSeed: "무작위 시드",
+      clearSeed: "시드 지우기",
       symmetry: "X축 대칭",
       radius: "반경 (Radius)",
       strength: "세기 (Strength)",
@@ -151,7 +153,9 @@
       wallHeight: "Wall height",
       loops: "Loops ratio",
       seed: "Seed",
-      newSeed: "New seed",
+      seedAuto: "Auto",
+      newSeed: "Random seed",
+      clearSeed: "Clear seed",
       symmetry: "X Symmetry",
       radius: "Radius",
       strength: "Strength",
@@ -272,7 +276,7 @@
     let activeTokKey = "";
     let tokTimer = null;
     const optState = {
-      maze: { shape: "circle", size: 25, levels: 1, corridor: 3, wallThick: 1, wallHeight: 4, loops: 0.15, seed: 42, symX: false },
+      maze: { shape: "circle", size: 25, levels: 1, corridor: 3, wallThick: 1, wallHeight: 4, loops: 0.15, seed: "42", symX: false },
       sculpt: { radius: 16, strength: 9, falloff: "cosine", aim: true, maskAir: false, symX: false },
       shape: { radius: 10, height: 14, hollow: true, material: "light_blue_stained_glass" },
       brush: { radius: 8, symX: false, material: "stone_bricks" },
@@ -327,7 +331,10 @@
         if (s.levels > 1) { toks.push(tok("levels", `levels=${s.levels}`, activeKey)); p.push(`levels=${s.levels}`); }
         if (s.wallHeight !== 4) { toks.push(tok("wallHeight", `height=${s.wallHeight}`, activeKey)); p.push(`height=${s.wallHeight}`); }
         if (s.loops > 0) { toks.push(tok("loops", `loops=${s.loops.toFixed(2)}`, activeKey)); p.push(`loops=${s.loops.toFixed(2)}`); }
-        toks.push(tok("seed", `seed=${s.seed}`, activeKey)); p.push(`seed=${s.seed}`);
+        if (s.seed && /^-?\d{1,18}$/.test(String(s.seed).trim())) {
+          toks.push(tok("seed", `seed=${String(s.seed).trim()}`, activeKey));
+          p.push(`seed=${String(s.seed).trim()}`);
+        }
         lines.push(toks.join(" ")); plain.push(p.join(" "));
         if (s.symX) { lines.push(tok("symX", "/bp tool symmetry x", activeKey)); plain.push("/bp tool symmetry x"); }
         status = `Generate > Maze · ${s.size}×${s.size} · ${s.symX ? "/bp tool symmetry x" : "/bp tool symmetry off"}`;
@@ -558,7 +565,14 @@
           slider("wallThick", t.wallThick, s.wallThick, 1, 3, 1) +
           slider("wallHeight", t.wallHeight, s.wallHeight, 2, 10, 1) +
           slider("loops", t.loops, s.loops, 0, 0.6, 0.05) +
-          `<div class="bp-pg-seed-row"><span class="bp-pg-label">${escHtml(t.seed)}: <code>${s.seed}</code></span><button type="button" class="bp-pg-mini-btn" data-action="seed">${escHtml(t.newSeed)}</button></div>` +
+          `<div class="bp-pg-seed-row">
+             <label class="bp-pg-label" for="bp-seed-${uid}">${escHtml(t.seed)}</label>
+             <div class="bp-pg-seed-ctrls">
+               <input id="bp-seed-${uid}" class="bp-pg-seed-input" type="text" inputmode="numeric" data-seed-input="maze" value="${escHtml(s.seed || "")}" placeholder="${escHtml(t.seedAuto)}" />
+               <button type="button" class="bp-pg-seed-icon" data-action="seed" title="${escHtml(t.newSeed)}">${iconSpan(iconBase, "refresh", 13)}</button>
+               <button type="button" class="bp-pg-seed-icon" data-action="seed-clear" title="${escHtml(t.clearSeed)}" ${!s.seed ? "disabled" : ""}>${iconSpan(iconBase, "close", 13)}</button>
+             </div>
+           </div>` +
           toggle("symX", t.symmetry, s.symX);
         presets = t.mazePresets;
       } else if (g === "sculpt") {
@@ -1351,9 +1365,15 @@
       }
 
       if (btn.dataset.action === "seed") {
-        optState.maze.seed = Math.floor(10 + Math.random() * 899);
-        const sc = optionsEl.querySelector(".bp-pg-seed-row code");
-        if (sc) sc.textContent = String(optState.maze.seed);
+        optState.maze.seed = String(Math.floor(1 + Math.random() * 999999));
+        renderOptionsAndPresets();
+        renderCliOutput("seed");
+        return;
+      }
+
+      if (btn.dataset.action === "seed-clear") {
+        optState.maze.seed = "";
+        renderOptionsAndPresets();
         renderCliOutput("seed");
         return;
       }
@@ -1395,6 +1415,15 @@
 
     host.addEventListener("input", (e) => {
       const inp = e.target;
+      if (inp.dataset && inp.dataset.seedInput === "maze") {
+        const cleaned = inp.value.replace(/[^0-9-]/g, "").replace(/(?!^)-/g, "").slice(0, 18);
+        if (cleaned !== inp.value) inp.value = cleaned;
+        optState.maze.seed = cleaned;
+        const clearBtn = optionsEl.querySelector('[data-action="seed-clear"]');
+        if (clearBtn) clearBtn.disabled = !cleaned;
+        renderCliOutput("seed");
+        return;
+      }
       if (!inp.dataset || !inp.dataset.field) return;
       const g = inp.dataset.group;
       const field = inp.dataset.field;

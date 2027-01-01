@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ToastNotificationManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
@@ -13,9 +14,11 @@ import imgui.type.ImString;
 import net.minecraft.util.Identifier;
 
 import java.util.Locale;
+import java.util.concurrent.ThreadLocalRandom;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.argbFloats;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.iconGlId;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.iconTile;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.smallButton;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.textWidthOf;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.tooltip;
@@ -222,6 +225,85 @@ public final class ImGuiNumberInputs {
         if (ImGui.isItemHovered()) {
             tooltip(tooltipTitle, min + ".." + max);
         }
+        return changed;
+    }
+
+    /**
+     * Directly typeable optional integer seed selector with random-reroll and clear-to-auto buttons.
+     * Blank text means auto/random on each run; non-blank commits valid integer seeds ({@code -?\\d{1,18}}).
+     */
+    public static boolean seedPicker(
+        String id,
+        String label,
+        ImString value,
+        String autoHint,
+        String rerollTip,
+        String clearTip
+    ) {
+        String current = value.get() == null ? "" : value.get().trim();
+        float availW = Math.max(120f, ImGui.getContentRegionAvail().x);
+        float btnSz = Math.max(18f, ImGui.getFrameHeight());
+        float buttonsW = btnSz * 2f + 6f;
+        float labelW = ImGui.calcTextSize(txt(label)).x;
+        float gap = 4f;
+        boolean sameRow = labelW + gap + 64f + gap + buttonsW <= availW;
+
+        ImGui.alignTextToFramePadding();
+        ImGui.textUnformatted(txt(label));
+        float inputW;
+        if (sameRow) {
+            ImGui.sameLine(0, gap);
+            inputW = Math.max(54f, availW - labelW - gap - buttonsW - gap);
+        } else {
+            inputW = Math.max(64f, availW - buttonsW - gap);
+        }
+
+        boolean changed = false;
+        String fieldId = "##seed_" + id;
+        if (numEditBuf == null) numEditBuf = new ImString("", 64);
+        boolean editing = fieldId.equals(activeNumEditId);
+        ImString buf = editing ? numEditBuf : new ImString(current, 24);
+        ImGui.setNextItemWidth(inputW);
+        int flags = ImGuiInputTextFlags.CharsDecimal
+            | ImGuiInputTextFlags.EnterReturnsTrue
+            | ImGuiInputTextFlags.AutoSelectAll;
+        boolean enter = ImGui.inputTextWithHint(fieldId, txt(autoHint), buf, flags);
+        if (ImGui.isItemActivated()) {
+            activeNumEditId = fieldId;
+            numEditBuf.set(buf.get());
+        }
+        if (enter || ImGui.isItemDeactivatedAfterEdit()) {
+            activeNumEditId = null;
+            String raw = buf.get().trim();
+            if (raw.isEmpty()) {
+                if (!current.isEmpty()) {
+                    value.set("");
+                    changed = true;
+                }
+            } else if (raw.matches("-?\\d{1,18}")) {
+                if (!raw.equals(current)) {
+                    value.set(raw);
+                    changed = true;
+                }
+            }
+        } else if (editing && !ImGui.isItemActive()) {
+            activeNumEditId = null;
+        }
+
+        ImGui.sameLine(0, 3f);
+        if (iconTile("##seed_rr_" + id, GuiIconResources.icon16("refresh"), btnSz, rerollTip, null, false)) {
+            activeNumEditId = null;
+            value.set(String.valueOf(ThreadLocalRandom.current().nextInt(1, 1_000_000)));
+            changed = true;
+        }
+        ImGui.sameLine(0, 3f);
+        ImGui.beginDisabled(current.isEmpty());
+        if (iconTile("##seed_cl_" + id, GuiIconResources.icon16("close"), btnSz, clearTip, null, false)) {
+            activeNumEditId = null;
+            value.set("");
+            changed = true;
+        }
+        ImGui.endDisabled();
         return changed;
     }
 

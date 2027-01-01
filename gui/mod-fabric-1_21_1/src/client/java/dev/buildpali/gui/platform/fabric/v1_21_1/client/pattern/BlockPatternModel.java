@@ -234,6 +234,29 @@ public class BlockPatternModel {
         }
     }
 
+    /** Bare integer noise seed (without {@code ,seed=}), or empty when auto. */
+    public String getNoiseSeed() {
+        ensureDefaults();
+        if (noiseSeed == null || noiseSeed.isEmpty()) return "";
+        String s = noiseSeed.trim();
+        if (s.startsWith(",")) s = s.substring(1).trim();
+        if (s.toLowerCase(java.util.Locale.ROOT).startsWith("seed=")) {
+            return s.substring("seed=".length()).trim();
+        }
+        return s;
+    }
+
+    /** Sets a fixed integer noise seed, or clears it to auto when blank. */
+    public void setNoiseSeed(String rawSeed) {
+        ensureDefaults();
+        String trimmed = rawSeed == null ? "" : rawSeed.trim();
+        String next = trimmed.matches("-?\\d{1,18}") ? (",seed=" + trimmed) : "";
+        if (!next.equals(this.noiseSeed)) {
+            this.noiseSeed = next;
+            notifyChanged();
+        }
+    }
+
     public double getScatterDensity() {
         ensureDefaults();
         return scatterDensity;
