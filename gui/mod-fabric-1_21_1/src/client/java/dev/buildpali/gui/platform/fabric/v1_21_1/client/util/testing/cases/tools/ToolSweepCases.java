@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools;
 
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.RegistryIdStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.SelectionCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
@@ -576,8 +577,9 @@ public final class ToolSweepCases {
         double reach = RADIUS + 1.5;
         if ("fluid".equals(type)) {
             // the sources the brush placed; the water flowing from them is the game's, at its own pace in each region
-            dA = sourcesOnly(dA);
-            dB = sourcesOnly(dB);
+            // (between two sources it makes new ones, outside the ball: only water may be there, and it is not compared)
+            dA = ofTheBall(sourcesOnly(dA), t);
+            dB = ofTheBall(sourcesOnly(dB), t);
         }
         if ("feature".equals(type) || "structure".equals(type)) {
             // a vanilla feature or structure grows its own way each time (tree shape, igloo layout), so the two regions
@@ -623,6 +625,17 @@ public final class ToolSweepCases {
             // a source the cold froze is still the brush's source
             if (now.equals("ice")) v = v.substring(0, v.indexOf('>') + 1) + "water[level=0]";
             if (!now.contains("level=") || now.contains("level=0]") || now.equals("ice")) out.put(k, v);
+        });
+        return out;
+    }
+
+    /** The cells within the brush's ball round {@code t}, and any outside that became something other than water. */
+    private static Map<String, String> ofTheBall(Map<String, String> d, int[] t) {
+        Map<String, String> out = new TreeMap<>();
+        d.forEach((k, v) -> {
+            int[] p = xyz(k);
+            double dx = p[0] - t[0], dy = p[1] - t[1], dz = p[2] - t[2];
+            if (dx * dx + dy * dy + dz * dz <= BlockSampling.reachSquared(RADIUS) || !v.endsWith(">water[level=0]")) out.put(k, v);
         });
         return out;
     }
