@@ -6,6 +6,7 @@ import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.world.impl.SimpleBlock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -63,6 +64,38 @@ class HistoryServiceImplTest {
         historyService.undo("player", 1, waiting);
         historyService.redo("player", 1, waiting);
         assertEquals(Arrays.asList(0, 1), read);
+    }
+
+    /** An edit undone to be run again with values that change nothing: the next redo must find that edit, not the empty run. */
+    @Test
+    void anEditAfterWhichEveryCellIsAsItWasIsForgottenAndTheOneUndoneBeforeItComesBack() {
+        BlockPos3i at = BlockPos3i.of(0, 0, 0), beside = at.add(1, 0, 0);
+        Block air = new SimpleBlock("minecraft:air"), stone = new SimpleBlock("minecraft:stone");
+        Block stairs = new SimpleBlock("minecraft:oak_stairs").withProperty("facing", "north");
+        HistoryServiceImpl history = new HistoryServiceImpl(5);
+        Map<BlockPos3i, Block> blocks = new HashMap<>();
+        TestWorld there = new TestWorld() {
+            @Override public Block getBlock(BlockPos3i pos) { return blocks.getOrDefault(pos, air); }
+            @Override public void setBlock(BlockPos3i pos, Block block) { blocks.put(pos, block); }
+        };
+        there.setBlock(beside, stairs);
+        ChangeSetImpl first = new ChangeSetImpl("first", "player");
+        first.recordBlockChange(at, air, stone);
+        there.setBlock(at, stone);
+        history.record("player", first);
+        assertFalse(history.dropUnchanged("player", there), "it changed a block");
+        history.undo("player", 1, there);
+
+        ChangeSetImpl same = new ChangeSetImpl("same", "player");
+        same.recordBlockChange(at, air, stone);   // there and back in one edit
+        same.recordBlockChange(at, stone, air);
+        same.recordBlockChange(beside, stairs, new SimpleBlock("minecraft:oak_stairs"));   // as written, without its states
+        history.record("player", same);
+        assertTrue(history.dropUnchanged("player", there));
+        assertEquals(0, history.undoList("player", 9).size());
+        assertEquals(1, history.redo("player", 1, there));
+        assertEquals(first.getId(), history.undoList("player", 9).get(0).getId());
+        assertEquals(0, history.redoList("player", 9).size());
     }
 
     @Test
