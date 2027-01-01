@@ -935,6 +935,17 @@
   color: var(--bp-text-muted);
 }
 
+/* The theme sets code to 0.85em on top of the small table text, about 10.9px: too small to read */
+.md-typeset table:not([class]) :is(td, th) code {
+  font-size: 0.95em;
+}
+
+@media (max-width: 600px) {
+  .md-typeset table:not([class]) :is(td, th) {
+    padding-inline: 0.6em;
+  }
+}
+
 .md-typeset table:not([class]) th {
   white-space: nowrap;
   font-weight: 500;
