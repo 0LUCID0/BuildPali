@@ -185,6 +185,7 @@ final class HelpFlowRegistry {
         flow("generate path").related("tool brush spline");
         flow("generate path point").next("generate path line").related("generate path list", "generate path clear");
         flow("generate path line").next("history undo");
+        flow("generate slope").prev("selection").next("history undo").related("edit smooth", "generate path");
         flow("near sculpt").next("history undo").related("tool brush deform", "edit deform");
 
         // ---- schem: the clipboard and object files

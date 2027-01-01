@@ -131,6 +131,7 @@ final class EditorActionDispatcher {
                 case "gradient" -> st.activateGradientTool();
                 case "sweep" -> QuickToolRegistry.armBrush(st, "sweep");
                 case "path" -> st.activatePathTool();
+                case "slope" -> st.activateSlopeTool();
                 default -> st.activateLineTool();
             }
             return true;

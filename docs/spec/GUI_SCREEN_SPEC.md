@@ -819,7 +819,7 @@
 |---|---|---|---|
 | 선택 (`quick.tool.select`) | 모드(`box`/`magic`/`free`/`lasso`/`ruler`), 합치기(`new`/`add`/`sub`/`intersect`), 해제 버튼 | 마술봉 범위(`faces`/`all`)·최대 블록(`50,000`, `1–500,000`)·닿는 거리·표면만, 다듬기, 자 초기화 | `maxSelectionVolume` |
 | 도형 (`quick.tool.shape`) | 모양(`sphere`/`dome`/`cylinder`/`cuboid`/`torus`, 기본 `sphere`), 반경(`5`, `1–한도`), 속 비우기(`false`) | 벽 두께(`1–16`), 높이(`5`, `1–한도`), 조준 위치(`target`/`player`) | `ServerLimits.shapeRadius()` |
-| 선 (`quick.tool.line`) | 모드(`line`/`catenary`/`gradient`/`sweep`/`path`), 두께(`1`, `1–32`), 초기화 버튼 | 현수선 처짐(`0.0–5.0`), 경로 장력(`0.0–1.0`)·곡면 생성 | `ServerLimits.shapeRadius()` |
+| 선 (`quick.tool.line`) | 모드(`line`/`catenary`/`gradient`/`sweep`/`path`/`slope`), 두께(`1`, `1–32`), 초기화 버튼 | 현수선 처짐(`0.0–5.0`), 경로 장력(`0.0–1.0`)·곡면 생성. 비탈: 너비(`1–128`), 옆면 기울기(`0–8`), 메우기·깎기·매끈하게·표면 재료 | `ServerLimits.shapeRadius()` |
 | 조각 (`quick.brush.sculpt`) | 프리셋(`smooth`/`raise`/`lower`/`flatten`/`erode`/`deform`), 반경(`5`, `1–한도`), 반복(`1`, `1–64`) | 마스크(문법 입력+조립 모달), 변형 수식 입력·스튜디오 열기 | `ServerLimits.brushRadius()` |
 | 지형 (`quick.brush.terrain`) | 프리셋(`noise`/`heightmap`/`surface`/`snow`/`image`), 반경(`5`, `1–한도`), 깊이(`4`, `1–64`) | 높이맵/이미지 파일 경로·모드(`raise`/`erase`/`flatten`)·회전, 마스크, 대칭 | `ServerLimits.brushRadius()` |
 | 칠하기 (`quick.brush.paint`) | 모드(`paint`/`replace`/`draw`), 반경(`5`, `1–한도`), 기본 마스크 칩(고른 것만/빼고·현재 블록 추가) | 칠하기 깊이(`1–16`), 고급 마스크 문법·조립 모달, 대칭 | `ServerLimits.brushRadius()` |

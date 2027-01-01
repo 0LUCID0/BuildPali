@@ -185,6 +185,7 @@
 | `/bp generate path point` | `<point>` | 점 추가 (서 있는 곳 또는 준 점) |
 | `/bp generate path surface` | `<type> <pattern> <opts>`<br>`<type> <pattern> <thickness> <opts>` | 점들을 지나는 곡면 (또는 points=x,y,z;...) |
 | `/bp generate pyramid` | `<pattern> <size> <opts>` | 피라미드 만들기 |
+| `/bp generate slope` | `<width> <opts>`<br>`<width> <pattern> <opts>` | 선택의 두 점(또는 points=x,y,z;x,y,z)을 잇는 비탈: 아래는 메우고 위는 깎습니다 |
 | `/bp generate sphere` | `<pattern> <radius> <opts>` | 구 만들기 |
 | `/bp generate structure` | `<id> <opts>` | 바닐라 구조물 놓기 |
 | `/bp generate text` | `<pattern> <text> <opts>` | 블록 글자 |

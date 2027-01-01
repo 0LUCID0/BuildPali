@@ -93,6 +93,7 @@ public final class LeftToolCatalog {
         new ToolItem("panel.line.mode.line", ItemKind.TOOL_ACTION, "panel.line.mode.line", "gui.line.mode.line", "Line", Category.EDIT, "/bp edit line", "line"),
         new ToolItem("panel.line.mode.catenary", ItemKind.TOOL_ACTION, "panel.line.mode.catenary", "gui.line.mode.catenary", "Catenary", Category.EDIT, "/bp tool brush catenary", "catenary"),
         new ToolItem("panel.line.mode.path", ItemKind.TOOL_ACTION, "panel.line.mode.path", "gui.line.mode.path", "Path", Category.EDIT, "/bp tool brush spline", "path"),
+        new ToolItem("panel.line.mode.slope", ItemKind.TOOL_ACTION, "panel.line.mode.slope", "gui.line.mode.slope", "Slope", Category.EDIT, "/bp generate slope", ToolIcons.SLOPE),
         new ToolItem("panel.line.mode.gradient", ItemKind.TOOL_ACTION, "panel.line.mode.gradient", "gui.line.mode.gradient", "Gradient", Category.EDIT, "/bp edit set", "gradient"),
         new ToolItem("panel.line.mode.sweep", ItemKind.TOOL_ACTION, "panel.line.mode.sweep", "gui.line.mode.sweep", "Sweep", Category.EDIT, "/bp tool brush sweep", "sweep"),
         new ToolItem("section.operations", ItemKind.SECTION, "OPERATIONS", "gui.work.fill", "Fill/Replace", Category.EDIT, "/bp edit replace", "fill"),
@@ -170,6 +171,7 @@ public final class LeftToolCatalog {
                 case "panel.line.mode.line" -> "line".equals(st.activeTool);
                 case "panel.line.mode.catenary" -> "catenary".equals(st.activeTool);
                 case "panel.line.mode.path" -> "path".equals(st.activeTool);
+                case "panel.line.mode.slope" -> "slope".equals(st.activeTool);
                 case "panel.line.mode.gradient" -> "gradient".equals(st.activeTool);
                 case "panel.line.mode.sweep" -> "left_brush".equals(st.activeTool) && "sweep".equals(st.brushType);
                 case "panel.world.mode.clent" -> "clentaminator".equals(st.activeTool);

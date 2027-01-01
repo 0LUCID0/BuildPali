@@ -5,6 +5,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.GenPathCommandHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.GenMazeAndShapeCommandHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.GenSlopeCommandHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.GenTerrainCommandHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.GenVanillaStructureCommandHandler;
 import net.minecraft.server.command.CommandManager;
@@ -27,6 +28,7 @@ public final class GenCommands {
         GenVanillaStructureCommandHandler.register(gen);
         GenTerrainCommandHandler.register(gen);
         GenPathCommandHandler.register(gen);
+        GenSlopeCommandHandler.register(gen);
 
         bp.then(gen);
     }

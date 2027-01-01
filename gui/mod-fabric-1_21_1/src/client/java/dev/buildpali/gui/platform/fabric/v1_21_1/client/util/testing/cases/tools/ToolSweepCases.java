@@ -138,7 +138,7 @@ public final class ToolSweepCases {
         }
         return switch (toolId) {
             case "quick.tool.box", "quick.tool.magic", "quick.tool.free", "quick.tool.lasso", "quick.tool.ruler" -> "quick.tool.select";
-            case "quick.tool.gradient", "quick.tool.catenary", "quick.tool.path" -> "quick.tool.line";
+            case "quick.tool.gradient", "quick.tool.catenary", "quick.tool.path", "quick.tool.slope" -> "quick.tool.line";
             case "quick.tool.clent" -> "quick.tool.biome";
             default -> toolId;
         };
@@ -165,6 +165,7 @@ public final class ToolSweepCases {
             case "quick.tool.clent" -> "panel.world.mode.clent";
             case "quick.brush.sweep" -> "panel.line.mode.sweep";
             case "quick.tool.path" -> "panel.line.mode.path";
+            case "quick.tool.slope" -> "panel.line.mode.slope";
             default -> null;
         };
     }

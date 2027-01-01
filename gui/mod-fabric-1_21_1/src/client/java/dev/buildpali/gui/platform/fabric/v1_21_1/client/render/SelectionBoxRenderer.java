@@ -179,6 +179,9 @@ public final class SelectionBoxRenderer {
                 }
             }
 
+            // 4b. Slope: its first point and the surface to the cursor
+            SlopePreview.renderGuides(matrices, consumers.getBuffer(RenderLayer.LINES), f);
+
             // 5. Ruler
             if (f.rulerA != null && "ruler".equals(f.activeTool)) {
                 VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
