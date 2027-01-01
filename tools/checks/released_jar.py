@@ -83,13 +83,13 @@ def class_path(launcher, loader_libraries, fabric):
 
 
 class Client:
-    def __init__(self, folder, launcher, loader_libraries, mods, fabric=True):
+    def __init__(self, folder, launcher, loader_libraries, mods, fabric=True, lang="en_us"):
         shutil.rmtree(folder, ignore_errors=True)
         os.makedirs(os.path.join(folder, "mods"))
         for jar in mods:
             shutil.copy2(jar, os.path.join(folder, "mods"))
         with open(os.path.join(folder, "options.txt"), "w", encoding="utf-8") as f:
-            f.write("version:3955\n" + "".join(f"{k}:{v}\n" for k, v in OPTIONS.items()))
+            f.write("version:3955\n" + "".join(f"{k}:{v}\n" for k, v in {**OPTIONS, "lang": lang}.items()))
         self.folder, self.launcher = folder, launcher
         self.paths = class_path(launcher, loader_libraries, fabric)
         self.main = "net.fabricmc.loader.impl.launch.knot.KnotClient" if fabric else "net.minecraft.client.main.Main"
@@ -98,7 +98,7 @@ class Client:
     def start(self, *quick_play):
         self.out = open(os.path.join(self.folder, "console.log"), "w", encoding="utf-8", errors="replace")
         self.proc = subprocess.Popen([
-            bench.resolve_java21(""), "-Xmx3g", "-cp", os.pathsep.join(self.paths), self.main,
+            bench.resolve_java21(""), "-Xmx3g", "-Dstdout.encoding=UTF-8", "-Dsun.stdout.encoding=UTF-8", "-cp", os.pathsep.join(self.paths), self.main,
             "--username", "Tester", "--version", "1.21.1", "--gameDir", self.folder, "--assetsDir", os.path.join(self.launcher, "assets"),
             "--assetIndex", "17", "--uuid", "00000000000030008000000000000001", "--accessToken", "0", "--userType", "legacy", *quick_play,
         ], cwd=self.folder, stdout=self.out, stderr=subprocess.STDOUT)
@@ -174,8 +174,8 @@ class Client:
         return self.proc.returncode
 
 
-def told(log):
-    return " | ".join(re.findall(r"\[CHAT\] (.*)", log))[-400:]
+def told(log, most=400):
+    return " | ".join(re.findall(r"\[CHAT\] (.*)", log))[-most:]
 
 
 def edit_and_undo(c, name):
@@ -303,8 +303,13 @@ def vanilla(c, s):
     first_edit(c, s, "vanilla", there and "Tester" in s.rc.cmd("list"))
     words(c, s)
     ours = [name for name in tap.channels if "buildpali" in name]
-    for text in ("/bp ai status", "/bp ai config", "/bp ai module", "/bp ai plan status", "/bp schematic verify stop"):
+    for text in ("/bp ai status", "/bp ai config", "/bp ai module", "/bp ai plan status"):
         c.chat(text, 2)
+    for name, text in (("gui", "system gui open"), ("tutorial", "system gui tutorial"), ("verify", "schematic verify start house"),
+                       ("verify_status", "schematic verify status"), ("verify_stop", "schematic verify stop")):
+        said = told(c.chat("/bp " + text, 2))
+        check(f"vanilla.{name}_needs_the_mod", "install the mod" in said and "Opening" not in said, said)
+    words_and_values(c, "vanilla", ENGLISH)
     raw = sorted(key for key in our_keys() if re.search(r"(?<![\w.])" + re.escape(key) + r"(?![\w.])", c.text()))
     check("vanilla.reads_words_not_keys", bool(our_keys()) and not raw, raw)
     check("vanilla.no_messages_of_ours", not ours and bool(tap.trees), f"ours={sorted(set(ours))} others={sorted(set(tap.channels))}")
@@ -316,6 +321,29 @@ def vanilla(c, s):
     first_edit(c, s, "vanilla_operator", there)
     leave(c, s, "vanilla_operator")
     tap.close()
+
+
+# what is typed, and what the answer has: words of the reader's language with the values in them
+ENGLISH = (("/bp ai status", ("BuildPali AI Status", "API Key: ", "Temperature: 0.")), ("/bp clipboard flip q", ("Axis must be x, y, or z: q",)))
+KOREAN = (("/bp ai status", ("BuildPali AI 상태", "API 키: ", "온도: 0.")), ("/bp clipboard flip q", ("축은 x, y, z 중 하나여야 합니다: q",)),
+          ("/bp schematic verify start nofile", ("파일을 찾을 수 없습니다: 'nofile'",)))
+
+
+def words_and_values(c, name, wanted):
+    for text, parts in wanted:
+        said = told(c.chat(text, 2), 4000)
+        check(f"{name}.reads[{text[4:]}]", all(p in said for p in parts) and "%s" not in said and "{" not in said, said[-500:])
+
+
+def korean(c, s):
+    """A client with the mod set to Korean reads Korean from a server whose own words are English."""
+    there = join(c, s)
+    op(s)
+    check("korean.joins", there)
+    words_and_values(c, "korean", KOREAN)
+    raw = sorted(key for key in our_keys() if re.search(r"(?<![\w.])" + re.escape(key) + r"(?![\w.])", c.text()))
+    check("korean.reads_words_not_keys", not raw, raw)
+    leave(c, s, "korean")
 
 
 def our_keys():
@@ -347,7 +375,7 @@ def main():
     p.add_argument("--work-dir", default=os.path.join(home, "dev-out", "bp-released-jar"))
     p.add_argument("--ready-server", default=os.path.join(home, "dev-out", "bp-bench-ab", "fabric"))
     p.add_argument("--launcher", default=os.path.join(home, "AppData", "Roaming", "PrismLauncher"))
-    p.add_argument("--only", default="both,server_only,vanilla,client_only,single")
+    p.add_argument("--only", default="both,korean,server_only,vanilla,client_only,single")
     p.add_argument("--accept-eula", action="store_true")
     args = p.parse_args()
     if not args.accept_eula:
@@ -365,7 +393,8 @@ def main():
             f.write("gamemode=creative\n")
         s = base.Server(server, bench.resolve_java21(""))
         c = Client(os.path.join(args.work_dir, "client"), args.launcher, os.path.join(args.ready_server, "libraries"),
-                   [] if part in ("server_only", "vanilla") else [fabric_api(), *ours], fabric=part != "vanilla")
+                   [] if part in ("server_only", "vanilla") else [fabric_api(), *ours], fabric=part != "vanilla",
+                   lang="ko_kr" if part == "korean" else "en_us")
         s.start()
         try:
             s.rc.cmd("forceload add 0 0 15 15")

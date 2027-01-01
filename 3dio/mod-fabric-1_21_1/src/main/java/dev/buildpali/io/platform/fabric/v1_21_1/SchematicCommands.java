@@ -1,6 +1,8 @@
 package dev.buildpali.io.platform.fabric.v1_21_1;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.ModClients;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerNetworkHandler;
 import java.nio.file.Files;
 import java.util.Map.Entry;
@@ -145,6 +147,7 @@ public class SchematicCommands {
                 LocalizationService.translated("schem.verify.player_only"), false);
             return 0;
         }
+        if (!ModClients.canShow(ctx.getSource(), SelectionCustomPayloads.VERIFY_ID)) return 0;
 
         // Resolve anchor
         BlockPos anchor = anchorOverride;
@@ -238,13 +241,14 @@ public class SchematicCommands {
 
     private static int executeVerifyStop(CommandContext<ServerCommandSource> ctx) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
-        if (player == null) return 0;
+        if (player == null || !ModClients.canShow(ctx.getSource(), SelectionCustomPayloads.VERIFY_ID)) return 0;
         VisualizerNetworkHandler.clearVerification(player);
         player.sendMessage(LocalizationService.translated("schem.verify.stopped"), false);
         return 1;
     }
 
     private static int executeVerifyStatus(CommandContext<ServerCommandSource> ctx) {
+        if (!ModClients.canShow(ctx.getSource(), SelectionCustomPayloads.VERIFY_ID)) return 0;
         ctx.getSource().sendFeedback(() -> LocalizationService.translated("schem.verify.status"), false);
         return 1;
     }

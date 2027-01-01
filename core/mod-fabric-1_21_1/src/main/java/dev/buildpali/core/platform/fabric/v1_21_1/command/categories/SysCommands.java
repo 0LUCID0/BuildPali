@@ -11,7 +11,6 @@ import net.minecraft.server.command.ServerCommandSource;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.OpenEditorPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.ModClients;
-import net.minecraft.server.network.ServerPlayerEntity;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.SysConfig;
@@ -31,10 +30,8 @@ public final class SysCommands {
     private static final int TIPS = 10;
 
     private static int sendOpen(ServerCommandSource src, String screenId) {
-        ServerPlayerEntity player = src.getPlayer();
-        if (player != null && ModClients.takes(player, OpenEditorPayload.ID)) {
-            ModClients.send(player, new OpenEditorPayload(screenId));
-        }
+        if (!ModClients.canShow(src, OpenEditorPayload.ID)) return 0;
+        ModClients.send(src.getPlayer(), new OpenEditorPayload(screenId));
         src.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.gui_open", "screen", screenId), false);
         return 1;
     }
