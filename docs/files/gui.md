@@ -837,6 +837,7 @@ Core edit, selection, history, pattern/mask, lighting, and block face-table regr
 - `PatternMaskCases.java` — Editor harness cases: Pattern and mask syntax, FAWE extensions included.
 - `SelectionCases.java` — Editor harness cases: selection commands (set, walls, stack, move, expand, clone) and gizmo rotate, flip, extrude, drag.
 - `SelectionViewportCases.java` — Editor harness cases: viewport reach and cursor ray, editor camera, magic/lasso/freehand selection, ring rotate, builder ghosts.
+- `VanillaParityCases.java` — Editor harness case: a row of edits against the game's own /fill, cell by cell, and their undo and redo.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/util/testing/cases/system
 
