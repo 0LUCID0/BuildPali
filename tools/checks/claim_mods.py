@@ -39,7 +39,7 @@ NODE_COMMANDS = {
     "buildpali.brush": "tool brush sphere stone 3",
     "buildpali.history": "history list",
     "buildpali.config": "system report",
-    "buildpali.alias.manage": "custom alias remove anns",
+    "buildpali.alias.manage": "custom alias delete anns",
     "buildpali.args.global": "custom arguments global list",
 }
 # nodes inside /bp custom, which asks for its own first
@@ -86,7 +86,7 @@ def said(p, line, seconds=1.0):
 
 def refused(answers):
     """The game hides a command its player may not use: it is unknown to them, in survival with the reason."""
-    return any("command.unknown" in a or "buildpali.survival" in a or "No alias named" in a or "Unknown or incomplete command" in a for a in answers)
+    return any("command.unknown" in a or "buildpali.survival" in a or "Unknown or incomplete command" in a for a in answers)
 
 
 def lp(s, line):
@@ -242,7 +242,7 @@ def every_edit(s):
                 check(f"every_edit.{name}", same and named, told)
             elif same:
                 check(f"every_edit.{name}_runs_without_a_group", False, told)
-            said(p, "history undo", 1.5)
+            said(p, "history undo block", 1.5)   # not the selections made on the way
             if name == "snapshot":
                 s.rc.cmd("fill 0 120 0 9 120 9 stone")
             elif not limited and not (untouched() and untouched(84, 99)):   # not what is checked here: put it back
@@ -282,6 +282,7 @@ def every_edit(s):
     p.bp("history undo")
     time.sleep(8)
     check("every_edit.undo_while_one_runs", not any("maxJobs" in t for t in texts(p)[before:]), texts(p)[before:])
+    lp(s, "user Nora parent remove one")   # the next part has limits of its own
     p.close()
     time.sleep(1)
 
