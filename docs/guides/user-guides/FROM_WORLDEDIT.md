@@ -33,7 +33,7 @@ WorldEdit 이름을 받는 별칭 묶음 `we_compat`이 모드에 들어 있고 
 
 - `we_compat`은 꺼진 채 시작합니다. `//set`은 WorldEdit가 실행하고, BuildPali는 `/bp …`로 씁니다. `/bp custom preset list`가 꺼진 이유를 보여 줍니다.
 - 그래도 켜려면 `/bp custom preset on we_compat`입니다. WorldEdit가 이미 가진 이름은 켜도 WorldEdit 것이고, `/bp set stone`처럼 `/bp` 아래에서는 묶음의 별칭이 실행됩니다.
-- 기록은 따로입니다. BuildPali 편집은 `/bp history undo`, WorldEdit 편집은 `//undo`로 되돌립니다([호환 가이드](../MOD_COMPATIBILITY.md) 7절).
+- 기록은 따로입니다. BuildPali 편집은 `/bp history undo`, WorldEdit 편집은 `//undo`로 되돌립니다([호환 가이드](../MOD_COMPATIBILITY.md) 3절).
 - WorldEdit 없이도 이 이름들이 필요 없으면 `/bp custom preset off we_compat`으로 끕니다.
 
 ### 1.3 어떤 이름을 받나
@@ -103,7 +103,7 @@ WorldEdit 이름을 받는 별칭 묶음 `we_compat`이 모드에 들어 있고 
 
 ### 2.2 명령 하나에 경로 하나
 
-WorldEdit에는 `//cyl`과 `//cylinder`, `/brush s`와 `/brush sphere`처럼 같은 일을 하는 이름이 여럿입니다. BuildPali 트리는 같은 일에 경로를 하나만 둡니다(`cylinder`, `sphere`, `extinguish`, `jumpto`, `superpickaxe`). 짧은 이름은 1절의 별칭이 받습니다. 이 규칙은 하네스 `docs.command_tree_shape`와 `CommandTreeLint`가 지킵니다(명세 `CMD-TREE-01`).
+WorldEdit에는 `//cyl`과 `//cylinder`, `/brush s`와 `/brush sphere`처럼 같은 일을 하는 이름이 여럿입니다. BuildPali 트리는 같은 일에 경로를 하나만 둡니다(`cylinder`, `sphere`, `extinguish`, `jumpto`, `superpickaxe`). 짧은 이름은 1절의 별칭이 받습니다.
 
 ### 2.3 옵션: `이름=값`과 한 글자 플래그
 

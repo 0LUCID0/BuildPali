@@ -182,6 +182,6 @@ BuildPali의 쓰기는 기본적으로 이웃에 알리지 않습니다(`Placeme
 
 ## 관련 문서
 
-- [모드 호환성](MOD_COMPATIBILITY.md): 다른 모드와 부딪히는 지점과 처리 방법
+- [모드 호환성(개발자용)](MOD_COMPATIBILITY_INTERNALS.md): 다른 모드와 부딪히는 지점과 처리 방법
 - [개발자 함정 모음](DEVELOPER_PITFALLS.md): 실제로 버그를 냈던 규칙들
 - [PACKET_SPECIFICATION.md](networking/PACKET_SPECIFICATION.md): 패킷 형식
