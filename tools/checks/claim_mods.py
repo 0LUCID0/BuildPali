@@ -444,6 +444,10 @@ def cost_flan_inside(s):
     cost(s, "cost_flan_inside", lambda ann: typed(ann, "/flan giveClaimBlocks Ann 100000") + typed(ann, "/flan add 0 64 0 199 64 199"))
 
 
+def cost_opac(s):   # Ann's land is one chunk inside the edit and the look
+    cost(s, "cost_opac", lambda ann: stand_and(s, ann, "/oclaims claim"))
+
+
 def claims(s, name, claim, unclaim):
     """Edits of Bea, an operator without the bypass, into the land of Ann: x 32..47, z 32..47, an edit over x 24..55."""
     s.rc.cmd("fill 24 100 32 55 104 47 air")
@@ -629,7 +633,7 @@ def main():
     s = base.Server(args.work_dir, base.bench.resolve_java21(""))
     for part in args.only.split(","):
         mods = {"together": list(JARS), "flan": ["flan", "ai"], "opac": ["opac", "ai"], "cost_without": [],
-                "cost_flan": ["flan"], "cost_flan_inside": ["flan"], "without": [], "program": ["luckperms", "ai"], "every_edit": ["luckperms"]}.get(part, [part])
+                "cost_flan": ["flan"], "cost_flan_inside": ["flan"], "cost_opac": ["opac"], "without": [], "program": ["luckperms", "ai"], "every_edit": ["luckperms"]}.get(part, [part])
         put_mods(args.work_dir, args.mods_from, mods)
         config = os.path.join(args.work_dir, "config", "buildpali-core.json")
         os.makedirs(os.path.dirname(config), exist_ok=True)
@@ -658,7 +662,7 @@ def main():
 
 
 PARTS = {"luckperms": luckperms, "every_edit": every_edit, "program": program, "flan": flan, "together": together, "opac": opac, "without": without,
-         "cost_without": cost_without, "cost_flan": cost_flan, "cost_flan_inside": cost_flan_inside}
+         "cost_without": cost_without, "cost_flan": cost_flan, "cost_flan_inside": cost_flan_inside, "cost_opac": cost_opac}
 
 if __name__ == "__main__":
     main()
