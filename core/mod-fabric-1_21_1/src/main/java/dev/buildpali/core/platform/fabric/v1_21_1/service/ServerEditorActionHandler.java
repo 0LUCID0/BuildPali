@@ -3,6 +3,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.service;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.EditorOpLine;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.history.LastToolEdit;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
@@ -58,6 +59,11 @@ public final class ServerEditorActionHandler {
         };
     }
 
+    /** Whether {@code p} can be done as far as its own words tell: a brush that cannot be made, a pattern that is none. */
+    public static boolean canDo(ServerPlayerEntity player, EditorActionPayload p) {
+        return !("brush".equals(p.tool()) || "shape".equals(p.tool())) || EditorBrushActionDispatcher.canDo(player, p);
+    }
+
     public static void handle(ServerPlayerEntity player, EditorActionPayload p) {
         if (player == null || p == null) return;
         try {
@@ -80,6 +86,11 @@ public final class ServerEditorActionHandler {
             }
             // the lists are read-only, and the permission summary among them says why the rest is locked
             if (!"registry".equals(p.tool()) && !PermissionService.modeAllowsTools(player)) return;
+            if (LastToolEdit.TOOL.equals(p.tool())) {
+                LastToolEdit.handle(player, p);
+                return;
+            }
+            if (LastToolEdit.keeps(player, p)) return;
             if ("protection".equals(p.tool()) && "query".equals(p.action())) {
                 if (!PermissionService.hasPermission(player.getCommandSource(), "buildpali.edit", 2)
                         && !PermissionService.hasPermission(player.getCommandSource(), "buildpali.selection", 2)) {
@@ -143,6 +154,10 @@ public final class ServerEditorActionHandler {
                     // the editor's sliders and Ctrl+wheel stop where this server does (EditLimits)
                     net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
                         new SelectionCustomPayloads.RegistryIdsPayload(kind, EditLimits.lines()));
+                    return;
+                }
+                if (LastToolEdit.ANSWER.equals(kind)) {
+                    LastToolEdit.answer(player);
                     return;
                 }
                 if ("global_mask".equals(kind)) {

@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.history.LastToolEdit;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.EditorBrushActionDispatcher;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.*;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.*;
@@ -119,6 +120,7 @@ final class BuildPaliNetworking {
             PermissionSyncService.forget(handler.getPlayer().getUuid());
             CompassService.forget(handler.getPlayer().getUuid());
             EditorBrushActionDispatcher.forget(handler.getPlayer().getUuid());
+            LastToolEdit.forget(handler.getPlayer().getUuid());
             ServerSculptHandler.flushPlayerStroke(handler.getPlayer().getUuid());   // to undo when they are back
         });
     }

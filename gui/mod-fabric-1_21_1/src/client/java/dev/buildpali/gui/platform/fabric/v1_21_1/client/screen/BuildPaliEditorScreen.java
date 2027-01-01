@@ -474,6 +474,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         @Override public ImGuiToolsetLauncher toolsetLauncher() { return toolsetLauncher; }
         @Override public ImGuiToolOptionsPanel toolOptionsPanel() { return toolOptionsPanel; }
         @Override public Set<String> visibleControlIds() { return visibleControlIds; }
+        @Override public Map<String, String> controlTexts() { return controlTexts; }
         @Override public MinecraftClient client() { return BuildPaliEditorScreen.this.client; }
     };
 

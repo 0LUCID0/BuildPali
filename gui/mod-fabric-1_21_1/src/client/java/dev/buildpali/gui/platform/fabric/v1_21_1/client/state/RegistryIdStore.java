@@ -16,6 +16,9 @@ import java.util.function.Consumer;
  */
 public final class RegistryIdStore {
 
+    /** Whether the last edit of a tool can be changed: its number and how often it was, or nothing. */
+    public static final String LAST_EDIT = "last_edit";
+
     private static final Map<String, List<String>> IDS = new ConcurrentHashMap<>();
     private static final List<Consumer<String>> LISTENERS = new CopyOnWriteArrayList<>();
 
