@@ -95,46 +95,40 @@
 
 대상(`<targets>`) 자리에는 `@e[type=block_display,distance=..5]` 같은 바닐라 선택자나 UUID를 씁니다. 빌드빨리는 **디스플레이·갑옷 거치대·마커만 안전하게 필터링**하므로 실수로 주변 주민·동물·플레이어가 지워지거나 움직일 걱정이 없습니다.
 
-=== "명령어 (/bp)"
+<div class="bp-symmetry" markdown>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--cli">:material-console: CLI · 명령어 (/bp)</span>
 
-    ```bash
-    # 가까운 순서대로 목록 출력 (채팅 줄을 클릭하면 편집 명령 자동 입력)
-    /bp entity list 16
+```bash
+# 가까운 순서대로 목록 출력 (채팅 줄 클릭 시 편집 명령 자동 입력)
+/bp entity list 16
 
-    # 소수 칸 단위 정밀 이동
-    /bp entity move @e[type=block_display,distance=..5] 0 0.25 0
+# 소수 칸 단위 정밀 이동 & 중심(Pivot) 기준 묶음 회전
+/bp entity move @e[type=block_display,distance=..5] 0 0.25 0
+/bp entity rotate @e[type=block_display,distance=..5] 22.5 y
 
-    # 회전 — 여러 개를 선택하면 전체 중심(Pivot)을 기준으로 묶어 회전!
-    /bp entity rotate @e[type=block_display,distance=..5] 22.5 y
+# 크기 배율 · 복제 · 내용/속성 교체 · 초기화 · 삭제
+/bp entity scale @e[type=block_display,limit=1,sort=nearest] 1.5
+/bp entity clone @e[type=armor_stand,limit=1,sort=nearest] 2 0 0
+/bp entity set block @e[type=block_display,limit=1,sort=nearest] spruce_stairs[facing=east]
+/bp entity set item @e[type=item_display,limit=1,sort=nearest] golden_sword
+/bp entity set text @e[type=text_display,limit=1,sort=nearest] "새 안내문"
+/bp entity edit @e[type=text_display,limit=1,sort=nearest] background=none brightness=15
+/bp entity reset @e[type=block_display,limit=1,sort=nearest]
+/bp entity delete @e[type=text_display,distance=..5]
+```
+</div>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · Entities 작업공간</span>
 
-    # 현재 크기의 배수로 확대·축소 (축별 x y z 또는 균등 1개)
-    /bp entity scale @e[type=block_display,limit=1,sort=nearest] 1.5
-    /bp entity scale @e[type=block_display,limit=1,sort=nearest] 2 0.5 1
+- **좌측 Entities 패널**: 블록·아이템·텍스트·갑옷 거치대 배치, 절대/상대 이동·회전·크기 입력, 관절 슬라이더, 주변 엔티티 거리 목록.
+- **3D 기즈모**: 중심 기준 회전축 강조, 방향별 크기 조절과 AABB 8점 핸들, 단방향 확장과 증분 조절.
 
-    # 복제 (오프셋 생략 시 X축 반 칸)
-    /bp entity clone @e[type=armor_stand,limit=1,sort=nearest] 2 0 0
-
-    # 블록·아이템·텍스트 내용 교체 및 속성 수정
-    /bp entity set block @e[type=block_display,limit=1,sort=nearest] spruce_stairs[facing=east]
-    /bp entity set item @e[type=item_display,limit=1,sort=nearest] golden_sword
-    /bp entity set text @e[type=text_display,limit=1,sort=nearest] "새 안내문"
-    /bp entity edit @e[type=text_display,limit=1,sort=nearest] background=none brightness=15
-
-    # 원래 크기·방향 초기화 및 삭제
-    /bp entity reset @e[type=block_display,limit=1,sort=nearest]
-    /bp entity delete @e[type=text_display,distance=..5]
-    ```
-
-=== "에디터 GUI"
-
-    - **좌측 엔티티 편집 패널**: 절대/상대 좌표 이동, 중심 회전, 축별/균등 크기 조절, 디스플레이 블록·아이템·텍스트 속성, 갑옷 거치대 관절 슬라이더와 자세 프리셋 저장.
-    - **우측 엔티티·오브젝트 패널**: 주변 디스플레이·갑옷 거치대·스캔된 오브젝트를 목록으로 살펴보고 다중 선택.
-    - **3D 기즈모**: 중심 기준 회전축 강조, 방향별 크기 조절과 AABB 8개 꼭짓점 핸들, 단방향 확장과 증분 조절, 작은 블록 디스플레이도 가리지 않는 선택 보조.
-
-<figure class="bp-shot" markdown>
+<div class="bp-sym-scroll" markdown>
 ![빌드빨리 에디터 좌측 Entities 작업공간과 주변 엔티티 목록](../../assets/images/shot-entity-gizmo.png)
-<figcaption>에디터 좌측 Entities 작업공간 — 블록·아이템·텍스트·갑옷 거치대 생성, 크기·각도 슬라이더, 주변 엔티티 거리별 목록을 한 화면에서 조작합니다</figcaption>
-</figure>
+</div>
+</div>
+</div>
 
 ---
 

@@ -1,15 +1,36 @@
-# 에디터 GUI 가이드
+# 에디터 GUI 가이드 (CLI ↔ GUI 1:1 대칭)
 
-빌드빨리(BuildPali) 에디터는 마인크래프트 안에서 마우스와 3D 기즈모로 건축하고, 그 결과를 `/bp` 명령 체계와 1:1로 연동하는 통합 작업 공간입니다.
+빌드빨리(BuildPali) 에디터는 마인크래프트 안에서 마우스와 3D 기즈모로 건축하되, **모든 화면 조작이 서버의 정식 `/bp` 명령과 1:1로 대칭되도록 설계**된 통합 작업 공간입니다.
 
 <figure class="bp-shot" markdown>
 ![빌드빨리 에디터 GUI 실제 실행 화면](../../assets/images/shot-editor-hero.png)
-<figcaption>실제 빌드빨리 에디터 화면 — 좌측 도구·재료 도크, 중앙 선택 상자와 3축 기즈모, 뷰포트 선택 바, 우측 월드·작업 도크, 하단 상태바</figcaption>
+<figcaption>클릭하여 확대 — 좌측 도구·재료 도크, 중앙 선택 상자와 3축 기즈모, 뷰포트 선택 바, 우측 월드·작업 도크, 하단 상태바</figcaption>
 </figure>
 
 ---
 
-## 1. 에디터 열기·닫기와 기본 조작
+## 1. 명령어와 GUI의 1:1 대칭 원리
+
+<figure class="bp-shot" markdown>
+![명령어(CLI)와 에디터 GUI의 1:1 대칭 구조](../../assets/images/cli-gui-symmetry.svg)
+<figcaption>클릭하여 확대 — 에디터의 버튼·슬라이더·기즈모는 별도 치트 경로가 아니라 정식 `/bp` 명령을 실행하며, 하단 상태바에서 그대로 복사해 재사용할 수 있습니다</figcaption>
+</figure>
+
+| GUI에서 한 일 | 하단 상태바·서버로 가는 정식 `/bp` 명령 | 반대로 CLI에서 만든 것이 GUI에 나타나는 곳 |
+|---|---|---|
+| 상자 선택 드래그 · 면 끌기 | `/bp selection pos1` · `pos2` · `expand` | `/bp selection sphere`·`connected` 결과가 뷰포트 외곽선으로 즉시 표시 |
+| 뷰포트 선택 바 **채우기 / 벽 / 바꾸기 / 속 비우기** | `/bp edit set` · `walls` · `replace` · `hollow` | `/bp mask set` 전역 마스크가 하단 상태바 마스크 위젯에 동기화 |
+| **기즈모 이동 / 회전 / 반전** | `/bp edit move` · `rotate` · `flip` | `/bp object scan` 결과가 우측 오브젝트 패널 목록에 즉시 표시 |
+| **패턴 편집기** `Save $` 저장 | `/bp custom arguments add <이름> <패턴>` | `/bp custom arguments add`로 만든 `$변수`를 재료 칸에서 바로 입력·호출 |
+| **미로 도구** `Generate maze` 클릭 | `/bp edit maze` / `/bp generate maze` | `seed=`가 고정된 미리보기와 서버 생성 결과가 100% 일치 |
+| **Entities 탭** 배치·슬라이더·기즈모 | `/bp entity place` · `move` · `rotate` · `scale` | `/bp entity place`로 놓은 디스플레이가 좌측 `Nearby entities` 목록에 즉시 표시 |
+| **Library 도크** 저장·불러오기·내보내기 | `/bp schematic save` · `load` · `export` | `/bp clipboard copy`·`/bp schematic load`가 유령 블록 미리보기 갱신 |
+| **상단바 Undo / Redo** (++ctrl+z++ / ++ctrl+y++) | `/bp history undo` · `redo` | 채팅에서 실행한 명령도 에디터 ++ctrl+z++ 한 번으로 되돌리기 |
+| **명령 팔레트** (++ctrl+p++) | `/`로 시작하면 임의 `/bp` 명령 즉시 실행 | `/bp custom alias add` 사용자 별칭이 명령 팔레트 검색 결과에 자동 등록 |
+
+---
+
+## 2. 에디터 열기·닫기와 기본 조작
 
 | 동작 | 기본 키 | 비고 |
 |---|---|---|
@@ -28,60 +49,74 @@
 
 ---
 
-## 2. 화면 구성 — 다섯 영역의 역할
+## 3. 화면 구성 — 다섯 영역과 스크롤 가능한 패널 미리보기
 
 에디터는 **기능 하나가 한 자리에만 놓이는 원칙**으로 다섯 영역이 나뉘어 있습니다.
 
-<figure class="bp-shot" markdown>
+<figure class="bp-scroll-frame" markdown>
+<div class="bp-scroll-frame-bar">
+  <span>5영역 작업 공간 배치도 (상단바 · 좌측 도크 · 뷰포트/선택 바 · 우측 도크 · 하단 상태바)</span>
+  <span class="bp-scroll-frame-hint">스크롤 · 클릭하여 확대</span>
+</div>
+<div class="bp-scroll-viewport" markdown>
 ![빌드빨리 에디터 5영역 배치도](../../assets/images/gui-5zone-map.svg)
-<figcaption>1 상단바 · 2 좌측 도크 · 3 뷰포트와 선택 바 · 4 우측 도크 · 5 하단 상태바 — 배치 편집으로 도크 간 이동·분할·독립 창 전환이 가능합니다</figcaption>
+</div>
+<figcaption>배치 편집으로 도크 3분할, 탭 묶기, 독립 창 분리가 가능하며 재시작 후에도 유지됩니다</figcaption>
 </figure>
 
-| 번호 · 영역 | 사용자 질문 | 담고 있는 기능 |
-|---|---|---|
-| **1. 상단바** | 어디로 갈까? | 도크 접기/펼치기, 주 메뉴, 실행 취소/다시 실행, 명령 팔레트 검색 칸(++ctrl+p++), 저장한 시점, 패턴 창, 도움말, 설정 |
-| **2. 좌측 도크** | 무엇으로 무엇을 할까? | 재료(패턴) 칸, 도구 선택, 도구별 옵션(기본 3개 + 고급 펼치기), 대칭·전역 마스크, 엔티티 절대/상대 편집 |
-| **3. 뷰포트 & 선택 바** | 어디에 적용할까? | 3D 직접 조작(상자 끌기, 기즈모, 브러시 칠하기)과 선택 영역 작업 줄(채우기·비우기·바꾸기·속 비우기·벽·복사·붙여넣기 등) |
-| **4. 우측 도크** | 무엇이 있고 무엇이 일어나나? | 기록·클립보드·설계도·오브젝트·엔티티·NBT·작업 큐·월드·메모처럼 살펴보고 관리하는 패널 |
-| **5. 하단 상태바** | 지금 어떤 상태인가? | 왼쪽: 현재 도구 경로와 마지막 `/bp` 명령(클릭해 복사). 가운데: 마우스 버튼 안내. 오른쪽: 대칭·마스크·진행 중 작업·재료·좌표·FPS·알림 위젯 |
+### 핵심 에디터 패널 둘러보기 (가로 스크롤 · 클릭 확대)
 
-!!! tip "하단 상태바 위젯 활용"
-    오른쪽 위젯을 클릭하면 해당 설정 창이 바로 열립니다(대칭 팝업, 마스크 편집, 작업 패널, 패턴 창, 최근 알림). 하단바를 우클릭하면 표시할 항목을 고를 수 있고 재시작 후에도 유지됩니다.
+<div class="bp-carousel-wrap" markdown>
+<div class="bp-carousel-header">
+  <span class="bp-carousel-hint">각 패널을 좌우로 넘겨 보거나 클릭해 전체 크기로 확대하세요.</span>
+  <div class="bp-carousel-nav">
+    <button type="button" class="bp-carousel-prev" aria-label="이전">‹</button>
+    <button type="button" class="bp-carousel-next" aria-label="다음">›</button>
+  </div>
+</div>
+<div class="bp-carousel" markdown>
+
+<figure markdown>
+![명령 팔레트(Ctrl+P)](../../assets/images/shot-editor-palette.png)
+<figcaption><strong>1. 명령 팔레트 (Ctrl+P)</strong> — 도구·패널·별칭 검색과 <code>/bp</code> 명령 직접 실행</figcaption>
+</figure>
+
+<figure markdown>
+![패턴 편집기](../../assets/images/shot-editor-pattern-panel.png)
+<figcaption><strong>2. 패턴 편집기</strong> — 색상·형태·카테고리 필터, <code>Keep/Hand/Clip</code>, 슬롯 1~6, <code>$프리셋</code> 저장</figcaption>
+</figure>
+
+<figure markdown>
+![우측 Library / Schematics 도크](../../assets/images/shot-editor-blueprints.png)
+<figcaption><strong>3. 우측 Library 도크</strong> — 설계도(Schematics), 클립보드, 기록 탭과 내보내기·검색</figcaption>
+</figure>
+
+<figure markdown>
+![좌측 Maze 도구](../../assets/images/shot-maze-tool.png)
+<figcaption><strong>4. 좌측 도구 옵션 (미로)</strong> — 기본 3옵션 + <code>&gt; More</code> 고급 펼치기</figcaption>
+</figure>
+
+<figure markdown>
+![좌측 Entities 작업공간](../../assets/images/shot-entity-gizmo.png)
+<figcaption><strong>5. 좌측 Entities 작업공간</strong> — 디스플레이·갑옷 거치대 배치, 크기·각도 슬라이더, 주변 목록</figcaption>
+</figure>
+
+</div>
+</div>
 
 ---
 
-## 3. 단계 노출 — 기본 화면과 고급 화면
+## 4. 단계 노출 — 기본 화면과 고급 화면
 
 처음 사용하는 사람에게는 화면이 복잡해 보이지 않도록, 각 도구 옵션은 **핵심 3가지(모드·크기·주요 옵션)**만 기본으로 표시합니다.
 
-- **패널별 고급 펼치기**: 각 도구 옵션 아래의 `고급`을 펼치면 세부 수치, 식, 마스크 문법 입력 칸이 열립니다. 펼친 상태는 도구마다 기억됩니다.
+- **패널별 고급 펼치기 (`> More`)**: 각 도구 옵션 아래의 `고급`을 펼치면 세부 수치, 식, 마스크 문법 입력 칸이 열립니다. 펼친 상태는 도구마다 기억됩니다.
 - **항상 전부 보기**: 설정에서 켜면 모든 고급 옵션과 전문가용 패널이 한 번에 표시됩니다.
 - **마스크 입력**: 기본 화면에서는 블록을 칩으로 고르는 `고른 것만 / 고른 것 빼고` 방식을 쓰고, `!air&surface()` 같은 문법 식은 고급 칸에서 입력합니다.
 
 ---
 
-## 4. 주요 도구 묶음과 CLI 대응
-
-에디터의 모든 도구는 `/bp` 카테고리와 그대로 대응됩니다.
-
-| 좌측 도구 | 하는 일 | 대응 명령 카테고리 |
-|---|---|---|
-| **선택** | 상자·구·원기둥·타원체·청크, 마술봉, 자유/올가미, 자, 합/교/차, 모양 다듬기 | `/bp selection` |
-| **도형** | 구·원기둥·원뿔·피라미드·토러스·반구·원·타원체·직육면체 | `/bp generate` |
-| **선** | 직선·현수선·그라데이션·스윕·경로(곡선/곡면) | `/bp edit line`, `/bp generate path`, `/bp tool brush` |
-| **조각** | 부드럽게·올리기·내리기·평평하게·침식 등 지형 조각 | `/bp near sculpt`, `/bp tool brush` |
-| **지형** | 노이즈·높이맵·표면·눈·이미지·바닐라 지형 | `/bp generate`, `/bp edit` |
-| **칠하기 / 흩뿌리기** | 표면 칠하기, 블록 교체, 흩뿌리기·튀기기 | `/bp tool brush paint`, `/bp edit scatter` |
-| **바이옴 / 정화** | 바이옴 칠하기, 식생·작물·장식 꾸미기 | `/bp near biome`, `/bp near dress` |
-| **글자 / 미로** | 3D 블록 글자, 단층·다층·원형 미로(실시간 미리보기) | `/bp generate text`, `/bp edit maze` |
-| **나무·지물 / 구조물** | 바닐라 지형지물·구조물 한 번 찍기 또는 칠하기 | `/bp generate feature`, `/bp generate structure` |
-| **엔티티 / 오브젝트** | 디스플레이·갑옷 거치대 배치 및 월드 오브젝트 분리·변환 | `/bp entity`, `/bp object` |
-
----
-
-## 5. 3D 기즈모와 유령 미리보기
-
-선택 영역, 붙여넣기, 오브젝트, 디스플레이·갑옷 거치대를 선택하면 3D 기즈모가 표시됩니다.
+## 5. 3D 기즈모 · 단면 보기 · 테마
 
 <div class="grid cards" markdown>
 
@@ -89,59 +124,31 @@
 
     ---
 
-    빨강(X)·초록(Y)·파랑(Z) 축 화살표를 끌어 정확히 한 축으로 이동합니다.
+    빨강(X)·초록(Y)·파랑(Z) 축 화살표를 끌어 정확히 한 축으로 이동합니다 (`/bp edit move` / `/bp entity move`).
 
 -   :material-rotate-3d-variant:{ .lg .middle } **중심 회전 기즈모**
 
     ---
 
-    객체 중심을 기준으로 선택한 회전축만 강조되며, 스냅 각도와 자유 각도를 지원합니다.
+    객체 중심을 기준으로 선택한 회전축만 강조되며, 스냅 각도와 자유 각도를 지원합니다 (`/bp edit rotate` / `/bp entity rotate`).
 
 -   :material-resize:{ .lg .middle } **크기 · AABB 8점 핸들**
 
     ---
 
-    방향별 크기 조절, 8개 꼭짓점 핸들, 단방향 확장과 상대 증분 입력을 지원합니다.
+    방향별 크기 조절, 8개 꼭짓점 핸들, 단방향 확장과 상대 증분 입력을 지원합니다 (`/bp entity scale` / `/bp object scale`).
 
--   :material-cube-transparent:{ .lg .middle } **물리 일치 유령 미리보기**
+-   :material-cube-transparent:{ .lg .middle } **단면 보기 · 유령 미리보기 · 테마**
 
     ---
 
-    붙여넣기·도형·미로·기즈모 이동 결과를 실제 배치 좌표 그대로 미리 확인한 뒤 확정합니다.
+    X/Y/Z 단면 자르기로 건물 내부를 가려짐 없이 편집하며 `dark`·`cyber`·`minimal`·`light` 4종 테마와 UI 배율을 지원합니다.
 
 </div>
 
 ---
 
-## 6. 작업 효율을 높이는 기능
-
-### 명령 팔레트 (++ctrl+p++)
-
-상단바 가운데 검색 칸이나 ++ctrl+p++로 여는 명령 팔레트에서 기능 이름·한글 키워드를 입력하면 패널·도구·동작·사용자 별칭을 한 번에 찾아 실행할 수 있습니다. `/`로 시작해 입력하면 그 자리에서 `/bp` 명령을 바로 실행합니다.
-
-<figure class="bp-shot" markdown>
-![빌드빨리 에디터 명령 팔레트(Ctrl+P) 실행 화면](../../assets/images/shot-editor-palette.png)
-<figcaption>Ctrl+P 명령 팔레트 — 도구·패널·작업·별칭 검색과 <code>/bp</code> 명령 즉시 실행을 한 곳에서 처리합니다</figcaption>
-</figure>
-
-### 작업 공간 배치 편집과 테마
-
-- **도크와 창 배치**: 좌·우 도크의 3분할 배치, 탭 묶기, 독립 창으로 떼어내기를 지원하며, 배치 편집 모드에서 자주 쓰는 작업을 원하는 도크로 옮길 수 있습니다.
-- **테마와 배율**: 설정에서 `dark`, `cyber`, `minimal`, `light` 테마와 UI 배율을 선택할 수 있습니다.
-
-### 단면 보기 · 저장한 시점 · 메모
-
-- **단면 보기**: X/Y/Z 축으로 건물을 잘라 내부 인테리어와 배관을 가려짐 없이 편집할 수 있습니다.
-- **저장한 시점**: 상단바 목록에 카메라 위치와 각도를 저장해 두고 클릭 한 번으로 이동합니다.
-- **메모**: 월드 특정 좌표에 작업 메모를 남겨 협업이나 대형 프로젝트 일정을 정리할 수 있습니다.
-
-### 프리셋 팩과 명령 연동
-
-재료 칸에 저장한 블록 조합, 변형 식, 갑옷 거치대 자세는 모두 JSON 프리셋 묶음(`config/buildpali/presets/`)으로 내보내고 가져올 수 있습니다. GUI에서 저장한 패턴·마스크 프리셋은 명령 줄에서도 `$이름`으로 바로 호출됩니다.
-
----
-
-## 7. 자주 겪는 문제 해결
+## 6. 자주 겪는 문제 해결
 
 ??? warning "`Right Shift`를 눌렀는데 에디터가 열리지 않아요"
     1. **게임 모드 확인**: 기본 설정은 크리에이티브·관전 모드 전용입니다. 서바이벌에서는 `buildpali.survival` 권한이 필요합니다.
@@ -149,7 +156,7 @@
     3. **멀티플레이 권한**: 서버에서 `buildpali.editor`(기본 OP 레벨 2) 권한이 있는지 확인하세요.
 
 ??? warning "도구 옵션에서 마스크 문법 입력 칸이나 세부 설정이 보이지 않아요"
-    기본 화면은 핵심 3개 옵션만 표시합니다. 각 도구 옵션 아래의 **고급**을 펼치거나 설정에서 **항상 전부 보기**를 켜면 모든 세부 옵션과 마스크 수식 입력 칸이 열립니다.
+    기본 화면은 핵심 3개 옵션만 표시합니다. 각 도구 옵션 아래의 **고급(`> More`)**을 펼치거나 설정에서 **항상 전부 보기**를 켜면 모든 세부 옵션과 마스크 수식 입력 칸이 열립니다.
 
 ??? warning "도크 패널을 잘못 옮겼거나 닫아 버렸어요"
     상단바 양 끝의 도크 접기/펼치기 버튼이나 주 메뉴의 패널 목록, 또는 ++ctrl+p++ 명령 팔레트에서 패널 이름을 검색해 언제든 다시 열 수 있습니다.
@@ -161,4 +168,4 @@
 - [설치 및 5분 빠른 시작](GETTING_STARTED.md)
 - [Axiom에서 오기](FROM_AXIOM.md)
 - [오브젝트·엔티티 가이드](OBJECT_AND_ENTITY_GUIDE.md)
-- [자동화·월드 가이드](AUTOMATION_AND_WORLD_GUIDE.md)
+- [패턴 문법 레퍼런스](../reference/PATTERNS_REFERENCE.md)

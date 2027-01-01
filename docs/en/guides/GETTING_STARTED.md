@@ -24,39 +24,48 @@ BuildPali runs on Fabric Loader with Fabric API. Install only the modules you ne
 
 ---
 
-## 2. Your First 5 Minutes
+## 2. Your First 5 Minutes (1:1 CLI ↔ GUI Symmetry)
 
-Enter a Creative world and follow these four steps using either **commands** or the **Editor GUI**.
+BuildPali runs **commands and the Editor GUI on the exact same server engine**. Follow along side by side using whichever side feels natural:
 
-=== "Commands (/bp)"
+<div class="bp-symmetry" markdown>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--cli">:material-console: CLI · Commands (/bp)</span>
 
-    ```bash
-    # 1. Get the selection wand (wooden axe) — Left-click pos1, Right-click pos2
-    /bp tool give selection
+```bash
+# 1. Get the selection wand (wooden axe) — Left-click pos1, Right-click pos2
+/bp tool give selection
 
-    # 2. Build weathered walls using a weighted pattern and deterministic seed
-    /bp edit walls weight(3,stone_bricks),mossy_stone_bricks,cracked_stone_bricks seed=42  # (1)!
+# 2. Build weathered walls using a weighted pattern and deterministic seed
+/bp edit walls weight(3,stone_bricks),mossy_stone_bricks,cracked_stone_bricks seed=42  # (1)!
 
-    # 3. Made a mistake? Undo immediately
-    /bp history undo  # (2)!
+# 3. Made a mistake? Undo immediately
+/bp history undo  # (2)!
 
-    # 4. Open the 3D Editor GUI (or press Right Shift)
-    /bp system gui open
-    ```
+# 4. Open the 3D Editor GUI
+/bp system gui open
+```
 
-    1. `weight(3,stone_bricks)` makes stone bricks 3× as frequent as each variant, and `seed=42` guarantees the exact same layout every time.
-    2. Undo only selection changes with `/bp history undo selection` or only block edits with `/bp history undo block`.
+1. `weight(3,stone_bricks)` makes stone bricks 3× as frequent as each variant, and `seed=42` guarantees the exact same layout every time.
+2. Undo only selection changes with `/bp history undo selection` or only block edits with `/bp history undo block`.
+</div>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · Editor (Right Shift)</span>
 
-=== "Editor GUI"
+1. Press ++rshift++ to open the Editor GUI (++b++ alongside Axiom).
+2. Choose **Select** in the Left Dock and drag a box in the 3D viewport.
+3. Pick a block or pattern in **Material**, then click **Walls** on the Selection Bar.
+4. Press ++ctrl+z++ to undo, or click the last `/bp` command in the bottom status bar to copy it.
 
-    1. Press ++rshift++ to open the Editor GUI (or ++b++ if Axiom is installed alongside BuildPali).
-    2. Choose the **Select** tool in the Left Dock and drag a bounding box in the 3D viewport.
-    3. Pick a block or pattern in the **Material** widget, then click **Walls** on the viewport Selection Bar.
-    4. Press ++ctrl+z++ to undo, or click the last executed `/bp` command in the bottom status bar to copy it for aliases or macros.
+<div class="bp-sym-scroll" markdown>
+![BuildPali Editor GUI overview](../../assets/images/shot-editor-hero.png)
+</div>
+</div>
+</div>
 
 <figure class="bp-shot" markdown>
-![BuildPali Editor GUI overview](../../assets/images/shot-editor-hero.png)
-<figcaption>The integrated Editor GUI opened with Right Shift — every button and gizmo action is mirrored as a canonical <code>/bp</code> command in the bottom status bar</figcaption>
+![1:1 symmetry diagram between CLI commands and Editor GUI](../../assets/images/en/cli-gui-symmetry.svg)
+<figcaption>Click to zoom — GUI <code>$presets</code> work directly in chat, and CLI aliases appear automatically in the <code>Ctrl+P</code> Command Palette</figcaption>
 </figure>
 
 ---

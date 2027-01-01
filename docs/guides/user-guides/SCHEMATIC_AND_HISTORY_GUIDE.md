@@ -6,10 +6,28 @@
 
 ## 1. 설계도 파일과 공유 (`/bp schematic`)
 
-<figure class="bp-shot" markdown>
+<div class="bp-symmetry" markdown>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--cli">:material-console: CLI · 명령어 (/bp)</span>
+
+```bash
+/bp schematic save watchtower
+/bp schematic load watchtower
+/bp schematic paste watchtower -a
+/bp schematic export watchtower overwrite=true
+/bp schematic code watchtower
+```
+</div>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · 우측 Library 도크</span>
+
+설계도·클립보드·기록 탭, 썸네일 브라우저, 3D/설계도 내보내기, 검색을 한 패널에서 다루며 OS 클립보드의 공유 코드(`bpstruct1:...`)도 자동 감지합니다.
+
+<div class="bp-sym-scroll" markdown>
 ![빌드빨리 에디터 우측 도크 Library / Schematics 패널](../../assets/images/shot-editor-blueprints.png)
-<figcaption>에디터 우측 도크의 Library 패널 — 설계도(Schematics), 클립보드(Clipboard), 기록(History) 탭과 내보내기·검색 기능을 한곳에서 관리합니다</figcaption>
-</figure>
+</div>
+</div>
+</div>
 
 ### 1.1 지원 파일 형식과 호환성
 

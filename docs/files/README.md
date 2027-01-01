@@ -12,7 +12,7 @@
 | [ai](ai.md) | 308 |
 | [api](api.md) | 163 |
 | [core](core.md) | 1224 |
-| [docs](docs.md) | 104 |
+| [docs](docs.md) | 107 |
 | [examples](examples.md) | 1 |
 | [gradle](gradle.md) | 8 |
 | [gui](gui.md) | 954 |

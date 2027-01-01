@@ -18,22 +18,183 @@ Every button, 3D gizmo drag, and brush stroke in the <code>Right Shift</code> Ed
 <div class="bp-hero-actions" markdown>
 [:material-rocket-launch: 5-Minute Quickstart](guides/GETTING_STARTED.md){ .md-button .md-button--primary }
 [:material-monitor-dashboard: Explore Editor GUI](guides/EDITOR_GUI_GUIDE.md){ .md-button }
+[:material-book-open-variant: Command Reference](reference/COMMANDS.md){ .md-button }
 [:fontawesome-brands-github: GitHub](https://github.com/0LUCID0/BuildPali){ .md-button }
 </div>
 
 <figure class="bp-shot" markdown>
 ![BuildPali Editor GUI — left tools workspace, 3D viewport with selection box and gizmo, right world dock, and bottom status bar](../assets/images/shot-editor-hero.png)
-<figcaption>BuildPali's integrated in-game Editor GUI — live selection box, 3-axis move/rotate gizmo, viewport selection bar, and Command Palette (Ctrl+P)</figcaption>
+<figcaption>Click to zoom — BuildPali's integrated in-game Editor GUI with selection box, 3-axis gizmo, selection bar, and Command Palette (Ctrl+P)</figcaption>
 </figure>
 
 </div>
 
 <div class="bp-stats">
   <div class="bp-stat"><strong>18</strong><span>Organized /bp Categories</span></div>
-  <div class="bp-stat"><strong>1 : 1</strong><span>GUI ↔ CLI Parity</span></div>
+  <div class="bp-stat"><strong>1 : 1</strong><span>CLI ↔ GUI Mirror Symmetry</span></div>
   <div class="bp-stat"><strong>40+</strong><span>Brushes, Wands &amp; Sculpt Tools</span></div>
   <div class="bp-stat"><strong>5</strong><span>Formats (.nbt · .schem · .litematic · .schematic · .bpobj)</span></div>
 </div>
+
+---
+
+## Commands & Editor GUI: Exact 1:1 Symmetry
+
+WorldEdit gives you commands only; Axiom gives you a visual editor only. BuildPali mirrors **every command (`/bp`) and every Editor GUI panel (`Right Shift`) 1:1 on a single server-authoritative engine**:
+
+- Every button, gizmo drag, and tool click displays its canonical `/bp` command in the bottom status bar—click once to copy it into aliases, macros, or `for=` loops.
+- Every `$variable`, alias, and preset pack created via CLI appears live in the **Pattern Editor** and **`Ctrl+P` Command Palette**.
+
+<figure class="bp-shot" markdown>
+![1:1 symmetry diagram between CLI commands and Editor GUI](../assets/images/en/cli-gui-symmetry.svg)
+<figcaption>Click to zoom — CLI commands (left) and Editor GUI panels (right) share the exact same permissions, $presets, masks, async queue, and branching history</figcaption>
+</figure>
+
+### Live CLI ↔ GUI Mirror Examples
+
+<div class="bp-symmetry" markdown>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--cli">:material-console: CLI · Command</span>
+
+**Weighted Patterns & `$Variable` Presets**
+
+```bash
+# Save a reusable weighted pattern as $wall
+/bp custom arguments add wall weight(3,stone_bricks),mossy_stone_bricks,cracked_stone_bricks
+
+# Call $wall from any command
+/bp edit walls $wall seed=42
+```
+
+[Pattern Grammar Reference →](reference/PATTERNS_REFERENCE.md)
+</div>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · Pattern Editor</span>
+
+**Click the Top Bar Palette Icon or Material Bar**
+
+<div class="bp-sym-scroll" markdown>
+![BuildPali Pattern Editor window](../assets/images/shot-editor-pattern-panel.png)
+</div>
+
+Filter by category, shape, or color swatch, store slots 1–6, and click `Save $` to sync immediately with chat `$variables` (click image to zoom).
+</div>
+</div>
+
+<div class="bp-symmetry" markdown>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--cli">:material-console: CLI · Command</span>
+
+**Deterministic Maze Generation**
+
+```bash
+# 25×25 circular maze with N/S entrances, goal block & solution carpet
+/bp generate maze stone_bricks,mossy_stone_bricks 25 25 3 1 shape=circle entrances=n,s goal=gold_block path=red_carpet seed=42
+```
+
+[Generation Guide (`generate`) →](guides/GENERATE_GUIDE.md)
+</div>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · Maze Tool</span>
+
+**Select `Maze` in the Left Dock**
+
+<div class="bp-sym-scroll" markdown>
+![BuildPali Maze tool options and circular maze](../assets/images/shot-maze-tool.png)
+</div>
+
+Pick shape (`Square · Hexagon · Round · Triangle`), size, and floor levels visually and click `Generate maze` to run the identical server command.
+</div>
+</div>
+
+<div class="bp-symmetry" markdown>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--cli">:material-console: CLI · Command</span>
+
+**Displays & Armor Stands**
+
+```bash
+/bp entity place block gold_block scale=1.5 yaw=35
+/bp entity place item diamond_sword scale=1.6 yaw=25
+/bp entity place text "BuildPali 3D Display" scale=1.6
+/bp entity rotate @e[type=block_display,distance=..5] 22.5 y
+```
+
+[Object & Entity Guide (`object` · `entity`) →](guides/OBJECT_AND_ENTITY_GUIDE.md)
+</div>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · Entities Workspace</span>
+
+**Click `Entities` on the Left Rail**
+
+<div class="bp-sym-scroll" markdown>
+![BuildPali Entities workspace and nearby entity list](../assets/images/shot-entity-gizmo.png)
+</div>
+
+Spawn Block, Item, Text, and Armor Stand entities, dial Size/Turn sliders, and pick from the live nearby-entity distance list.
+</div>
+</div>
+
+---
+
+## In-Game Showcase Carousel (Horizontal Scroll · Click to Zoom)
+
+<div class="bp-carousel-wrap" markdown>
+<div class="bp-carousel-header">
+  <span class="bp-carousel-hint">Scroll sideways or use arrows to browse. Click any screenshot to inspect full resolution.</span>
+  <div class="bp-carousel-nav">
+    <button type="button" class="bp-carousel-prev" aria-label="Previous">‹</button>
+    <button type="button" class="bp-carousel-next" aria-label="Next">›</button>
+  </div>
+</div>
+<div class="bp-carousel" markdown>
+
+<figure markdown>
+![Editor Command Palette (Ctrl+P)](../assets/images/shot-editor-palette.png)
+<figcaption><strong>Command Palette (Ctrl+P)</strong> — search tools, panels, aliases, or execute <code>/bp</code> inline</figcaption>
+</figure>
+
+<figure markdown>
+![Medieval gatehouse with Perlin noise wall and gradient towers](../assets/images/shot-edit-patterns.png)
+<figcaption><strong>edit · mask</strong> — Perlin-noise weathered wall &amp; vertical blue-dither gradient twin towers</figcaption>
+</figure>
+
+<figure markdown>
+![Circular maze, torus, pyramid, copper cone, and glass dome](../assets/images/shot-generate-shapes.png)
+<figcaption><strong>generate</strong> — circular maze with solution path, quartz torus, pyramid, cone &amp; hollow dome</figcaption>
+</figure>
+
+<figure markdown>
+![Rolling hills sculpted with near sculpt, layer, and dress](../assets/images/shot-near-sculpt.png)
+<figcaption><strong>near</strong> — rolling hills shaped without a selection via <code>near sculpt</code>, <code>layer</code>, and <code>dress</code></figcaption>
+</figure>
+
+<figure markdown>
+![Original pavilion and 90-degree rotated clipboard paste](../assets/images/shot-clipboard-paste.png)
+<figcaption><strong>clipboard</strong> — copy selection, <code>rotate 90</code>, and <code>paste -a</code> side by side</figcaption>
+</figure>
+
+<figure markdown>
+![Editor Right Dock Library / Schematics panel](../assets/images/shot-editor-blueprints.png)
+<figcaption><strong>schematic · history</strong> — Right Dock Library for Schematics, Clipboard, History &amp; exports</figcaption>
+</figure>
+
+<figure markdown>
+![Non-destructive tilted cylinder, displays, and armor stands](../assets/images/shot-object-entity.png)
+<figcaption><strong>object · entity</strong> — non-destructive tilted pillar, block/item/text displays &amp; posed armor stands</figcaption>
+</figure>
+
+</div>
+</div>
+
+---
+
+## BuildPali's Identity: `/bp <category> <action>`
+
+<figure class="bp-shot" markdown>
+![BuildPali unified command grammar diagram](../assets/images/en/command-anatomy.svg)
+<figcaption>Click to zoom — one leading category word immediately separates selection, radius, generation, clipboard, and object operations</figcaption>
+</figure>
 
 ---
 
@@ -53,7 +214,7 @@ Every button, 3D gizmo drag, and brush stroke in the <code>Right Shift</code> Ed
 
     ---
 
-    Master the 5-zone dockable workspace, 3D gizmos, slice view, Command Palette, themes, and keybindings.
+    Master the 5-zone dockable workspace, complete CLI↔GUI symmetry matrix, 3D gizmos, Command Palette, and themes.
 
     [:octicons-arrow-right-24: Editor GUI Guide](guides/EDITOR_GUI_GUIDE.md)
 
@@ -61,7 +222,7 @@ Every button, 3D gizmo drag, and brush stroke in the <code>Right Shift</code> Ed
 
     ---
 
-    Keep using `//set`, `//copy`, and `/br` on day one via the built-in `we_compat` preset, or map every Axiom screen to BuildPali.
+    Keep using `//set`, `//copy`, and `/br` on day one via `we_compat`, or map every Axiom screen to BuildPali.
 
     [:octicons-arrow-right-24: Migration Guide](guides/MIGRATION_GUIDE.md)
 
@@ -69,74 +230,31 @@ Every button, 3D gizmo drag, and brush stroke in the <code>Right Shift</code> Ed
 
     ---
 
-    Plan and approve builds with Ollama, LM Studio, or OpenAI, or connect Claude Desktop and Cursor through the built-in MCP server.
+    Plan and approve builds with Ollama, LM Studio, or OpenAI, or connect Claude Desktop and Cursor through MCP.
 
     [:octicons-arrow-right-24: AI & MCP Guide](guides/AI_AND_MCP_GUIDE.md)
 
--   :material-server-security:{ .lg .middle } **Running a Multiplayer Server?**
+-   :material-server-security:{ .lg .middle } **Server Administration**
 
     ---
 
-    Configure LuckPerms permission nodes, survival safety locks, land protection hooks, volume limits, and async queue tuning.
+    Configure LuckPerms nodes, `config/buildpali-core.json` keys, survival safeguards, claims, and async queue tuning.
 
-    [:octicons-arrow-right-24: Server Admin Guide](guides/SERVER_ADMIN_GUIDE.md)
+    [:octicons-arrow-right-24: Admin Guide](guides/SERVER_ADMIN_GUIDE.md) · [Config Reference](reference/SERVER_CONFIG_REFERENCE.md)
 
--   :material-translate:{ .lg .middle } **한국어 공식 문서**
+-   :material-code-braces:{ .lg .middle } **Developer API & Contributing**
 
     ---
 
-    한국어 버전 가이드, 전체 명령 트리, 기능 비교표와 벤치마크 기록으로 바로 이동합니다.
+    Extend BuildPali through the MIT-licensed `:api` SPI or follow our clean-room PR & static-audit guidelines.
 
-    [:octicons-arrow-right-24: 한국어 문서 보기](https://0lucid0.github.io/BuildPali/)
-
-</div>
-
----
-
-## BuildPali's Identity: Category-First Architecture
-
-Instead of memorizing hundreds of unrelated command names, **one leading category word** tells you the exact scope and target. `selection sphere` selects a sphere; `generate sphere` builds one. `edit rotate` rotates in place; `clipboard rotate` rotates your clipboard.
-
-<figure class="bp-shot" markdown>
-![BuildPali unified command grammar diagram](../assets/images/en/command-anatomy.svg)
-<figcaption>Every command shares the same grammar and option flags, and every GUI interaction emits the identical canonical command</figcaption>
-</figure>
-
----
-
-## In-Game Showcase
-
-Every scene below was built directly in Minecraft using a handful of BuildPali category commands.
-
-<div class="bp-gallery" markdown>
-
-<figure markdown>
-![Perlin noise wall and blue-dither gradient towers](../assets/images/shot-edit-patterns.png)
-<figcaption><strong>edit · mask</strong> — Perlin-noise weathered wall and vertical blue-dither gradient towers (<a href="guides/EDIT_GUIDE/">Edit Guide</a>)</figcaption>
-</figure>
-
-<figure markdown>
-![Circular maze, quartz torus, pyramid, copper cone, and glass dome](../assets/images/shot-generate-shapes.png)
-<figcaption><strong>generate</strong> — Circular maze with solution path, standing torus, pyramid, cone, and hollow dome (<a href="guides/GENERATE_GUIDE/">Generate Guide</a>)</figcaption>
-</figure>
-
-<figure markdown>
-![Terrain sculpted with near sculpt, layer, and dress](../assets/images/shot-near-sculpt.png)
-<figcaption><strong>near</strong> — Rolling hills built without a selection via <code>near sculpt</code>, <code>layer</code>, and <code>dress</code> (<a href="guides/NEAR_GUIDE/">Near Guide</a>)</figcaption>
-</figure>
-
-<figure markdown>
-![Non-destructive rotated cylinder, block displays, and posed armor stands](../assets/images/shot-object-entity.png)
-<figcaption><strong>object · entity</strong> — Non-destructive tilted cylinder, scaled block displays, and posed armor stands (<a href="guides/OBJECT_AND_ENTITY_GUIDE/">Object &amp; Entity Guide</a>)</figcaption>
-</figure>
+    [:octicons-arrow-right-24: Developer API](reference/DEVELOPER_API_GUIDE.md) · [Contributing](reference/CONTRIBUTING_GUIDE.md)
 
 </div>
 
 ---
 
 ## Complete 18-Category Map
-
-Select any category card below for syntax tables, CLI ↔ GUI tabs, and practical building recipes.
 
 ### 1. Regions & Editing
 
@@ -156,7 +274,7 @@ Select any category card below for syntax tables, CLI ↔ GUI tabs, and practica
 
     Fill, material/form-preserving remap, sculpting, minimal auto-lighting, math expressions, ores/caves, pattern/mask functions, and global filters.
 
-    [:octicons-arrow-right-24: Edit & Mask Guide](guides/EDIT_GUIDE.md)
+    [:octicons-arrow-right-24: Edit Guide](guides/EDIT_GUIDE.md) · [Patterns](reference/PATTERNS_REFERENCE.md) · [Masks](reference/MASKS_REFERENCE.md)
 
 -   :material-radar:{ .lg .middle } <span class="bp-cat">near</span> **Instant Radius Editing**
 
@@ -220,7 +338,7 @@ Select any category card below for syntax tables, CLI ↔ GUI tabs, and practica
 
 </div>
 
-### 4. Automation, World, AI & System
+### 4. Automation, World, AI & Reference
 
 <div class="grid cards" markdown>
 
@@ -230,7 +348,7 @@ Select any category card below for syntax tables, CLI ↔ GUI tabs, and practica
 
     Typed argument aliases, `$variables`, recorded macros, shareable preset packs, and `/bp run` for undoable vanilla or third-party mod commands.
 
-    [:octicons-arrow-right-24: Automation & World Guide](guides/AUTOMATION_AND_WORLD_GUIDE.md)
+    [:octicons-arrow-right-24: Automation Guide](guides/AUTOMATION_AND_WORLD_GUIDE.md) · [Expressions](reference/EXPRESSIONS_REFERENCE.md)
 
 -   :material-earth:{ .lg .middle } <span class="bp-cat">world</span> <span class="bp-cat">navigate</span> <span class="bp-cat">system</span> **World, Navigation & Jobs**
 
@@ -238,7 +356,7 @@ Select any category card below for syntax tables, CLI ↔ GUI tabs, and practica
 
     Chunk relighting and pregeneration, compass jump/through/ascend navigation, async job pause/stop/cancel controls, speed multiplier, and output settings.
 
-    [:octicons-arrow-right-24: World & System Guide](guides/AUTOMATION_AND_WORLD_GUIDE.md#world-management-bp-world)
+    [:octicons-arrow-right-24: World & System Guide](guides/AUTOMATION_AND_WORLD_GUIDE.md#3-world-management-bp-world-rapid-navigation-bp-navigate)
 
 -   :material-creation:{ .lg .middle } <span class="bp-cat">ai</span> **AI Agent & MCP Server**
 
@@ -248,12 +366,12 @@ Select any category card below for syntax tables, CLI ↔ GUI tabs, and practica
 
     [:octicons-arrow-right-24: AI & MCP Guide](guides/AI_AND_MCP_GUIDE.md)
 
--   :material-help-circle-outline:{ .lg .middle } <span class="bp-cat">help</span> **In-Game Help & Specs**
+-   :material-help-circle-outline:{ .lg .middle } <span class="bp-cat">help</span> **Command Reference & FAQ**
 
     ---
 
-    Interactive `/bp help <category> [command]` with typo suggestions right in chat, plus auto-generated command reference tables on GitHub.
+    Auto-generated complete `/bp` command table from live code plus installation, compatibility, and troubleshooting FAQ.
 
-    [:octicons-arrow-right-24: Repository Docs Index](https://github.com/0LUCID0/BuildPali/blob/develop/docs/README.md)
+    [:octicons-arrow-right-24: Full Command Table](reference/COMMANDS.md) · [FAQ](reference/FAQ.md)
 
 </div>

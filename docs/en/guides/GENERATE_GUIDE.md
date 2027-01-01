@@ -59,28 +59,32 @@ Attach `object=true` to curved shapes (sphere, cylinder, cone, torus, dome, elli
 
 Every generated maze guarantees a valid connected path between every room (including across multi-level floors).
 
-=== "Commands (/bp)"
+<div class="bp-symmetry" markdown>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--cli">:material-console: CLI · Commands (/bp)</span>
 
-    ```bash
-    # Circular maze with north/south entrances, gold goal, and red-carpet solution path
-    /bp generate maze stone_bricks,mossy_stone_bricks 25 25 3 1 shape=circle entrances=n,s goal=gold_block path=red_carpet seed=42
+```bash
+# Circular maze with north/south entrances, gold goal, and red-carpet solution path
+/bp generate maze stone_bricks,mossy_stone_bricks 25 25 3 1 shape=circle entrances=n,s goal=gold_block path=red_carpet seed=42
 
-    # Semicircle maze facing east
-    /bp generate maze stone 25 25 3 1 shape=half dir=east at=100,64,100
+# Semicircle maze facing east
+/bp generate maze stone 25 25 3 1 shape=half dir=east at=100,64,100
 
-    # 3-level selection maze with ladders, hard difficulty, and per-floor wall materials
-    /bp edit maze stone_bricks 2 1 levels=3 difficulty=hard climb=ladder goal=gold_block path=red_carpet entrances=s,top:n materials=stone_bricks/mossy_stone_bricks/cracked_stone_bricks
-    ```
+# 3-level selection maze with ladders, hard difficulty, and per-floor wall materials
+/bp edit maze stone_bricks 2 1 levels=3 difficulty=hard climb=ladder goal=gold_block path=red_carpet entrances=s,top:n materials=stone_bricks/mossy_stone_bricks/cracked_stone_bricks
+```
+</div>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · Maze Tool</span>
 
-=== "Editor GUI"
+- Select **Maze** in the Left Dock for a live, server-matched 3D ghost preview before clicking to commit.
+- Enabling preview locks the seed so clicking places the exact maze shown.
 
-    - Select the **Maze** tool in the Left Dock to view a live, server-matched 3D ghost preview before clicking to commit.
-    - Enabling preview locks the seed so clicking places the exact maze shown.
-
-<figure class="bp-shot" markdown>
+<div class="bp-sym-scroll" markdown>
 ![BuildPali Editor Left Dock Maze tool options alongside a circular maze](../../assets/images/shot-maze-tool.png)
-<figcaption>Editor GUI Maze tool — configure shape (Square, Hexagon, Round, Triangle), dimensions, floor levels, and advanced options visually</figcaption>
-</figure>
+</div>
+</div>
+</div>
 
 | Maze Option | Values | Description |
 |---|---|---|

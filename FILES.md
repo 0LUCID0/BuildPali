@@ -27,7 +27,8 @@ Globs are relative to this folder. A `FILES.md` in a deeper folder is checked fi
 - `.github/workflows/harness.yml` — Headless in-game editor interaction harness CI (PR smoke and nightly 4-shard full run).
 - `mkdocs.yml` — MkDocs Material configuration for BuildPali's Korean GitHub Pages user documentation site (root `/`).
 - `mkdocs.en.yml` — MkDocs Material configuration for BuildPali's English GitHub Pages user documentation site (`/en/`).
-- `docs/stylesheets/extra.css` — Custom CSS tweaks (hero banner, showcase frames, category badges, grid cards) for the MkDocs Material docs site.
+- `docs/stylesheets/extra.css` — Custom CSS tweaks (hero banner, scrollable frames, carousels, CLI-GUI symmetry panels, lightbox) for the MkDocs Material docs site.
+- `docs/javascripts/bp-docs.js` — Client-side click-to-zoom lightbox and horizontal carousel navigation for the MkDocs Material docs site.
 - `docs/assets/logo.svg` — Vector BuildPali cube logo and favicon for the MkDocs Material documentation header.
 - `docs/assets/images/*.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
 - `docs/assets/images/en/*.svg` — English architectural and workflow diagrams embedded in the English user guides.

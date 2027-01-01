@@ -2,9 +2,15 @@
 
 **패턴(Pattern)**은 블록을 배치하는 모든 명령(`edit`, `generate`, `near`, `tool brush`)과 에디터 GUI의 **재료 칸**에서 *"무엇을 놓을 것인가"*를 표현하는 문법입니다.
 
-<figure class="bp-shot" markdown>
+<figure class="bp-scroll-frame" markdown>
+<div class="bp-scroll-frame-bar">
+  <span>에디터 GUI 패턴 편집기 ↔ CLI 패턴 문법 1:1 대칭</span>
+  <span class="bp-scroll-frame-hint">스크롤 · 클릭하여 확대</span>
+</div>
+<div class="bp-scroll-viewport" markdown>
 ![빌드빨리 에디터 패턴 편집기 — 단일/혼합 블록, 색상·형태 필터, 슬롯 1~6, $프리셋 저장](../../assets/images/shot-editor-pattern-panel.png)
-<figcaption>에디터 GUI의 패턴 편집기 — 색상·형태·카테고리 필터, Keep/Hand/Hotbar/Biome/Clip 단축 버튼, <code>$프리셋</code> 저장과 팩 공유를 시각적으로 지원합니다</figcaption>
+</div>
+<figcaption>색상·형태·카테고리 필터, Keep/Hand/Hotbar/Biome/Clip 단축 버튼, <code>$프리셋</code> 저장과 팩 공유가 명령어 <code>$이름</code>과 완전히 동기화됩니다</figcaption>
 </figure>
 
 ---

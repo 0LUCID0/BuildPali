@@ -85,32 +85,35 @@ Place and transform **block displays, item displays, text displays, and posed ar
 
 Target selectors (`@e[...]`) or UUIDs safely filter to displays, armor stands, and markers—living mobs and players are always skipped.
 
-=== "Commands (/bp)"
+<div class="bp-symmetry" markdown>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--cli">:material-console: CLI · Commands (/bp)</span>
 
-    ```bash
-    /bp entity list 16
-    /bp entity move @e[type=block_display,distance=..5] 0 0.25 0
-    /bp entity rotate @e[type=block_display,distance=..5] 22.5 y    # Rotates group around shared center
-    /bp entity scale @e[type=block_display,limit=1,sort=nearest] 1.5
-    /bp entity clone @e[type=armor_stand,limit=1,sort=nearest] 2 0 0
-    /bp entity set block @e[type=block_display,limit=1,sort=nearest] spruce_stairs[facing=east]
-    /bp entity set item @e[type=item_display,limit=1,sort=nearest] golden_sword
-    /bp entity set text @e[type=text_display,limit=1,sort=nearest] "Updated Sign"
-    /bp entity edit @e[type=text_display,limit=1,sort=nearest] background=none brightness=15
-    /bp entity reset @e[type=block_display,limit=1,sort=nearest]
-    /bp entity delete @e[type=text_display,distance=..5]
-    ```
+```bash
+/bp entity list 16
+/bp entity move @e[type=block_display,distance=..5] 0 0.25 0
+/bp entity rotate @e[type=block_display,distance=..5] 22.5 y    # Rotates group around shared center
+/bp entity scale @e[type=block_display,limit=1,sort=nearest] 1.5
+/bp entity clone @e[type=armor_stand,limit=1,sort=nearest] 2 0 0
+/bp entity set block @e[type=block_display,limit=1,sort=nearest] spruce_stairs[facing=east]
+/bp entity set item @e[type=item_display,limit=1,sort=nearest] golden_sword
+/bp entity set text @e[type=text_display,limit=1,sort=nearest] "Updated Sign"
+/bp entity edit @e[type=text_display,limit=1,sort=nearest] background=none brightness=15
+/bp entity reset @e[type=block_display,limit=1,sort=nearest]
+/bp entity delete @e[type=text_display,distance=..5]
+```
+</div>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · Entities Workspace</span>
 
-=== "Editor GUI"
+- **Left Entity Panel**: Absolute & relative translate/rotate/scale inputs, display properties, armor stand joint sliders, saved pose presets, and nearby distance list.
+- **3D Gizmos**: Center-pivot rotation axis highlighting, directional & 8-corner AABB scaling, one-sided & incremental adjustments.
 
-    - **Left Entity Panel**: Absolute & relative translate/rotate/scale inputs, display properties, armor stand joint sliders, and saved pose presets.
-    - **Right Object/Entity Panel**: Browse nearby displays and scanned objects with multi-select.
-    - **3D Gizmos**: Center-pivot rotation axis highlighting, directional & 8-corner AABB scaling, one-sided & incremental adjustments, and visibility helpers for tiny displays.
-
-<figure class="bp-shot" markdown>
+<div class="bp-sym-scroll" markdown>
 ![BuildPali Editor Left Entities workspace with nearby entity distance list and 3D exhibition podium](../../assets/images/shot-entity-gizmo.png)
-<figcaption>Editor GUI Entities workspace — place Block, Item, Text, and Armor Stand entities, adjust size/rotation sliders, and pick from the nearby entity list</figcaption>
-</figure>
+</div>
+</div>
+</div>
 
 ---
 

@@ -2,9 +2,15 @@
 
 A **Pattern** defines *what blocks to place* across every block-placing category (`edit`, `generate`, `near`, `tool brush`) and inside the Editor GUI **Material / Pattern Editor**.
 
-<figure class="bp-shot" markdown>
+<figure class="bp-scroll-frame" markdown>
+<div class="bp-scroll-frame-bar">
+  <span>Editor GUI Pattern Editor ↔ CLI Pattern Grammar (1:1 Sync)</span>
+  <span class="bp-scroll-frame-hint">Scroll · Click to zoom</span>
+</div>
+<div class="bp-scroll-viewport" markdown>
 ![BuildPali Pattern Editor window with block filters, color swatches, slots 1 to 6, and preset saving](../../assets/images/shot-editor-pattern-panel.png)
-<figcaption>Editor GUI Pattern Editor — category, shape, and color filters, Keep/Hand/Hotbar/Biome/Clip helpers, reusable slots, and <code>$preset</code> pack saving</figcaption>
+</div>
+<figcaption>Category, shape, and color filters, Keep/Hand/Hotbar/Biome/Clip helpers, reusable slots, and <code>$preset</code> packs stay synced with chat <code>$variables</code></figcaption>
 </figure>
 
 ---

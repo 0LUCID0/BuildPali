@@ -24,39 +24,48 @@
 
 ---
 
-## 2. 첫 5분 튜토리얼
+## 2. 첫 5분 튜토리얼 (명령어 ↔ GUI 1:1 대칭)
 
-크리에이티브 월드에 들어왔다면 아래 네 단계를 **명령어** 또는 **에디터 GUI** 중 편한 방식으로 따라 해 보세요.
+빌드빨리는 **명령어와 에디터 GUI가 완전히 같은 서버 엔진**을 공유합니다. 아래 좌·우 대칭 패널에서 편한 쪽으로 따라 해 보세요.
 
-=== "명령어 (/bp)"
+<div class="bp-symmetry" markdown>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--cli">:material-console: CLI · 명령어 (/bp)</span>
 
-    ```bash
-    # 1. 선택 완드(나무 도끼) 받기 — 좌클릭 pos1, 우클릭 pos2
-    /bp tool give selection
+```bash
+# 1. 선택 완드(나무 도끼) 받기 — 좌클릭 pos1, 우클릭 pos2
+/bp tool give selection
 
-    # 2. 선택한 영역의 벽면만 가중치 패턴으로 세우기
-    /bp edit walls weight(3,stone_bricks),mossy_stone_bricks,cracked_stone_bricks seed=42  # (1)!
+# 2. 선택한 영역의 벽면만 가중치 패턴으로 세우기
+/bp edit walls weight(3,stone_bricks),mossy_stone_bricks,cracked_stone_bricks seed=42  # (1)!
 
-    # 3. 실수했다면 즉시 되돌리기
-    /bp history undo  # (2)!
+# 3. 실수했다면 즉시 되돌리기
+/bp history undo  # (2)!
 
-    # 4. 3D 에디터 GUI 열기 (또는 키보드 Right Shift)
-    /bp system gui open
-    ```
+# 4. 3D 에디터 GUI 열기
+/bp system gui open
+```
 
-    1. `weight(3,stone_bricks)`는 돌 벽돌 비율을 3배로 높이고, `seed=42`는 같은 자리에서 같은 무늬를 재현합니다.
-    2. 선택 영역 변경만 되돌리려면 `/bp history undo selection`, 블록 편집만 되돌리려면 `/bp history undo block`을 씁니다.
+1. `weight(3,stone_bricks)`는 돌 벽돌 비율을 3배로 높이고, `seed=42`는 같은 자리에서 같은 무늬를 재현합니다.
+2. 선택 영역만 되돌리려면 `/bp history undo selection`, 블록만 되돌리려면 `/bp history undo block`을 씁니다.
+</div>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · 에디터 (Right Shift)</span>
 
-=== "에디터 GUI"
+1. ++rshift++로 에디터를 엽니다(Axiom 공존 시 ++b++).
+2. 좌측 **선택** 도구로 월드에서 상자를 드래그합니다.
+3. 좌측 **재료** 칸에서 블록·패턴을 고르고 뷰포트 선택 바의 **벽**을 누릅니다.
+4. ++ctrl+z++로 되돌리거나 하단 상태바의 `/bp` 명령을 클릭해 복사합니다.
 
-    1. 키보드의 ++rshift++를 눌러 에디터 GUI를 엽니다(Axiom과 함께 설치했다면 ++b++).
-    2. 좌측 도크에서 **선택** 도구를 고르고 월드에서 드래그해 상자 영역을 잡습니다.
-    3. 좌측 **재료** 칸에 원하는 블록(또는 혼합 패턴)을 고른 뒤 뷰포트 하단 선택 바에서 **벽** 버튼을 누릅니다.
-    4. ++ctrl+z++로 되돌리거나, 하단 상태바 왼쪽에 뜬 `/bp` 명령을 클릭해 복사할 수 있습니다.
+<div class="bp-sym-scroll" markdown>
+![빌드빨리 에디터 GUI 첫 화면](../../assets/images/shot-editor-hero.png)
+</div>
+</div>
+</div>
 
 <figure class="bp-shot" markdown>
-![빌드빨리 에디터 GUI 첫 화면](../../assets/images/shot-editor-hero.png)
-<figcaption>Right Shift로 여는 에디터 GUI — 좌측 도구·재료, 중앙 선택 상자와 3D 기즈모, 하단 상태바에 방금 실행된 /bp 명령이 그대로 표시됩니다</figcaption>
+![명령어(CLI)와 에디터 GUI의 1:1 대칭 구조](../../assets/images/cli-gui-symmetry.svg)
+<figcaption>클릭하여 확대 — GUI에서 만든 $프리셋은 명령어에서 바로 쓰고, 명령어로 만든 별칭은 Ctrl+P 팔레트에서 바로 부릅니다</figcaption>
 </figure>
 
 ---

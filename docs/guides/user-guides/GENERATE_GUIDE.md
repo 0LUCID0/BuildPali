@@ -66,28 +66,32 @@
 
 모든 미로는 입구에서 모든 방이 정확히 이어지도록 보장됩니다(다층 미로 포함). 선택 영역 없이 바로 세울 때는 `/bp generate maze`, 원기둥·다각형 선택이나 마스크 윤곽에 맞춰 채울 때는 `/bp edit maze`를 씁니다.
 
-=== "명령어 (/bp)"
+<div class="bp-symmetry" markdown>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--cli">:material-console: CLI · 명령어 (/bp)</span>
 
-    ```bash
-    # 선택 없이 25×25 원형 미로 + 북/남 입구 + 금 목표 + 빨간 카펫 정답 길
-    /bp generate maze stone_bricks,mossy_stone_bricks 25 25 3 1 shape=circle entrances=n,s goal=gold_block path=red_carpet seed=42
+```bash
+# 선택 없이 25×25 원형 미로 + 북/남 입구 + 금 목표 + 빨간 카펫 정답 길
+/bp generate maze stone_bricks,mossy_stone_bricks 25 25 3 1 shape=circle entrances=n,s goal=gold_block path=red_carpet seed=42
 
-    # 동쪽을 향한 반원 미로
-    /bp generate maze stone 25 25 3 1 shape=half dir=east at=100,64,100
+# 동쪽을 향한 반원 미로
+/bp generate maze stone 25 25 3 1 shape=half dir=east at=100,64,100
 
-    # 선택 영역에 3층 입체 미로 + 사다리 + 난이도 hard + 층별 재질
-    /bp edit maze stone_bricks 2 1 levels=3 difficulty=hard climb=ladder goal=gold_block path=red_carpet entrances=s,top:n materials=stone_bricks/mossy_stone_bricks/cracked_stone_bricks
-    ```
+# 선택 영역에 3층 입체 미로 + 사다리 + 난이도 hard + 층별 재질
+/bp edit maze stone_bricks 2 1 levels=3 difficulty=hard climb=ladder goal=gold_block path=red_carpet entrances=s,top:n materials=stone_bricks/mossy_stone_bricks/cracked_stone_bricks
+```
+</div>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · 미로 도구</span>
 
-=== "에디터 GUI"
+- 좌측 도크의 **미로** 도구에서 모양·크기·층 수·고급(`> More`) 옵션을 선택하면 서버와 같은 계산으로 **실시간 미로 미리보기**가 표시됩니다.
+- 미리보기를 켜면 시드가 고정되어 클릭 시 100% 동일한 미로가 생성됩니다.
 
-    - 좌측 도크의 **미로** 도구를 선택하면 서버와 같은 계산으로 **실시간 미로 미리보기**가 표시됩니다.
-    - 미리보기를 켜면 시드가 고정되므로, 그대로 클릭해 생성하면 미리보기와 100% 동일한 미로가 지어집니다.
-
-<figure class="bp-shot" markdown>
+<div class="bp-sym-scroll" markdown>
 ![빌드빨리 에디터 좌측 도크 미로(Maze) 도구 옵션과 원형 미로](../../assets/images/shot-maze-tool.png)
-<figcaption>에디터 좌측 도크의 미로 도구 — 사각형·육각형·원형·삼각형, 가로·세로 크기, 층 수와 고급 옵션(More)을 조절해 즉시 생성합니다</figcaption>
-</figure>
+</div>
+</div>
+</div>
 
 ### 미로 옵션 전체 표
 

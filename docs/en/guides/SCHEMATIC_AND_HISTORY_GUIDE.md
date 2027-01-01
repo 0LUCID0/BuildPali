@@ -6,10 +6,28 @@
 
 ## 1. Schematics (`/bp schematic`)
 
-<figure class="bp-shot" markdown>
+<div class="bp-symmetry" markdown>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--cli">:material-console: CLI · Commands (/bp)</span>
+
+```bash
+/bp schematic save watchtower
+/bp schematic load watchtower
+/bp schematic paste watchtower -a
+/bp schematic export watchtower overwrite=true
+/bp schematic code watchtower
+```
+</div>
+<div class="bp-sym-col" markdown>
+<span class="bp-sym-badge bp-sym-badge--gui">:material-monitor-dashboard: GUI · Right Dock Library</span>
+
+Manage Schematics, Clipboard slots, History, blueprint search, and 3D/schematic exports in one panel—with automatic OS clipboard detection for `bpstruct1:...` share codes.
+
+<div class="bp-sym-scroll" markdown>
 ![BuildPali Editor Right Dock Library / Schematics panel](../../assets/images/shot-editor-blueprints.png)
-<figcaption>Editor GUI Right Dock Library panel — manage Schematics, Clipboard slots, History, exports, and blueprint search in one place</figcaption>
-</figure>
+</div>
+</div>
+</div>
 
 ### 1.1 Supported Formats & Modules
 

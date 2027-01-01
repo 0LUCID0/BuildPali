@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 310" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="920" y2="310" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="50%" stop-color="#1E1B4B"/>
+      <stop offset="100%" stop-color="#064E3B"/>
+    </linearGradient>
+    <style>
+      .h1  { font: 700 15px system-ui, -apple-system, sans-serif; fill: #F8FAFC; }
+      .hd  { font: 800 14.5px system-ui, -apple-system, sans-serif; }
+      .b   { font: 600 12.5px system-ui, -apple-system, sans-serif; fill: #E2E8F0; }
+      .s   { font: 400 11.5px system-ui, -apple-system, sans-serif; fill: #94A3B8; }
+      .c   { font: 600 11.5px 'JetBrains Mono', Consolas, monospace; fill: #7DD3FC; }
+    </style>
+  </defs>
+  <rect width="920" height="310" rx="16" fill="url(#bg)"/>
+  <rect x="1" y="1" width="918" height="308" rx="15" stroke="#334155" stroke-width="1.5"/>
+  <text x="460" y="34" class="h1" text-anchor="middle">True 1:1 CLI ↔ Editor GUI Symmetry — Both Sides Drive One Shared Server Engine</text>
+
+  <rect x="24" y="54" width="270" height="232" rx="12" fill="#0F172A" fill-opacity="0.9" stroke="#38BDF8" stroke-width="2"/>
+  <text x="42" y="80" class="hd" fill="#38BDF8">Commands (CLI · /bp)</text>
+  <text x="42" y="100" class="s">Chat · Aliases · Macros · for= · $Vars</text>
+  <rect x="38" y="114" width="242" height="32" rx="7" fill="#1E293B"/>
+  <text x="48" y="134" class="c">/bp selection pos1 · sphere</text>
+  <rect x="38" y="152" width="242" height="32" rx="7" fill="#1E293B"/>
+  <text x="48" y="172" class="c">/bp edit set $wall mask=!air</text>
+  <rect x="38" y="190" width="242" height="32" rx="7" fill="#1E293B"/>
+  <text x="48" y="210" class="c">/bp generate maze ... seed=42</text>
+  <rect x="38" y="228" width="242" height="32" rx="7" fill="#1E293B"/>
+  <text x="48" y="248" class="c">/bp entity rotate @e[...] 22.5</text>
+
+  <path d="M298 152 L338 152 M331 146 L338 152 L331 158" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M338 188 L298 188 M305 182 L298 188 L305 194" stroke="#818CF8" stroke-width="2.2" stroke-linecap="round"/>
+
+  <rect x="344" y="64" width="232" height="212" rx="14" fill="#1E1B4B" stroke="#A5B4FC" stroke-width="2.2"/>
+  <text x="460" y="92" class="hd" fill="#E0E7FF" text-anchor="middle">One Authoritative Engine</text>
+  <text x="460" y="112" class="s" text-anchor="middle">CLI &amp; GUI emit identical actions</text>
+  <rect x="362" y="128" width="196" height="28" rx="6" fill="#0F172A"/>
+  <text x="460" y="146" class="b" text-anchor="middle">Same Permissions &amp; Claims</text>
+  <rect x="362" y="162" width="196" height="28" rx="6" fill="#0F172A"/>
+  <text x="460" y="180" class="b" text-anchor="middle">Same $Presets · Masks · Seeds</text>
+  <rect x="362" y="196" width="196" height="28" rx="6" fill="#0F172A"/>
+  <text x="460" y="214" class="b" text-anchor="middle">Same Async Job Queue (MSPT)</text>
+  <rect x="362" y="230" width="196" height="28" rx="6" fill="#0F172A"/>
+  <text x="460" y="248" class="b" text-anchor="middle">Same Branching /bp history</text>
+
+  <path d="M582 152 L622 152 M615 146 L622 152 L615 158" stroke="#34D399" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M622 188 L582 188 M589 182 L582 188 L589 194" stroke="#818CF8" stroke-width="2.2" stroke-linecap="round"/>
+
+  <rect x="626" y="54" width="270" height="232" rx="12" fill="#0F172A" fill-opacity="0.9" stroke="#34D399" stroke-width="2"/>
+  <text x="644" y="80" class="hd" fill="#34D399">Editor GUI (Right Shift)</text>
+  <text x="644" y="100" class="s">Docks · 3D Gizmos · Ghost · Ctrl+P</text>
+  <rect x="640" y="114" width="242" height="32" rx="7" fill="#1E293B"/>
+  <text x="650" y="134" class="b">Select Tool · 3D Box &amp; Gizmo Drag</text>
+  <rect x="640" y="152" width="242" height="32" rx="7" fill="#1E293B"/>
+  <text x="650" y="172" class="b">Pattern Editor ($Save) · Mask Widget</text>
+  <rect x="640" y="190" width="242" height="32" rx="7" fill="#1E293B"/>
+  <text x="650" y="210" class="b">Maze Tool · Live Ghost Preview</text>
+  <rect x="640" y="228" width="242" height="32" rx="7" fill="#1E293B"/>
+  <text x="650" y="248" class="b">Entities Tab · Center-Pivot Gizmo</text>
+</svg>

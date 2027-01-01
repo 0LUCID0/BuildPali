@@ -21,6 +21,7 @@
 
 ## docs/assets/images
 
+- `cli-gui-symmetry.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
 - `command-anatomy.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
 - `edit-near-brush.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
 - `gui-5zone-map.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
@@ -40,6 +41,7 @@
 
 ## docs/assets/images/en
 
+- `cli-gui-symmetry.svg` — English architectural and workflow diagrams embedded in the English user guides.
 - `command-anatomy.svg` — English architectural and workflow diagrams embedded in the English user guides.
 - `edit-near-brush.svg` — English architectural and workflow diagrams embedded in the English user guides.
 - `gui-5zone-map.svg` — English architectural and workflow diagrams embedded in the English user guides.
@@ -56,7 +58,7 @@
 - `AUTOMATION_AND_WORLD_GUIDE.md` — Automation, World, Navigation & System Guide (`custom` · `run` · `world` · `navigate` · `system`)
 - `BRUSH_GUIDE.md` — Brushes & Tools Guide (`tool`)
 - `CLIPBOARD_GUIDE.md` — Clipboard Copy, Paste & Sharing Guide (`clipboard`)
-- `EDITOR_GUI_GUIDE.md` — Integrated 3D Editor GUI Guide
+- `EDITOR_GUI_GUIDE.md` — Integrated 3D Editor GUI Guide (1:1 CLI ↔ GUI Symmetry)
 - `EDIT_GUIDE.md` — Editing, Patterns & Masks Guide (`edit` · `mask`)
 - `GENERATE_GUIDE.md` — Generation Guide (`generate`)
 - `GETTING_STARTED.md` — Installation & 5-Minute Quickstart
@@ -130,7 +132,7 @@
 - `BRUSH_GUIDE.md` — 브러시 시스템 가이드
 - `CLIPBOARD_GUIDE.md` — 클립보드 시스템 가이드
 - `COMMAND_GUIDE.md` — BuildPali 명령 안내 (사용법과 예시)
-- `EDITOR_GUI_GUIDE.md` — 에디터 GUI 가이드
+- `EDITOR_GUI_GUIDE.md` — 에디터 GUI 가이드 (CLI ↔ GUI 1:1 대칭)
 - `EDIT_GUIDE.md` — 편집 · 패턴 · 마스크 가이드 (`edit` · `mask`)
 - `FROM_AXIOM.md` — Axiom 사용자를 위한 BuildPali 안내
 - `FROM_WORLDEDIT.md` — WorldEdit·FAWE 사용자를 위한 BuildPali 안내
@@ -142,6 +144,10 @@
 - `SELECTION_GUIDE.md` — 선택 영역 가이드
 - `SERVER_ADMIN_GUIDE.md` — BuildPali 서버 관리 가이드
 
+## docs/javascripts
+
+- `bp-docs.js` — Client-side click-to-zoom lightbox and horizontal carousel navigation for the MkDocs Material docs site.
+
 ## docs/spec
 
 - `COMMANDS.md` — 명령 참조
@@ -152,4 +158,4 @@
 
 ## docs/stylesheets
 
-- `extra.css` — Custom CSS tweaks (hero banner, showcase frames, category badges, grid cards) for the MkDocs Material docs site.
+- `extra.css` — Custom CSS tweaks (hero banner, scrollable frames, carousels, CLI-GUI symmetry panels, lightbox) for the MkDocs Material docs site.
