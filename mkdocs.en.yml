@@ -58,6 +58,7 @@ extra_javascript:
 
 hooks:
   - tools/docs/repo_links.py
+  - tools/docs/lazy_images.py
 
 plugins:
   - search:

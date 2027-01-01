@@ -34,6 +34,7 @@ Paper Bukkit plugin probe for the dedicated-server A/B benchmark harness, compil
 
 ## tools/docs
 
+- `lazy_images.py` — MkDocs hook: pictures load when they come into view, so the one hidden in the current light or dark mode never loads.
 - `repo_links.py` — MkDocs hook: links from a site page to a repository file the site leaves out open that file on GitHub instead of a 404.
 
 ## tools/mcp-bridge
