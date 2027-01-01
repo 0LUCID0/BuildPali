@@ -39,7 +39,8 @@ BuildPali 도구는 크리에이티브용입니다. 서바이벌·모험 모드 
 | `buildpali.sculpt` | 2 | 조형 도구 |
 | `buildpali.history` | 2 | 되돌리기 기록 (`/bp history`) |
 | `buildpali.history.list.others` / `find.others` / `rollback.others` | 3 | 다른 플레이어의 기록 보기/찾기/되돌리기 |
-| `buildpali.alias.manage` | 2 | 별칭 관리 |
+| `buildpali.custom` | 2 | 별칭·매크로·전역 단축어 등 `/bp custom` 전체. 아래 별칭·단축어 노드는 이 노드도 있어야 쓸 수 있음 |
+| `buildpali.alias.manage` | 2 | 다른 사람의 별칭을 지우고 실행하기. 자기 별칭은 `buildpali.custom`만으로 만들고 지움 |
 | `buildpali.alias.global` / `unglobal` | 2 | 별칭 공개/해제 |
 | `buildpali.alias.listall` | 2 | 모든 별칭 목록 |
 | `buildpali.alias.admin` | 2 | 다른 플레이어 별칭 실행/관리 |
@@ -48,6 +49,8 @@ BuildPali 도구는 크리에이티브용입니다. 서바이벌·모험 모드 
 | `buildpali.preset.manage` | 2 | 서버 공용 프리셋 팩 가져오기·내보내기·활성화·비활성화·삭제. 목록과 상세 정보는 권한 없이 조회할 수 있음 |
 | `buildpali.editor` | 2 | 에디터 화면 열기 |
 | `buildpali.ai` | 2 | AI 명령과 외부 프로그램 연결(`/bp ai mcp key`). 외부 프로그램은 허락한 플레이어의 권한을 넘지 못함. AI는 건축 명령만 실행할 수 있고, OP가 쓰더라도 `/op` 같은 서버 명령과 서버 설정은 실행하지 못함 |
+| `buildpali.region.read` | 2 | 외부 프로그램이 월드의 블록을 읽기(주인에게 물음) |
+| `buildpali.command` | 2 | 외부 프로그램이 `/bp` 명령을 실행하기(주인에게 물음). 명령마다 그 영역의 노드도 따로 확인함 |
 | `buildpali.bypass.protection` | 4 | 땅 보호 건너뛰기 우회 |
 | `buildpali.tutorial.apply` | 4 | 멀티플레이 튜토리얼 실제 월드 적용 |
 

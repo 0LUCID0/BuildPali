@@ -30,6 +30,11 @@ BuildPali bundles `fabric-permissions-api` directly inside the mod jar—no extr
 | `buildpali.ai` | 2 | AI commands & MCP connections (cannot run `/op` or server config commands) |
 | `buildpali.blockentity.privileged` | 2 | Unrestricted block-entity/entity NBT (command blocks, command signs, TNT) |
 | `buildpali.preset.manage` | 2 | Manage server-wide preset packs |
+| `buildpali.custom` | 2 | All of `/bp custom`: your own aliases, macros, server-wide argument shortcuts (the two nodes below need it as well) |
+| `buildpali.alias.manage` | 2 | Remove and run the aliases of other players |
+| `buildpali.args.global` | 2 | Server-wide argument shortcuts |
+| `buildpali.region.read` | 2 | An outside program reading blocks (asked of its owner) |
+| `buildpali.command` | 2 | An outside program running `/bp` commands (asked of its owner; each command also asks for its own node) |
 | `buildpali.bypass.protection` | 4 | Bypass land-protection region checks |
 
 ### LuckPerms Examples
