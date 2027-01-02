@@ -284,7 +284,7 @@ Scroll vertically through spawn buttons, coordinates, turn, all 5 toggles, all 6
 
     Keep using `//set`, `//copy`, and `/br` on day one via `we_compat`, or map every Axiom screen to BuildPali.
 
-    [:octicons-arrow-right-24: Migration Guide](guides/MIGRATION_GUIDE.md)
+    [:octicons-arrow-right-24: WorldEdit](guides/FROM_WORLDEDIT.md) · [Axiom](guides/FROM_AXIOM.md)
 
 -   :material-robot-outline:{ .lg .middle } **AI Agent, Local LLM & MCP** <small>In preparation</small>
 
@@ -292,7 +292,7 @@ Scroll vertically through spawn buttons, coordinates, turn, all 5 toggles, all 6
 
     Plan and approve builds with Ollama, LM Studio, or OpenAI, or connect Claude Desktop and Cursor through MCP.
 
-    [:octicons-arrow-right-24: AI & MCP Guide](guides/AI_AND_MCP_GUIDE.md)
+    [:octicons-arrow-right-24: AI Guide](guides/AI_AGENT_GUIDE.md)
 
 -   :material-server-security:{ .lg .middle } **Server Administration**
 
@@ -424,7 +424,7 @@ Scroll vertically through spawn buttons, coordinates, turn, all 5 toggles, all 6
 
     Natural-language build planning with approval gates, multi-step modules/pipelines, local Ollama/LM Studio models, and scoped MCP access for external AI tools.
 
-    [:octicons-arrow-right-24: AI & MCP Guide](guides/AI_AND_MCP_GUIDE.md)
+    [:octicons-arrow-right-24: AI Guide](guides/AI_AGENT_GUIDE.md)
 
 -   :material-help-circle-outline:{ .lg .middle } <span class="bp-cat">help</span> **Command Reference & FAQ**
 

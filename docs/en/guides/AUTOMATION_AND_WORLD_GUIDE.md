@@ -167,5 +167,5 @@ Record multi-step sequences—including vanilla commands—and replay the entire
 
 ## Related Guides
 
-- [Coming from WorldEdit, FAWE & Axiom](MIGRATION_GUIDE.md)
+- [Coming from WorldEdit & FAWE](FROM_WORLDEDIT.md) · [Coming from Axiom](FROM_AXIOM.md)
 - [Server Admin Guide](SERVER_ADMIN_GUIDE.md)

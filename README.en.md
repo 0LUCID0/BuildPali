@@ -25,7 +25,7 @@ A Minecraft mod for building big and fast. Build with the mouse in an in-game ed
 
 - **Mistakes are fine.** `Ctrl+Z` or `/bp history undo` takes an edit back, and you can undo only inside a selection.
 - **No need to memorise commands.** Search with `Ctrl+P` in the editor, or type `/bp` in chat and press `Tab`.
-- **`//set` and `//copy` from WorldEdit work as they are.** [Coming from WorldEdit or Axiom](https://0lucid0.github.io/BuildPali/en/guides/MIGRATION_GUIDE/)
+- **`//set` and `//copy` from WorldEdit work as they are.** [Coming from WorldEdit or Axiom](https://0lucid0.github.io/BuildPali/en/guides/FROM_WORLDEDIT/)
 
 ## Your first edit
 

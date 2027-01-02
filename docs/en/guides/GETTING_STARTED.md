@@ -162,6 +162,6 @@ Learn these seven options once and use them across nearly every category:
 
     Use `//set` and `/br` immediately via `we_compat` or map Axiom panels to BuildPali.
 
-    [:octicons-arrow-right-24: Open Guide](MIGRATION_GUIDE.md)
+    [:octicons-arrow-right-24: WorldEdit](FROM_WORLDEDIT.md) · [Axiom](FROM_AXIOM.md)
 
 </div>

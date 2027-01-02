@@ -893,8 +893,8 @@ execute store result score #changed build run bp edit replace dirt stone
 
 ### AI 어시스턴트 및 플래너 (AI - /bp ai)
 
-LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 건축 계획 수립, 다단계 빌드 파이프라인, 대화형 코파일럿을 지원합니다.  
-*(※ 상세 가이드: `docs/guides/ai/LOCAL_LLM_GUIDE.md` 참조)*
+LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 건축 계획 수립, 다단계 빌드 파이프라인, 대화형 코파일럿을 지원합니다.
+모델 연결은 [AI 모델 연결하기](../ai/LOCAL_LLM_GUIDE.md), 쓰는 순서는 [AI 가이드](../ai/AI_AGENT_GUIDE.md)에 있습니다.
 
 #### 1. 대화 및 에이전트 인터랙션
 ```bash
