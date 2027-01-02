@@ -76,6 +76,8 @@ class GrammarPreviewTest {
             new Kind("single", "{0}", Map.of()),
             new Kind("several", "{0},{1},{2}", Map.of()),
             new Kind("weight", "weight({n},{0}),{1}", Map.of("n", List.of("1", "2", "3", "4", "5", "6", "7", "8", "9"))),
+            new Kind("alternate", "{shape}", Map.of("shape", List.of("cycle({0},{2})", "cycle({0},{1},{2})",
+                "noaxis(z,cycle2d({0},{2},x=2))", "cycle2d({0},{2},x=3,z=3)"))),
             new Kind("gradient", "gradient({axis},{0},{1},{2},dither={dither})", options(
                 "axis", List.of("y", "x"), "dither", List.of("none", "blue", "bayer"))),
             new Kind("noise", "noise({type},{0},{1},{2},size={size})", options(
@@ -167,16 +169,17 @@ class GrammarPreviewTest {
         return texts;
     }
 
-    /** The slot each cell of the wall at z 0 takes, row by row from the top (spaced2d: of the floor at y 0, seen from above); a dot where the block that was there stays. */
+    /** The slot each cell of the wall at z 0 takes, row by row from the top (spaced2d and cycle: of the floor at y 0, seen from above); a dot where the block that was there stays. */
     private static String wall(String text, List<String> blocks) {
         for (int i = 0; i < blocks.size(); i++) text = text.replace("{" + i + "}", blocks.get(i));
         Pattern pattern = PatternParser.parse(text, name -> new SimpleBlock("minecraft:" + name));
+        boolean floor = text.startsWith("spaced2d") || text.contains("cycle");
         PatternContext context = SessionPatternContext.of(null, PLAYER, SEED);
         Block before = new SimpleBlock("minecraft:bedrock");
         StringBuilder cells = new StringBuilder();
         for (int y = HEIGHT - 1; y >= 0; y--) {
             for (int x = 0; x < WIDTH; x++) {
-                Block block = pattern.apply(context, text.startsWith("spaced2d") ? BlockPos3i.of(x, 0, HEIGHT - 1 - y) : BlockPos3i.of(x, y, 0), before);
+                Block block = pattern.apply(context, floor ? BlockPos3i.of(x, 0, HEIGHT - 1 - y) : BlockPos3i.of(x, y, 0), before);
                 int slot = block == null ? -1 : blocks.indexOf(block.getId().replace("minecraft:", ""));
                 cells.append(slot < 0 ? "." : String.valueOf(slot));
             }

@@ -690,7 +690,7 @@
   "help.syntax.mask.9": "surface()  wall()  underground()|공기에 드러난 블록 / 옆면이 드러난 블록 / 드러나지 않은 블록",
   "help.syntax.mask.desc": "마스크 문법: 편집이나 브러시가 바꿀 수 있는 블록",
   "help.syntax.pattern.1": "stone|블록 하나",
-  "help.syntax.pattern.10": "cycle(a,b)  cycle2d(a,b,x=2,z=2)  cycle3d(a,b,x=2,y=2,z=2)|목록을 차례로 / 줄무늬로",
+  "help.syntax.pattern.10": "cycle(a,b)  cycle2d(a,b,x=2,z=2)  cycle3d(a,b,x=2,y=2,z=2)|블록을 차례로 번갈아: 둘은 체크무늬, 셋부터 대각선 줄무늬 / 더 큰 타일로",
   "help.syntax.pattern.11": "if(mask,a,b)|마스크에 맞으면 a, 아니면 b",
   "help.syntax.pattern.12": "offset(0,-1,0,existing())|그만큼 떨어진 위치에서 패턴이 내는 블록",
   "help.syntax.pattern.13": "noaxis(x,p)  noaxis(y,p)  noaxis(z,p)|그 좌표를 0으로 보고",

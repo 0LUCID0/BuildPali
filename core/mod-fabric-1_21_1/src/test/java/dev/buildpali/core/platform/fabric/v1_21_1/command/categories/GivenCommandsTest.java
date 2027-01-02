@@ -166,6 +166,15 @@ class GivenCommandsTest {
             for (String value : values) checkValue(value, kind.equals("mask"), bad);
             kinds.put(kind, values);
         }
+        for (JsonElement e : file.getAsJsonArray("functions")) {
+            JsonObject function = e.getAsJsonObject();
+            String value = function.get("value").getAsString();
+            boolean mask = function.get("kind").getAsString().equals("mask");
+            checkValue(value, mask, bad);
+            checkInFull((mask ? "/bp selection count " : "/bp edit set ") + value, bad);
+            // cycle() alternates: whoever looks for a gradual change must find gradient() alone
+            if (!value.startsWith("gradient(") && function.getAsJsonArray("words").toString().contains("gradient")) bad.add(value + ": answers for gradient()");
+        }
 
         JsonObject commands = file.getAsJsonObject("commands");
         Map<String, List<String>> wanted = shortestForms();

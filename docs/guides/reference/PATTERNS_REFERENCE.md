@@ -51,6 +51,7 @@
 |---|---|---|
 | `noise` | `noise(perlin,stone,andesite,cobblestone,size=8)` | 3D 절차적 노이즈(`perlin`, `simplex`, `ridged`, `voronoi`) 기반의 자연스러운 덩어리 분포 (`seed=`로 변형 가능) |
 | `gradient` | `gradient(y,deepslate_bricks,stone_bricks,andesite,calcite,dither=blue)` | 축(`x`, `y`, `z`) 방향 그라디언트. `dither=blue`(자연 블루 노이즈) · `dither=bayer`(규칙 무늬), `blend=0..1` 지원 |
+| `cycle` | `cycle(white_wool,black_wool)` | 블록을 차례로 번갈아 배치: 체크무늬, 줄무늬 ([아래 설명](#alternate)) |
 | `height` | `height(-60..0,deepslate,1..64,stone,65..120,calcite)` | 월드 Y 좌표 구간별 다른 패턴 배치 |
 | `if` | `if(surface(),grass_block,stone)` | 첫째 인자 [마스크](MASKS_REFERENCE.md)가 참이면 둘째 패턴, 거짓이면 셋째 패턴 배치 |
 | `keep` | `keep(#terracotta)` | 기존 블록의 상태 속성(방향·물잠김 등)은 그대로 유지하고 블록 종류만 교체 |
@@ -62,6 +63,21 @@
 | `existing` | `existing()` | 원래 있던 블록을 변경하지 않고 유지 (`if`의 거짓 분기 등에 활용) |
 | `hand` / `offhand` | `hand()`, `offhand()` | 주로 쓰는 손 / 왼손에 든 블록 |
 | `pos1` | `pos1([facing=east])` | `pos1` 위치 블록(상태·블록 엔티티 포함)을 가져오되 대괄호 안의 속성만 덮어씀 |
+
+### 번갈아 놓기: 줄무늬와 체크무늬 (`cycle`) { #alternate }
+
+블록을 차례로 번갈아, 순서대로 반복해 놓으려면 `cycle`을 씁니다. 서서히 바꾸려면 `gradient`를 씁니다.
+
+<div class="bp-preview" data-grammar="pattern" data-kind="alternate"></div>
+
+| 무늬 | 명령 | 규칙 |
+|---|---|---|
+| 체크무늬 | `/bp edit set cycle(white_wool,black_wool)` | 블록이 둘이면 이웃한 칸이 늘 다릅니다 |
+| 대각선 줄무늬 | `/bp edit set cycle(white_wool,gray_wool,black_wool)` | 셋부터는 대각선으로 이어집니다 |
+| 곧은 줄무늬 | `/bp edit set noaxis(z,cycle2d(white_wool,black_wool,x=2))` | `x=2`는 줄의 너비. `noaxis(z,…)`는 z 방향으로는 바뀌지 않게 합니다 |
+| 큰 체크무늬 | `/bp edit set cycle2d(white_wool,black_wool,x=3,z=3)` | 가로 3칸, 세로 3칸짜리 타일. 높이까지 나누려면 `cycle3d(…,x=3,y=3,z=3)` |
+
+무늬는 놓는 순서가 아니라 좌표로 정해집니다. `cycle`은 `x+y+z`로 고르므로 첫 블록이 선택 영역의 모서리에서 시작하지 않을 수 있습니다. 한 칸 밀고 싶으면 첫 블록을 목록 맨 뒤로 옮깁니다.
 
 ---
 

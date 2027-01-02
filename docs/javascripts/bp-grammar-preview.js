@@ -10,17 +10,18 @@
       pattern: {
         title: "패턴 미리보기",
         kind: "패턴 종류",
-        kinds: { single: "단일 블록", several: "여러 블록", weight: "비율로 섞기", gradient: "그라디언트", noise: "노이즈", spaced: "간격 두기" },
+        kinds: { single: "단일 블록", several: "여러 블록", weight: "비율로 섞기", alternate: "번갈아 놓기", gradient: "그라디언트", noise: "노이즈", spaced: "간격 두기" },
         about: {
           single: "모든 칸에 같은 블록을 놓습니다.",
           several: "쉼표로 나열한 블록을 같은 비율로 섞습니다.",
           weight: "앞 블록이 뒤 블록보다 몇 배 자주 나올지 정합니다.",
+          alternate: "땅을 위에서 본 모습입니다. 블록을 차례로 번갈아 놓습니다. 무늬는 좌표로 정해져, 놓는 순서와 상관없이 이웃한 편집끼리 이어집니다.",
           gradient: "한쪽 끝에서 다른 쪽 끝으로 블록이 바뀝니다. dither는 경계를 섞는 방식입니다.",
           noise: "비슷한 블록끼리 덩어리를 이룹니다. size가 클수록 덩어리가 커집니다.",
           spaced: "땅을 위에서 본 모습입니다. 적은 거리보다 가깝지 않게 흩뿌리고, 나머지 칸은 원래 블록을 그대로 둡니다.",
         },
-        options: { "weight n": "비율", "spaced n": "거리", axis: "방향", dither: "경계", type: "모양", size: "덩어리 크기" },
-        values: { y: "아래에서 위로", x: "가로로", none: "섞지 않음", blue: "자연스럽게", bayer: "규칙적으로" },
+        options: { shape: "무늬", "weight n": "비율", "spaced n": "거리", axis: "방향", dither: "경계", type: "모양", size: "덩어리 크기" },
+        values: { "cycle({0},{2})": "체크무늬", "cycle({0},{1},{2})": "대각선 줄무늬", "noaxis(z,cycle2d({0},{2},x=2))": "곧은 줄무늬", "cycle2d({0},{2},x=3,z=3)": "큰 체크무늬", y: "아래에서 위로", x: "가로로", none: "섞지 않음", blue: "자연스럽게", bayer: "규칙적으로" },
         sets: ["돌", "나무", "테라코타"],
         set: "재료",
         before: "원래 블록",
@@ -61,17 +62,18 @@
       pattern: {
         title: "Pattern preview",
         kind: "Kind of pattern",
-        kinds: { single: "One block", several: "Several blocks", weight: "Weighted mix", gradient: "Gradient", noise: "Noise", spaced: "Spacing" },
+        kinds: { single: "One block", several: "Several blocks", weight: "Weighted mix", alternate: "In turn", gradient: "Gradient", noise: "Noise", spaced: "Spacing" },
         about: {
           single: "Places the same block in every cell.",
           several: "Mixes the listed blocks in equal shares.",
           weight: "Sets how many times more often the first block comes up than the second.",
+          alternate: "Ground seen from above. Places the blocks in turn. The coordinates decide the layout, not the order of placing, so edits side by side join up.",
           gradient: "Changes from one block to the next across the wall. dither is how the borders mix.",
           noise: "Groups the same blocks into patches. A larger size makes larger patches.",
           spaced: "Ground seen from above. Scatters a block no closer than the distance and leaves the other cells as they were.",
         },
-        options: { "weight n": "Share", "spaced n": "Distance", axis: "Direction", dither: "Borders", type: "Shape", size: "Patch size" },
-        values: { y: "Bottom to top", x: "Left to right", none: "Sharp", blue: "Natural", bayer: "Regular" },
+        options: { shape: "Layout", "weight n": "Share", "spaced n": "Distance", axis: "Direction", dither: "Borders", type: "Shape", size: "Patch size" },
+        values: { "cycle({0},{2})": "Checkerboard", "cycle({0},{1},{2})": "Diagonal stripes", "noaxis(z,cycle2d({0},{2},x=2))": "Straight stripes", "cycle2d({0},{2},x=3,z=3)": "Large checkerboard", y: "Bottom to top", x: "Left to right", none: "Sharp", blue: "Natural", bayer: "Regular" },
         sets: ["Stone", "Wood", "Terracotta"],
         set: "Material",
         before: "Block that was there",
@@ -291,7 +293,8 @@
   function mount(root, found, grammar) {
     const shared = TEXT[document.documentElement.lang === "en" ? "en" : "ko"];
     const t = shared[grammar];
-    const { kinds } = found[grammar];
+    // data-kind on the page: a preview of that kind alone, beside the section that explains it
+    const kinds = found[grammar].kinds.filter((k) => !root.dataset.kind || k.id === root.dataset.kind);
     const state = { kind: Math.max(0, kinds.findIndex((k) => k.id === "weight")), set: 0, options: {} };
 
     const canvas = el("canvas", "pp-wall");
@@ -315,11 +318,11 @@
     main.append(canvas, side);
     root.replaceChildren(
       el("p", "pp-title", t.title),
-      choices(t.kind, kinds.map((k) => t.kinds[k.id]), state.kind, (i) => {
+      kinds.length > 1 ? choices(t.kind, kinds.map((k) => t.kinds[k.id]), state.kind, (i) => {
         state.kind = i;
         showOptions();
         show();
-      }),
+      }) : "",
       main,
       command,
       note,
@@ -333,7 +336,7 @@
     function showOptions() {
       const kind = kinds[state.kind];
       about.textContent = t.about[kind.id];
-      note.textContent = t.note(kind.id === "spaced" ? t.floor : t.wall);
+      note.textContent = t.note(kind.id === "spaced" || kind.id === "alternate" ? t.floor : t.wall);
       options.replaceChildren(
         ...Object.entries(kind.options).map(([name, values]) => {
           const label = t.options[`${kind.id} ${name}`] || t.options[name];
@@ -400,9 +403,11 @@
 
   // ---- Start ----
 
-  async function start() {
-    const root = document.querySelector(".bp-preview:not([data-ready])");
-    if (!root) return;
+  function start() {
+    document.querySelectorAll(".bp-preview:not([data-ready])").forEach(fill);
+  }
+
+  async function fill(root) {
     root.dataset.ready = "";
     try {
       data ||= fetch(DATA).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))));

@@ -690,7 +690,7 @@
   "help.syntax.mask.9": "surface()  wall()  underground()|blocks open to air / with a side open to air / with no face open to air",
   "help.syntax.mask.desc": "Mask syntax: which blocks an edit or brush may change",
   "help.syntax.pattern.1": "stone|a block",
-  "help.syntax.pattern.10": "cycle(a,b)  cycle2d(a,b,x=2,z=2)  cycle3d(a,b,x=2,y=2,z=2)|a list in turn / in stripes",
+  "help.syntax.pattern.10": "cycle(a,b)  cycle2d(a,b,x=2,z=2)  cycle3d(a,b,x=2,y=2,z=2)|blocks in turn: a checkerboard, or diagonal stripes from three on / the same in larger tiles",
   "help.syntax.pattern.11": "if(mask,a,b)|a where the mask matches, else b",
   "help.syntax.pattern.12": "offset(0,-1,0,existing())|what a pattern gives that far away",
   "help.syntax.pattern.13": "noaxis(x,p)  noaxis(y,p)  noaxis(z,p)|as if that coordinate were 0",
