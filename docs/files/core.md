@@ -1643,6 +1643,7 @@ Provides supporting operations shared across this module.
 - `ChunkRefDebug.java` — DEBUG: the last loads and reference releases of each chunk holder, with who asked for the load, for ChunkUnloadStallDebugMixin to print when a chunk's unload never gets through (the "Saving worlds" hang).
 - `DeferredLighting.java` — Lighting side effect delayed: a write skips its light check and leaves its cell here; the world rechecks them all at the end of the first tick in which nothing more arrived, i.e.
 - `LegacyNbtFixer.java` — Bridges legacy NBT (pre-1.13, 1.13-1.20.4) into modern 1.21.1 schemas using Mojang's native DataFixerUpper (DFU).
+- `LightPortions.java` — Splits the chunks of one bulk relight into groups whose light checks fit in memory together.
 - `PlacementPhysics.java` — Whether a player's edits set off physics — gravity (sand, gravel, anvils), fluid flow, and block updates (a torch popping off when its wall goes, fences reconnecting).
 - `RaycastHelper.java` — Finds the block a player looks at, for the commands that work on it, and sets selection point 1 or 2 there (hpos).
 - `SideEffects.java` — What a player's edits set off in the world: WorldEdit's //perf side effects, the five WorldEdit supports on Fabric.
@@ -1802,6 +1803,7 @@ Checks live-world edit services and wand settings.
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/util
 
 - `LegacyNbtFixerTest.java` — Pins that old chest item, sign text and item stack NBT goes through the legacy fixer into data 1.21 can read, and that data this game wrote (unstamped, no old keys) is not run through the upgrade.
+- `LightPortionsTest.java` — Verifies that LightPortions hands over every chunk once, keeps portions below the limit and counts what a column darkens.
 - `PlacementPhysicsBlockEntityTest.java` — Pins that clearing a container removes its loot table before its items, and that non-containers and null are ignored.
 - `SideEffectsTest.java` — WorldEdit's //perf side effects as BuildPali keeps them per player.
 - `SkyOpenFillTest.java` — Verifies SkyOpenFill#fillChunk follows Vanilla's sky column fill: 15 from the surface up to the first 15, sections without stored light passed over, and increases seeded at the surface and below higher neighbours.
