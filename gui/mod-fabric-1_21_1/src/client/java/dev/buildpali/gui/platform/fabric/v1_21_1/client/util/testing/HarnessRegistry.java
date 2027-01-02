@@ -237,7 +237,8 @@ final class HarnessRegistry {
         "display.place_remove_undo",
         "display.rotate_selection",
         "tool.symmetry_rotate4",
-        "tool.symmetry_slices",
+        "tool.symmetry_slices", "tool.symmetry_turns_stairs4", "tool.symmetry_turns_stairs8", "tool.symmetry_turns_stairs_brush",
+        "tool.symmetry_turns_log8", "tool.symmetry_turns_door8", "tool.symmetry_panel",
         "capabilities.reach_replace_angel_tinker",
         "capabilities.force_place",
         "world.block_rules",
@@ -398,6 +399,7 @@ final class HarnessRegistry {
         List<Case> defined = new ArrayList<>();
         BrushCases.add(defined);
         ToolCases.add(defined);
+        SymmetryCases.add(defined);
         EditCases.add(defined);
         LightFillCases.add(defined);
         LightPlacementCases.add(defined);

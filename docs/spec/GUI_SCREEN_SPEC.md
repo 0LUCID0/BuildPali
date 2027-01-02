@@ -157,6 +157,8 @@
 | GS-STAGE-04 | '항상 전부 보기'가 꺼져 있어도 고급 창과 패널은 명령 팔레트로 열린다 | 수동 | `PaletteCatalog`, `EditorScreenId` |
 | GS-TOOL-01 | 도구 옵션의 기본은 도구당 3개 이하(위 표의 기본 1-3)이고, 나머지는 '고급' 펼치기 안에 있다. 재료는 세지 않는다 | 수동 | `ImGuiToolOptionsPanel`, `LeftToolCatalog` |
 | GS-TOOL-02 | 대칭은 도구 옵션이 아니라 도구 아래 공통 동작 줄의 켜고 끄기로, 모든 도구에 걸린다 | 수동 | `ImGuiToolOptionsPanel` |
+| GS-TOOL-14 | 대칭의 조각 수는 1~64의 숫자 칸 하나로 고르고 1이면 끔이다. 슬라이더를 끄는 동안은 보내지 않고 놓을 때 한 번 보낸다. 중심은 선택 영역의 가운데(선택이 없으면 플레이어 자리)이고, 조각의 경계가 중심 블록의 바닥 높이에 옅은 선으로 보인다 | `tool.symmetry_panel` | `ImGuiToolOptionsPanel`, `MirrorModeManager`, `SymmetryMirrorRenderer` |
+| GS-TOOL-15 | 90도의 배수만큼 떨어진 조각에서는 방향이 있는 블록(계단·통나무·문)의 방향이 자리와 함께 돌고, 그 밖의 각도에서는 적은 상태 그대로 놓인다. 놓는 모양은 돌지 않는다. 도형과 구 브러시의 고스트는 모든 조각에 같은 방향으로 보인다 | `SymmetryStateTest`, `tool.symmetry_turns_stairs4`, `tool.symmetry_turns_stairs8`, `tool.symmetry_turns_stairs_brush`, `tool.symmetry_turns_log8`, `tool.symmetry_turns_door8` | `SymmetryState`, `EditorBrushActionDispatcher`, `MinecraftStateTransformer`, `GhostPreviewRenderer` |
 | GS-TOOL-03 | 상자 선택의 도구 옵션에서 끌어서 만들 모양(직육면체·구·원기둥·타원체·청크)을 고르고, 상자 선택의 아이콘과 이름은 고른 모양을 따른다 | `ToolIconsTest` | `ShapedBoxSelect`, `ToolIcons`, `ImGuiToolOptionsPanel` |
 | GS-TOOL-04 | 이미지 브러시의 옵션은 디더와 칠할 블록을 고르고, 바꿀 때마다 한 번 찍으면 남을 블록 색을 위쪽이 북쪽인 그림으로 보여 준다. 파일이나 칠할 블록이 없으면 그렇다고 적는다. `/bp mask texture`(`//gtexture`)로 칠할 블록이 바뀌어도 그림이 따라 바뀐다 | `ImageBrushTest`, `row.image_preview`, `row.image_preview_follows_texture` | `ImageBrush`, `EditorBrushActionDispatcher`, `ImGuiToolOptionsPanel` |
 | GS-TOOL-05 | 스포이트(도구, 가운데 단추, 클릭 교체의 재료 집기)는 블록을 상태까지 가져온다: 거꾸로 놓인 계단을 집어 다시 놓으면 같은 방향의 거꾸로 된 계단이다. 기본값인 상태는 적지 않는다 | `mouse.eyedropper_takes_state`, `mouse.eyedropper_and_click_replace` | `BlockEyedropper`, `CurrentMaterial` |

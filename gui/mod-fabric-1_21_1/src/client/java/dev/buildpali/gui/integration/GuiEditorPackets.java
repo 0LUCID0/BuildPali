@@ -54,8 +54,20 @@ public final class GuiEditorPackets {
         }
         EditorActionPacketSender.send(tool, action, brushType, block, radius, amount, center, mask);
         // shown as the server runs it: both read the same table
-        if ("op".equals(tool)) {
+        if ("op".equals(tool) && !unrecorded) {
             recordExecutedCommand(EditorOpLine.of(action, block, brushType, mask, amount, radius, center == null ? null : at(center)));
+        }
+    }
+
+    private static boolean unrecorded;
+
+    /** Sends what {@code actions} send without showing it as the last command. */
+    public static void unrecorded(Runnable actions) {
+        unrecorded = true;
+        try {
+            actions.run();
+        } finally {
+            unrecorded = false;
         }
     }
 
@@ -262,10 +274,10 @@ public final class GuiEditorPackets {
         symmetry(x, y, z, 1, origin);
     }
 
-    /** As above, plus {@code rotation} copies (2 or 4) turned about the origin's vertical axis. */
+    /** As above, in {@code rotation} slices about the origin's vertical axis (1 for none). No origin: it is being turned off. */
     public static void symmetry(boolean x, boolean y, boolean z, int rotation, BlockPos origin) {
         String axes = (x ? "x" : "") + (y ? "y" : "") + (z ? "z" : "") + (rotation > 1 ? "r" + rotation : "");
-        send("op", "symmetry", axes, "", 1, 1, origin == null ? BlockPos.ORIGIN : origin, "");
+        send("op", "symmetry", axes, "", 1, 1, origin, "");
     }
 
     /**

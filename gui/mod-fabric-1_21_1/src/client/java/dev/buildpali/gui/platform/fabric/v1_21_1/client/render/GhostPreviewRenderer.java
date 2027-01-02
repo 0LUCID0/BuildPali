@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.SymmetryState;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.shape.EditorShapes;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.StrokeSurface;
@@ -25,7 +27,8 @@ import java.util.List;
  */
 public final class GhostPreviewRenderer {
 
-    private static BlockPos[] surface = new BlockPos[0];
+    /** The surface cells, and those of the shape upside down, for a symmetry's images across Y. */
+    private static BlockPos[] surface = new BlockPos[0], flipped = new BlockPos[0];
     private static LongOpenHashSet full = new LongOpenHashSet();
     private static BlockPos min = BlockPos.ORIGIN, max = BlockPos.ORIGIN;
     private static String cachedKey = "";
@@ -54,6 +57,21 @@ public final class GhostPreviewRenderer {
     public static BlockPos[] surface() {
         refresh(EditorState.get());
         return surface;
+    }
+
+    /** {@link #surface()} as it is at {@code copy}. */
+    static BlockPos[] surface(SymmetryState.Center copy) {
+        EditorState f = EditorState.get();
+        refresh(f);
+        return copy.flippedY() && !isSphereBrush(f) ? flipped : surface;
+    }
+
+    /** {@code center} and where the symmetry that is on repeats it: the server repeats the click by the same rule. */
+    public static List<SymmetryState.Center> copies(BlockPos center) {
+        EditorState f = EditorState.get();
+        BlockPos o = f.anyMirror() ? MirrorModeManager.origin() : null;
+        return SymmetryState.centers(o == null ? null : new SymmetryState.Mirror(f.mirrorX, f.mirrorY, f.mirrorZ, f.symmetryRotation,
+            BlockPos3i.of(o.getX(), o.getY(), o.getZ())), BlockPos3i.of(center.getX(), center.getY(), center.getZ()));
     }
 
     /** Every cell the next click fills, relative to the centre (packed with {@link BlockPos#asLong}), for the harness. */
@@ -104,25 +122,39 @@ public final class GhostPreviewRenderer {
                 }
             }
         } else {
-            EditorShapes.at(type, r, h, BlockPos3i.ORIGIN, false).generatePositions()
-                .forEach(p -> cells.add(BlockPos.asLong(p.getX(), p.getY(), p.getZ())));
+            cells.addAll(shape(type, r, h, false));
         }
-        List<BlockPos> outer = new ArrayList<>();
-        int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE;
-        int x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
+        int x0 = Integer.MAX_VALUE, y0 = x0, z0 = x0, x1 = Integer.MIN_VALUE, y1 = x1, z1 = x1;
         for (long c : cells) {
             int x = BlockPos.unpackLongX(c), y = BlockPos.unpackLongY(c), z = BlockPos.unpackLongZ(c);
             x0 = Math.min(x0, x); y0 = Math.min(y0, y); z0 = Math.min(z0, z);
             x1 = Math.max(x1, x); y1 = Math.max(y1, y); z1 = Math.max(z1, z);
+        }
+        full = cells;
+        surface = outer(cells);
+        flipped = brush ? surface : outer(shape(type, r, h, true));
+        min = cells.isEmpty() ? BlockPos.ORIGIN : new BlockPos(x0, y0, z0);
+        max = cells.isEmpty() ? BlockPos.ORIGIN : new BlockPos(x1, y1, z1);
+    }
+
+    private static LongOpenHashSet shape(String type, int r, int h, boolean upsideDown) {
+        LongOpenHashSet cells = new LongOpenHashSet();
+        EditorShapes.at(type, r, h, BlockPos3i.ORIGIN, upsideDown).generatePositions()
+            .forEach(p -> cells.add(BlockPos.asLong(p.getX(), p.getY(), p.getZ())));
+        return cells;
+    }
+
+    /** The cells of {@code cells} with a side open to the outside. */
+    private static BlockPos[] outer(LongOpenHashSet cells) {
+        List<BlockPos> outer = new ArrayList<>();
+        for (long c : cells) {
+            int x = BlockPos.unpackLongX(c), y = BlockPos.unpackLongY(c), z = BlockPos.unpackLongZ(c);
             if (!cells.contains(BlockPos.asLong(x + 1, y, z)) || !cells.contains(BlockPos.asLong(x - 1, y, z))
                 || !cells.contains(BlockPos.asLong(x, y + 1, z)) || !cells.contains(BlockPos.asLong(x, y - 1, z))
                 || !cells.contains(BlockPos.asLong(x, y, z + 1)) || !cells.contains(BlockPos.asLong(x, y, z - 1))) {
                 outer.add(new BlockPos(x, y, z));
             }
         }
-        full = cells;
-        surface = outer.toArray(new BlockPos[0]);
-        min = cells.isEmpty() ? BlockPos.ORIGIN : new BlockPos(x0, y0, z0);
-        max = cells.isEmpty() ? BlockPos.ORIGIN : new BlockPos(x1, y1, z1);
+        return outer.toArray(new BlockPos[0]);
     }
 }

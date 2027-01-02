@@ -1,5 +1,12 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.world.MinecraftStateTransformer;
+import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.Rotation;
+import dev.buildpali.api.world.Block;
+import java.util.WeakHashMap;
+import java.util.LinkedHashMap;
+import java.util.EnumMap;
+import java.util.Collections;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.LastToolEdit;
 import dev.buildpali.core.logic.edit.ImagePalette;
 import dev.buildpali.core.logic.edit.paint.BlockPicture;
@@ -186,10 +193,17 @@ public final class EditorBrushActionDispatcher {
             if (mask == null && "replace".equals(p.brushType())) mask = "existing()";
             brush.setMask(mask);
             mgr.bindBrush(player.getUuidAsString(), BrushCommandExecutor.GUI_BRUSH_ITEM, brush);
+            MADE_FROM.put(brush, new Turns(p, new EnumMap<>(Rotation.class)));
         }
     }
 
     static BrushTool makeBrush(ServerPlayerEntity player, EditorActionPayload p) {
+        return makeBrush(player, p, Rotation.NONE);
+    }
+
+    /** The brush {@code p} asks for; the blocks its pattern names are turned by {@code turn}. */
+    private static BrushTool makeBrush(ServerPlayerEntity player, EditorActionPayload p, Rotation turn) {
+        PatternParser.BlockResolver blocks = turned(turn);
         int r = Math.clamp(p.radius(), 0, EditLimits.of(player).maxBrushRadius());   // the server's brush limit (config)
         int amt = Math.clamp(p.amount(), 1, 32);
         String block = p.block() == null || p.block().isBlank() ? "stone" : p.block();
@@ -199,11 +213,11 @@ public final class EditorBrushActionDispatcher {
             case "raise"   -> new RaiseBrush(r, amt);
             case "lower"   -> new RaiseBrush(r, -amt);
             case "flatten" -> new FlattenBrush(r, amt);
-            case "paint"   -> new PaintBrush(r, new FabricBlockImpl(block));
-            case "scatter"  -> new ScatterBrush(r, new FabricBlockImpl(block), Math.clamp(p.amount(), 1, 100) / 100.0);
-            case "splatter" -> new SplatterBrush(r, new FabricBlockImpl(block), Math.clamp(p.amount(), 1, 100) / 100.0);
-            case "fill"     -> new FillBrush(r, new FabricBlockImpl(block), Math.clamp(p.amount(), 1, 32));
-            case "cyl"      -> new CylinderBrush(r, Math.clamp(p.amount(), 1, 64), new FabricBlockImpl(block), false);
+            case "paint"   -> new PaintBrush(r, named(block, turn));
+            case "scatter"  -> new ScatterBrush(r, named(block, turn), Math.clamp(p.amount(), 1, 100) / 100.0);
+            case "splatter" -> new SplatterBrush(r, named(block, turn), Math.clamp(p.amount(), 1, 100) / 100.0);
+            case "fill"     -> new FillBrush(r, named(block, turn), Math.clamp(p.amount(), 1, 32));
+            case "cyl"      -> new CylinderBrush(r, Math.clamp(p.amount(), 1, 64), named(block, turn), false);
             case "snow"     -> {   // a layer of snow on what is open to the sky (it had no snow block: it placed nothing)
                 SnowBrush b = new SnowBrush(r);
                 b.setMaterial(new FabricBlockImpl("minecraft:snow"));
@@ -216,7 +230,7 @@ public final class EditorBrushActionDispatcher {
                 b.setHeight(amt);
                 yield b;
             }
-            case "layer"    -> new LayerBrush(r, new FabricBlockImpl(block));
+            case "layer"    -> new LayerBrush(r, named(block, turn));
             case "blend" -> new BlendBrush(r);
             case "weld" -> new WeldBrush(r);
             case "melt" -> new MeltBrush(r);
@@ -226,7 +240,7 @@ public final class EditorBrushActionDispatcher {
             case "stencil" -> {
                 String[] sp = block.split("\\|");
                 try {
-                    yield new StencilBrush(r, PatternParser.parsePerCell(sp[0].trim(), ShapeBlockResolver::resolveBlock),
+                    yield new StencilBrush(r, PatternParser.parsePerCell(sp[0].trim(), blocks),
                         sp.length > 1 ? sp[1].trim() : "", Heightmaps.load(sp.length > 1 ? sp[1].trim() : ""),
                         sp.length > 2 && "white".equalsIgnoreCase(sp[2].trim()));
                 } catch (Exception e) {
@@ -235,14 +249,14 @@ public final class EditorBrushActionDispatcher {
             }
             case "surface" -> {
                 try {
-                    yield new SurfaceBrush(r, PatternParser.parsePerCell(block, ShapeBlockResolver::resolveBlock));
+                    yield new SurfaceBrush(r, PatternParser.parsePerCell(block, blocks));
                 } catch (Exception e) {
                     yield null;
                 }
             }
             case "catenary" -> {
                 try {
-                    yield new CatenaryBrush(PatternParser.parsePerCell(block, ShapeBlockResolver::resolveBlock),
+                    yield new CatenaryBrush(PatternParser.parsePerCell(block, blocks),
                         Math.clamp(p.amount(), 100, 1000) / 100.0, r - 1, false, false);
                 } catch (Exception e) {
                     yield null;
@@ -250,7 +264,7 @@ public final class EditorBrushActionDispatcher {
             }
             case "shatter" -> {
                 try {
-                    yield new ShatterBrush(r, PatternParser.parsePerCell(block, ShapeBlockResolver::resolveBlock),
+                    yield new ShatterBrush(r, PatternParser.parsePerCell(block, blocks),
                         Math.clamp(p.amount(), 2, 64));
                 } catch (Exception e) {
                     yield null;
@@ -269,7 +283,7 @@ public final class EditorBrushActionDispatcher {
             case "sweep" -> new SweepBrush(-1);
             case "surfacespline" -> {
                 try {
-                    yield new SurfaceSplineBrush(PatternParser.parsePerCell(block, ShapeBlockResolver::resolveBlock),
+                    yield new SurfaceSplineBrush(PatternParser.parsePerCell(block, blocks),
                         r - 1, 0.5);
                 } catch (Exception e) {
                     yield null;
@@ -278,7 +292,7 @@ public final class EditorBrushActionDispatcher {
             case "structure" -> new StructureBrush(r, p.block());
             case "recursive" -> {
                 try {
-                    yield new RecursiveBrush(r, PatternParser.parsePerCell(block, ShapeBlockResolver::resolveBlock));
+                    yield new RecursiveBrush(r, PatternParser.parsePerCell(block, blocks));
                 } catch (Exception e) {
                     yield null;
                 }
@@ -316,7 +330,7 @@ public final class EditorBrushActionDispatcher {
                 r, p.block() == null || p.block().isBlank() ? "minecraft:oak" : p.block(), Math.clamp(p.amount(), 1, 100));
             case "draw" -> {
                 try {
-                    yield new DrawBrush(r, PatternParser.parsePerCell(block, ShapeBlockResolver::resolveBlock));
+                    yield new DrawBrush(r, PatternParser.parsePerCell(block, blocks));
                 } catch (Exception e) {
                     yield null;
                 }
@@ -328,20 +342,49 @@ public final class EditorBrushActionDispatcher {
                 if (ScriptBrush.check(expr) != null) yield null;
                 try {
                     yield new ScriptBrush(r,
-                        PatternParser.parsePerCell(pat.isEmpty() ? "stone" : pat, ShapeBlockResolver::resolveBlock), expr);
+                        PatternParser.parsePerCell(pat.isEmpty() ? "stone" : pat, blocks), expr);
                 } catch (Exception e) {
                     yield null;
                 }
             }
             case "pattern", "sphere" -> {
                 try {
-                    yield new SphereBrush(r, PatternParser.parsePerCell(block, ShapeBlockResolver::resolveBlock), false);
+                    yield new SphereBrush(r, PatternParser.parsePerCell(block, blocks), false);
                 } catch (Exception e) {
-                    yield new SphereBrush(r, new FabricBlockImpl(block), false);
+                    yield new SphereBrush(r, named(block, turn), false);
                 }
             }
-            default -> new SphereBrush(r, new FabricBlockImpl(block), false);
+            default -> new SphereBrush(r, named(block, turn), false);
         };
+    }
+
+    /** The blocks a pattern names, turned by {@code turn}. What a pattern reads from the world is left as it stands. */
+    private static PatternParser.BlockResolver turned(Rotation turn) {
+        return name -> MinecraftStateTransformer.INSTANCE.rotate(ShapeBlockResolver.resolveBlock(name), turn);
+    }
+
+    /** The one block of a brush that takes no pattern. */
+    private static Block named(String block, Rotation turn) {
+        if (turn == Rotation.NONE) return new FabricBlockImpl(block);
+        try {
+            return turned(turn).resolve(block);
+        } catch (IllegalArgumentException e) {
+            return new FabricBlockImpl(block);
+        }
+    }
+
+    /** What a brush was made from, and the same brush with its blocks turned, for the slices of a symmetry. */
+    private record Turns(EditorActionPayload from, Map<Rotation, BrushTool> made) {}
+
+    private static final Map<BrushTool, Turns> MADE_FROM = Collections.synchronizedMap(new WeakHashMap<>());
+
+    private static BrushTool turned(ServerPlayerEntity player, BrushTool brush, Rotation turn) {
+        Turns turns = turn == Rotation.NONE ? null : MADE_FROM.get(brush);
+        if (turns == null) return brush;
+        BrushTool same = turns.made().computeIfAbsent(turn, t -> makeBrush(player, turns.from(), t));
+        if (same == null) return brush;
+        same.setMask(brush.getMask());
+        return same;
     }
 
     static void applyBrush(ServerPlayerEntity player, EditorActionPayload p) {
@@ -352,7 +395,7 @@ public final class EditorBrushActionDispatcher {
         if (brush == null) return;
         BlockPos c = p.center() != null ? p.center() : BlockPos.ORIGIN;
         for (SymmetryState.Center at : SymmetryState.centers(player.getUuid(), BlockPos3i.of(c.getX(), c.getY(), c.getZ()))) {
-            BrushApplyExecutor.applyAt(player, brush, at.pos(), p.mask());
+            BrushApplyExecutor.applyAt(player, turned(player, brush, at.turn()), at.pos(), p.mask());
         }
     }
 
@@ -363,20 +406,18 @@ public final class EditorBrushActionDispatcher {
         String shapeType = p.brushType() == null ? "sphere" : p.brushType();
 
         // the same shapes the client's ghost previews (EditorShapes: one place for both)
-        List<Shape> shapes = new ArrayList<>();
-        for (SymmetryState.Center at : SymmetryState.centers(player.getUuid(), pos)) {
-            shapes.add(EditorShapes.at(shapeType, Math.clamp(p.radius(), 1, EditLimits.of(player).maxShapeRadius()), p.amount(), at.pos(), at.flippedY()));
-        }
-
-        Pattern pattern;
+        Map<Shape, Pattern> shapes = new LinkedHashMap<>();
+        Map<Rotation, Pattern> patterns = new EnumMap<>(Rotation.class);
         try {
-            pattern = PatternParser.parse(block, ShapeBlockResolver::resolveBlock);
+            for (SymmetryState.Center at : SymmetryState.centers(player.getUuid(), pos)) {
+                shapes.put(EditorShapes.at(shapeType, Math.clamp(p.radius(), 1, EditLimits.of(player).maxShapeRadius()), p.amount(), at.pos(), at.flippedY()),
+                    patterns.computeIfAbsent(at.turn(), turn -> PatternParser.parse(block, turned(turn))));
+            }
         } catch (IllegalArgumentException e) {
             return;
         }
-        final Pattern fp = pattern;
         SessionEditRunner.click(() -> SessionEditRunner.apply(player, session -> {
-            for (Shape shape : shapes) shape.generatePositions().forEach(sp -> session.setBlockWithPattern(sp, fp));
+            shapes.forEach((shape, pattern) -> shape.generatePositions().forEach(sp -> session.setBlockWithPattern(sp, pattern)));
         }));
     }
 }

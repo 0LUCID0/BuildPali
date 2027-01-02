@@ -359,7 +359,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         floatingRenderer.draw(st, width, height, overlayPanels.editingWorkspace,
             isLeftCollapsed() && isRightCollapsed(), workspaceLayout, layoutBoard,
             minimizedFloating, floatingBlockRects, floatingHost);
-        statusBar.draw(lastLayout.statusBar(), st, () -> toolOptionsPanel.drawSymmetry(st), this::openScreen, visibleControlIds, controlTexts);
+        statusBar.draw(lastLayout.statusBar(), st, () -> toolOptionsPanel.drawSymmetry(st, controlTexts), this::openScreen, visibleControlIds, controlTexts);
         EditorOverlayRenderer.drawOverlays(st, windowManager, overlayPanels, visibleControlIds, controlTexts, overlayHost);
         overlayPanels.drawTutorialOverlay(st, captureLayoutSnapshot(), this.width, this.height, action -> { if (!invokeAction(action)) openScreen(action); });
         EditorToastsRenderer.draw(lastLayout.viewport());

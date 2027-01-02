@@ -222,7 +222,7 @@ SC-03의 옵션 검사와 탭 완성은 `CommandOptionsTest`와 `OptionsSiblingO
 | GUI-05 | 편집 카메라 | Axiom Editor Camera | 완료 | 통합 | `camera.editor_cam_moves_view`, `camera.chunks_follow_camera`, `FirstPersonBuilderModeTest` | `EditorCameraManager`, `CameraChunkSync`, `EditorCameraChunks`, `FirstPersonToolMode` |
 | GUI-06 | 저장한 시점 | Axiom Views | 완료 | 통합 | `views.saved_view_round_trip`, `SavedViewStoreTest` | `SavedViewStore`, `EditorCameraManager` |
 | GUI-07 | 조각 모드·클릭 바꾸기 | Axiom Sculpt / Replace | 완료 | 통합 | `tools.sculpt_mode`, `tools.sculpt_keeps_states`, `tools.click_replace` | `SculptModeHandler`, `ServerSculptHandler`, `ClickInteractionHandler` |
-| GUI-08 | 대칭 | Axiom Symmetry | 완료 | 통합 | `tool.symmetry_mirrors_shape`, `tool.symmetry_rotate4`, `tool.symmetry_slices`, `SymmetryStateTest` | `SymmetryState`, `EditorOpActionDispatcher` |
+| GUI-08 | 대칭 | Axiom Symmetry | 완료 | 통합 | `tool.symmetry_mirrors_shape`, `tool.symmetry_rotate4`, `tool.symmetry_slices`, `tool.symmetry_panel`, `SymmetryStateTest` | `SymmetryState`, `EditorOpActionDispatcher` |
 | GUI-09 | 경로 도구 | Axiom Path Tool | 완료 | 통합 | `tool.path_curve`, `row.path`, `row.path_flat` | `PathLineBuilder`, `CurveCommandHandler`, `CurveGenerator`, `GuiEditorPackets` |
 | GUI-10 | 글자 도구 | Axiom Text Tool | 완료 | 통합 | `tool.text_places_letters`, `ui.text_tool` | `BlockText`, `EditorBrushActionDispatcher`, `TextToolLogic`, `ActiveToolExecutionHandler` |
 | GUI-11 | 바이옴 칠하기 | Axiom Biome Painting | 완료 | 통합 | `tool.biome_paint_undo`, `biome.panel_picks_biome`, `BiomeAutocompleteTest` | `BiomeEdits`, `ShapeBiomeGhostHelper`, `BiomeAutocomplete` |

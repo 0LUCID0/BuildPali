@@ -1,12 +1,16 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.Rotation;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -39,7 +43,8 @@ class SymmetryStateTest {
     @Test
     void everySliceGetsOneAtTheSameDistance() {
         for (int slices : new int[]{3, 5, 6, 12, SymmetryState.MAX_SLICES}) {
-            List<BlockPos3i> all = around("r" + slices, 40, 0);
+            List<BlockPos3i> all = new ArrayList<>(around("r" + slices, 40, 0));
+            all.sort(Comparator.comparingDouble(p -> (Math.toDegrees(Math.atan2(p.getZ() - MIDDLE.getZ(), p.getX() - MIDDLE.getX())) + 361.5) % 360));
             assertEquals(slices, all.size());
             for (int i = 0; i < slices; i++) {
                 int dx = all.get(i).getX() - MIDDLE.getX(), dz = all.get(i).getZ() - MIDDLE.getZ();
@@ -56,6 +61,30 @@ class SymmetryStateTest {
         assertEquals(List.of(MIDDLE), around("xzr6", 0, 0));
         List<BlockPos3i> near = around("r64", 1, 0);
         assertEquals(near.size(), new HashSet<>(near).size());
+    }
+
+    private static String turns(String axes, int dx, int dz) {
+        SymmetryState.set(PLAYER, axes, MIDDLE);
+        return SymmetryState.centers(PLAYER, at(dx, dz)).stream().filter(c -> c.turn() != Rotation.NONE)
+            .map(c -> (c.pos().getX() - MIDDLE.getX()) + "," + (c.pos().getZ() - MIDDLE.getZ()) + " " + c.turn().getDegrees())
+            .collect(Collectors.joining("; "));
+    }
+
+    @Test
+    void blocksTurnOnlyInSlicesThatAreWholeQuarterTurnsAway() {
+        String quarters = "0,10 90; -10,0 180; 0,-10 270";   // clockwise from above: east, south, west, north
+        assertEquals(quarters, turns("r4", 10, 0));
+        assertEquals(quarters, turns("r8", 10, 0));
+        assertEquals(quarters, turns("r64", 10, 0));
+        assertEquals("-10,0 180", turns("r2", 10, 0));
+        assertEquals("-10,0 180", turns("r6", 10, 0));
+        assertEquals("", turns("r3", 10, 0));
+        assertEquals("", turns("xz", 10, 7));
+    }
+
+    @Test
+    void whereSlicesMeetTheTurnedOneCounts() {
+        assertEquals("0,2 90; -2,0 180; 0,-2 270", turns("r64", 2, 0));
     }
 
     @Test

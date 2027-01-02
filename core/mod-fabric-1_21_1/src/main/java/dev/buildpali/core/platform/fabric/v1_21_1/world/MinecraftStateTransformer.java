@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.world;
 
+import dev.buildpali.api.world.Block;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform;
 import net.minecraft.block.BlockState;
 import net.minecraft.registry.Registries;
@@ -65,6 +66,18 @@ public final class MinecraftStateTransformer implements ClipboardTransform.State
         if (state == null) return ClipboardTransform.DEFAULT_STATES.flip(blockState, axis);
         // FRONT_BACK inverts X (east <-> west), LEFT_RIGHT inverts Z (north <-> south).
         return format(state.mirror(axis == ClipboardTransform.FlipAxis.X ? BlockMirror.FRONT_BACK : BlockMirror.LEFT_RIGHT));
+    }
+
+    /** {@code block} turned about the vertical axis, with its data; as it is when it has no direction or isn't known. */
+    public Block rotate(Block block, ClipboardTransform.Rotation rotation) {
+        Identifier id = Identifier.tryParse(block.getId());
+        if (rotation == ClipboardTransform.Rotation.NONE || id == null || !Registries.BLOCK.containsId(id)) return block;
+        BlockState was = FabricBlockStates.withProperties(Registries.BLOCK.get(id).getDefaultState(), block.getProperties());
+        BlockState now = was.rotate(toMinecraft(rotation));
+        if (now == was) return block;
+        Block out = block;
+        for (Map.Entry<String, String> e : FabricBlockStates.propertiesOf(now).entrySet()) out = out.withProperty(e.getKey(), e.getValue());
+        return out;
     }
 
     /** Clockwise as seen from above, matching ClipboardTransform's position rotation (east -> south). */

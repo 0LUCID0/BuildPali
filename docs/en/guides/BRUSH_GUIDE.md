@@ -84,6 +84,8 @@ Configure the brush currently held in your hand without retyping the brush comma
 /bp custom brush load cliff_sculpt
 ```
 
+With slices, blocks that have a direction (stairs, logs, doors) turn with their place in every slice that is a whole number of quarter turns away: build a round tower in 4 slices and all its stairs face outwards. With 8 slices only every second one turns; the slices in between keep the direction you typed. The shape itself is not turned.
+
 ---
 
 ## 4. Utility Wands (`/bp tool bind`)
