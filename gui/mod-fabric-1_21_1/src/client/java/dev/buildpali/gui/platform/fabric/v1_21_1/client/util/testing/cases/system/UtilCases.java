@@ -952,18 +952,22 @@ public final class UtilCases {
         GuiEditorPackets.selectPos(2, new BlockPos(r.getX() + 119, Math.min(319, yLo + 59), r.getZ() + 119));
     }
 
-    /** How many of a few cells all over the box, and of the repeated line, hold stone. */
+    /** How many of a few cells all over the box, and of the repeated line, hold stone on the server: the client sees it some ticks later. */
     private static int cancelStone() {
+        return onServer(server -> cancelStone(server.getOverworld()), -1);
+    }
+
+    private static int cancelStone(net.minecraft.world.World world) {
         BlockPos r = regionMin(193);
         int yLo = r.getY() + 14, yHi = Math.min(319, yLo + 59), stone = 0;
         for (int x = -40; x <= 119; x += 53) {
             for (int z = -40; z <= 119; z += 53) {
                 for (int y : new int[]{yLo, (yLo + yHi) / 2, yHi}) {
-                    if (isBlock(new BlockPos(r.getX() + x, y, r.getZ() + z), "minecraft:stone")) stone++;
+                    if (world.getBlockState(new BlockPos(r.getX() + x, y, r.getZ() + z)).isOf(Blocks.STONE)) stone++;
                 }
             }
         }
-        for (int i = 0; i < 400; i += 3) if (isBlock(cancelLineCell(i), "minecraft:stone")) stone++;
+        for (int i = 0; i < 400; i += 3) if (world.getBlockState(cancelLineCell(i)).isOf(Blocks.STONE)) stone++;
         return stone;
     }
 
@@ -998,7 +1002,7 @@ public final class UtilCases {
             case 2 -> {
                 if (!en && !ko) return false;
                 int left = cancelStone();
-                if (left > 0) CANCEL_WRONG.append(" the cancelled set left ").append(left).append(" of its cells;");
+                if (left != 0) CANCEL_WRONG.append(" the cancelled set left ").append(left).append(" of its cells;");
                 BlockPos r = regionMin(193);
                 cancelMark = CHAT.size();
                 runCommand("edit set stone at=" + r.getX() + "+$i," + (r.getY() + 2) + "," + r.getZ() + "+$j for=(j=0..19,i=0..19)");
@@ -1012,7 +1016,7 @@ public final class UtilCases {
             case 4 -> {
                 if (!chatSince(cancelMark, "Earlier parts of that edit") && !chatSince(cancelMark, "그 편집이 앞서 바꾼")) return false;
                 int left = cancelStone();
-                if (left > 0) CANCEL_WRONG.append(" the cancelled line left ").append(left).append(" cells;");
+                if (left != 0) CANCEL_WRONG.append(" the cancelled line left ").append(left).append(" cells;");
                 if (isBlock(cancelLineCell(399), "minecraft:stone")) CANCEL_WRONG.append(" the line ran to its end;");
                 cancelMark = CHAT.size();
                 cancelSelect();
@@ -1027,7 +1031,7 @@ public final class UtilCases {
                 cancelStage = 6;
             }
             default -> {
-                if (cancelStone() > 0) return false;
+                if (cancelStone() != 0) return false;
                 if (!chatSince(cancelMark, "runs to its end") && !chatSince(cancelMark, "끝까지 갑니다")) {
                     CANCEL_WRONG.append(" an undo did not say it runs to its end;");
                 }

@@ -26,7 +26,7 @@ import org.slf4j.LoggerFactory;
  * 예: /bp custom arguments add blocks stone,dirt,grass_block
  *     /bp edit set $blocks  -> stone,dirt,grass_block 으로 치환
  *
- * <p>In a command: {@code $name} anywhere in a word, {@code $name.2} the second item of a list, {@code $$} a plain
+ * <p>In a command: {@code $name} anywhere in a word, {@code $name[1]} the second item of a list, {@code $$} a plain
  * {@code $} ({@link ValueTemplate} owns the notation). A name that is no variable is refused. Players' variables and
  * the global ones set by an admin are saved (config/buildpali_args.json) and come back after a restart.
  */
@@ -269,7 +269,7 @@ public class ArgsService {
         return new PlayerScope(playerId);
     }
 
-    /** The names a player's command line can use ({@code $name}); item n of a comma list is its part {@code .n}. */
+    /** The names a player's command line can use ({@code $name}); an item of a comma list is {@code $name[0]}. */
     private final class PlayerScope implements ValueTemplate.Scope {
         private final String playerId;
 
@@ -283,11 +283,13 @@ public class ArgsService {
         }
 
         @Override
-        public String part(String name, String part) {
-            if (!part.matches("[0-9]{1,6}")) return null;
-            List<String> items = MaskParser.splitTop(getArg(playerId, name), ',', false);
-            int n = Integer.parseInt(part);
-            return n >= 1 && n <= items.size() ? unweighted(items.get(n - 1)) : null;
+        public List<String> items(String name) {
+            String value = getArg(playerId, name);
+            if (value == null) return null;
+            List<String> items = new ArrayList<>();
+            if (value.trim().isEmpty()) return items;
+            for (String item : MaskParser.splitTop(value, ',', false)) items.add(unweighted(item));
+            return items;
         }
 
         @Override
@@ -298,7 +300,7 @@ public class ArgsService {
 
     /**
      * 명령어 내 $변수 치환 (기호는 {@link ValueTemplate})
-     * 예: "set $blocks" -> "set stone,dirt,grass_block"; "set $blocks.2" -> "set dirt"; "$$" -> "$"
+     * 예: "set $blocks" -> "set stone,dirt,grass_block"; "set $blocks[1]" -> "set dirt"; "$$" -> "$"
      *
      * @throws InputException naming the variable that does not exist (and a close name), or a place that cannot be read
      */

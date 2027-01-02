@@ -6,6 +6,7 @@ import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.logic.expression.ExpressionParser;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -30,16 +31,16 @@ class ValueTemplateTest {
         }
 
         @Override public String value(String name) { return values.get(name); }
-        @Override public String part(String name, String part) {
-            String[] items = values.get(name).split(",");
-            return part.matches("[1-9]") && Integer.parseInt(part) <= items.length ? items[Integer.parseInt(part) - 1] : null;
+        @Override public List<String> items(String name) {
+            String value = values.get(name);
+            return value.isEmpty() ? new ArrayList<>() : Arrays.asList(value.split(","));
         }
         @Override public Collection<String> names() { return values.keySet(); }
         @Override public boolean optionalPlaces() { return optional; }
     }
 
     private static final Values SCOPE = new Values(false, "wall", "stone,dirt", "r", "10", "half", "0.5", "tricky", "$r $$ $calc(1)",
-        "word", "stone", "wall_top", "glass", "size", "5,10", "low", "-3", "x", "10", "huge", "1e999");
+        "word", "stone", "one", "1", "nothing", "", "span", "1..5", "wall_top", "glass", "size", "5,10", "low", "-3", "x", "10", "huge", "1e999");
 
     private static String fill(String text) {
         return ValueTemplate.fill(text, SCOPE, ExpressionParser.VALUES);
@@ -64,10 +65,52 @@ class ValueTemplateTest {
 
     @Test
     void partsAreFilledOrRefused() {
-        assertEquals("dirt!", fill("$wall.2!"));
-        refused("no_part", 2, "a $wall.3");
+        assertEquals("stone dirt!", fill("$wall[0] $wall[1]!"));
+        assertEquals("dirt dirt stone", fill("$wall[$one] $wall[$(one)] $word[0]"));
+        assertEquals("3", fill("$calc($size[0]-$one*2)"));
+        assertEquals("5,12", ValueTemplate.numbers("$size[0],$size[$one]+2", SCOPE, ExpressionParser.VALUES));
+        assertEquals("2 1 0", fill("$wall.length $word.length $nothing.length"));
+        assertEquals("0..1", ValueTemplate.numbers("0..$wall.length-1", SCOPE, ExpressionParser.VALUES));
+        refused("no_item", 2, "a $wall[2]");
+        refused("item_not_whole", 0, "$wall[$half]");
+        refused("item_not_whole", 0, "$wall[$word]");
+        for (String no : new String[]{"$wall[-1]", "$wall[0..1]", "$wall[$one-1]", "$wall[x]"}) refused("not_an_index", 0, no);
+        refused("unknown_name", 0, "$zzzzzzzz[0]");
+        refused("unknown_name", 6, "$wall[$zzzzzzzz]");
         refused("no_part", 0, "$wall.x");
-        refused("unknown_name", 0, "$zzzzzzzz.1");
+        InputException number = assertThrows(InputException.class, () -> fill("$wall.1"));
+        assertTrue(number.getMessage().contains("has no part .1, only .length"), number.getMessage());
+    }
+
+    @Test
+    void aBlockStateAfterAValueIsNoItem() {
+        assertEquals("stone[facing=north] dirt[axis=x]", fill("$word[facing=north] $wall[1][axis=x]"));
+        assertEquals("stone[level=10]", fill("$word[level=$r]"));
+        assertEquals("stone[0] stone[] stone[", fill("$(word)[0] $word[] $word["));
+    }
+
+    @Test
+    void aFunctionFillsTheItemsOfItsOwnNames() {
+        assertEquals("sign(a,'$n[0] dirt',n=1..2)", fill("sign(a,'$n[0] $wall[1]',n=1..2)"));
+        assertEquals("sign(a,'$n[$(i)]',n=1..2,i=0..1)", fill("sign(a,'$n[$i]',n=1..2,i=0..1)"));
+        assertEquals("sign(a,'$n.length',n=1..2)", fill("sign(a,'$n.length',n=1..2)"));
+    }
+
+    @Test
+    void aRangeGoesThroughTheItemsOfAValue() {
+        assertEquals(Arrays.asList("stone", "dirt"), expand("$b", "b", "$wall"));
+        assertEquals(Arrays.asList("stone"), expand("$b", "b", "$(word)"), "one item: once");
+        assertEquals(Arrays.asList("1..5"), expand("$b", "b", "$span"), "a value is its items, never a range to read");
+        assertEquals(Arrays.asList("1", "2"), expand("$i", "i", "1..$wall.length"));
+        assertEquals("msg.parse.template.nothing_left", assertThrows(InputException.class, () -> expand("$b", "b", "$nothing")).getKey());
+        Map<String, String> two = new LinkedHashMap<>();
+        two.put("block", "$wall");
+        two.put("i", "1..3");
+        List<String> out = new ArrayList<>();
+        for (ValueTemplate.Scope each : ValueTemplate.combinations(two, "$i!=2", SCOPE, ExpressionParser.VALUES)) {
+            out.add(ValueTemplate.fill("$block $i", each, ExpressionParser.VALUES));
+        }
+        assertEquals(Arrays.asList("stone 1", "stone 3", "dirt 1", "dirt 3"), out);
     }
 
     @Test
@@ -138,7 +181,7 @@ class ValueTemplateTest {
         assertEquals("10*2+1", fill("$r*2+1"));
         assertEquals("21", fill("$calc($r*2+1)"));
         assertEquals("5", fill("$calc($(r) * $half)"));
-        assertEquals("30 9 -9", fill("$calc($size.2*3) $calc($low**2) $calc(-3**2)"), "a value is one number, sign and all");
+        assertEquals("30 9 -9", fill("$calc($size[1]*3) $calc($low**2) $calc(-3**2)"), "a value is one number, sign and all");
         assertEquals("12", fill("$calc($x + 2)"), "$x is a value, x the place of a cell");
         assertEquals("0.3", fill("$calc(0.1+0.2)"));
         assertEquals("3 4", fill("$calc(max(1, (3))) $calc(2**2)"));
@@ -152,7 +195,7 @@ class ValueTemplateTest {
     @Test
     void aCalculationWrittenAnotherWayIsRefusedWithItsNotation() {
         String[][] slips = {{"$calc(r*2)", "$calc($r*2)"}, {"$calc(R * half)", "$calc($r * $half)"}, {"$(r+1)", "$calc($r+1)"},
-            {"$(1+1)", "$calc(1+1)"}, {"$($r*(2+1))", "$calc($r*(2+1))"}, {"$calc(max(r, $size.2))", "$calc(max($r, $size.2))"},
+            {"$(1+1)", "$calc(1+1)"}, {"$($r*(2+1))", "$calc($r*(2+1))"}, {"$calc(max(r, $size[1]))", "$calc(max($r, $size[1]))"},
             {"$calc(x + 1)", "$calc($x + 1)"}};
         for (String[] slip : slips) {
             InputException e = refused("write_as", 0, slip[0]);
@@ -188,7 +231,7 @@ class ValueTemplateTest {
         assertEquals(Arrays.asList("-1", "0", "1"), expand("$i", "i", "-1..1"));
         assertEquals(Arrays.asList("7"), expand("$r", "r", "7..7"), "the inner name hides the outer");
         assertEquals("10", fill("$r"), "and only inside");
-        assertThrows(InputException.class, () -> expand("$i.1", "i", "1..2"));
+        assertThrows(InputException.class, () -> expand("$i[1]", "i", "1..2"));
     }
 
     @Test
@@ -221,7 +264,7 @@ class ValueTemplateTest {
         assertEquals("mywall", capital.getArgs()[1], "the small name is shown, not taken silently");
         assertEquals("a", ValueTemplate.soleName("$a"));
         assertEquals("a", ValueTemplate.soleName("$(a)"));
-        for (String text : new String[]{"a", "$", "$a.1", "$a b", "$(a", "$$a"}) assertNull(ValueTemplate.soleName(text), text);
+        for (String text : new String[]{"a", "$", "$a.b", "$a[0]", "$a b", "$(a", "$$a"}) assertNull(ValueTemplate.soleName(text), text);
     }
 
     // What templates will not become (COMMAND_FORM_DESIGN section 4).

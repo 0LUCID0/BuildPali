@@ -46,14 +46,17 @@ class ArgsServiceTest {
     @Test
     void aPartIsOneItemWithoutItsWeight() {
         args.setArg(P, "tl", "weight(5,grass_block),dirt,weight(2,if(solid(),stone,sand))");
-        assertEquals("set grass_block", args.resolveArgs(P, "set $tl.1"));
-        assertEquals("set dirt", args.resolveArgs(P, "set $tl.2"));
-        assertEquals("set if(solid(),stone,sand)", args.resolveArgs(P, "set $tl.3"));
-        for (String gone : List.of("$tl.0", "$tl.4", "$tl.x")) {
-            assertEquals("msg.parse.template.no_part",
+        assertEquals("set grass_block", args.resolveArgs(P, "set $tl[0]"));
+        assertEquals("set dirt", args.resolveArgs(P, "set $tl[1]"));
+        assertEquals("set if(solid(),stone,sand)", args.resolveArgs(P, "set $tl[2]"));
+        for (String gone : List.of("$tl[3]", "$tl[30]")) {
+            assertEquals("msg.parse.template.no_item",
                 assertThrows(InputException.class, () -> args.resolveArgs(P, gone), gone).getKey());
         }
-        assertEquals("dirt", args.resolveArgs(P, "$terrain.2"), "a built-in list");
+        assertEquals("dirt", args.resolveArgs(P, "$terrain[1]"), "a built-in list");
+        assertEquals("3", args.resolveArgs(P, "$tl.length"));
+        args.setArg(P, "one", "stone");
+        assertEquals("1 stone", args.resolveArgs(P, "$one.length $one[0]"));
     }
 
     @Test

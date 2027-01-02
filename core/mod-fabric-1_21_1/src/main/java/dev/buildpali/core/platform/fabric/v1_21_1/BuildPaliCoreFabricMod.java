@@ -237,7 +237,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
 
     // ========== Mod Initializer Lifecycle ==========
 
-    /** The list files ({@code config/buildpali/lists}) that {@code n=list(names)} reads. */
+    /** The list files ({@code config/buildpali/lists}) that {@code name=list(names)} reads. */
     public static dev.buildpali.core.logic.command.syntax.ValueListFiles valueLists() {
         return new dev.buildpali.core.logic.command.syntax.ValueListFiles(
             FabricLoader.getInstance().getConfigDir().resolve("buildpali").resolve("lists"));

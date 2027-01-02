@@ -352,7 +352,7 @@ tasks.register("editorPairCommand") {
     group = "verification"
     description = "Writes the command that starts a game client to build/editor-pair/client.json"
     val run = tasks.named<JavaExec>("runClient")
-    dependsOn(run.map { it.taskDependencies })
+    dependsOn(run.get().taskDependencies)   // what the client needs, not the client: run.map { } would start the game itself
     val out = layout.buildDirectory.file("editor-pair/client.json")
     doLast {
         val client = run.get()

@@ -337,29 +337,28 @@ public final class BlockEntityPolicyCases {
                     + "+$r*2," + y + "+$f*3," + (z + 7) + " dir=down hollow=false diameter=false scale=1 object=false mask=air()|#leaves"
                     + " seed=7 for=(f=1..2,r=1..$f+2,where=($f+$r)%2==0)"));
                 stepUntil(10, 400, () -> countOf(MC, 385, "minecraft:stone_bricks") + countOf(MC, 385, "minecraft:mossy_stone_bricks") >= 8);
-                // cancelled while it runs: the lines still waiting do not run, and what was placed is one undo step
+                // stopped while it runs: the lines still waiting do not run, and what was placed is one undo step (a cancel: jobs.cancel_takes_back)
                 int[] placed = new int[1], before = new int[1];
-                step(20, () -> runCommand("edit set clay at=" + x + "+$a," + y + "+$c," + z + "+$b for=(c=10..11,a=1..10,b=1..10,d=1..5)"));   // 1000 lines: the cancel comes in time
-                // once two cells are there: a cancel in the tick of the first line takes that line back, and nothing is left
+                step(20, () -> runCommand("edit set clay at=" + x + "+$a," + y + "+$c," + z + "+$b for=(c=10..11,a=1..10,b=1..10,d=1..5)"));   // 1000 lines: the stop comes in time
+                // once two cells are there: what those lines placed stays
                 stepUntil(1, 400, () -> countOf(MC, 385, "minecraft:clay") >= 2);
                 step(0, () -> {
                     before[0] = countOf(MC, 385, "minecraft:clay");
-                    runCommand("system job cancel");
+                    runCommand("system job stop");
                 });
                 // the server has dealt with it: a slow client runs thirty ticks at once, before the last cells reach it
                 stepUntil(2, 400, () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.bpJobs() == 0);
                 step(30, () -> {
                     placed[0] = countOf(MC, 385, "minecraft:clay");
-                    problemUnless(placed[0] >= before[0] - 1 && placed[0] < 200,
-                        "cancelled at " + before[0] + " cells of 200, left with " + placed[0]);   // the running line goes back, the ones before it stay
+                    problemUnless(placed[0] >= before[0] && placed[0] < 200, "stopped at " + before[0] + " cells of 200, left with " + placed[0]);
                 });
                 step(20, () -> {
-                    problemUnless(countOf(MC, 385, "minecraft:clay") == placed[0], "the cancelled line went on");
+                    problemUnless(countOf(MC, 385, "minecraft:clay") == placed[0], "the stopped line went on");
                     if (placed[0] > 0) runCommand("history undo block");
                 });
                 step(20, () -> {
-                    problemUnless(countOf(MC, 385, "minecraft:clay") == 0, "one undo left clay of the cancelled line");
-                    problemUnless(countOf(MC, 385, "minecraft:oak_sign") == 8, "the undo went further than the cancelled line");
+                    problemUnless(countOf(MC, 385, "minecraft:clay") == 0, "one undo left clay of the stopped line");
+                    problemUnless(countOf(MC, 385, "minecraft:oak_sign") == 8, "the undo went further than the stopped line");
                     runCommand("custom macro record harness_for");
                 });
                 long[] from = new long[1];
@@ -374,7 +373,7 @@ public final class BlockEntityPolicyCases {
                     String chat = ToolSweepCases.chatTail();
                     problemUnless(chat.matches("(?s).*harness_for.*\\D1( commands|개).*"), "the macro is not one line: " + chat);
                     runCommand("custom macro delete harness_for");
-                    seen.append(" cancelled after ").append(placed[0]);
+                    seen.append(" stopped after ").append(placed[0]);
                 });
                 step(10, () -> seen.append(" 100 lines in at most ").append(System.currentTimeMillis() - from[0]).append(" ms, done"));
             },
@@ -403,12 +402,29 @@ public final class BlockEntityPolicyCases {
                         problems.add("list file: " + e);
                     }
                 });
-                step(2, () -> runCommand("edit set sign(oak_sign,'$n.1 $n.2') at=" + r.getX() + "+$i," + r.getY() + "," + r.getZ()
-                    + " for=(i=1..10,n=list(harness_names,$i))"));
+                step(2, () -> runCommand("edit set sign(oak_sign,'$name[0] $name[1]') at=" + r.getX() + "+1+$i," + r.getY() + "," + r.getZ()
+                    + " for=(i=0..9,name=list(harness_names,$i))"));
                 stepUntil(10, 400, () -> countOf(MC, 387, "minecraft:oak_sign") == 3);
                 step(4, () -> {
                     String read = signLines(r.add(1, 0, 0), r.add(10, 0, 0));
                     problemUnless(read.equals("|Kim 101|Lee 102|박 103|"), "signs " + read);
+                });
+                // a list in a variable: each item at the place of its number, then the items one after another
+                step(2, () -> {
+                    runCommand("custom arguments add harness_wall weight(3,gold_block),iron_block,emerald_block");
+                    runCommand("edit set $harness_wall[$i] at=" + r.getX() + "+$i," + (r.getY() + 2) + "," + r.getZ()
+                        + " for=(i=0..$harness_wall.length-1)");
+                });
+                step(20, () -> {
+                    String[] wall = {"gold_block", "iron_block", "emerald_block"};
+                    for (int i = 0; i < wall.length; i++) {
+                        problemUnless(isBlock(r.add(i, 2, 0), "minecraft:" + wall[i]), "item " + i + " is not " + wall[i]);
+                    }
+                    runCommand("edit replace $block air for=(block=$harness_wall) box=" + corner(r, 0, 2, 0) + ".." + corner(r, 9, 2, 9));
+                });
+                step(20, () -> {
+                    for (int i = 0; i < 3; i++) problemUnless(isBlock(r.add(i, 2, 0), "minecraft:air"), "item " + i + " was not replaced");
+                    runCommand("custom arguments delete harness_wall");
                 });
                 step(2, () -> runCommand("edit set stone box=" + corner(r, 0, 4, 0) + ".." + corner(r, 10, 4, 10)));
                 step(20, () -> runCommand("edit set gold_block at=" + corner(r, 5, 4, 5)));
@@ -430,8 +446,8 @@ public final class BlockEntityPolicyCases {
             () -> {
                 if (MouseCases.seen.toString().contains("threw")) problems.add("a step threw:" + MouseCases.seen);
                 if (!seen.toString().contains(" done")) problems.add("the checks did not all run");
-                return (problems.isEmpty() ? "PASS 3 signs from a file, 28 cells near gold" : "FAIL " + problems) + " ||" + seen;
-            }, 4));
+                return (problems.isEmpty() ? "PASS 3 signs from a file, 3 items of a variable, 28 cells near gold" : "FAIL " + problems) + " ||" + seen;
+            }, 6));
 
         // spaced() keeps its distance in a real edit, spaced2d() puts flowers on the ground, a bayer gradient is half and half
         CASES.add(new Case("pattern.spaced_and_dither", 386,

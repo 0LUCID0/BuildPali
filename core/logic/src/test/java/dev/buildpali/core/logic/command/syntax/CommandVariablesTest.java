@@ -38,6 +38,11 @@ class CommandVariablesTest {
         }
 
         @Override
+        public List<String> items(String name) {
+            return name.equals("wall") ? Arrays.asList("stone", "5", "dirt") : null;
+        }
+
+        @Override
         public Collection<String> names() {
             return VALUES.keySet();
         }
@@ -235,7 +240,10 @@ class CommandVariablesTest {
         assertEquals(Arrays.asList("$r", "$rim", "$calc("), choices("/bp generate sphere stone $", true), "numbers only");
         assertEquals(Arrays.asList("$r", "$rim"), choices("bp edit set $calc($", false), "inside a calculation too");
         assertEquals(12, CommandVariables.typed("bp edit set $r", CATEGORIES::contains).start);
-        for (String none : new String[]{"bp edit set $$", "bp edit set r", "bp custom arguments add x $w", "bp myalias $w", "say $w"}) {
+        assertEquals(Arrays.asList("$wall[0]", "$wall[1]", "$wall[2]"), choices("bp edit set $wall[", false), "the items of a list");
+        assertEquals(Arrays.asList("$wall[1]"), choices("bp edit set $wall[1", false));
+        assertEquals(Arrays.asList("$wall[1]"), choices("/bp generate sphere stone $wall[", true), "numbers only");
+        for (String none : new String[]{"bp edit set $$", "bp edit set oak[", "bp edit set $wall[f", "bp edit set r", "bp custom arguments add x $w", "bp myalias $w", "say $w"}) {
             assertNull(CommandVariables.typed(none, CATEGORIES::contains), none);
         }
     }

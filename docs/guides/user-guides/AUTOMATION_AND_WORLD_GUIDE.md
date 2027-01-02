@@ -56,7 +56,9 @@
 
 # 숫자 자리는 수식 자동 계산, 텍스트가 섞인 자리는 $calc(...) 사용
 /bp edit set $roof
-/bp edit set $roof.2                              # 목록의 두 번째 항목만 사용
+/bp edit replace $block air for=(block=$roof)     # 목록의 항목마다 한 번씩
+/bp edit set $roof[0]                              # 항목 하나. 0부터 셈
+/bp edit set $roof[$i] at=100+$i,64,0 for=(i=0..$roof.length-1)   # 번호 자체가 필요할 때
 /bp generate sphere stone $r*2+1 at=100+$r,64,0
 /bp edit set "sign(oak_sign,'$calc($r*2)층')"
 
