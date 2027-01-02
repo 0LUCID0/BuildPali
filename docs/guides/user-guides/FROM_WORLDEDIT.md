@@ -180,7 +180,7 @@ WorldEdit·FAWE에도 있는 기능은 그렇다고 적었습니다. 양쪽 문�
 FAWE는 큰 편집을 서버 스레드 밖에서 처리합니다. WorldEdit는 한꺼번에 놓습니다. 틱마다 나누어 놓자는 요청에 개발자가 가까운 계획이 없다고 답했습니다([EngineHub/WorldEdit#2505](https://github.com/EngineHub/WorldEdit/issues/2505)). BuildPali는 편집을 **작업**으로 만듭니다.
 
 - 무거운 계산(도형, 식, 미로)은 서버 스레드 밖에서 하고, 블록 쓰기는 틱 끝마다 정해진 시간 안에서 나눠 합니다. 그래서 큰 편집 중에도 서버가 멈추지 않습니다(`NF-05`).
-- 작업은 서버 전체 대기열에 들어갑니다. 한 사람의 큰 편집이 다른 사람을 막지 않고, 같은 사람의 편집은 보낸 순서대로 적용됩니다(`NF-04`, `PlayerWorkQueue`, `JobFootprint`).
+- 작업은 서버 전체 대기열에 들어갑니다. 한 사람의 큰 채우기나 바꾸기는 떨어진 곳에서 일하는 다른 사람을 막지 않고(되돌리기와 붙여넣기처럼 범위를 미리 알 수 없는 작업은 차례를 기다림), 같은 사람의 편집은 보낸 순서대로 적용됩니다(`NF-04`, `PlayerWorkQueue`, `JobFootprint`).
 - 큰 편집은 섹션(16×16×16) 단위로 통째로 씁니다(`REG-11`). 빛은 바닐라와 같은 결과로 다시 계산합니다(`NF-07`).
 - 작업을 다룹니다: `/bp system job status|list|pause|resume|stop|cancel [id|all]`. `stop`은 바뀐 블록을 남기고, `cancel`은 되돌립니다.
 - 한도를 넘는 편집은 확인을 받고 실행합니다(`system configuration limit`, `system configuration timeout`, 확인은 `system job confirm`).

@@ -3,7 +3,7 @@
 Parts:
 - Server: one of our own folder and world, started from the built core jar
 - Player: the benchmark's bot plus raw BuildPali packets
-- permissions, packets, other_version, two_players, same_block, restart, broken_step, half_saved, kill: the checks, each printing PASS or FAIL with what was seen
+- permissions, packets, other_version, two_players, same_block, same_block_restart, restart, broken_step, half_saved, kill: the checks, each printing PASS or FAIL with what was seen
 """
 import argparse
 import glob
@@ -285,6 +285,42 @@ def same_block(s):
     time.sleep(1)
 
 
+def same_block_restart(s):
+    """The same over a restart between the edits and the undos, one cell high and with whole sections (CMD-HISTORY-21)."""
+    places = [((0, 130, 0), (20, 130, 0)), ((0, 144, 0), (47, 175, 31))]
+    a, b = s.player("Alice", op=True), s.player("Bob", op=True)
+    done = True
+    for lo, hi in places:
+        done &= edit(s, a, lo, hi, "gold_block")
+        time.sleep(2)
+        done &= edit(s, b, (16, lo[1], lo[2]), (hi[0] + 16, hi[1], hi[2]), "gold_block")
+        time.sleep(2)
+    a.close()
+    b.close()
+    time.sleep(1)
+    s.stop()
+    s.start()
+    s.rc.cmd("forceload add 0 0 127 127")
+    s.wait(60, lambda: "passed" in s.rc.cmd("execute if loaded 63 130 31").lower())
+    a, b = s.player("Alice", op=True), s.player("Bob", op=True)
+    for lo, hi in reversed(places):
+        both, end = (16, lo[1], lo[2]), (hi[0] + 16, hi[1], hi[2])
+        a.bp("history undo")
+        gone = s.wait(20, lambda: s.has(lo, "air") and s.has((15, hi[1], hi[2]), "air"))
+        time.sleep(2)
+        check(f"same_restart.{hi[0] + 1}_wide.undo_keeps_what_the_other_set", done and gone and all(s.has(c, "gold_block") for c in (both, hi, end)),
+              f"edits={done} gone={gone} {a.messages()[-2:]}")
+    for lo, hi in reversed(places):
+        both, end = (16, lo[1], lo[2]), (hi[0] + 16, hi[1], hi[2])
+        b.bp("history undo")
+        check(f"same_restart.{hi[0] + 1}_wide.the_others_undo_gives_the_start_back",
+              s.wait(20, lambda: all(s.has(c, "air") for c in (both, hi, end))), b.messages()[-2:])
+        time.sleep(1)
+    a.close()
+    b.close()
+    time.sleep(1)
+
+
 def edit(s, p, lo, hi, block):
     select(p, lo, hi)
     p.bp("edit set " + block)
@@ -528,7 +564,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--work-dir", default=os.path.join(os.path.expanduser("~"), "dev-out", "bp-server-safety"))
     p.add_argument("--ready-server", default=os.path.join(os.path.expanduser("~"), "dev-out", "bp-bench-ab", "fabric"))
-    p.add_argument("--only", default="permissions,packets,other_version,two_players,same_block,restart,broken_step,half_saved,kill")
+    p.add_argument("--only", default="permissions,packets,other_version,two_players,same_block,same_block_restart,restart,broken_step,half_saved,kill")
     p.add_argument("--accept-eula", action="store_true")
     args = p.parse_args()
     if not args.accept_eula:

@@ -68,7 +68,9 @@
 
 - 한 플레이어의 작업은 하나씩, 내린 순서대로 실행됩니다(`MAX_CONCURRENT_JOBS_PER_PLAYER = 1`).
 - 여러 플레이어의 작업은 **범위가 겹치면 순서대로, 겹치지 않으면 동시에** 돕니다. 결과가 실행 순서에 따라 달라지지 않게 하려는 것입니다.
-- 범위는 `JobFootprint`가 정합니다. 선택 상자 안에만 쓰는 명령(set, replace, walls, faces, outline, hollow, naturalize, smooth, center, overlay)만 상자 +1칸을 범위로 갖습니다. 나머지(브러시, 붙여넣기 등)는 `UNKNOWN`이고, 모든 작업과 겹치는 것으로 칩니다.
+- 범위는 `JobFootprint`가 정합니다. 선택 상자 안에만 쓰는 명령(set, replace, walls, faces, outline, hollow, naturalize, smooth, center, overlay)만 상자 +1칸을 범위로 갖습니다. 나머지(브러시, 붙여넣기, 되돌리기 등)는 `UNKNOWN`이고, 모든 작업과 겹치는 것으로 칩니다.
+- 알려진 한계: 되돌리기는 자기 단계의 상자를 알지만 대기열에 알리지 않아, 도는 동안 다른 사람의 떨어진 편집도 기다립니다. 상자를 알리려면 차례가 왔을 때 정해야 하고(기다리는 동안 되돌릴 단계가 바뀔 수 있음), 엔티티·바이옴·여러 월드가 든 단계와 다른 사람의 단계를 고쳐 쓰는 몫은 `UNKNOWN`으로 남겨야 합니다. 상자를 작게 잡으면 두 작업이 섞여 결과가 순서에 따라 달라집니다.
+- 되돌리기와 다시 하기는 자기 기록의 잠금을 끝까지 쥡니다(겹친 400만 칸에서 몇 초). 서버 스레드는 그 잠금을 기다리면 안 되므로 `HistoryServiceImpl`의 읽기는 시작 전 목록을 받고, 그사이의 기록은 줄에 섰다가 끝에 들어갑니다. 기다려도 되는 일(`history rollback`, `branch use`, 외부 프로그램의 되돌리기)은 대기열로 보냅니다.
 - 매 틱 쓰기 몫은 대기열들이 돌아가며 나눠 씁니다(`FabricWorldAccess.drain`).
 - 남은 시간은 `JobEta`가 계산해 `/bp system job list`와 GUI 작업 목록에 보여 줍니다.
 - 클립보드 붙여넣기, 도구, 브러시처럼 `SessionEditRunner`로 가는 편집도 `SessionEditRunner.inOrder`로 같은 대기열을 탑니다.

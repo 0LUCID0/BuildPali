@@ -11,6 +11,7 @@ import dev.buildpali.api.history.HistoryService;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.core.logic.history.HistoryServiceImpl;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.KnownBuilders;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.OwnedBuilder;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
@@ -25,6 +26,11 @@ import net.minecraft.util.math.BlockPos;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
 
 /**
@@ -32,6 +38,7 @@ import java.util.function.Supplier;
  * {@link OwnedBuilder}, so masks, land claims, limits and undo hold for them; without a server an in-memory world answers.
  */
 public class FabricMcpWorldAccess implements McpWorldAccess {
+    private static final int UNDO_MINUTES = 5;
 
     private final Supplier<MinecraftServer> server;
     private final ServerWorld world;
@@ -108,7 +115,7 @@ public class FabricMcpWorldAccess implements McpWorldAccess {
     public List<ChangeSet> undo(McpCallerContext caller, int times, HistoryService history) {
         MinecraftServer s = server.get();
         if (s == null) return McpWorldAccess.super.undo(caller, times, history);
-        return ServerThread.call(s, () -> {
+        CompletableFuture<List<ChangeSet>> done = ServerThread.call(s, () -> {
             begin(caller, false);
             OwnedBuilder b = builder(s, caller);
             for (ChangeSet step : history.undoList(caller.getId(), times)) {
@@ -119,8 +126,47 @@ public class FabricMcpWorldAccess implements McpWorldAccess {
                         "That edit lies outside your owner's selection; only your owner can take it back", -32003);
                 }
             }
-            return history.undoChangeSets(caller.getId(), times, FabricWorldAccess.forPlayer(b.getServerWorld(), caller.getId()));
+            return undoInTurn(b, times, history);
         });
+        try {
+            return done.get(UNDO_MINUTES, TimeUnit.MINUTES);   // not on the server thread: a large one takes seconds
+        } catch (TimeoutException e) {
+            throw new McpToolException("TIMEOUT", "The undo did not run within " + UNDO_MINUTES + " minutes", -32000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new McpToolException("TIMEOUT", "Interrupted", -32000);
+        } catch (CancellationException e) {
+            throw new McpToolException("FAILED", e.getMessage(), -32000);
+        } catch (ExecutionException e) {
+            throw new McpToolException("FAILED", String.valueOf(e.getCause().getMessage()), -32000);
+        }
+    }
+
+    /**
+     * Takes back the builder's last {@code times} edits as its next job, off the server thread: moving the steps of a
+     * large edit others built over takes seconds. To be asked for on the server thread.
+     */
+    static CompletableFuture<List<ChangeSet>> undoInTurn(OwnedBuilder b, int times, HistoryService history) {
+        String id = b.getUuidAsString();
+        FabricWorldAccess world = FabricWorldAccess.forPlayer(b.getServerWorld(), id);
+        CompletableFuture<List<ChangeSet>> done = new CompletableFuture<>();
+        SessionEditRunner.uncounted(b, () -> CompletableFuture.runAsync(() -> {
+            try {
+                done.complete(history.undoChangeSets(id, times, world));
+            } catch (Throwable t) {
+                done.completeExceptionally(t);
+            }
+        }));
+        endWhenIdle(b.getServer(), b.getUuid(), done);
+        return done;
+    }
+
+    /** Ends what the owner approved once the builder's jobs are over, and the wait for one that was cancelled before it ran. */
+    private static void endWhenIdle(MinecraftServer s, UUID id, CompletableFuture<?> done) {
+        CommandServices.getSharedScheduler().schedule(() -> s.execute(() -> {
+            if (KnownBuilders.settle(id)) done.completeExceptionally(new CancellationException("The undo was cancelled"));
+            else endWhenIdle(s, id, done);
+        }), 50, TimeUnit.MILLISECONDS);
     }
 
     @Override
