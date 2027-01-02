@@ -323,8 +323,10 @@ final class ToolActionExecutors {
         SessionEditRunner.apply(player, session -> {
             BlockState state = world.getBlockState(from);
             if (state.isAir()) return;
+            var sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
+            boolean hasSel = sel != null && sel.isComplete();
             var bound = MaskBinding.bind(mask,
-                new FabricWorldAccess(world, false), null, null, null,
+                new FabricWorldAccess(world, false), hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null, null,
                 player.getUuidAsString(), session.seed());
             BlockEntity be = state.hasBlockEntity() ? world.getBlockEntity(from) : null;
             dev.buildpali.api.world.Block block = new PlatformBlock(

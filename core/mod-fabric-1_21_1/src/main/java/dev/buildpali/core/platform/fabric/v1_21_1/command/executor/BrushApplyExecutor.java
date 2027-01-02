@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.BlockPos3i;
@@ -9,8 +10,6 @@ import dev.buildpali.core.logic.edit.mask.Mask;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
-import dev.buildpali.core.logic.edit.operation.BlockLimitException;
-import dev.buildpali.core.logic.edit.operation.HeldWritesLimitException;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -126,15 +125,15 @@ public final class BrushApplyExecutor {
             if (sourceExpr != null) {
                 try {
                     source = MaskParser.parse(sourceExpr);
+                    var sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+                    boolean hasSel = sel != null && sel.isComplete();
+                    MaskBinding.bind(source, worldAccess,
+                        hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null, target, playerId, seed);
                 } catch (Exception e) {
                     player.sendMessage(BuildPaliCoreFabricMod.msg(
                         "msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_mask", "detail", e)), true);
                     return -1;
                 }
-                var sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
-                boolean hasSel = sel != null && sel.isComplete();
-                MaskBinding.bind(source, worldAccess,
-                    hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null, target, playerId, seed);
             }
             final Mask sm = source;
             final var transform = BrushExtras.transform(brush, playerId);
@@ -161,7 +160,7 @@ public final class BrushApplyExecutor {
                     Placement.timeout(playerId));
                 try {
                     brush.apply(ctx);
-                } catch (HeldWritesLimitException | BlockLimitException e) {
+                } catch (InputException e) {
                     player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message",
                         BuildPaliCoreFabricMod.getLocalizedString(e.getKey(), e.getArgs())), true);
                     return null;

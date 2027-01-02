@@ -1,4 +1,4 @@
-"""MkDocs hook: writes the command search's data from the command tree, the in-game help and the guides, and gives every command a link target."""
+"""MkDocs hook: writes the command search's data from the command tree, its examples, the in-game help and the guides, and gives every command a link target."""
 import html as htmllib
 import json
 import logging
@@ -7,12 +7,12 @@ import re
 from html.parser import HTMLParser
 from pathlib import Path
 
-import command_examples
 from mkdocs.exceptions import PluginError
 from mkdocs.utils import get_relative_url
 
 ROOT = Path(__file__).resolve().parents[2]
 TREE = ROOT / "docs/spec/command-tree.txt"
+EXAMPLES = ROOT / "docs/spec/command-examples.json"  # GivenCommandsTest puts each one through the command tree
 LANG = ROOT / "core/mod-fabric-1_21_1/src/main/resources/assets/buildpali-core/lang"
 DATA = "assets/commands.json"
 PLACE = '<div class="bp-commands"></div>'
@@ -28,7 +28,6 @@ ARGUMENT_PAGES = {
 commands = {}  # path without "bp" -> its argument forms
 sections = []  # (url, title, {path: times used}) of every guide section
 pages = {}  # page name -> url
-written = {}  # (command, argument) -> {value the guides give it: times}
 rows = set()  # commands that have a row in the command reference
 
 
@@ -103,7 +102,6 @@ def on_pre_build(config):
     sections.clear()
     pages.clear()
     rows.clear()
-    written.clear()
     if not commands:
         raise PluginError(f"command_search: no commands in {TREE}")
 
@@ -117,9 +115,7 @@ def on_page_content(html, page, config, files):
         parser.flush()
         for target, title, text in parser.found:
             sections.append((name, f"{page.url}#{target}", title, uses(text)))
-    if name != "COMMANDS":
-        command_examples.collect(html, commands, written)
-    else:
+    if name == "COMMANDS":
         def target_row(match):
             path = htmllib.unescape(match[1])
             if path not in commands or path in rows:
@@ -142,6 +138,7 @@ def on_post_build(config):
         key = path.replace(" ", ".")
         return re.sub("§.", "", lang.get(f"help.cmd.{key}") or lang.get(f"help.category.{key}.desc", ""))
 
+    examples = json.loads(EXAMPLES.read_text(encoding="utf-8"))
     listed = []
     for path in sorted(commands):
         found = [(s[3][path], s) for s in sections if path in s[3] and s[0] != "GETTING_STARTED"]
@@ -149,9 +146,10 @@ def on_post_build(config):
         own = path.split()[0].upper()
         best = max(found, key=lambda f: (own in f[1][0].split("_"), f[0]))[1] if found else None
         weight = round(math.log1p(sum(n for n, _ in found)), 2)
-        values = {a: command_examples.examples(path, a, written) for a in command_examples.needed(commands[path])}
-        for argument in (a for a, v in values.items() if v == [""]):
-            log.warning("command_search: no example for <%s> of '%s'", argument, path)
+        values = examples["commands"].get(path, {})
+        shortest = min(commands[path], key=len, default="").replace("<opts>", "").split()
+        if [f"<{a}>" for a in values] != shortest:
+            log.warning("command_search: the examples of '%s' are not for %s", path, shortest)
         listed.append([path, commands[path], help_text(texts, path), help_text(other, path),
                        [best[1], best[2]] if best else None, weight, values])
     groups = {" ".join(p.split()[:i]) for p in commands for i in range(1, len(p.split()))}
@@ -165,7 +163,7 @@ def on_post_build(config):
     for path in sorted(commands.keys() - rows):
         log.warning("command_search: '%s' has no row in COMMANDS.md", path)
 
-    data = {"reference": pages.get("COMMANDS", ""), "arguments": links,
+    data = {"reference": pages.get("COMMANDS", ""), "arguments": links, "kinds": examples["kinds"],
             "groups": {g: help_text(texts, g) for g in sorted(groups)}, "commands": listed}
     target = Path(config["site_dir"]) / DATA
     target.parent.mkdir(parents=True, exist_ok=True)

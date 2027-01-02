@@ -15,6 +15,12 @@ import java.util.function.LongSupplier;
  */
 public final class MaskBinding {
 
+    /**
+     * What a mask reads below the world's lowest layer, where the game answers air: nobody sees the underside of the
+     * bedrock, so it must not count as open. Above the highest layer the game's own air stands: that is open sky.
+     */
+    static final String BELOW_WORLD = "buildpali:below_world";
+
     private MaskBinding() {}
 
     /** A world accessor over {@code world}, with {@code pos1}/{@code pos2} as the selection (either may be null). */
@@ -49,6 +55,7 @@ public final class MaskBinding {
         return new WorldAwareMask.WorldAccessor() {
             @Override
             public String getBlockAt(BlockPos3i pos) {
+                if (world != null && pos.getY() < world.lowestY()) return BELOW_WORLD;
                 Block b = world == null ? null : world.getBlock(pos);
                 return b == null ? "minecraft:air" : b.getId();
             }
@@ -62,6 +69,16 @@ public final class MaskBinding {
             @Override
             public String getBiomeAt(BlockPos3i pos) {
                 return world == null ? null : world.getBiome(pos);
+            }
+
+            @Override
+            public int getBlockLight(BlockPos3i pos) {
+                return world == null ? -1 : world.getBlockLight(pos);
+            }
+
+            @Override
+            public int getSkyLight(BlockPos3i pos) {
+                return world == null ? -1 : world.getSkyLight(pos);
             }
 
             @Override

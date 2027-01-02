@@ -3,7 +3,7 @@
 Parts:
 - Server: one of our own folder and world, started from the built core jar
 - Player: the benchmark's bot plus raw BuildPali packets
-- permissions, packets, other_version, two_players, same_block, same_block_restart, restart, broken_step, half_saved, kill: the checks, each printing PASS or FAIL with what was seen
+- permissions, packets, other_version, two_players, same_block, same_block_restart, rollback, restart, broken_step, half_saved, kill: the checks, each printing PASS or FAIL with what was seen
 """
 import argparse
 import glob
@@ -300,6 +300,39 @@ def same_block(s):
     time.sleep(1)
 
 
+def rollback(s):
+    """A rollback and a rerun of 1.6M cells: the server goes on, and what the player builds there meanwhile stays (CMD-HISTORY-23)."""
+    a, b = s.player("Alice", op=True), s.player("Bob", op=True)
+    lo, hi = (0, 100, 0), (127, 195, 127)
+    check("rollback.edit_done", edit(s, a, lo, hi, "stone"), str(texts(a)[-2:]))
+    time.sleep(3)   # its history step is closed
+    for z, word, after, mine in ((30, "rollback", "air", "gold_block"), (90, "rerun", "stone", "diamond_block")):
+        spots = [(6 + 8 * i, 104 + 6 * i, z) for i in range(15)]
+        beside = [lo, hi, (spots[0][0] - 1, spots[0][1], z), (spots[-1][0] + 1, spots[-1][1], z)]
+        b.bp(f"history {word} Alice 60")
+        for x, y, _ in spots:   # all the while: some fall between working it out and writing it
+            a.bp(f"selection pos1 {x} {y} {z}")
+            a.bp(f"selection pos2 {x} {y} {z}")
+            a.bp("edit set " + mine)
+            time.sleep(0.03)
+        longest, until = 0, time.time() + 60
+        while time.time() < until:
+            t = time.perf_counter()
+            done = all(s.has(c, after) for c in beside)
+            longest = max(longest, (time.perf_counter() - t) / len(beside))
+            if done and s.has(spots[-1], mine):
+                break
+            time.sleep(0.05)
+        time.sleep(3)
+        check(f"rollback.{word}_done", all(s.has(c, after) for c in beside), str(texts(b)[-3:]))
+        kept = sum(s.has(c, mine) for c in spots)
+        check(f"rollback.{word}_leaves_what_was_built_meanwhile", kept == len(spots), f"{kept} of {len(spots)}")
+        check(f"rollback.{word}_does_not_stand_the_server_still", longest < 0.5, f"longest answer {longest * 1000:.0f} ms")
+    b.bp("history undo")
+    check("rollback.is_undone_like_any_edit", s.wait(30, lambda: s.has(lo, "air") and s.has(hi, "air")) and s.has((6, 104, 90), "diamond_block"),
+          str(texts(b)[-2:]))
+
+
 def same_block_restart(s):
     """The same over a restart between the edits and the undos, one cell high and with whole sections (CMD-HISTORY-21)."""
     places = [((0, 130, 0), (20, 130, 0)), ((0, 144, 0), (47, 175, 31))]
@@ -579,7 +612,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--work-dir", default=os.path.join(os.path.expanduser("~"), "dev-out", "bp-server-safety"))
     p.add_argument("--ready-server", default=os.path.join(os.path.expanduser("~"), "dev-out", "bp-bench-ab", "fabric"))
-    p.add_argument("--only", default="permissions,packets,other_version,two_players,same_block,same_block_restart,restart,broken_step,half_saved,kill")
+    p.add_argument("--only", default="permissions,packets,other_version,two_players,same_block,same_block_restart,rollback,restart,broken_step,half_saved,kill")
     p.add_argument("--accept-eula", action="store_true")
     args = p.parse_args()
     if not args.accept_eula:

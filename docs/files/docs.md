@@ -17,6 +17,7 @@
 
 ## docs/assets
 
+- `grammar-preview.json` — What the docs site's pattern and mask previews show, computed by GrammarPreviewTest with the real patterns and masks (copied from its output, never edited).
 - `logo.svg` — Vector BuildPali cube logo and favicon for the MkDocs Material documentation header.
 
 ## docs/assets/icons16
@@ -72,12 +73,16 @@
 
 ## docs/assets/images
 
-- `cli-gui-symmetry.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
-- `command-anatomy.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
-- `edit-near-brush.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
-- `gui-5zone-map.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
-- `mask-pattern-pipeline.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
-- `object-entity-flow.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
+- `cli-gui-symmetry.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
+- `command-anatomy.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
+- `edit-near-brush.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
+- `gui-5zone-map.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
+- `lang-en-on.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
+- `lang-en.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
+- `lang-ko-on.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
+- `lang-ko.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
+- `mask-pattern-pipeline.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
+- `object-entity-flow.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
 - `panel-entity-full-light.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `panel-entity-full.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `panel-maze-full-light.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
@@ -218,6 +223,7 @@
 
 - `bp-command-search.js` — Command search on the docs site's front page and command reference: a star map whose words build one `/bp` command.
 - `bp-docs.js` — Client-side native dialog lightbox, horizontal carousel navigation, and 1:1 KO/EN language switcher for the MkDocs Material docs site.
+- `bp-grammar-preview.js` — Pattern and mask previews on the docs site's grammar pages: options on one side, the computed picture and its command on the other.
 - `bp-playground.js` — Interactive animated BuildPali Left Dock and real-time 1:1 `/bp` CLI mirror playground embedded in the MkDocs Material docs site.
 
 ## docs/spec
@@ -226,9 +232,11 @@
 - `FEATURES.md` — 기능 명세와 진행도
 - `GUI_SCREEN_SPEC.md` — GUI 화면 명세 (초안)
 - `USER_OPERATIONS.md` — 사용자 동작 명세
+- `command-examples.json` — Example values for every command argument, which the docs site's command search offers; GivenCommandsTest puts each through the command tree.
 - `command-tree.txt` — Every /bp command path the live server registers, copied from the harness dump and checked against core by CommandTreeDocTest; doc checks and COMMANDS.md read it.
 
 ## docs/stylesheets
 
 - `command-search.css` — Look of the command search on the docs site: the star map, its field and its list, in light and dark mode.
 - `extra.css` — Custom CSS tweaks (hero banner, scrollable frames, carousels, CLI-GUI symmetry panels, lightbox) for the MkDocs Material docs site.
+- `grammar-preview.css` — Look of the pattern and mask previews on the docs site, in light and dark mode.

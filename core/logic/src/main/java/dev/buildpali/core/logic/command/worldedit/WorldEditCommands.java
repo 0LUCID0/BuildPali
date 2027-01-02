@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.command.worldedit;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandContext;
 import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandRegistry;
 import dev.buildpali.core.logic.command.worldedit.shape.ShapeCommandContext;
@@ -15,9 +16,6 @@ import dev.buildpali.core.logic.edit.mask.Mask;
 import dev.buildpali.core.logic.edit.mask.MaskBinding;
 import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
-import dev.buildpali.core.logic.edit.operation.BlockLimitException;
-import dev.buildpali.core.logic.edit.operation.HeldWritesLimitException;
-import dev.buildpali.core.logic.edit.operation.WholeAreaException;
 import dev.buildpali.core.logic.edit.pattern.PositionRandom;
 import dev.buildpali.core.logic.edit.pattern.SessionPatternContext;
 
@@ -165,10 +163,14 @@ public class WorldEditCommands {
 
         // Masks that read the world (#surface, >stone, $plains, #region...) see it through the binding
         BlockPos3i maskOrigin = selectionPos1 != null ? selectionPos1 : currentPosition;
-        MaskBinding.bind(activeMask, reads, selectionPos1, selectionPos2, maskOrigin,
+        try {
+            MaskBinding.bind(activeMask, reads, selectionPos1, selectionPos2, maskOrigin,
             session != null ? session.getSourceId() : null, commandSeed);
-        MaskBinding.bind(globalMask, reads, selectionPos1, selectionPos2, maskOrigin,
-            session != null ? session.getSourceId() : null, commandSeed);
+            MaskBinding.bind(globalMask, reads, selectionPos1, selectionPos2, maskOrigin,
+                session != null ? session.getSourceId() : null, commandSeed);
+        } catch (InputException e) {   // region() without a selection
+            return CompletableFuture.completedFuture(CommandResult.refused(e.getKey(), e.getArgs()));
+        }
 
         // a mask that reads neighbours must see the world as it was: the session then holds writes until commit
         if (session != null) {
@@ -177,7 +179,7 @@ public class WorldEditCommands {
         }
         try {
             return dispatch(normalizedCmd, reads);
-        } catch (HeldWritesLimitException | WholeAreaException | BlockLimitException e) {
+        } catch (InputException e) {
             return CompletableFuture.completedFuture(CommandResult.refused(e.getKey(), e.getArgs()));
         }
     }

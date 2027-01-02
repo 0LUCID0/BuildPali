@@ -245,6 +245,7 @@ public final class MaskFunctions {
                     @Override public boolean test(BlockPos3i pos, String blockId) {
                         return blockId != null && PlatformBlockInfo.get().isSolid(PlatformBlockInfo.namespaced(blockId));
                     }
+                    @Override public boolean needsOnlyTheBlockId() { return true; }
                     @Override public String toString() { return "solid()"; }
                 };
             case "fullcube":
@@ -252,6 +253,7 @@ public final class MaskFunctions {
                     @Override public boolean test(BlockPos3i pos, String blockId) {
                         return blockId != null && PlatformBlockInfo.get().isFullCube(PlatformBlockInfo.namespaced(blockId));
                     }
+                    @Override public boolean needsOnlyTheBlockId() { return true; }
                     @Override public String toString() { return "fullcube()"; }
                 };
             case "surface": return new SurfaceMask(SurfaceMask.Exposure.ANY);
