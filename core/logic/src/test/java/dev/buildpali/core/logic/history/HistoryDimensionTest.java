@@ -115,10 +115,10 @@ class HistoryDimensionTest {
     void aRollbackTakesBackOnlyThisDimension() {
         history.record("A", change("A", "overworld", STONE));
         history.record("A", change("A", "nether", GOLD));
-        HistoryServiceImpl.RollbackPlan plan = history.rollbackPlan("nether", "A", 0L, Long.MAX_VALUE, p -> true, null);
-        assertEquals(1, plan.entries);
-        assertEquals(AIR, plan.writes.get(P).getId());
-        assertEquals(0, history.rollbackPlan("end", "A", 0L, Long.MAX_VALUE, p -> true, null).entries);
+        RollbackPlan plan = RollbackPlanTest.rollback(history, "nether", "A");
+        assertEquals(1, plan.entries());
+        assertEquals(AIR, RollbackPlanTest.writes(plan).get(P).getId());
+        assertEquals(0, RollbackPlanTest.rollback(history, "end", "A").entries());
     }
 
     @Test
