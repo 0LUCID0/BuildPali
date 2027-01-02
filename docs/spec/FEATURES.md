@@ -67,6 +67,7 @@
 | SEL-08 | 마술 선택(같은 블록 이어 고르기) | Axiom Magic Select | 완료 | 통합 | `selection.magic_select_exact` | `ConnectedSelector`, `EditorOpActionDispatcher`, `SelTransformHandler`, `ActiveToolExecutionHandler` |
 | SEL-09 | 올가미·자유 선택 | Axiom Lasso / Freehand | 완료 | 통합 | `selection.freehand_paint`, `selection.lasso_triangle` | `SelLassoHandler`, `SelMaskFilterHandler`, `ScreenLasso`, `EditorOpActionDispatcher` |
 | SEL-10 | 선택 저장·유지 | (BP) 선택 저장 | 완료 | 단위 | `SelectionPersistenceKeepTest`, `SelectionStorageTest` | `SelectionPersistenceService`, `SelectionStorage`, `SelStorageHandler` |
+| SEL-11 | 선택을 마스크로 거르기: 선택이 마스크에 맞는 칸만 남는다. 서버를 세우지 않고 따로 계산하며, 플레이어마다 마지막 요청 하나만 답하고, 그 답을 기다리는 동안 보낸 편집은 걸러진 선택에 순서대로 한다. 불러오지 않은 청크는 불러오지 않고 빼며 몇 개인지 알린다 | Axiom Filter Selection | 완료 | 통합 | `selection.filter_mask`, `selection.filter_as_in_the_world_neighbour`, `NewestOnlyTest`, `HeldInOrderTest` | `SelectionFilter`, `LoadedGround`, `NewestOnly`, `HeldInOrder`, `ClientPackets` |
 
 ## 2. 영역 편집
 

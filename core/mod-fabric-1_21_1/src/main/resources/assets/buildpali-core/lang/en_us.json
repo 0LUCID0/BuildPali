@@ -1485,6 +1485,7 @@
   "msg.sel.expand_vert.done": "{prefix} §aSelection stretched top to bottom: Y=§e{minY}§r ~ Y=§e{maxY}§r",
   "msg.sel.filter.done": "§aSelection filtered: {count} blocks match {mask}",
   "msg.sel.filter.none": "No selected block matches {mask}",
+  "msg.sel.filter.not_loaded": "§e{count} chunks of the selection are not loaded and were left out",
   "msg.sel.filter.too_big": "§cSelection too big (at most {max} blocks)",
   "msg.sel.filter.too_big_volume": "Selection too big to filter ({volume} blocks, at most {max})",
   "msg.sel.filter.too_many": "Too many matching blocks (more than {max})",

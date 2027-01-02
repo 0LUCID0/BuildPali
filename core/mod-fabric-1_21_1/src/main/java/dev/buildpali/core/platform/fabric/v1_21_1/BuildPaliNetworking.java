@@ -5,6 +5,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.EditorBrushActionDispa
 import dev.buildpali.core.platform.fabric.v1_21_1.network.*;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.*;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.ServerSculptHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionFilter;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionSyncService;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerConfigurationNetworking;
@@ -120,6 +121,7 @@ final class BuildPaliNetworking {
             CompassService.forget(handler.getPlayer().getUuid());
             EditorBrushActionDispatcher.forget(handler.getPlayer().getUuid());
             LastToolEdit.forget(handler.getPlayer().getUuid());
+            SelectionFilter.forget(handler.getPlayer().getUuid());
             ServerSculptHandler.flushPlayerStroke(handler.getPlayer().getUuid());   // to undo when they are back
         });
     }
