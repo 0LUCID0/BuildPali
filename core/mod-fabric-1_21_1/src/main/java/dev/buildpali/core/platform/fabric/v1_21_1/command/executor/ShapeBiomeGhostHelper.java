@@ -113,9 +113,8 @@ public final class ShapeBiomeGhostHelper {
      * yet has no world position to read from, so the blocks come from the
      * {@link dev.buildpali.api.clipboard.Clipboard} instead.
      *
-     * <p>Positions are emitted relative to the clipboard's minimum corner, the
-     * same convention {@link #sendClipboardGhostMap} uses, so the client-side
-     * paste preview renders it unchanged.</p>
+     * <p>Positions are the clipboard's own, as the paste counts them from its target: a copy with a
+     * mask may have nothing in its first cells, and the preview still lies where the blocks go.</p>
      */
     public static void sendClipboardGhostMapFromClipboard(
             ServerPlayerEntity player,
@@ -124,16 +123,8 @@ public final class ShapeBiomeGhostHelper {
             if (player == null || clipboard == null) return;
 
             Map<BlockPos, Integer> ghostMap = new LinkedHashMap<>();
-            int[] min = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE};
             var entries = clipboard.streamBlocks().limit(MAX_GHOST_BLOCKS).toList();
-            for (var e : entries) {
-                BlockPos3i pos = e.position();
-                if (pos == null) continue;
-                min[0] = Math.min(min[0], pos.getX());
-                min[1] = Math.min(min[1], pos.getY());
-                min[2] = Math.min(min[2], pos.getZ());
-            }
-            if (min[0] == Integer.MAX_VALUE) return; // empty clipboard
+            if (entries.isEmpty()) return;
 
             for (var e : entries) {
                 BlockPos3i pos = e.position();
@@ -147,7 +138,7 @@ public final class ShapeBiomeGhostHelper {
                 state = FabricBlockStates
                     .withProperties(state, block.getProperties());
                 ghostMap.put(
-                    new BlockPos(pos.getX() - min[0], pos.getY() - min[1], pos.getZ() - min[2]),
+                    new BlockPos(pos.getX(), pos.getY(), pos.getZ()),
                     Block.STATE_IDS.getRawId(state));
             }
             VisualizerNetworkHandler.sendGhostBlockMap(player, ghostMap);

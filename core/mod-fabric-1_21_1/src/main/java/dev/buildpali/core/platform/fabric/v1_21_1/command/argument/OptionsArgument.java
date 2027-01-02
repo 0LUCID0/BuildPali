@@ -380,7 +380,7 @@ public final class OptionsArgument {
                     }
                     return PatternSuggestionProvider.suggestBlocks(next, head, trimmedWord);
                 }
-                if ("mid".equals(name) || "base".equals(name)) {
+                if ("mid".equals(name) || "base".equals(name) || "fill".equals(name)) {
                     PatternCompletion.Point p = PatternCompletion.at(val);
                     String trimmedWord = p.word.stripLeading();
                     String head = name + "=" + p.head + p.word.substring(0, p.word.length() - trimmedWord.length());
@@ -450,7 +450,7 @@ public final class OptionsArgument {
             case "box" -> "box (x1,y1,z1..x2,y2,z2)";
             case "dir" -> "direction (" + String.join("|", Direction.SET.canonicalWords()) + ")";
             case "mask", "ground" -> "mask expression";
-            case "mid", "base" -> "pattern";
+            case "mid", "base", "fill" -> "pattern";
             case "seed" -> "integer seed";
             case "scale", "sides" -> "number";
             case "density", "up", "loops" -> "number 0..1";

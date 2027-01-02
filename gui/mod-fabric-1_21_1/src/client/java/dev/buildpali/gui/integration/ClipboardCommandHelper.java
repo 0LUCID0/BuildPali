@@ -14,11 +14,26 @@ public final class ClipboardCommandHelper {
 
     private ClipboardCommandHelper() {}
 
+    /** The left dock's choices of what a copy or a cut takes, as the command's options ("" with none). */
+    public static String copyOptions(boolean cut) {
+        EditorState state = EditorState.get();
+        String entities = state.effectiveEntityMode();
+        String mask = CommandContextHelper.patternToken(state.copyMask);
+        String fill = cut ? CommandContextHelper.patternToken(state.cutFill) : "";
+        return ("off".equals(entities) ? "" : " entities=" + entities)
+            + (mask.isEmpty() ? "" : " mask=" + mask) + (fill.isEmpty() ? "" : " fill=" + fill);
+    }
+
+    private static void send(String op) {
+        String options = copyOptions("cut".equals(op));
+        if (options.isEmpty()) GuiEditorPackets.op(op);
+        else GuiEditorPackets.bpCommand("clipboard " + op + options);
+    }
+
     /** The copy every button and key sends. */
     public static void sendCopyCommandWithTracking() {
         EditorState f = EditorState.get();
-        if (f.includesEntities()) GuiEditorPackets.bpCommand("clipboard copy -e");
-        else GuiEditorPackets.op("copy");
+        send("copy");
         if (f.selectionPos1 != null && f.selectionPos2 != null) {
             int w = Math.abs(f.selectionPos2.getX() - f.selectionPos1.getX()) + 1;
             int h = Math.abs(f.selectionPos2.getY() - f.selectionPos1.getY()) + 1;
@@ -30,22 +45,23 @@ public final class ClipboardCommandHelper {
         }
     }
 
-    /** The cut every button and key sends; the entities go too when the clipboard panel's check is on, as with a copy. */
+    /** The cut every button and key sends; it takes what a copy takes. */
     public static void sendCutCommand() {
-        if (EditorState.get().includesEntities()) GuiEditorPackets.bpCommand("clipboard cut -e");
-        else GuiEditorPackets.op("cut");
+        send("cut");
     }
 
-    public static void sendPasteCommand() {
-        BlockPos anchor = EditorState.get().clipboardPreviewActive
-            ? GhostBlockRenderer.pasteAnchor()
-            : null;
-        if (anchor != null) {
-            GuiEditorPackets.pasteAt(anchor);
-        } else {
-            GuiEditorPackets.op("paste");
+    /** Places the clipboard where its preview is. With no preview to go by it places nothing, says why and is false. */
+    public static boolean sendPasteCommand() {
+        EditorState state = EditorState.get();
+        BlockPos anchor = state.clipboardPreviewActive ? GhostBlockRenderer.pasteAnchor() : null;
+        if (anchor == null) {
+            state.showToast(Text.translatable(state.clipboardPreviewActive
+                ? "gui.toast.paste_no_target" : "gui.toast.paste_empty").getString(), true);
+            return false;
         }
-        EditorState.get().showToast(Text.translatable("gui.toast.clip_paste").getString(), false);
+        GuiEditorPackets.pasteAt(anchor);
+        state.showToast(Text.translatable("gui.toast.clip_paste").getString(), false);
+        return true;
     }
 
     public static void sendRotateCommand(int degrees) {

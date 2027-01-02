@@ -1,7 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.network.ModClients;
-import dev.buildpali.core.logic.clipboard.ClipboardHistory;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.StoredClipboards;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionWarps;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Capabilities;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
@@ -47,7 +47,7 @@ import net.minecraft.world.GameRules;
  * - Game-rule registry and validation (ruleKeys, ruleValueOk)
  * - Operation action routing (handleOp, runOp); the /bp lines are EditorOpLine's
  * - World rule, schematic, and selection handlers (handleWorld, handleSchem, setSel)
- * - Editor sync payload senders (sendClipHistory, sendJobs, sendWorldRules, sendHistoryList)
+ * - Editor sync payload senders (sendJobs, sendWorldRules, sendHistoryList)
  */
 final class EditorOpActionDispatcher {
 
@@ -136,7 +136,7 @@ final class EditorOpActionDispatcher {
         }
         if ("cliphist_list".equals(action)) {
             SessionEditRunner.uncounted(player, () -> {
-                sendClipHistory(player);
+                StoredClipboards.send(player);
                 return null;
             });
             return;
@@ -319,30 +319,6 @@ final class EditorOpActionDispatcher {
             BuildPaliCoreFabricMod.setPlayerPos1(player.getUuidAsString(), pos);
         } else {
             BuildPaliCoreFabricMod.setPlayerPos2(player.getUuidAsString(), pos);
-        }
-    }
-
-    private static void sendClipHistory(ServerPlayerEntity player) {
-        String id = player.getUuidAsString();
-        var slots = ClipboardHistory.list(id);
-        var times = ClipboardHistory.times(id);
-        java.time.format.DateTimeFormatter hms = java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss");
-        List<String> rows = new ArrayList<>();
-        for (int i = 0; i < slots.size(); i++) {
-            var cb = slots.get(i);
-            var b = cb.getBounds();
-            int w = b == null ? 0 : b.getMax().getX() - b.getMin().getX() + 1;
-            int h = b == null ? 0 : b.getMax().getY() - b.getMin().getY() + 1;
-            int d = b == null ? 0 : b.getMax().getZ() - b.getMin().getZ() + 1;
-            String when = i < times.size() ? java.time.LocalTime.ofInstant(java.time.Instant.ofEpochMilli(times.get(i)),
-                java.time.ZoneId.systemDefault()).format(hms) : "";
-            rows.add(when + "\t" + w + "\t" + h + "\t" + d + "\t" + cb.getBlockCount());
-        }
-        try {
-            ModClients.send(player,
-                new SelectionCustomPayloads.ClipHistoryPayload(rows, ClipboardHistory.cursor(id)));
-        } catch (Exception e) {
-            LOGGER.warn("clipboard history send failed", e);
         }
     }
 
