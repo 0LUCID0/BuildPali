@@ -1,8 +1,12 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.system;
 
+import dev.buildpali.core.logic.blockentity.BlockEntityPolicy;
+import dev.buildpali.core.logic.permission.GroupLimits;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Capabilities;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.ModClients;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EditLimits;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -10,6 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -108,6 +113,16 @@ public final class PermissionSyncService {
         if (before == null) return;   // just joined: the join sends the commands and the summary
         player.getServer().getPlayerManager().sendCommandTree(player);
         sendTo(player, true);
+    }
+
+    /** To call as the player leaves, before a permission mod forgets them: what their edits still to run are held to. */
+    public static void leaving(ServerPlayerEntity player) {
+        if (player == null || PlayerWorkQueue.getOrCreate(player.getUuidAsString()).isIdle()) return;
+        Map<String, Integer> nodes = new HashMap<>();
+        nodes.put(FabricLandProtectionService.NODE_BYPASS_PROTECTION, 4);
+        nodes.put(BlockEntityPolicy.PRIVILEGED_NODE, 2);
+        for (String group : EditLimits.groups()) nodes.put(GroupLimits.NODE_PREFIX + group, PermissionService.NO_LEVEL);
+        PermissionService.leaving(player, nodes);
     }
 
     public static void forget(UUID playerUuid) {

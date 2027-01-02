@@ -2,6 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.io;
 
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.OwnedBuilder;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.ServerBuilder;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import dev.buildpali.api.io.WorldAccess;
@@ -115,28 +116,21 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
         registerDrain();
     }
 
-    public static FabricWorldAccess forPlayer(ServerWorld world, String playerId) {
-        LandProtectionGuard guard = LandProtectionGuard.ALLOW_ALL;
-        BlockEntityActor actor = BlockEntityActor.PLAYER;
-        ServerPlayerEntity player = null;
-        if (world != null && playerId != null) {
-            try {
-                var srv = world.getServer();
-                if (srv != null) {
-                    player = OwnedBuilder.playerOrBuilder(srv, java.util.UUID.fromString(playerId));
-                    if (player != null) {
-                        guard = new LandProtectionGuard(FabricLandProtectionService.checkerFor(world, player));
-                        actor = player instanceof OwnedBuilder ? BlockEntityActor.AI : BlockEntityWriteGate.baseActorOf(player);
-                    }
-                }
-            } catch (IllegalArgumentException ignored) {
-            }
-        }
-        FabricWorldAccess access = new FabricWorldAccess(world, SideEffects.of(playerId),
-            UtilPlayerConfigHandler.isFastMode(playerId), guard);
+    /**
+     * For the edits {@code player} gave: what land, the block entities and the speed they may write at go by them, and
+     * still do when they have left before the edit starts. So hand on the player who gave the command, never one looked
+     * up later. Edits nobody gave (the server's own, a rollback) use a constructor; a command block or the console comes
+     * as {@link ServerBuilder}'s stand-in.
+     */
+    public static FabricWorldAccess forPlayer(ServerWorld world, ServerPlayerEntity player) {
+        Objects.requireNonNull(player, "an edit without its player would be held back by no land");
+        String playerId = player.getUuidAsString();
+        FabricWorldAccess access = new FabricWorldAccess(world, SideEffects.of(playerId), UtilPlayerConfigHandler.isFastMode(playerId),
+            new LandProtectionGuard(FabricLandProtectionService.checkerFor(world, player)));
         access.actorPlayerId = playerId;
         access.actor = player;
-        access.baseActor = actor;
+        access.baseActor = player instanceof OwnedBuilder ? BlockEntityActor.AI
+            : ServerBuilder.is(player) ? BlockEntityActor.PLAYER : BlockEntityWriteGate.baseActorOf(player);
         return access;
     }
 
@@ -908,7 +902,8 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
             ServerWorld there = id == null || world.getServer() == null ? null
                 : world.getServer().getWorld(RegistryKey.of(RegistryKeys.WORLD, id));
             if (there == null) throw new InputException("msg.history.world_gone", "The world of this edit is not there: " + name, "world", name);
-            return forPlayer(there, actorPlayerId);
+            return actor != null ? forPlayer(there, actor)
+                : new FabricWorldAccess(there, SideEffects.of(null), UtilPlayerConfigHandler.isFastMode(null));
         });
     }
 

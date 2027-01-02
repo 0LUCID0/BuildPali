@@ -69,7 +69,7 @@ public final class EditJob {
         this.held = held;
         this.name = name;
         this.scheduler = new FabricScheduler(source.getServer());
-        this.world = FabricWorldAccess.forPlayer(world, player.getUuidAsString());
+        this.world = FabricWorldAccess.forPlayer(world, player);
         HistoryService history = CommandServices.getHistoryService();
         this.queue = ShapeCommandExecutor.withTickBudget(history != null
             ? new HistoryAwareBatchQueue(scheduler, this.world, history, true)

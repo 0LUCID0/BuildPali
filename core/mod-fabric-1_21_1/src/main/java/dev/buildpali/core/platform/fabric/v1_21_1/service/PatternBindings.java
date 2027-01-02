@@ -57,6 +57,7 @@ public final class PatternBindings {
         Map<HandPattern.Source, Block> held = new EnumMap<>(HandPattern.Source.class);
         if (player.getMainHandStack().getItem() instanceof BlockItem b) held.put(HandPattern.Source.HAND, blockOf(b));
         if (player.getOffHandStack().getItem() instanceof BlockItem b) held.put(HandPattern.Source.OFFHAND, blockOf(b));
+        PatternBiomes.writesFor(player);
         HandPattern.bind(id, held);
         HandPattern.bindCorner(id, pos1);
         Map<Integer, Block> slots = new HashMap<>();
