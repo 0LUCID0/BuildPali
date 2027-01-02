@@ -67,6 +67,12 @@ public final class CompositeMask implements WorldAwareMask {
     }
 
     @Override
+    public boolean needsOnlyTheBlockId() {
+        for (Mask m : parts) if (!m.needsOnlyTheBlockId()) return false;
+        return true;
+    }
+
+    @Override
     public boolean isPositionIndependent() {
         for (Mask m : parts) if (!m.isPositionIndependent()) return false;
         return true;

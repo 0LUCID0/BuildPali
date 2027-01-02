@@ -13,6 +13,7 @@
 - `COPYING` — The GNU GPL v3.0 text the LGPL builds on, shipped beside LICENSE and packed into each mod jar.
 - `FILES.md` — Descriptions of files that cannot describe themselves (repo-wide patterns)
 - `LICENSE` — The GNU LGPL v3.0 text BuildPali is licensed under (every module except api); packed into each mod jar.
+- `README.en.md` — BuildPali
 - `README.md` — 빌드빨리 (BuildPali)
 - `THIRD_PARTY_NOTICES.md` — Third-party libraries bundled in the BuildPali jars and their licenses
 - `build.gradle.kts` — Root build.gradle.kts

@@ -67,6 +67,16 @@ public interface WorldAwareMask extends Mask {
             return null;
         }
 
+        /** The block light at {@code pos} (0-15) as it was before the edit, or -1 when this accessor can't tell. */
+        default int getBlockLight(BlockPos3i pos) {
+            return -1;
+        }
+
+        /** The sky light at {@code pos} (0-15) as it was before the edit, or -1 when this accessor can't tell. */
+        default int getSkyLight(BlockPos3i pos) {
+            return -1;
+        }
+
         /** The selection's min corner, or null when there is no selection (for #region). */
         default BlockPos3i selectionMin() {
             return null;

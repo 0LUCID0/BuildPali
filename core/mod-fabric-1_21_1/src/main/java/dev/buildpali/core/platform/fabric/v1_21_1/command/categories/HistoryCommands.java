@@ -30,8 +30,6 @@ import dev.buildpali.core.logic.history.ChangeSetImpl;
 import dev.buildpali.core.logic.history.CompoundChangeSet;
 import dev.buildpali.core.logic.history.DiskBackedChangeSet;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.JobFootprint;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.HistoryBrowse;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.HistoryRollback;
 import net.minecraft.command.CommandSource;
@@ -42,7 +40,6 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Function;
-import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -94,18 +91,7 @@ public final class HistoryCommands {
         }
         Predicate<BlockPos3i> where = area == null ? p -> true : area.apply(caller);
         if (where == null) return 0;   // no selection: the caller was told
-        return afterAllEdits(caller, "rollback", () -> HistoryRollback.apply(caller, id.toString(), name, minutes, where, rerun) > 0 ? 1 : 0);
-    }
-
-    /**
-     * Runs {@code work}, which goes by anybody's history, after every edit asked for before it: an undo under way moves
-     * that history, and the server thread would stand still until it is over. Its result, or 1 when it has to wait.
-     */
-    private static int afterAllEdits(ServerPlayerEntity player, String label, IntSupplier work) {
-        int[] result = {1};
-        PlayerWorkQueue.getOrCreate(player.getUuidAsString()).runInTurn(player.getServer(), JobFootprint.UNKNOWN, label,
-            () -> result[0] = work.getAsInt());
-        return result[0];
+        return HistoryRollback.apply(caller, id.toString(), name, minutes, where, rerun);
     }
 
     /** rollback / rerun <player> [minutes] [radius [at=x,y,z] | inselection=true]. */
@@ -295,14 +281,14 @@ public final class HistoryCommands {
             .executes(ctx -> {
                 ServerPlayerEntity player = ctx.getSource().getPlayer();
                 if (player == null) return 0;
-                return inTurn(ctx, c -> HistoryRollback.rollbackJob(player, null) > 0 ? 1 : 0);
+                return HistoryRollback.rollbackJob(player, null);
             })
             .then(CommandManager.argument("tag", StringArgumentType.greedyString())
                 .executes(ctx -> {
                     ServerPlayerEntity player = ctx.getSource().getPlayer();
                     if (player == null) return 0;
                     String tag = StringArgumentType.getString(ctx, "tag");
-                    return inTurn(ctx, c -> HistoryRollback.rollbackJob(player, tag) > 0 ? 1 : 0);
+                    return HistoryRollback.rollbackJob(player, tag);
                 })));
         history.then(rollbackNode);
 

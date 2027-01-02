@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.mask.Mask;
 import dev.buildpali.core.logic.edit.mask.MaskBinding;
@@ -129,7 +131,17 @@ public final class ToolTrace {
             return null;   // checked when it was set
         }
         ServerWorld world = player.getServerWorld();
-        Mask bound = MaskBinding.bind(mask, new FabricWorldAccess(world, false), null, null, null, player.getUuidAsString());
+        var sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
+        boolean hasSel = sel != null && sel.isComplete();
+        Mask bound;
+        try {
+            bound = MaskBinding.bind(mask, new FabricWorldAccess(world, false),
+                hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null, null, player.getUuidAsString());
+        } catch (InputException e) {   // region() without a selection: the click lands nowhere, and says why
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message",
+                BuildPaliCoreFabricMod.getLocalizedString(e.getKey(), e.getArgs())), true);
+            return null;
+        }
         return walk(world, player.getCameraPosVec(1f), player.getRotationVec(1f), range, bound);
     }
 

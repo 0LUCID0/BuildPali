@@ -324,8 +324,8 @@ def vanilla(c, s):
 
 
 # what is typed, and what the answer has: words of the reader's language with the values in them
-ENGLISH = (("/bp ai status", ("BuildPali AI Status", "API Key: ", "Temperature: 0.")), ("/bp clipboard flip q", ("Axis must be x, y, or z: q",)))
-KOREAN = (("/bp ai status", ("BuildPali AI 상태", "API 키: ", "온도: 0.")), ("/bp clipboard flip q", ("축은 x, y, z 중 하나여야 합니다: q",)),
+ENGLISH = (("/bp ai status", ("BuildPali AI Status", "Temperature: 0.", "| Config file: ")), ("/bp clipboard flip q", ("Axis must be x, y, or z: q",)))
+KOREAN = (("/bp ai status", ("BuildPali AI 상태", "온도: 0.", "| 설정 파일: ")), ("/bp clipboard flip q", ("축은 x, y, z 중 하나여야 합니다: q",)),
           ("/bp schematic verify start nofile", ("파일을 찾을 수 없습니다: 'nofile'",)))
 
 
