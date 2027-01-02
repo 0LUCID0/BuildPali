@@ -413,7 +413,7 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-CLIP-05 | `clipboard paste`는 `-a`(공기 건너뜀), `-o`(복사한 원래 자리에 배치), `-s`(붙여넣은 범위로 선택 이동) 옵션을 적용한다 | `clipboard.slots_rotate_axis_flip_paste_opts`, `CommandOptionsTest` | `BasicClipboardActionHandler`, `ClipCommands` |
-| CMD-CLIP-12 | `clipboard paste mask=<마스크>`는 클립보드의 블록 중 맞는 것만 놓고, `biomes=true`(`-b`)는 함께 복사한 바이옴도 칠한다(회전·반전·크기 조절을 따르고, 되돌리기 한 번으로 블록과 함께 돌아온다). `selectonly=true`는 블록을 놓지 않고 붙여넣을 자리를 선택한다 | `clipboard.paste_part_and_biomes` | `ClipboardEngine`, `ClipboardBiomes`, `BasicClipboardActionHandler` |
+| CMD-CLIP-12 | `clipboard paste mask=<마스크>`는 클립보드의 블록 중 맞는 것만 놓고, `biomes=true`(`-b`)는 함께 복사한 바이옴도 복사한 상자 전체에 칠한다(`mask=`로 뺀 칸도 포함하고, 회전·반전·크기 조절을 따르고, 되돌리기 한 번으로 블록과 함께 돌아온다). `selectonly=true`는 블록을 놓지 않고 붙여넣을 자리를 선택한다 | `clipboard.paste_part_and_biomes` | `ClipboardEngine`, `ClipboardBiomes`, `BasicClipboardActionHandler` |
 
 #### 3. 클립보드 변형 및 관리 (Transform & Manage)
 

@@ -61,6 +61,7 @@ public class ClipboardImpl implements Clipboard {
 
     private List<ClipboardEntity> entities = Collections.emptyList();
     private Function<BlockPos3i, String> biomes;
+    private ClipboardBounds biomeBox;
 
     // bounds of every cell set
     private int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
@@ -110,6 +111,7 @@ public class ClipboardImpl implements Clipboard {
         this.denseCount = from.denseCount;
         this.entities = from.entities;
         this.biomes = from.biomes;
+        this.biomeBox = from.biomeBox;
         this.copyPoint = from.copyPoint;
         this.minX = from.minX; this.minY = from.minY; this.minZ = from.minZ;
         this.maxX = from.maxX; this.maxY = from.maxY; this.maxZ = from.maxZ;
@@ -131,6 +133,15 @@ public class ClipboardImpl implements Clipboard {
 
     public void setBiomes(Function<BlockPos3i, String> biomes) {
         this.biomes = biomes;
+    }
+
+    /** The cells whose biomes a paste paints: the whole copied box, also when a mask left some of its blocks out. */
+    public ClipboardBounds biomeBox() {
+        return biomeBox != null ? biomeBox : getBounds();
+    }
+
+    public void setBiomeBox(ClipboardBounds box) {
+        this.biomeBox = box;
     }
 
     @Override

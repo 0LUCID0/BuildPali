@@ -440,7 +440,8 @@ public final class ClipboardEngine {
             if (keep == null || keep.test(e.position(), e.block().getId())) out.set(e.position(), e.block(), e.entityData());
         });
         out.carryOver(clipboard);
-        if (!biomes) out.setBiomes(null);
+        if (biomes) out.setBiomeBox(clipboard.getBounds());
+        else out.setBiomes(null);
         return out;
     }
 

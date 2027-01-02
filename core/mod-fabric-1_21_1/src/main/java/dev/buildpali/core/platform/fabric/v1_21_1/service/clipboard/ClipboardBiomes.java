@@ -1,6 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard;
 
 import dev.buildpali.api.clipboard.Clipboard;
+import dev.buildpali.api.clipboard.ClipboardBounds;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.clipboard.ClipboardImpl;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
@@ -46,7 +47,8 @@ final class ClipboardBiomes {
         if (biomes == null) return;
         ServerWorld world = player.getServerWorld();
         var land = FabricLandProtectionService.checkerFor(world, player);
-        BlockPos3i low = clipboard.getBounds().getMin(), high = clipboard.getBounds().getMax();
+        ClipboardBounds box = ((ClipboardImpl) clipboard).biomeBox();
+        BlockPos3i low = box.getMin(), high = box.getMax();
         int x0 = target.getX() + low.getX(), y0 = target.getY() + low.getY(), z0 = target.getZ() + low.getZ();
         int x1 = target.getX() + high.getX(), y1 = target.getY() + high.getY(), z1 = target.getZ() + high.getZ();
         Map<BlockPos3i, String> painted = new HashMap<>();

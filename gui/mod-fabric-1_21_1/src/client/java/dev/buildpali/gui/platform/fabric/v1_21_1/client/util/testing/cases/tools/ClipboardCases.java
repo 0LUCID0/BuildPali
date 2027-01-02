@@ -829,14 +829,21 @@ public final class ClipboardCases {
                     setOne(from.add(2, 0, 0), "dirt");
                 });
                 MouseCases.stepUntil(2, 60, () -> serverHas(from.add(2, 0, 0), "minecraft:dirt"));
-                MouseCases.step(2, () -> AliasArgCases.run("/bp edit replace clipboard() diamond_block"));
+                MouseCases.step(2, () -> {
+                    AliasArgCases.run("/bp selection pos1 " + from.getX() + " " + from.getY() + " " + from.getZ());   // setOne moved it
+                    AliasArgCases.run("/bp selection pos2 " + (from.getX() + 2) + " " + from.getY() + " " + from.getZ());
+                    AliasArgCases.run("/bp edit replace clipboard() diamond_block");
+                });
                 MouseCases.stepUntil(2, 60, () -> bpJobs() == 0);
                 MouseCases.step(2, () -> {
                     if (!serverHas(from, "minecraft:diamond_block") || !serverHas(from.add(1, 0, 0), "minecraft:diamond_block")
                         || !serverHas(from.add(2, 0, 0), "minecraft:dirt")) opsProblems.add("replace clipboard() should change the two cells still as copied");
                     opsSeen.append(" only=").append(AliasArgCases.run("/bp clipboard paste selectonly=true at=" + to.getX() + "," + to.getY() + "," + to.getZ()));
-                    String info = String.join(" ", AliasArgCases.run("/bp selection info"));
-                    if (!info.contains(String.valueOf(to.getX())) || !info.contains(String.valueOf(to.getX() + 2))) opsProblems.add("selectonly: " + info);
+                    String selected = onServer(sv -> {
+                        var sel = BuildPaliCoreFabricMod.getPlayerSelection(MC.player.getUuidAsString());
+                        return sel.getPos1().getX() + ".." + sel.getPos2().getX() + " at z " + sel.getPos1().getZ();
+                    }, "?");
+                    if (!selected.equals(to.getX() + ".." + (to.getX() + 2) + " at z " + to.getZ())) opsProblems.add("selectonly selected x " + selected);
                     if (serverHas(to, "minecraft:stone")) opsProblems.add("selectonly=true wrote blocks");
                     AliasArgCases.run("/bp selection pos1 " + from.getX() + " " + from.getY() + " " + from.getZ());
                     AliasArgCases.run("/bp selection pos2 " + (from.getX() + 2) + " " + from.getY() + " " + from.getZ());
