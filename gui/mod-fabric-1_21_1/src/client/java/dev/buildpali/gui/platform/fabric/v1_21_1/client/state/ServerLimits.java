@@ -59,7 +59,7 @@ public final class ServerLimits {
         return get("biome_radius", 64);
     }
 
-    /** A search radius around a point (e.g. history find, butcher). */
+    /** A search radius around a point (e.g. history find, near remove mobs). */
     public static int searchRadius() {
         return get("search_radius", 128);
     }

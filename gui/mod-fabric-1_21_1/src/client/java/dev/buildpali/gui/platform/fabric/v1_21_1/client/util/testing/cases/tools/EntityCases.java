@@ -881,7 +881,7 @@ public final class EntityCases {
                 buildWithEntities(410, idle);
                 MouseCases.step(4, () -> AliasArgCases.run("/bp clipboard copy -e"));
                 idle.run();
-                for (String brush : new String[]{"clipboard", "populateschematic 1 1 0"}) {
+                for (String brush : new String[]{"clipboard", "scatterclipboard 1 1 0"}) {
                     MouseCases.step(4, () -> {
                         AliasArgCases.run("/fill " + at(r.add(6, 1, 6)).replace(',', ' ') + " " + at(r.add(10, 1, 10)).replace(',', ' ') + " stone");
                         runRaw("item replace entity @s weapon.mainhand with minecraft:stick");

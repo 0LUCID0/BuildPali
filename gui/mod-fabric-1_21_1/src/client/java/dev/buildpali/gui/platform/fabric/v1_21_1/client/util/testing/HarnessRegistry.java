@@ -323,7 +323,7 @@ final class HarnessRegistry {
         "util.extinguish",
         "sel.toggleeditwand_report",
         "history.snap_select_restore",
-        "brush.dilate_fills_inside_corner",
+        "brush.fillgaps_fills_inside_corner",
         "brush.stroke_follows_ground",
         "ghost.matches_placed",
         "builder.ghosts_match",

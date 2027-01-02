@@ -39,7 +39,7 @@ The `/bp tool` category turns any held item into a long-range brush, utility wan
 |---|---|---|
 | Raise / Lower / Pull | `/bp tool brush raise <r>` · `lower` · `pull` | Sculpt hills, valleys, and pull faces toward you |
 | Smooth / Flatten / Cliff | `/bp tool brush smooth <r>` · `flatten <r> <d>` · `cliff <r> <d>` | Blend rough voxels, level plateaus, and carve sheer cliffs |
-| Erode / Dilate / Morph | `/bp tool brush erode <r>` · `dilate` · `morph` | Natural weathering and cavity filling |
+| Erode / Fill gaps / Morph | `/bp tool brush erode <r>` · `fillgaps` · `morph` | Natural weathering and cavity filling |
 | Noise / Deform / Shatter / Gravity | `/bp tool brush noise <type> <r> <scale>`<br>`/bp tool brush deform <expr> <r>`<br>`/bp tool brush gravity <r>` | Procedural roughness, custom math sculpting, and falling blocks |
 | Heightmap / Image / Stencil | `/bp tool brush heightmap <img > <r> <strength>`<br>`/bp tool brush image <file> <r>`<br>`/bp tool brush stencil <pattern> <img > <r>` | Stamp greyscale mountains, decals, or stenciled materials |
 
@@ -48,7 +48,7 @@ The `/bp tool` category turns any held item into a long-range brush, utility wan
 | Brush | Command | Use Case |
 |---|---|---|
 | Line / Catenary / Spline | `/bp tool brush line <pattern>`<br>`/bp tool brush catenary <pattern> <slack> <r>`<br>`/bp tool brush spline <pattern> <size>`<br>`/bp tool brush surfacespline <pattern> <r> <tension>` | Bridges, hanging ropes, arched ribs, and terrain roads |
-| Clipboard / Sweep / Populate | `/bp tool brush clipboard`<br>`/bp tool brush sweep <count>`<br>`/bp tool brush populateschematic <r> <points> <spacing>` | Stamp copied builds, sweep along paths, or scatter forests |
+| Clipboard / Sweep / Scatter clipboard | `/bp tool brush clipboard`<br>`/bp tool brush sweep <count>`<br>`/bp tool brush scatterclipboard <r> <points> <spacing>` | Stamp copied builds, sweep along paths, or scatter forests |
 | Feature / Structure / Item | `/bp tool brush feature <id> <r> <density>`<br>`/bp tool brush structure <id>`<br>`/bp tool brush item <item> <r> <density>` | Paint vanilla trees/features, structures, or bone-meal/hoe effects |
 | Command / ScatterCommand | `/bp tool brush command <r> <cmds>`<br>`/bp tool brush scattercommand <r> <pts> <spacing> <cmds>` | Execute arbitrary commands on click or across scattered points |
 

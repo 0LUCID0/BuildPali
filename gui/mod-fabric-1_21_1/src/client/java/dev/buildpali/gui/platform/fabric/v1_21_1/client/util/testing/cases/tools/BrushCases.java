@@ -45,7 +45,7 @@ import net.minecraft.util.math.Vec3d;
  * Editor harness cases: Brushes: shapes, masks, smoothing, blend, script and procedural brushes.
  * <p>Cases are defined here and run in {@link EditorInteractionTestHarness#RUN_ORDER}; order matters (an
  * undo reaches two steps past its own edits, and some cases consume what the one before left).</p>
- * <p>Parts: shape, mask, raise, flatten, paint and scatter brushes · blend, weld, melt, roughen, dilate and fluid
+ * <p>Parts: shape, mask, raise, flatten, paint and scatter brushes · blend, weld, melt, roughen, fillgaps and fluid
  * brushes · procedural brushes (forest, gravity, catenary, spline, sweep, image, shatter, script) · click, scroll and
  * item bindings, transform and save/load · stroke following the ground and ghost match
  */
@@ -1212,9 +1212,9 @@ public final class BrushCases {
                 return (ok ? "PASS " : "FAIL ") + "gold between the rows / outside their width / halfway along the middle curve: " + skin;
             }, 5));
 
-        // WorldEdit 의 dilate 브러시 — 바닥과 그 위에 선 벽이 만나는 안쪽 모서리 공기 칸(면 두 개가 돌)이 채워지고,
+        // 틈 메우기(fillgaps) 브러시, WorldEdit 의 dilate — 바닥과 그 위에 선 벽이 만나는 안쪽 모서리 공기 칸(면 두 개가 돌)이 채워지고,
         //     바닥 위의 평평한 곳과 벽의 옆면은 그대로다.
-        CASES.add(new Case("brush.dilate_fills_inside_corner", 139,
+        CASES.add(new Case("brush.fillgaps_fills_inside_corner", 139,
             () -> {
                 BlockPos r = regionMin(139);
                 GuiEditorPackets.selectPos(1, r.add(2, 1, 2));
@@ -1225,7 +1225,7 @@ public final class BrushCases {
                 GuiEditorPackets.op("set", "stone");
             },
             () -> {
-                GuiEditorPackets.configureBrush("dilate", "stone", 3, 1, "");
+                GuiEditorPackets.configureBrush("fillgaps", "stone", 3, 1, "");
                 GuiEditorPackets.applyBrush(regionMin(139).add(5, 2, 5), "");
             },
             () -> {
@@ -1233,7 +1233,7 @@ public final class BrushCases {
                 boolean east = serverHas(r.add(6, 2, 5), "minecraft:stone"), west = serverHas(r.add(4, 2, 5), "minecraft:stone");
                 boolean flat = !serverHas(r.add(7, 2, 5), "minecraft:stone") && !serverHas(r.add(6, 6, 5), "minecraft:stone");
                 return (east && west && flat)
-                    ? "PASS dilate filled both inside corners of the floor and wall; flat floor and the wall's side stayed"
+                    ? "PASS fillgaps filled both inside corners of the floor and wall; flat floor and the wall's side stayed"
                     : "FAIL east corner " + east + " west corner " + west + " flat kept " + flat;
             }, 3));
 

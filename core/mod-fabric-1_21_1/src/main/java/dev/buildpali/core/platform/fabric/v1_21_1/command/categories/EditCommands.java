@@ -435,19 +435,19 @@ public final class EditCommands {
                         TERRAIN_OPTIONS, (ctx, o) -> terrain(ctx, o, op, RatioArgumentType.text(RatioArgumentType.getRatio(ctx, "density")),
                             PatternArgumentType.getPattern(ctx, "pattern"))))));
         }
-        // /bp edit morph <erode_faces> <erode_iterations> <dilate_faces> <dilate_iterations> [mask=] [box=]
+        // /bp edit morph <erode_faces> <erode_iterations> <grow_faces> <grow_iterations> [mask=] [box=]
         edit.then(CommandManager.literal("morph")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "morph"))
             .then(CommandManager.argument("erode_faces", IntegerArgumentType.integer(1, 6))
                 .then(CommandManager.argument("erode_iterations", IntegerArgumentType.integer(0, 10))
-                    .then(CommandManager.argument("dilate_faces", IntegerArgumentType.integer(1, 6))
-                        .then(OptionsArgument.attach(CommandManager.argument("dilate_iterations", IntegerArgumentType.integer(0, 10)),
+                    .then(CommandManager.argument("grow_faces", IntegerArgumentType.integer(1, 6))
+                        .then(OptionsArgument.attach(CommandManager.argument("grow_iterations", IntegerArgumentType.integer(0, 10)),
                             OptionsArgument.EDIT, (ctx, o) -> executeWithOptions(ctx, "terrain morph "
                                 + IntegerArgumentType.getInteger(ctx, "erode_faces") + " " + IntegerArgumentType.getInteger(ctx, "erode_iterations") + " "
-                                + IntegerArgumentType.getInteger(ctx, "dilate_faces") + " " + IntegerArgumentType.getInteger(ctx, "dilate_iterations"), o)))))));
-        // /bp edit dilate [mask=] [box=] - one pass that fills hollows and smooths dents, as the dilate brush
-        edit.then(OptionsArgument.attach(CommandManager.literal("dilate"), OptionsArgument.EDIT,
-            (ctx, o) -> executeWithOptions(ctx, "terrain dilate", o)));
+                                + IntegerArgumentType.getInteger(ctx, "grow_faces") + " " + IntegerArgumentType.getInteger(ctx, "grow_iterations"), o)))))));
+        // /bp edit fillgaps [mask=] [box=] - one pass that fills hollows and smooths dents, as the fillgaps brush
+        edit.then(OptionsArgument.attach(CommandManager.literal("fillgaps"), OptionsArgument.EDIT,
+            (ctx, o) -> executeWithOptions(ctx, "terrain fillgaps", o)));
         // /bp edit fall [mask=<mask>] [box=<...>] — FastAsyncWorldEdit's //fall: floating blocks in selection fall
         edit.then(OptionsArgument.attach(CommandManager.literal("fall"),
             OptionsArgument.EDIT, (ctx, o) -> executeWithOptions(ctx, "fall", o)));

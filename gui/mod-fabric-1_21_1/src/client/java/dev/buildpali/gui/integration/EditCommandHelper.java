@@ -273,9 +273,9 @@ public final class EditCommandHelper {
         EditorState.get().showToast(Text.translatable("gui.toast.edit.removelight").getString(), false);
     }
 
-    public static void sendButcherCommand(int radius) {
+    public static void sendRemoveMobsCommand(int radius) {
         GuiEditorPackets.bpCommand("near remove mobs " + radius);
-        EditorState.get().showToast(GuiText.tr("gui.toast.edit.butcher", radius).getString(), false);
+        EditorState.get().showToast(GuiText.tr("gui.toast.edit.removemobs", radius).getString(), false);
     }
 
     public static void sendRemoveNearCommand(String block, int radius) {

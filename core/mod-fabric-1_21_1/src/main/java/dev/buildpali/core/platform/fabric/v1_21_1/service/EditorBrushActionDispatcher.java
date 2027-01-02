@@ -302,7 +302,7 @@ public final class EditorBrushActionDispatcher {
                     yield null;
                 }
             }
-            case "dilate" -> MorphBrush.dilate(r);
+            case "fillgaps" -> MorphBrush.fillGaps(r);
             case "morph" -> {
                 int[] m = {2, 1, 5, 1};
                 String[] parts = block.split(":");

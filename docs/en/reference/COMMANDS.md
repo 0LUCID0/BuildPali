@@ -92,12 +92,12 @@ Every `/bp` command with its arguments and the description shown by the in-game 
 | `/bp edit center` | `<pattern> <opts>` | Set center block |
 | `/bp edit clone` | `<amount> <dir> <opts>`<br>`<amount> <opts>` | Clone blocks (source untouched) |
 | `/bp edit deform` | `<expression> <opts>` | Deform selection by expression (raw=true, origin=true, mask=, box=) |
-| `/bp edit dilate` | `<opts>` | Fill dents and hollows in the selection from their neighbours |
 | `/bp edit distort` | `<size> <amount>` | Wobble the selection along a smooth noise |
 | `/bp edit erode` | `<iterations> <opts>`<br>`<opts>` | Wear away exposed ground across the selection, 1-5 passes; edge= fades it at the border |
 | `/bp edit extrude` | `<amount> <dir> <opts>`<br>`<amount> <opts>` | Extrude a selection face (negative carves inward) |
 | `/bp edit faces` | `<pattern> <opts>` | Create faces |
 | `/bp edit fall` | `<opts>` | Floating blocks in the selection fall |
+| `/bp edit fillgaps` | `<opts>` | Fill dents and hollows in the selection from their neighbours |
 | `/bp edit flatten` | `<y> <opts>` | Bring every column's ground in the selection to height y; edge= fades it at the border |
 | `/bp edit flip` | `<axis> <opts>`<br>`<opts>` | Mirror selection in place |
 | `/bp edit flora` | `<density> <opts>`<br>`<opts>` | Generate flora |
@@ -114,7 +114,7 @@ Every `/bp` command with its arguments and the description shown by the in-game 
 | `/bp edit line` | `<pattern> <opts>` | Draw line |
 | `/bp edit lower` | `<amount> <opts>` | Lower the ground in every column of the selection; edge= fades it at the border |
 | `/bp edit maze` | `<pattern> <room> <thickness> <opts>` | Generate a maze in the selection: a box (in a cylinder, ellipsoid or polygon selection, that shape), or round, half or quarter round (shape=; a half or quarter faces the point you aim at). levels= stacks levels joined by scaffolding (3 blocks of height each), up= sets the share of rooms with a way up (0.1). width= sets the doorway width (2), seed= a seed to build the same maze again. loops= opens dead ends into loops, goal= puts a block in the room farthest from the way in, climb= ladder climbs by ladders, difficulty= easy\|normal\|hard sets the rest, path= lays a block (a carpet, say) along the way from that room to the nearest way out (path= block,first: to the first way in). materials= a/b/c gives each level its own wall material. A round maze the selection's shape or a mask cuts leaves those rooms out. entrances= sets the ways in: a count (3, 0 = closed) or places n, ne, ..., 45d, a block X/Z, and in (a half or quarter's flat side or corner) |
-| `/bp edit morph` | `<erode_faces> <erode_iterations> <dilate_faces> <dilate_iterations> <opts>` | Erode then grow the selection's blocks by open and solid faces |
+| `/bp edit morph` | `<erode_faces> <erode_iterations> <grow_faces> <grow_iterations> <opts>` | Erode then grow the selection's blocks by open and solid faces |
 | `/bp edit move` | `<amount> <dir> <opts>`<br>`<amount> <opts>` | Move blocks |
 | `/bp edit naturalize` | `<opts>` | Naturalize terrain |
 | `/bp edit noise` | `<type> <opts>`<br>`<type> <scale> <opts>` | Raise and lower the selected terrain with noise |
@@ -273,7 +273,6 @@ Every `/bp` command with its arguments and the description shown by the in-game 
 | Command | Arguments | Description |
 | --- | --- | --- |
 | `/bp near biome` | `<biome> <radius> <opts>` | Paint a biome in a round around you (or at=) |
-| `/bp near dilate` | `<radius> <opts>` | Grow the surfaces around you by a block |
 | `/bp near drain` | `<radius> <opts>` | Drain fluids |
 | `/bp near dress clear` | `<radius> <opts>` | Take away plants, flowers and crops |
 | `/bp near dress crops` | `<crop> <radius> <opts>` | Wet farmland with a crop (grown: fully grown) |
@@ -282,6 +281,7 @@ Every `/bp` command with its arguments and the description shown by the in-game 
 | `/bp near erode` | `<radius> <opts>` | Wear the terrain down around you, as the erode brush does |
 | `/bp near extinguish` | `<opts>`<br>`<radius> <opts>` | Put out fires around you |
 | `/bp near fill` | `<pattern> <radius> <depth> <opts>`<br>`<pattern> <radius> <opts>` | Fill holes (recursive=true: all the way down) |
+| `/bp near fillgaps` | `<radius> <opts>` | Fill hollows and inside corners around you; flat ground stays as it is |
 | `/bp near fix lava` | `<radius> <opts>` | Make flowing lava still |
 | `/bp near fix liquid` | `<radius> <opts>` | Make flowing water and lava still |
 | `/bp near fix water` | `<radius> <opts>` | Make flowing water still |
@@ -291,7 +291,7 @@ Every `/bp` command with its arguments and the description shown by the in-game 
 | `/bp near gravity` | `<radius> <opts>` | Let floating blocks around you fall |
 | `/bp near layer` | `<pattern> <radius> <opts>` | Lay a surface layer around you |
 | `/bp near lower` | `<radius> <amount> <opts>`<br>`<radius> <opts>` | Lower the ground around you |
-| `/bp near morph` | `<radius> <erode_faces> <erode_iterations> <dilate_faces> <dilate_iterations> <opts>` | Erode then grow the shapes around you |
+| `/bp near morph` | `<radius> <erode_faces> <erode_iterations> <grow_faces> <grow_iterations> <opts>` | Erode then grow the shapes around you |
 | `/bp near pull` | `<radius> <opts>` | Pull the terrain around you toward the centre |
 | `/bp near pumpkins` | `<opts>`<br>`<radius> <density> <opts>`<br>`<radius> <opts>` | Generate pumpkin patches |
 | `/bp near raise` | `<radius> <amount> <opts>`<br>`<radius> <opts>` | Raise the ground around you |
@@ -483,7 +483,6 @@ Every `/bp` command with its arguments and the description shown by the in-game 
 | `/bp tool bind superpickaxe recursive` | `<radius>` | Connected blocks of that kind within range (0-64, default 5) |
 | `/bp tool bind superpickaxe single` |  | Only the clicked block |
 | `/bp tool bind tree` | `<type>` | Tree generator |
-| `/bp tool brush butcher` | `<radius>` | Butcher brush |
 | `/bp tool brush catenary` | `<pattern> <slack> <radius> <opts>` | A rope hanging between two clicks |
 | `/bp tool brush circle` | `<pattern> <radius> <opts>` | A ring (-f: a disc) facing where you look |
 | `/bp tool brush cliff` | `<radius> <depth>` | Level to the click, leaving a cliff |
@@ -491,11 +490,11 @@ Every `/bp` command with its arguments and the description shown by the in-game 
 | `/bp tool brush command` | `<radius> <commands>` | Runs commands as you at the clicked block |
 | `/bp tool brush cylinder` | `<pattern> <radius> <height> <opts>` | Cylinder brush |
 | `/bp tool brush deform` | `<expression> <radius>` | Deforms the ground by an expression |
-| `/bp tool brush dilate` | `<radius>` | Dilate: fills gaps and grows the surface |
 | `/bp tool brush erode` | `<radius>` | Erode brush |
 | `/bp tool brush extinguish` | `<radius>` | Extinguish brush |
 | `/bp tool brush feature` | `<id> <radius> <density>` | Scatters a vanilla feature (a tree makes a forest) |
 | `/bp tool brush fill` | `<pattern> <radius> <depth>` | Fills the holes under the surface |
+| `/bp tool brush fillgaps` | `<radius>` | Fills hollows and inside corners; flat faces stay flat |
 | `/bp tool brush flatten` | `<radius> <depth>` | Flatten brush (level terrain to clicked Y) |
 | `/bp tool brush gradient` | `<inner> <outer> <radius>` | Blends two blocks from the inside out |
 | `/bp tool brush gravity` | `<radius>` | Gravity brush |
@@ -505,14 +504,15 @@ Every `/bp` command with its arguments and the description shown by the in-game 
 | `/bp tool brush layer` | `<pattern> <opts>`<br>`<pattern> <radius> <opts>` | Lays top, middle (mid=) and base (base=) layers |
 | `/bp tool brush line` | `<pattern>` | Draws a line between two clicks |
 | `/bp tool brush lower` | `<radius>` | Lower brush |
-| `/bp tool brush morph` | `<radius> <erode_faces> <erode_iterations> <dilate_faces> <dilate_iterations>` | Erode, then dilate, with set passes |
+| `/bp tool brush morph` | `<radius> <erode_faces> <erode_iterations> <grow_faces> <grow_iterations>` | Erode, then grow, with set passes |
 | `/bp tool brush noise` | `<type> <radius> <scale>` | Roughens with noise |
 | `/bp tool brush paint` | `<pattern> <radius>` | Paint brush (re-skin exposed surface only) |
-| `/bp tool brush populateschematic` | `<radius> <points> <spacing>` | Pastes your clipboard at random ground points |
 | `/bp tool brush pull` | `<radius>` | Pulls what's under it a block toward you |
 | `/bp tool brush raise` | `<radius>` | Raise brush |
 | `/bp tool brush recursive` | `<pattern> <radius>` | Paints the connected blocks of one kind |
+| `/bp tool brush removemobs` | `<radius>` | Removes the hostile mobs around the click |
 | `/bp tool brush scatter` | `<pattern> <radius> <density>` | Scatters blocks |
+| `/bp tool brush scatterclipboard` | `<radius> <points> <spacing>` | Pastes your clipboard at random ground points |
 | `/bp tool brush scattercommand` | `<radius> <points> <spacing> <commands>` | Runs commands at random ground points |
 | `/bp tool brush set` | `<pattern> <radius>` | Set brush (places the pattern) |
 | `/bp tool brush shatter` | `<pattern> <radius> <pieces>` | Crack the ground into pieces |

@@ -323,8 +323,8 @@ public final class BrushCommandExecutor {
         return ProceduralBrushHandler.executeBrushLine(ctx);
     }
 
-    public static int executeBrushButcher(CommandContext<ServerCommandSource> ctx, int radius) {
-        return ProceduralBrushHandler.executeBrushButcher(ctx, radius);
+    public static int executeBrushRemoveMobs(CommandContext<ServerCommandSource> ctx, int radius) {
+        return ProceduralBrushHandler.executeBrushRemoveMobs(ctx, radius);
     }
 
     public static int executeBrushErosion(CommandContext<ServerCommandSource> ctx, int radius) {

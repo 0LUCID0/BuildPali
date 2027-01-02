@@ -118,8 +118,8 @@ Syntax: `/bp near sculpt <mode> [radius] [strength] [falloff] [pattern] [at=] [m
 /bp near lower 8 3 at=aim
 /bp near flatten 10                            # Default depth 8
 /bp near erode 6 at=aim
-/bp near dilate 6 at=aim
-/bp near morph 6 3 1 3 1                       # Erode faces/iters then dilate faces/iters
+/bp near fillgaps 6 at=aim
+/bp near morph 6 3 1 3 1                       # Erode faces/iters then grow faces/iters
 /bp near pull 6 at=aim
 /bp near gravity 8
 /bp near layer grass_block 12 mid=dirt base=stone at=aim

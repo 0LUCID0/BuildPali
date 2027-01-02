@@ -23,7 +23,7 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * The terrain brushes' operations over the selection ({@code edit raise|lower|flatten|erode|scatter|splatter|layer|
- * morph|dilate}): the same operations the brushes run, on the selection's columns at full height
+ * morph|fillgaps}): the same operations the brushes run, on the selection's columns at full height
  * (COMMAND_STRUCTURE_DESIGN 2.9). Engine line: {@code terrain <op> <numbers...> [pattern]}.
  */
 public class TerrainSelectionCommand implements SelectionCommand {
@@ -35,7 +35,7 @@ public class TerrainSelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^(?://|/?bp\\s+)?terrain\\s+(raise|flatten|erode|scatter|splatter|layer|morph|dilate)"
+        return "^(?://|/?bp\\s+)?terrain\\s+(raise|flatten|erode|scatter|splatter|layer|morph|fillgaps)"
             + "((?:\\s+-?\\d+(?:\\.\\d+)?)*)(?:\\s+(\\S+))?$";
     }
 
@@ -76,7 +76,7 @@ public class TerrainSelectionCommand implements SelectionCommand {
             case "splatter": count = TerrainSplatter.apply(area, cells, paint, n[0], new Random(context.getSession().seed())); break;
             case "layer": count = TerrainLayer.apply(area, cells, paint, paint, paint, 0, (int) n[0], null); break;
             case "morph": count = TerrainMorph.apply(area, cells, (int) n[0], (int) n[1], (int) n[2], (int) n[3]); break;
-            default: count = TerrainMorph.apply(area, cells, 5, 1, 2, 1); break;   // dilate, as the dilate brush
+            default: count = TerrainMorph.apply(area, cells, 5, 1, 2, 1); break;   // fillgaps, as the fillgaps brush
         }
         final int changed = count;
         return context.getSession().commit().thenApply(r ->
@@ -149,6 +149,6 @@ public class TerrainSelectionCommand implements SelectionCommand {
     @Override
     public String getUsageMessage() {
         return "Usage: terrain raise|flatten|erode <n> <edge> | scatter|splatter <percent> <edge> <pattern>"
-            + " | layer <depth> <pattern> | morph <erode_faces> <erode_iterations> <dilate_faces> <dilate_iterations> | dilate";
+            + " | layer <depth> <pattern> | morph <erode_faces> <erode_iterations> <grow_faces> <grow_iterations> | fillgaps";
     }
 }

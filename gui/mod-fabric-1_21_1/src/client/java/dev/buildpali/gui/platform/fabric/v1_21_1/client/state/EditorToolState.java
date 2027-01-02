@@ -408,7 +408,7 @@ public class EditorToolState extends EditorToolInteractionState {
     public int editShatterPieces = 12;
     public int editShatterCrack = 1;
     public String editAutoshadePalette = "deepslate,cobblestone,stone,andesite,diorite";
-    public int editButcherRadius = 30;
+    public int editRemoveMobsRadius = 30;
 
     /** The maze tool: its options in the tool column, its preview on the selection, a click makes it. */
     public void activateMazeTool() {

@@ -139,11 +139,11 @@ public final class BrushCommands {
             )
         );
 
-        // /bp tool brush butcher [radius] — search radius
-        brush.then(CommandManager.literal("butcher")
-            .executes(ctx -> BrushCommandExecutor.executeBrushButcher(ctx, 5))
+        // /bp tool brush removemobs [radius] — search radius
+        brush.then(CommandManager.literal("removemobs")
+            .executes(ctx -> BrushCommandExecutor.executeBrushRemoveMobs(ctx, 5))
             .then(CommandManager.argument("radius", NumberArguments.searchRadius())
-                .executes(ctx -> BrushCommandExecutor.executeBrushButcher(ctx, NumberArguments.searchRadius(ctx, "radius")))));
+                .executes(ctx -> BrushCommandExecutor.executeBrushRemoveMobs(ctx, NumberArguments.searchRadius(ctx, "radius")))));
 
         // /bp tool brush erode [radius]
         addBrushRadiusCommand(brush, "erode", 3, BrushCommandExecutor::executeBrushErosion);

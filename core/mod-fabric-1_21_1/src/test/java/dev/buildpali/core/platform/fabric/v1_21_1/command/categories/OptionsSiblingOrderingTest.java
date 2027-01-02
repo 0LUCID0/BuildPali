@@ -66,12 +66,12 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "near", "raise", "radius", "opts"), parsedNodeNames("bp near raise 5 mask=grass_block"));
         assertEquals(List.of("bp", "near", "lower", "radius"), parsedNodeNames("bp near lower 5"));
         assertEquals(List.of("bp", "near", "flatten", "radius", "depth"), parsedNodeNames("bp near flatten 6 4"));
-        for (String op : List.of("erode", "dilate", "gravity", "pull"))
+        for (String op : List.of("erode", "fillgaps", "gravity", "pull"))
             assertEquals(List.of("bp", "near", op, "radius", "opts"), parsedNodeNames("bp near " + op + " 4 at=aim"), op);
         assertEquals(List.of("bp", "near", "scatter", "pattern", "radius", "density"), parsedNodeNames("bp near scatter stone 4 0.3"));
         assertEquals(List.of("bp", "near", "splatter", "pattern", "radius", "density", "opts"), parsedNodeNames("bp near splatter dirt 4 0.125 mask=grass_block"));
         assertEquals(List.of("bp", "near", "layer", "pattern", "radius"), parsedNodeNames("bp near layer grass_block 6"));
-        assertEquals(List.of("bp", "near", "morph", "radius", "erode_faces", "erode_iterations", "dilate_faces", "dilate_iterations"),
+        assertEquals(List.of("bp", "near", "morph", "radius", "erode_faces", "erode_iterations", "grow_faces", "grow_iterations"),
             parsedNodeNames("bp near morph 5 3 1 3 1"));
         assertCannotExecute("bp near scatter stone 4");
         assertEquals(List.of("bp", "edit", "raise", "amount", "opts"), parsedNodeNames("bp edit raise 3 edge=2 mask=grass_block"));
@@ -82,9 +82,9 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "edit", "erode", "iterations"), parsedNodeNames("bp edit erode 3"));
         assertEquals(List.of("bp", "edit", "scatter", "pattern", "density", "opts"), parsedNodeNames("bp edit scatter poppy 0.2 edge=4"));
         assertEquals(List.of("bp", "edit", "surface", "pattern", "opts"), parsedNodeNames("bp edit surface sand depth=3 mask=grass_block"));
-        assertEquals(List.of("bp", "edit", "morph", "erode_faces", "erode_iterations", "dilate_faces", "dilate_iterations"),
+        assertEquals(List.of("bp", "edit", "morph", "erode_faces", "erode_iterations", "grow_faces", "grow_iterations"),
             parsedNodeNames("bp edit morph 4 1 3 1"));
-        assertEquals(List.of("bp", "edit", "dilate", "opts"), parsedNodeNames("bp edit dilate mask=stone"));
+        assertEquals(List.of("bp", "edit", "fillgaps", "opts"), parsedNodeNames("bp edit fillgaps mask=stone"));
         assertCannotExecute("bp near raise 0");
     }
 

@@ -13,7 +13,7 @@ public final class BrushToolLogic {
     public static final Set<String> INTERACTIVE_BRUSHES = Set.of(
         "sphere", "pattern", "replace", "smooth", "erode", "raise", "lower", "flatten", "paint", "scatter",
         "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend", "weld",
-        "melt", "roughen", "fluid", "draw", "feature", "snowsmooth", "dilate", "deform", "heightmap", "structure", "recursive", "surface", "catenary", "surfacespline", "sweep", "image", "shatter"
+        "melt", "roughen", "fluid", "draw", "feature", "snowsmooth", "fillgaps", "deform", "heightmap", "structure", "recursive", "surface", "catenary", "surfacespline", "sweep", "image", "shatter"
     );
 
     /** Brush families and member ids paired with representative vanilla item icons. */
@@ -21,7 +21,7 @@ public final class BrushToolLogic {
         { { "form" }, { "sphere", "stone" }, { "cyl", "stone_brick_wall" },
             { "fill", "dirt" }, { "fluid", "water_bucket" }, { "layer", "snow" }, { "recursive", "chain" }, { "script", "command_block" } },
         { { "sculpt" }, { "smooth", "smooth_stone" }, { "raise", "piston" }, { "lower", "hopper" }, { "flatten", "smooth_stone_slab" },
-            { "erode", "gravel" }, { "dilate", "slime_ball" }, { "melt", "magma_block" }, { "roughen", "cobblestone" },
+            { "erode", "gravel" }, { "fillgaps", "slime_ball" }, { "melt", "magma_block" }, { "roughen", "cobblestone" },
             { "blend", "mossy_cobblestone" }, { "weld", "anvil" }, { "deform", "clay_ball" }, { "gravity", "sand" },
             { "snowsmooth", "snowball" }, { "shatter", "amethyst_shard" } },
         { { "terrain" }, { "noise", "rooted_dirt" }, { "heightmap", "map" }, { "image", "painting" }, { "surface", "grass_block" },

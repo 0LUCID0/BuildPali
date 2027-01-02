@@ -300,7 +300,7 @@ public final class CommandCases {
                     EditCommandHelper.sendSetLightCommand("block", 10);
                     EditCommandHelper.sendSetLightCommand("sky", 10);
                     EditCommandHelper.sendRemoveLightingCommand();
-                    EditCommandHelper.sendButcherCommand(10);
+                    EditCommandHelper.sendRemoveMobsCommand(10);
                     EditCommandHelper.sendRemoveNearCommand("stone", 5);
                     SelectionCommandHelper.sendSelTrimCommand("stone");
                     SelectionCommandHelper.sendSelExpandVertCommand();

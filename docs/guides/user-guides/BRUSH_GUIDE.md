@@ -171,12 +171,12 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 - 공중에 떠있는 블록을 아래로 떨어뜨림
 - 자연 지형 정리
 
-### 버처 브러시 (Butcher)
+### 몹 지우기 브러시 (Remove mobs)
 ```bash
-/bp tool brush butcher [반지름]         # 서버 탐색 한도 이내(기본 128), 생략하면 5
+/bp tool brush removemobs [반지름]         # 서버 탐색 한도 이내(기본 128), 생략하면 5
 
 # 예시
-/bp tool brush butcher 10              # 반지름 내 적대적 몹 제거
+/bp tool brush removemobs 10              # 반지름 내 적대적 몹 제거
 ```
 
 **효과:**

@@ -128,7 +128,7 @@ class TerrainOperationsTest {
     }
 
     @Test
-    void dilateFillsAOneBlockDentFromItsNeighbours() {
+    void fillGapsFillsAOneBlockDentFromItsNeighbours() {
         flat(60);
         world.remove(BlockPos3i.of(4, 60, 4));
         TerrainMorph.apply(box(0), cells, 5, 1, 2, 1);

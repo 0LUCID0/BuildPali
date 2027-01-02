@@ -158,10 +158,10 @@ MP-03·MP-04가 "일부"인 이유: `=expr`과 `#fullcopy`는 하지 않습니�
 | BR-04 | 중력 | `/brush gravity` | 완료 | 통합 | `brush.gravity_clipboard_fall`, `GravityBrushTest` | `GravityBrush`, `EditorBrushActionDispatcher` |
 | BR-05 | 칠하기·덮어쓰기 | `/brush paint` `/brush set` `/brush apply` | 완료 | 통합 | `brush.paint`, `brush.replace_mask` | `PaintBrush`, `BrushApplyExecutor`, `BrushCommandExecutor`, `EditorBrushActionDispatcher` |
 | BR-06 | 숲·흩뿌리기 | `/brush forest`, FAWE `scatter` | 완료 | 통합 | `brush.feature_forest`, `brush.scatter` | `FeatureBrush`, `ScatterBrush`, `ProceduralBrushHandler`, `EditorBrushActionDispatcher` |
-| BR-07 | 몹 지우기·불 끄기 | `/brush butcher` `/brush extinguish` | 완료 | 통합 | `util.extinguish` | `ExtinguishBrush`, `ButcherBrush`, `UtilSubcommandExecutors` |
+| BR-07 | 몹 지우기·불 끄기 | `/brush butcher` `/brush extinguish` | 완료 | 통합 | `util.extinguish` | `ExtinguishBrush`, `RemoveMobsBrush`, `UtilSubcommandExecutors` |
 | BR-08 | 스플라인·현수선·표면 스플라인 | FAWE `spline` `catenary` `surfacespline` | 완료 | 통합 | `brush.spline_joins_shapes`, `brush.catenary_hangs`, `SplineBrushTest`, `CatenaryBrushTest`, `SurfaceSplineBrushTest` | `SplineBrush`, `CatenaryBrush`, `SurfaceSplineBrush`, `BrushBindingHelpers` |
 | BR-09 | 높이맵·이미지 | FAWE `heightmap` `image` | 완료 | 통합 | `gen.heightmap_image_and_brush`, `brush.image_paints_ground`, `HeightmapBrushTest`, `ImageBrushTest` | `HeightmapBrush`, `ImageBrush`, `Heightmaps`, `BrushBindingHelpers` |
-| BR-10 | 깨뜨리기·녹이기·거칠게·팽창 | FAWE `shatter`, Axiom 조각 브러시 | 완료 | 통합 | `brush.shatter_cracks`, `brush.melt_rounds_cube`, `brush.roughen_remove_add`, `brush.dilate_fills_inside_corner`, `ShatterBrushTest`, `MorphBrushTest` | `ShatterBrush`, `MorphBrush`, `MeltBrush`, `RoughenBrush` |
+| BR-10 | 깨뜨리기·녹이기·거칠게·틈 메우기 | FAWE `shatter`, Axiom 조각 브러시 | 완료 | 통합 | `brush.shatter_cracks`, `brush.melt_rounds_cube`, `brush.roughen_remove_add`, `brush.fillgaps_fills_inside_corner`, `ShatterBrushTest`, `MorphBrushTest` | `ShatterBrush`, `MorphBrush`, `MeltBrush`, `RoughenBrush` |
 | BR-11 | 브러시 크기·마스크·변환·저장 | `/size` `/mask` `/material`, FAWE `/transform` | 완료 | 통합 | `brush.scroll_size`, `brush.transform_and_smask`, `brush.save_load`, `BrushTransformTest` | `BrushBindingHelpers`, `BrushTransform`, `BrushRecipes`, `BrushCommandExecutor` |
 | BR-12 | 손으로 그리기·이음 메우기 | Axiom 자유 그리기 | 완료 | 통합 | `brush.freehand_draw_joins`, `brush.weld_holes`, `brush.blend_seam` | `DrawBrush`, `WeldBrush`, `BlendBrush`, `EditorBrushActionDispatcher` |
 

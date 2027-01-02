@@ -83,7 +83,7 @@ class TerrainBrushPinTest {
             stroke(() -> new FlattenBrush(5, 8), 1, 60, 0),
             stroke(() -> new GravityBrush(4), 0, 64, 0),
             stroke(() -> new MorphBrush(4, 3, 2, 3, 1), 0, 60, 1),
-            stroke(() -> MorphBrush.dilate(4), -1, 61, 0),
+            stroke(() -> MorphBrush.fillGaps(4), -1, 61, 0),
             stroke(() -> new ScatterBrush(5, b("poppy"), 0.4).withRandom(new Random(12)), 0, 60, 0),
             stroke(() -> new SplatterBrush(4, b("moss_block"), 0.8).withRandom(new Random(13)), 0, 60, 0),
             stroke(() -> new LayerBrush(4, b("sand")), 0, 60, 0),

@@ -9,8 +9,8 @@ import java.util.Map;
 
 /**
  * Erodes then grows the cells: an erode pass clears solid blocks with at least {@code erodeFaces} open faces, a
- * dilate pass fills air with at least {@code dilateFaces} solid neighbours with the commonest of them. Passes read
- * the result of the pass before. The morph and dilate brushes and {@code edit morph|dilate} run this.
+ * fillgaps pass fills air with at least {@code growFaces} solid neighbours with the commonest of them. Passes read
+ * the result of the pass before. The morph and fillgaps brushes and {@code edit morph|fillgaps} run this.
  */
 public final class TerrainMorph {
 
@@ -18,7 +18,7 @@ public final class TerrainMorph {
 
     /** @return the cells changed. */
     public static int apply(TerrainArea area, TerrainCells cells, int erodeFaces, int erodePasses,
-                            int dilateFaces, int dilatePasses) {
+                            int growFaces, int growPasses) {
         List<BlockPos3i> inside = new ArrayList<BlockPos3i>();
         area.forEachCell((x, y, z, weight) -> {
             BlockPos3i p = BlockPos3i.of(x, y, z);
@@ -37,11 +37,11 @@ public final class TerrainMorph {
             }
             state = next;
         }
-        for (int i = 0; i < dilatePasses; i++) {
+        for (int i = 0; i < growPasses; i++) {
             Map<BlockPos3i, Block> next = new HashMap<BlockPos3i, Block>(state);
             for (BlockPos3i p : inside) {
                 if (!TerrainFaces.isAir(state.get(p))) continue;
-                if (TerrainFaces.solidFaces(state, p) >= dilateFaces) {
+                if (TerrainFaces.solidFaces(state, p) >= growFaces) {
                     Block fill = TerrainFaces.commonestSolidNeighbour(state, p);
                     if (fill != null) next.put(p, fill);
                 }

@@ -49,10 +49,10 @@ public final class NearBrushCommands {
         "mid", CommandOptions.Kind.VALUE,
         "base", CommandOptions.Kind.VALUE);
 
-    /** Registers {@code near erode|raise|lower|flatten|dilate|gravity|pull|morph|scatter|splatter|layer}. */
+    /** Registers {@code near erode|raise|lower|flatten|fillgaps|gravity|pull|morph|scatter|splatter|layer}. */
     public static void register(LiteralArgumentBuilder<ServerCommandSource> near) {
         near.then(radiusOnly("erode", ErosionBrush::new));
-        near.then(radiusOnly("dilate", MorphBrush::dilate));
+        near.then(radiusOnly("fillgaps", MorphBrush::fillGaps));
         near.then(radiusOnly("gravity", GravityBrush::new));
         near.then(radiusOnly("pull", PullBrush::new));
 
@@ -73,14 +73,14 @@ public final class NearBrushCommands {
             .then(OptionsArgument.slot(DECLARED, (ctx, o) -> apply(ctx, o, "flatten", new FlattenBrush(r(ctx), 8))))
             .executes(ctx -> apply(ctx, CommandOptions.none(), "flatten", new FlattenBrush(r(ctx), 8)))));
 
-        // /bp near morph <radius> <erode_faces> <erode_iterations> <dilate_faces> <dilate_iterations>
+        // /bp near morph <radius> <erode_faces> <erode_iterations> <grow_faces> <grow_iterations>
         near.then(literal("morph").then(radius()
             .then(CommandManager.argument("erode_faces", IntegerArgumentType.integer(1, 6))
                 .then(CommandManager.argument("erode_iterations", IntegerArgumentType.integer(0, 10))
-                    .then(CommandManager.argument("dilate_faces", IntegerArgumentType.integer(1, 6))
-                        .then(run(CommandManager.argument("dilate_iterations", IntegerArgumentType.integer(0, 10)), "morph",
+                    .then(CommandManager.argument("grow_faces", IntegerArgumentType.integer(1, 6))
+                        .then(run(CommandManager.argument("grow_iterations", IntegerArgumentType.integer(0, 10)), "morph",
                             ctx -> new MorphBrush(r(ctx), i(ctx, "erode_faces"), i(ctx, "erode_iterations"),
-                                i(ctx, "dilate_faces"), i(ctx, "dilate_iterations")))))))));
+                                i(ctx, "grow_faces"), i(ctx, "grow_iterations")))))))));
 
         // /bp near scatter|splatter <pattern> <radius> <density 0..1>
         near.then(literal("scatter").then(CommandManager.argument("pattern", PatternArgumentType.pattern()).then(radius()

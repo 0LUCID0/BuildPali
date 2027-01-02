@@ -173,14 +173,14 @@ public final class ProceduralBrushHandler {
         } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e)); return 0; }
     }
 
-    public static int executeBrushButcher(CommandContext<ServerCommandSource> ctx, int radius) {
+    public static int executeBrushRemoveMobs(CommandContext<ServerCommandSource> ctx, int radius) {
         ServerCommandSource source = ctx.getSource();
         try {
             BrushCommandExecutor.PlayerBindingContext binding = BrushCommandExecutor.resolveBindingContext(source);
             if (binding == null) return 0;
-            ButcherBrush brush = new ButcherBrush(radius);
+            RemoveMobsBrush brush = new RemoveMobsBrush(radius);
             if (BrushCommandExecutor.bindAndRecord(binding.playerId(), binding.itemId(), brush)) {
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.butcher_bound",
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.removemobs_bound",
                     "radius", String.valueOf(radius), "item", binding.itemId()), false);
                 return Command.SINGLE_SUCCESS;
             }
