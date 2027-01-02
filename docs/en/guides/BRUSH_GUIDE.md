@@ -76,6 +76,7 @@ Configure the brush currently held in your hand without retyping the brush comma
 
 # Mirror brush strokes across X/Y/Z axes (off to disable)
 /bp tool symmetry x
+/bp tool symmetry r6                   # Repeat in 6 slices around you (r2 to r64; xr6 mirrors each slice too)
 /bp tool symmetry off
 
 # Save and reload named brush presets

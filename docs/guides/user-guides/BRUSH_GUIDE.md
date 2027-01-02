@@ -237,6 +237,16 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 
 ---
 
+## 대칭
+```bash
+/bp tool symmetry x      # 지금 서 있는 곳을 지나는 면으로 좌우 대칭
+/bp tool symmetry r6     # 지금 서 있는 곳 둘레에 6조각으로 반복 (r2~r64)
+/bp tool symmetry xr6    # 조각마다 좌우 대칭도 함께
+/bp tool symmetry off
+```
+
+놓는 자리만 둘레를 돌고, 놓는 모양 자체는 돌지 않습니다. 이미 지은 것을 돌려 붙이려면 `/bp edit revolve`를 쓰세요.
+
 ## 도구·브러시 설정 기록 (Tool History)
 
 브러시·도구 **설정** 변경(브러시·도구 바인딩, 크기·마스크·소스·변환·스크롤, `range`·`target`·`tracemask`, 대칭, 시드; 마우스 휠 조작 제외)만 따로 기록합니다. 브러시로 바꾼 블록은 여기가 아니라 `/bp history undo`로 되돌립니다(아래 Undo/Redo 절).

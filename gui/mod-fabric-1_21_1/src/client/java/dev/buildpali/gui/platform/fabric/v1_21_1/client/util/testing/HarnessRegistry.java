@@ -235,6 +235,7 @@ final class HarnessRegistry {
         "display.place_remove_undo",
         "display.rotate_selection",
         "tool.symmetry_rotate4",
+        "tool.symmetry_slices",
         "capabilities.reach_replace_angel_tinker",
         "capabilities.force_place",
         "world.block_rules",

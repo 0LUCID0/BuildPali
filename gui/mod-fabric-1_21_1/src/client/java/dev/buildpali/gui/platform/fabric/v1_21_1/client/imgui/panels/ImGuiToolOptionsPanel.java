@@ -13,6 +13,7 @@ import imgui.ImGui;
 import imgui.ImVec2;
 import imgui.flag.ImGuiCol;
 import imgui.type.ImInt;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.HashMap;
@@ -158,15 +159,15 @@ public final class ImGuiToolOptionsPanel {
     public void drawSymmetry(EditorState st) {
         if (toggleSwitchRow("##sym_x", "X", st.mirrorX)) {
             st.toggleMirrorX();
-            GuiEditorPackets.symmetry(st.mirrorX, st.mirrorY, st.mirrorZ, st.symmetryRotation, BlockPos.ORIGIN);
+            MirrorModeManager.sync();
         }
         if (toggleSwitchRow("##sym_y", "Y", st.mirrorY)) {
             st.toggleMirrorY();
-            GuiEditorPackets.symmetry(st.mirrorX, st.mirrorY, st.mirrorZ, st.symmetryRotation, BlockPos.ORIGIN);
+            MirrorModeManager.sync();
         }
         if (toggleSwitchRow("##sym_z", "Z", st.mirrorZ)) {
             st.toggleMirrorZ();
-            GuiEditorPackets.symmetry(st.mirrorX, st.mirrorY, st.mirrorZ, st.symmetryRotation, BlockPos.ORIGIN);
+            MirrorModeManager.sync();
         }
         int[] rots = {1, 2, 4};
         String[] rotLabels = {"X", "x2", "x4"};
@@ -176,7 +177,7 @@ public final class ImGuiToolOptionsPanel {
             if (active) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
             if (smallButton(rotLabels[i] + "##rot_" + rots[i])) {
                 st.symmetryRotation = rots[i];
-                GuiEditorPackets.symmetry(st.mirrorX, st.mirrorY, st.mirrorZ, st.symmetryRotation, BlockPos.ORIGIN);
+                MirrorModeManager.sync();
             }
             if (active) ImGui.popStyleColor();
         }
