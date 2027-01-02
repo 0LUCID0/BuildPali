@@ -1,5 +1,6 @@
 package dev.buildpali.gui.integration;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
 import dev.buildpali.core.platform.fabric.v1_21_1.client.EditorView;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.AiChatEventPayload;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiSessionManager;
@@ -34,9 +35,9 @@ public final class CoreEditorView implements EditorView {
     }
 
     @Override
-    public void ghostBlocks(Map<BlockPos, Integer> blocks, boolean clipboard, boolean whole) {
-        if (clipboard) ClipboardGhostStore.setBlocks(blocks, true);
-        else ClipboardGhostStore.setDragBlocks(blocks, whole);
+    public void ghostBlocks(SelectionCustomPayloads.GhostPacketPayload ghost) {
+        if (ghost.clipboard()) ClipboardGhostStore.setClipboardBlocks(ghost);
+        else ClipboardGhostStore.setDragBlocks(ghost.blocks(), ghost.whole());
     }
 
     @Override

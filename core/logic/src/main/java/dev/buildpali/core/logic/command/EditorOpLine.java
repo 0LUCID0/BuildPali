@@ -78,7 +78,11 @@ public final class EditorOpLine {
     /** The point tools: the clicked block as {@code at=}. */
     private static String atPoint(String op, String typed, String block, String dir, String mask, int amount, int radius, BlockPos3i at) {
         switch (op) {
-            case "paste_at": return "clipboard paste" + at(at);
+            case "paste_at":
+                if (!block.isEmpty() && !block.matches("(?:(?:ground|fillgap|randomrotate|randomflip)=true ?){1,4}(?:seed=-?[0-9]{1,20})?"))
+                    return null;
+                // The ghost belongs to the held copy, even while a loadall pool is active.
+                return "clipboard paste" + at(at) + (block.isEmpty() ? "" : " held=true " + block);
             case "clentaminate": return dress(dir, block, radius, amount) + at(at);
             case "text": return block.isEmpty() ? null : text(typed, mask, amount, radius, dir) + at(at);
             case "state_flip": return dir.matches("[a-z_]+") ? "near state " + dir + at(at) : null;

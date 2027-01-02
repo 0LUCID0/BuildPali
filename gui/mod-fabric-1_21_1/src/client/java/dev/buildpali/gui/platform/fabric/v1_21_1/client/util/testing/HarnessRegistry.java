@@ -134,7 +134,7 @@ final class HarnessRegistry {
         "clipboard.paste_part_and_biomes",
         "clipboard.paste_where_i_stood",
         "clipboard.paste_needs_a_preview",
-        "clipboard.stored_panel", "clipboard.mask_and_fill",
+        "clipboard.stored_panel", "clipboard.mask_and_fill", "clipboard.drop_ground", "clipboard.random_stamp",
         "gizmo.extrude_out",
         "gizmo.extrude_carve",
         "gizmo.drag_move_negative",

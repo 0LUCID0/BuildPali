@@ -4,6 +4,8 @@
 
 ### Added
 
+- 클립보드 붙여넣기와 브러시에서 지면에 맞추고 아래 틈을 채우거나 찍을 때마다 무작위로 회전·반전할 수 있습니다. 에디터에서 다음 배치를 미리 볼 수 있습니다.
+
 - AI 모델 이름이 모드에 박혀 있지 않습니다. 로컬 서버에 받아 둔 모델이 하나면 그것을 쓰고, 여럿이면 목록을 보여 주며 고르게 합니다. LM Studio의 모델도 자동 완성에 나옵니다.
 - WorldEdit에서 치던 줄을 더 받습니다: 숫자 블록 ID(`//set 35:14`), 식 패턴(`//set =x%16`), `slot5`, 마스크 `#clipboard`, `#anglecolor[4]`, `/br s` 같은 짧은 브러시 이름, `//expand vert`, `//copy -m`, `//paste -b`와 `-n`, `/tool`, `//sel`, `//curve`. `/bp`에는 패턴 `slot(5)`, `expr(식)`, `anglecolor(4)`와 마스크 `clipboard()`가 생겼습니다.
 - `/bp clipboard copy biomes=true`와 `paste biomes=true`가 바이옴도 옮깁니다. `paste`는 `mask=`(맞는 블록만)와 `selectonly=true`(놓지 않고 자리만 선택)도 받습니다.

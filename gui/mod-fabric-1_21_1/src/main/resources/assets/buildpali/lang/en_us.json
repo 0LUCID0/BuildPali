@@ -1401,6 +1401,9 @@
   "gui.panel.clip.paste": "Paste",
   "gui.panel.clip.paste_hint": "Click where the preview shows to place it.",
   "gui.panel.clip.random_flip": "Random flip on paste",
+  "gui.panel.clip.ground": "Drop to ground",
+  "gui.panel.clip.fill_gap": "Fill the gap",
+
   "gui.panel.clip.random_rotate": "Random rotate on paste",
   "gui.panel.clip.received": "Received",
   "gui.panel.clip.rotate": "Rotate",

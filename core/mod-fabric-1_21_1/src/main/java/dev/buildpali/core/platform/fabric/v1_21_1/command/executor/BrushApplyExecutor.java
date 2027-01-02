@@ -17,6 +17,7 @@ import net.minecraft.server.world.ServerWorld;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import dev.buildpali.core.logic.brush.RemoveMobsBrush;
+import dev.buildpali.core.logic.clipboard.transform.PasteStamp;
 import dev.buildpali.core.logic.brush.ClipboardBrush;
 import dev.buildpali.core.logic.edit.mask.MaskBinding;
 import dev.buildpali.core.logic.expression.ExpressionBudget;
@@ -58,15 +59,16 @@ public final class BrushApplyExecutor {
     }
 
     /** WorldEdit's clipboard brush: the clipboard pasted with its centre on the clicked block. */
-    private static int pasteCentred(ServerPlayerEntity player, BlockPos3i at) {
+    private static int pasteCentred(ServerPlayerEntity player, BlockPos3i at, PasteStamp stamp) {
         int[] placed = {0};
         // after /bp schematic loadall, one of the loaded clipboards at random
-        ClipboardEngine.pasteInTurn(player, () -> ClipboardPool.forPaste(player.getUuidAsString()), cb -> cornerAround(cb, at), true,
+        ClipboardEngine.pasteInTurn(player, () -> ClipboardEngine.orient(player,
+            ClipboardPool.forPaste(player.getUuidAsString(), stamp.seed()), stamp), cb -> cornerAround(cb, at), true, stamp,
             (cb, corner, blocks) -> {
                 if (blocks == ClipboardEngine.REFUSED) return;
                 if (blocks < 0) {
                     player.sendMessage(BuildPaliCoreFabricMod.msg(blocks == ClipboardEngine.ERR_TOO_LARGE
-                        ? "msg.clipboard.too_large" : "msg.clipboard.empty"), true);
+                        ? "msg.clipboard.too_large" : blocks == ClipboardEngine.ERR_NO_GROUND ? "msg.paste.no_ground" : "msg.clipboard.empty"), true);
                 } else {
                     placed[0] = blocks;
                 }
@@ -101,7 +103,7 @@ public final class BrushApplyExecutor {
         if (player == null || brush == null || target == null) return -1;
         // the two brushes whose work is the platform's: their apply() only said so, and a dab did nothing
         if (brush instanceof RemoveMobsBrush) return removeMobs(player, target, brush.getSize());
-        if (brush instanceof ClipboardBrush) return pasteCentred(player, target);
+        if (brush instanceof ClipboardBrush clip) return pasteCentred(player, target, clip.nextStamp());
         try {
             String playerId = player.getUuidAsString();
             ServerWorld world = (ServerWorld) player.getWorld();

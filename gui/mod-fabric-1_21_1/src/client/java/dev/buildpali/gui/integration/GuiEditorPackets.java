@@ -580,6 +580,10 @@ public final class GuiEditorPackets {
     }
 
     /** Paste the clipboard with its min corner at {@code target}. */
+    public static void pasteAt(BlockPos target, dev.buildpali.core.logic.clipboard.transform.PasteStamp stamp) {
+        send("op", "paste_at", "", stamp.options().trim(), 1, 1, target, "");
+    }
+
     public static void pasteAt(BlockPos target) {
         send("op", "paste_at", "", "", 1, 1, target, "");
     }

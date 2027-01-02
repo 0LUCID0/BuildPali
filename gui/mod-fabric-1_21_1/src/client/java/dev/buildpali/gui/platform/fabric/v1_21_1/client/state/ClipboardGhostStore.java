@@ -1,5 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.state;
 
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.clipboard.transform.PasteStamp;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads.GhostPacketPayload;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
@@ -31,6 +34,10 @@ public final class ClipboardGhostStore {
             new AtomicReference<>(Collections.emptyMap());
 
     private static volatile boolean dragWhole = true;
+    private static volatile GhostPacketPayload snapshot = new GhostPacketPayload(Map.of());
+
+    /** The sample and its coordinate frame must change together, including when the sample is empty. */
+    public static GhostPacketPayload snapshot() { return snapshot; }
 
     private ClipboardGhostStore() {}
 
@@ -69,23 +76,28 @@ public final class ClipboardGhostStore {
             DRAG.set(map);
             return;
         }
-        BLOCKS.set(map);
-        // The preview used to switch on only after a GUI copy (which knew the selection's
-        // size), so a loaded blueprint or a CLI copy never showed; the map is the truth.
-        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
-        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
-        for (BlockPos p : map.keySet()) {
-            minX = Math.min(minX, p.getX());
-            minY = Math.min(minY, p.getY());
-            minZ = Math.min(minZ, p.getZ());
-            maxX = Math.max(maxX, p.getX());
-            maxY = Math.max(maxY, p.getY());
-            maxZ = Math.max(maxZ, p.getZ());
+        setClipboardBlocks(new GhostPacketPayload(map));
+    }
+
+    public static void setClipboardBlocks(GhostPacketPayload ghost) {
+        var map = Map.copyOf(ghost.blocks());
+        var visible = new java.util.HashMap<>(map);
+        visible.values().removeIf(id -> id == 0);
+        BLOCKS.set(Map.copyOf(visible));
+        PasteStamp.Box box = ghost.box();
+        if (box == null && !map.isEmpty()) {
+            // Local snapshots have no packet metadata and contain the complete set.
+            int x0 = Integer.MAX_VALUE, y0 = x0, z0 = x0, x1 = Integer.MIN_VALUE, y1 = x1, z1 = x1;
+            for (BlockPos p : map.keySet()) {
+                x0 = Math.min(x0, p.getX()); y0 = Math.min(y0, p.getY()); z0 = Math.min(z0, p.getZ());
+                x1 = Math.max(x1, p.getX()); y1 = Math.max(y1, p.getY()); z1 = Math.max(z1, p.getZ());
+            }
+            box = new PasteStamp.Box(BlockPos3i.of(x0, y0, z0), BlockPos3i.of(x1, y1, z1));
         }
-        int w = map.isEmpty() ? 0 : Math.max(maxX + 1, maxX - minX + 1);
-        int h = map.isEmpty() ? 0 : Math.max(maxY + 1, maxY - minY + 1);
-        int d = map.isEmpty() ? 0 : Math.max(maxZ + 1, maxZ - minZ + 1);
-        final int fw = w, fh = h, fd = d;
+        snapshot = new GhostPacketPayload(map, true, ghost.whole(), box, ghost.heights(), ghost.implicitAir());
+        int fw = box == null ? 0 : Math.max(box.max.getX() + 1, box.width);
+        int fh = box == null ? 0 : Math.max(box.max.getY() + 1, box.height);
+        int fd = box == null ? 0 : Math.max(box.max.getZ() + 1, box.depth);
         Runnable apply = () -> {
             try {
                 if (fw > 0) EditorState.get().setClipboard(fw, fh, fd);
@@ -124,6 +136,7 @@ public final class ClipboardGhostStore {
 
     /** Clears the store (e.g. on disconnect or new session). */
     public static void clear() {
+        snapshot = new GhostPacketPayload(Map.of());
         BLOCKS.set(Collections.emptyMap());
         DRAG.set(Collections.emptyMap());
     }

@@ -414,6 +414,8 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-CLIP-05 | `clipboard paste`는 `-a`(공기 건너뜀), `-o`(복사한 원래 자리에 배치), `-s`(붙여넣은 범위로 선택 이동) 옵션을 적용한다 | `clipboard.slots_rotate_axis_flip_paste_opts`, `CommandOptionsTest` | `BasicClipboardActionHandler`, `ClipCommands` |
+| CMD-CLIP-13 | `clipboard paste`와 `tool brush clipboard`에서 `ground=true`는 물·식물 등을 건너뛰고 복사한 블록의 밑면이 처음 지면에 닿을 때까지 전체를 내리거나 올린다. 지면이 없으면 놓지 않는다. 이때 `fillgap=true`는 각 열의 지면 재료로 밑면까지 채우며 본체와 함께 한 번에 실행 취소한다 | `PasteStampTest`, `clipboard.drop_ground` | `PasteStamp`, `GroundColumn`, `ClipboardEngine`, `BasicClipboardActionHandler`, `BrushApplyExecutor` |
+| CMD-CLIP-14 | 같은 두 명령에서 `randomrotate=true`는 찍을 때마다 90도 단위로 회전하고 `randomflip=true`는 좌우나 앞뒤로 뒤집거나 그대로 둔다. 블록 상태와 엔티티도 함께 바뀌며 원본은 유지한다. 같은 `seed=`로 같은 배치와 브러시 순서를 재현한다. 에디터에서 배치 옵션을 켜면 `held=true`로 여러 설계도 중 미리 보던 것만 놓는다. 네 스위치는 기본으로 꺼져 있다 | `PasteStampTest`, `clipboard.random_stamp` | `PasteStamp`, `ClipboardEngine`, `ClipboardTransformService`, `ClipboardBrush`, `BrushCommandExecutor` |
 | CMD-CLIP-12 | `clipboard paste mask=<마스크>`는 클립보드의 블록 중 맞는 것만 놓고, `biomes=true`(`-b`)는 함께 복사한 바이옴도 복사한 상자 전체에 칠한다(`mask=`로 뺀 칸도 포함하고, 회전·반전·크기 조절을 따르고, 되돌리기 한 번으로 블록과 함께 돌아온다). `selectonly=true`는 블록을 놓지 않고 붙여넣을 자리를 선택한다 | `clipboard.paste_part_and_biomes` | `ClipboardEngine`, `ClipboardBiomes`, `BasicClipboardActionHandler` |
 
 #### 3. 클립보드 변형 및 관리 (Transform & Manage)
