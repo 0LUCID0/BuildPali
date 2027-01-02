@@ -15,32 +15,18 @@ class BatchQueueCancellationHandler {
 
     private BatchQueueCancellationHandler() {}
 
-    static int cancelAllForSource(String sourceId,
-                                  BlockingQueue<QueuedBatch> queue,
-                                  Map<String, QueuedBatch> activeBatches,
-                                  Queue<QueuedBatch> ready,
-                                  Map<String, BatchStatsTracker.SourceStats> sourceStats,
-                                  AtomicInteger activeCount,
-                                  Object workerLock) {
-        Objects.requireNonNull(sourceId, "sourceId");
-        int cancelled = cancelQueuedBatches(sourceId, true, queue);
-        cancelled += cancelActiveBatches(sourceId, true, activeBatches, ready, activeCount, workerLock);
-        sourceStats.remove(sourceId);
-        return cancelled;
-    }
-
-    static int stopAllForSource(String sourceId,
-                                BlockingQueue<QueuedBatch> queue,
-                                Map<String, QueuedBatch> activeBatches,
-                                Queue<QueuedBatch> ready,
-                                Map<String, BatchStatsTracker.SourceStats> sourceStats,
-                                AtomicInteger activeCount,
-                                Object workerLock) {
-        Objects.requireNonNull(sourceId, "sourceId");
-        int stopped = cancelQueuedBatches(sourceId, false, queue);
-        stopped += cancelActiveBatches(sourceId, false, activeBatches, ready, activeCount, workerLock);
-        sourceStats.remove(sourceId);
-        return stopped;
+    /** Every batch not written yet ends now; {@code markCancelled}: as a cancelled one. */
+    static void dropAll(boolean markCancelled,
+                        BlockingQueue<QueuedBatch> queue,
+                        Map<String, QueuedBatch> activeBatches,
+                        Queue<QueuedBatch> ready,
+                        AtomicInteger activeCount,
+                        Object workerLock) {
+        for (QueuedBatch qb; (qb = queue.poll()) != null; ) {
+            qb.batch.cancel();
+            qb.complete(markCancelled, 0, 0, 0);
+        }
+        dropActive(markCancelled, activeBatches, ready, activeCount, workerLock);
     }
 
     static boolean cancelBatch(String batchId,
@@ -73,35 +59,18 @@ class BatchQueueCancellationHandler {
         return false;
     }
 
-    static int cancelQueuedBatches(String sourceId, boolean markCancelled, BlockingQueue<QueuedBatch> queue) {
-        int count = 0;
-        Iterator<QueuedBatch> it = queue.iterator();
-        while (it.hasNext()) {
-            QueuedBatch qb = it.next();
-            if (qb.batch.getSourceId().equals(sourceId)) {
-                qb.batch.cancel();
-                qb.complete(markCancelled, 0, 0, 0);
-                it.remove();
-                count++;
-            }
-        }
-        return count;
-    }
-
-    static int cancelActiveBatches(String sourceId, boolean markCancelled,
+    private static void dropActive(boolean markCancelled,
                                    Map<String, QueuedBatch> activeBatches,
                                    Queue<QueuedBatch> ready,
                                    AtomicInteger activeCount,
                                    Object workerLock) {
         Queue<QueuedBatch> toRemove = new ArrayDeque<>();
         for (QueuedBatch qb : activeBatches.values()) {
-            if (qb.batch.getSourceId().equals(sourceId)) {
-                qb.batch.cancel();
-                toRemove.add(qb);
-            }
+            qb.batch.cancel();
+            toRemove.add(qb);
         }
         if (toRemove.isEmpty()) {
-            return 0;
+            return;
         }
         int decremented = 0;
         for (QueuedBatch qb : toRemove) {
@@ -118,6 +87,5 @@ class BatchQueueCancellationHandler {
                 workerLock.notifyAll();
             }
         }
-        return toRemove.size();
     }
 }

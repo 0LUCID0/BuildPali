@@ -290,7 +290,7 @@
 | | `CLIPBOARD` | 클립보드 슬롯, 회전·반전 | `clipboard_history` | `keys.ctrl_c_ctrl_v` |
 | | `HISTORY` | 실행 취소 기록, 스냅샷 | | `keys.ctrl_z_undoes` |
 | 월드와 작업 | `WORLD` | 시간(시계), 게임 규칙, 능력, 단면 보기. 세부 화면: 침대·농장·몹·서버·플레이어 | | `world.*`, `capabilities.*` |
-| | `MONITORING` | 실행 중인 편집 작업, 시스템 상태 | `action_studio`, `job_monitor` | `jobs.monitor_live` |
+| | `MONITORING` | 실행 중인 편집 작업, 시스템 상태 | `action_studio`, `job_monitor` | `jobs.monitor_live`, `jobs.cancel_takes_back` |
 | AI | `AI` | AI 대화, 채널 대화(OmniChat), 추천 칩 | | `settings.ai_provider_key` |
 
 목표 배치(9절 2번, 12번): 살펴보기 = 바라보는 블록, 영역 정보, 엔티티. 라이브러리 = 스키매틱(`IO`), 클립보드, 기록(내 작업 + 월드 변경). 월드와 작업 = 월드, 작업. AI = AI. 건축 레시피는 없앱니다.

@@ -1660,6 +1660,7 @@
   "gui.panel.monitor.resume_all": "재개",
   "gui.panel.monitor.run_all": "모두 실행",
   "gui.panel.monitor.step_one": "1단계",
+  "gui.panel.monitoring.cancel": "취소: 지금까지 놓은 것도 되돌립니다",
   "gui.panel.monitoring.empty": "실행 중인 작업이 없습니다.",
   "gui.panel.monitoring.pause": "일시 정지",
   "gui.panel.monitoring.resume": "재개",

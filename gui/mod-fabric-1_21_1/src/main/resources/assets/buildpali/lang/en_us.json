@@ -1660,6 +1660,7 @@
   "gui.panel.monitor.resume_all": "Resume",
   "gui.panel.monitor.run_all": "Run All",
   "gui.panel.monitor.step_one": "Step 1",
+  "gui.panel.monitoring.cancel": "Cancel: takes back what it placed",
   "gui.panel.monitoring.empty": "No active jobs.",
   "gui.panel.monitoring.pause": "Pause",
   "gui.panel.monitoring.resume": "Resume",
