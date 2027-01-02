@@ -2,6 +2,8 @@
 
 A **Mask** is a boolean filter that controls *which blocks may be modified* across edit options (`mask=`), brushes (`/bp tool mask`), and session-wide filters (`/bp mask set`).
 
+<div class="bp-preview" data-grammar="mask"></div>
+
 ---
 
 ## 1. Operators & Precedence

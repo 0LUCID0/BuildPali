@@ -1699,6 +1699,7 @@ Checks the availability of localized core messages.
 
 - `BlockCountEstimatorOverflowTest.java` — Verifies 64-bit overflow safety in BlockCountEstimator and property-aware equality in FabricBlockImpl.
 - `ChunkAndToolCommandsTest.java` — Command-tree coverage for selection info (SEL-04), chunk selection (SEL-05), chunk info (UT-09), flood tool (TL-05), clipboard clear (CLIP-01) and the edit/history commands behind REG-03, UT-05, HIS-02, UT-07.
+- `GrammarPreviewTest.java` — Computes what the docs site's pattern and mask previews show with the real patterns and masks and checks docs/assets/grammar-preview.json holds it, so the pages cannot show what the mod would not do.
 - `JobFootprintTest.java` — Which jobs of different players have to wait for one another.
 - `MazeBlockEstimateTest.java` — The maze's block count before it runs (for the limit check and the progress bar) against what the generators really place: within a third for the box, the round shapes and levels; the box-only estimate the shapes used...
 
@@ -1714,7 +1715,7 @@ Checks the availability of localized core messages.
 - `CommandPermissionTest.java` — Who may run each /bp command, read off the tree the game registers: a source with no permission and no operator level reaches only the commands listed here, each with the reason it is harmless.
 - `CommandTreeDocTest.java` — Checks that docs/spec/command-tree.txt lists exactly the commands the core registers (ModCommandRegister), so the hand-kept tree the command reference is made from cannot drift from the code.
 - `FormReaderTest.java` — Checks that every argument of the /bp tree has a registry type, and that a parsed command's standard form prints a canonical line that reads back to the same form.
-- `GivenCommandsTest.java` — Checks the commands BuildPali itself hands out (help examples, AI prompt, messages, code) against the live tree and parsers, so a renamed command or an old spelling cannot stay behind in a text.
+- `GivenCommandsTest.java` — Checks the commands BuildPali itself hands out (help examples, AI prompt, messages, code, the docs site's command search) against the live tree and parsers, so a renamed command or an old spelling cannot stay behind i...
 - `HelpTreeResolverTest.java` — Pins how help splits command text into words and treats on/off/flags as option words only at depth two or deeper.
 - `LineVariablesTest.java` — A typed /bp line with $names against the real command tree: not red, positions kept, wrong words still wrong.
 - `OptionsSiblingOrderingTest.java` — Verifies that typed optional arguments route ahead of OptionsArgument.slot, legacy forms are rejected, and moved commands parse at their canonical paths.

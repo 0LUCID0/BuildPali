@@ -2,6 +2,8 @@
 
 **패턴(Pattern)**은 블록을 배치하는 모든 명령(`edit`, `generate`, `near`, `tool brush`)과 에디터 GUI의 **재료 칸**에서 *"무엇을 놓을 것인가"*를 표현하는 문법입니다.
 
+<div class="bp-preview" data-grammar="pattern"></div>
+
 <figure class="bp-scroll-frame" markdown>
 <div class="bp-scroll-frame-bar">
   <span>에디터 GUI 패턴 편집기 ↔ CLI 패턴 문법 1:1 대칭</span>

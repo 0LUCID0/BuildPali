@@ -1,16 +1,25 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import com.mojang.brigadier.tree.LiteralCommandNode;
+import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.command.EntitySelectorReader;
+import java.util.HashSet;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.ParseResults;
+import com.mojang.brigadier.suggestion.Suggestion;
 import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
+import dev.buildpali.core.logic.expression.DeformExpression;
+import dev.buildpali.core.logic.expression.ExpressionParser;
 import dev.buildpali.api.world.impl.SimpleBlock;
 import java.io.IOException;
 import java.lang.reflect.Proxy;
@@ -18,9 +27,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -30,7 +41,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * Checks the commands BuildPali itself hands out (help examples, AI prompt, messages, code) against the live tree and
+ * Checks the commands BuildPali itself hands out (help examples, AI prompt, messages, code, the docs site's command search) against the live tree and
  * parsers, so a renamed command or an old spelling cannot stay behind in a text.
  */
 class GivenCommandsTest {
@@ -141,6 +152,134 @@ class GivenCommandsTest {
         }
         assertTrue(found[0] > 200, () -> "only " + found[0] + " commands found");
         assertTrue(bad.isEmpty(), () -> bad.size() + " commands that do not exist:\n" + String.join("\n", bad));
+    }
+
+    /** docs/spec/command-examples.json: one line per command of the tree, and every line it can build runs to its end. */
+    @Test
+    void theCommandSearchOfTheDocsBuildsCommandsThatParse() throws IOException {
+        JsonObject file = lang(root().resolve("docs/spec/command-examples.json"));
+        Map<String, List<String>> kinds = new LinkedHashMap<>();
+        List<String> bad = new ArrayList<>();
+        for (String kind : List.of("pattern", "mask")) {
+            List<String> values = new ArrayList<>();
+            for (JsonElement e : file.getAsJsonObject("kinds").getAsJsonArray(kind)) values.add(e.getAsJsonObject().get("value").getAsString());
+            for (String value : values) checkValue(value, kind.equals("mask"), bad);
+            kinds.put(kind, values);
+        }
+
+        JsonObject commands = file.getAsJsonObject("commands");
+        Map<String, List<String>> wanted = shortestForms();
+        for (String path : commands.keySet()) if (!wanted.containsKey(path)) bad.add(path + ": no such command with arguments");
+        int lines = 0;
+        for (Map.Entry<String, List<String>> command : wanted.entrySet()) {
+            String path = command.getKey();
+            JsonObject given = commands.getAsJsonObject(path);
+            if (given == null || !List.copyOf(given.keySet()).equals(command.getValue())) {
+                bad.add(path + ": needs examples for " + command.getValue() + " in docs/spec/command-examples.json");
+                continue;
+            }
+            List<List<String>> values = new ArrayList<>();
+            for (String argument : given.keySet()) {
+                JsonElement e = given.get(argument);
+                List<String> list = new ArrayList<>();
+                if (e.isJsonArray()) e.getAsJsonArray().forEach(v -> list.add(v.getAsString()));
+                else list.addAll(kinds.getOrDefault(e.getAsString(), List.of()));
+                if (list.isEmpty()) bad.add(path + " <" + argument + ">: no example");
+                for (String value : list) checkMeaning(path, argument, value, bad);
+                values.add(list);
+            }
+            for (int i = 0; i < values.size(); i++) {
+                for (String value : values.get(i)) {
+                    StringBuilder line = new StringBuilder("/bp ").append(path);
+                    for (int j = 0; j < values.size(); j++) {
+                        if (j == i) checkOffered(withoutSelectors(line.substring(1)), value, bad);
+                        line.append(' ').append(j == i ? value : values.get(j).get(0));
+                    }
+                    checkInFull(withoutSelectors(line.toString()), bad);
+                    lines++;
+                }
+            }
+        }
+        int built = lines;
+        assertTrue(built > 600, () -> "only " + built + " lines built");
+        assertTrue(bad.isEmpty(), () -> bad.size() + " wrong:\n" + String.join("\n", bad));
+    }
+
+    /** Each command of the tree file that takes arguments, with those of its shortest form, as tools/docs/command_search.py picks it. */
+    private static Map<String, List<String>> shortestForms() throws IOException {
+        List<String> tree = new ArrayList<>();
+        Set<String> begun = new HashSet<>();   // what a longer line goes on from
+        for (String line : Files.readAllLines(root().resolve("docs/spec/command-tree.txt"), StandardCharsets.UTF_8)) {
+            String t = line.trim();
+            if (!t.startsWith("bp ") || t.startsWith("bp <") || t.endsWith("-> (redirect)")) continue;
+            tree.add(t);
+            for (int at = t.indexOf(' '); at >= 0; at = t.indexOf(' ', at + 1)) begun.add(t.substring(0, at));
+        }
+        Map<String, String> shortest = new TreeMap<>();
+        for (String t : tree) {
+            int at = t.indexOf(" <");
+            if (at < 0 || begun.contains(t)) continue;
+            shortest.merge(t.substring(3, at), t.substring(at + 1), (a, b) -> b.length() < a.length() ? b : a);
+        }
+        Map<String, List<String>> out = new TreeMap<>();
+        shortest.forEach((path, form) -> {
+            List<String> arguments = new ArrayList<>();
+            for (Matcher m = Pattern.compile("<([^>]+)>").matcher(form); m.find(); ) if (!m.group(1).equals("opts")) arguments.add(m.group(1));
+            if (!arguments.isEmpty()) out.put(path, arguments);
+        });
+        return out;
+    }
+
+    /** {@code line} with one entity named for each selector: the tree takes selectors only from a player who may use them. */
+    private static String withoutSelectors(String line) {
+        return line.replaceAll("@e\\[[^\\]]*\\]", "dd12be42-52a9-4a91-a8a1-11c01849e498");
+    }
+
+    /** What the tree takes as any text, but the command reads further: formulas, and commands inside commands. */
+    private void checkMeaning(String path, String argument, String value, List<String> bad) {
+        String bare = value.replaceAll("^\"|\"$", "");
+        try {
+            if (value.startsWith("@")) {
+                new EntitySelectorReader(new StringReader(value), true).read();
+            } else if (argument.equals("expression")) {
+                if (path.endsWith("deform")) DeformExpression.parse(bare);
+                else if (path.endsWith("calculate")) ExpressionParser.value(bare);
+                else ExpressionParser.compile(bare);
+            } else if (argument.equals("brush")) {
+                checkInFull("/bp tool brush " + value, bad);
+            } else if (argument.equals("command") && !value.startsWith("say ")) {
+                checkInFull(value.startsWith("bp ") ? "/" + value : "/bp " + value, bad);
+            } else if (argument.equals("pairs")) {
+                for (String block : value.split(" ")) checkValue(block, false, bad);
+            }
+        } catch (RuntimeException | CommandSyntaxException e) {
+            bad.add(path + " <" + argument + "> " + value + ": " + e.getMessage());
+        }
+    }
+
+    /** Where the command offers its words without a player or a world, the example is one of them. */
+    private void checkOffered(String before, String value, List<String> bad) {
+        for (String other : OTHER_MODULES) if (before.startsWith("bp " + other)) return;
+        List<String> offered = offered(before, "");
+        boolean words = offered.stream().anyMatch(o -> o.matches("[a-z_]+")) && value.matches("[a-z_]+");
+        // a long list starts with what fits most: the rest comes once something is typed, and a whole word is not offered again
+        if (words && !offered.contains(value) && !offered(before, value).contains(value)
+            && !offered(before, value.substring(0, value.length() - 1)).contains(value)) {
+            bad.add(before + " " + value + ": offers " + offered.subList(0, Math.min(12, offered.size())));
+        }
+    }
+
+    /** What the argument after {@code before} offers once {@code typed} stands there; the words of other commands are left out. */
+    private List<String> offered(String before, String typed) {
+        List<String> out = new ArrayList<>();
+        try {
+            tree.getCompletionSuggestions(tree.parse(before + " " + typed, null)).join().getList().stream().map(Suggestion::getText).forEach(out::add);
+        } catch (RuntimeException needsAPlayer) {
+            return List.of();
+        }
+        CommandNode<ServerCommandSource> at = tree.findNode(List.of(before.split(" ")));
+        if (at != null) at.getChildren().stream().filter(c -> c instanceof LiteralCommandNode).map(CommandNode::getName).forEach(out::remove);
+        return out;
     }
 
     private static void collect(HelpRegistry.CategoryHelp help, List<String> out) {

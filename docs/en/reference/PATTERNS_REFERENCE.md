@@ -2,6 +2,8 @@
 
 A **Pattern** defines *what blocks to place* across every block-placing category (`edit`, `generate`, `near`, `tool brush`) and inside the Editor GUI **Material / Pattern Editor**.
 
+<div class="bp-preview" data-grammar="pattern"></div>
+
 <figure class="bp-scroll-frame" markdown>
 <div class="bp-scroll-frame-bar">
   <span>Editor GUI Pattern Editor ↔ CLI Pattern Grammar (1:1 Sync)</span>

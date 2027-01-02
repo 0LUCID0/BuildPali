@@ -38,8 +38,7 @@ Paper Bukkit plugin probe for the dedicated-server A/B benchmark harness, compil
 
 ## tools/docs
 
-- `command_examples.py` — Example values for every command argument: what the guides write there, else a value the command accepts.
-- `command_search.py` — MkDocs hook: writes the command search's data from the command tree, the in-game help and the guides, and gives every command a link target.
+- `command_search.py` — MkDocs hook: writes the command search's data from the command tree, its examples, the in-game help and the guides, and gives every command a link target.
 - `lazy_images.py` — MkDocs hook: pictures load when they come into view, so the one hidden in the current light or dark mode never loads.
 - `repo_links.py` — MkDocs hook: links from a site page to a repository file the site leaves out open that file on GitHub instead of a 404.
 

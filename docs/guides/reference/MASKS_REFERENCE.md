@@ -2,6 +2,8 @@
 
 **마스크(Mask)**는 편집 명령(`mask=`), 브러시(`/bp tool mask`), 전역 필터(`/bp mask set`)에서 *"어느 칸을 바꿀 것인가"*를 결정하는 불리언 조건식입니다.
 
+<div class="bp-preview" data-grammar="mask"></div>
+
 ---
 
 ## 1. 연산자와 우선순위

@@ -1,5 +1,5 @@
 // Command search of the docs site: a field in the middle of a star map, whose words build one /bp command and lead to its reference row and guide.
-// Parts: texts and sample values, the command model, the field with its list (combobox), the star map, start on each page.
+// Parts: texts, the command model, the field with its list (combobox), the star map, start on each page.
 (function () {
   const TEXT = {
     ko: {
@@ -58,28 +58,6 @@
     },
   };
 
-  // One example of every kind of pattern and mask, so their range shows at a glance. [value, name of the kind]
-  const KINDS = {
-    pattern: [
-      ["stone_bricks", { ko: "단일 블록", en: "One block" }],
-      ["stone,andesite", { ko: "여러 블록", en: "Several blocks" }],
-      ["weight(3,stone),dirt", { ko: "비율로 섞기", en: "Weighted mix" }],
-      ["gradient(y,stone,dirt)", { ko: "함수: 그라디언트", en: "Function: gradient" }],
-      ["spaced(8,glowstone)", { ko: "함수: 간격 두기", en: "Function: spacing" }],
-      ["oak_log[axis=x]", { ko: "블록 상태", en: "Block state" }],
-      ["#planks", { ko: "블록 태그", en: "Block tag" }],
-      ["hand()", { ko: "손에 든 블록", en: "Held block" }],
-    ],
-    mask: [
-      ["stone", { ko: "단일 블록", en: "One block" }],
-      ["stone|dirt", { ko: "여러 블록", en: "Any of several" }],
-      ["!air", { ko: "제외하기", en: "All but one" }],
-      ["stone&surface()", { ko: "둘 다 맞는 칸", en: "Both at once" }],
-      ["surface()", { ko: "함수: 드러난 표면", en: "Function: surface" }],
-      ["#logs", { ko: "블록 태그", en: "Block tag" }],
-    ],
-  };
-
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   let fields = 0;
 
@@ -122,7 +100,7 @@
       about,
       aboutOther,
       used,
-      examples, // argument -> [grammar, value, ...]
+      examples, // argument -> [value, ...], or "pattern" / "mask" for one example of each kind
       words: path.split(" "),
       guide: guide && { href: url(guide[0]), title: guide[1] },
       reference: url(data.reference + "#bp-" + path.replace(/ /g, "-")),
@@ -174,6 +152,12 @@
       return found.sort((a, b) => b[0] - a[0]).map((f) => f[1]);
     }
 
+    /** What an argument is written in, when a page of its own explains that; "" for a plain value. */
+    function grammar(c, argument) {
+      const values = c.examples[argument];
+      return typeof values === "string" ? values : argument === "expression" ? argument : "";
+    }
+
     /** The argument names the shortest form needs, without the options. */
     function needed(c) {
       const shortest = c.forms.slice().sort((a, b) => a.length - b.length)[0] || "";
@@ -191,13 +175,17 @@
       grammarHref: (grammar) => data.arguments[grammar] && url(data.arguments[grammar]),
       /** Example values of an argument: [value, name of its kind or ""]. */
       examples(c, argument, lang) {
-        const [grammar, ...values] = c.examples[argument];
-        return values.length ? values.map((v) => [v, ""]) : KINDS[grammar].map(([v, kind]) => [v, kind[lang]]);
+        const values = c.examples[argument];
+        return typeof values === "string" ? data.kinds[values].map((k) => [k.value, k[lang]]) : values.map((v) => [v, ""]);
       },
+      grammar,
     };
   }
 
   // ---- The field and its list ----
+
+  // Without a mouse, a focused field brings up a keyboard that covers the lower half of the screen.
+  const touch = matchMedia("(hover: none) and (pointer: coarse)");
 
   function createField(host, model, lang, onChange) {
     const t = TEXT[lang];
@@ -206,7 +194,7 @@
     host.innerHTML = `<label class="cs-label" for="${id}"></label>
       <div class="cs-box"><span class="cs-pre" aria-hidden="true">/bp</span><span class="cs-parts"></span>
       <span class="cs-wrap"><span class="cs-ghost" aria-hidden="true"></span><input class="cs-in" id="${id}" role="combobox"
-      aria-expanded="false" aria-controls="${id}-list" aria-autocomplete="list" autocomplete="off" autocapitalize="off"
+      aria-expanded="false" aria-controls="${id}-list" aria-autocomplete="list" autocomplete="off" autocapitalize="off" autocorrect="off"
       spellcheck="false" enterkeyhint="go"></span><button type="button" class="cs-btn" hidden></button></div>
       <div class="cs-pop" hidden><div class="cs-card" hidden></div><div role="listbox" id="${id}-list"></div>
       <div class="cs-foot"></div></div><span class="cs-sr" role="status"></span>`;
@@ -222,12 +210,24 @@
     $(".cs-foot").textContent = t.foot;
     list.setAttribute("aria-label", t.label);
     clear.textContent = t.clear;
+    clear.onpointerdown = keepKeyboard;
 
     let parts = [];
     let items = [];
     let selected = -1;
     let changing = -1; // the part whose siblings are listed
+    let kept = ""; // what stood in the field when that began: it does not filter them
     let open = false;
+
+    /** Back to the field; by touch only when its keyboard is up already, so that a tap never brings it up. */
+    function refocus() {
+      if (!touch.matches || document.activeElement === input) input.focus();
+    }
+
+    /** A tap on a button beside the field leaves the keyboard up. */
+    function keepKeyboard(e) {
+      if (touch.matches && document.activeElement === input) e.preventDefault();
+    }
 
     function setParts(next) {
       parts = next;
@@ -238,10 +238,13 @@
           chip.setAttribute("aria-label", t.change(word));
           chip.onclick = () => {
             changing = changing === i ? -1 : i;
+            kept = input.value.trim();
             open = true;
-            input.focus();
+            refocus();
+            if (changing >= 0 && document.activeElement === input) input.select(); // typing replaces it
             render();
           };
+          chip.onpointerdown = keepKeyboard;
           chip.onkeydown = (e) => {
             if (e.key === "ArrowRight") (chip.nextElementSibling || input).focus();
             if (e.key === "ArrowLeft" && chip.previousElementSibling) chip.previousElementSibling.focus();
@@ -299,7 +302,7 @@
       form.append(el("code", "", "/bp " + command.path));
       words(longest).forEach((argument, i) => {
         const name = argument.replace(/[<>]/g, "");
-        const href = model.grammarHref(name === "opts" ? name : command.examples[name]?.[0]);
+        const href = model.grammarHref(name === "opts" ? name : model.grammar(command, name));
         const token = href ? link(argument, href) : el("span", "plain", argument);
         if (href && i === current) token.className = "now";
         form.append(token);
@@ -328,7 +331,7 @@
       const go = el("div", "cs-go");
       go.append(link(t.reference, command.reference));
       if (command.guide) go.append(link(t.guide + command.guide.title, command.guide.href));
-      for (const grammar of new Set(model.needed(command).map((a) => command.examples[a][0]).filter(Boolean))) {
+      for (const grammar of new Set(model.needed(command).map((a) => model.grammar(command, a)).filter(Boolean))) {
         go.append(link(t.grammar[grammar], model.grammarHref(grammar)));
       }
       go.addEventListener("click", () => {
@@ -392,7 +395,7 @@
       list.replaceChildren();
       card.hidden = true;
       if (open && changing >= 0) {
-        listSiblings(word);
+        listSiblings(word === kept ? "" : word);
       } else if (open) {
         const follows = model.children(parts).some((k) => k.word.startsWith(word.toLowerCase()));
         if (command && (!word || !follows)) showCard(command, typed);
@@ -423,7 +426,8 @@
     function pick(i) {
       open = true;
       items[i].go();
-      if (open) input.focus();
+      if (open) refocus();
+      if (touch.matches && document.activeElement !== input) open = false; // the stars show what comes next
       render();
       pop.scrollTop = 0;
     }
@@ -510,6 +514,9 @@
       input,
       clear,
       chips,
+      pop,
+      refocus,
+      close,
       goLinks,
       put,
       render,
@@ -574,6 +581,8 @@
     let field = null;
     let box = null; // the field's box: every line starts at its edge
     let moving = true;
+    let typing = false; // on a touch screen, from the focus of the field until it is left
+    const gone = new AbortController(); // ends the listeners outside the map once the page has changed
     let visible = false;
     let frame = 0;
     let last = 0;
@@ -581,6 +590,18 @@
     let slid = 0; // how far the sky behind has moved, one step for every chosen word
     let size = { width: 0, height: 0 };
     let middle = { x: 0, y: 0, w: 0, h: 0 }; // centre and half size of the field
+
+    /** With the keyboard up: the field right below the page's header and the list down to the keyboard. */
+    function fitAboveKeyboard(align) {
+      if (!host.isConnected) gone.abort();
+      if (!typing || !host.isConnected || !window.visualViewport) return;
+      const view = window.visualViewport;
+      const header = document.querySelector(".md-header")?.getBoundingClientRect().bottom || 0;
+      const top = Math.max(view.offsetTop, header) + 8;
+      if (align) window.scrollBy({ top: box.getBoundingClientRect().top - top, behavior: "instant" });
+      const room = view.offsetTop + view.height - box.getBoundingClientRect().bottom - 14;
+      field.pop.style.maxHeight = Math.max(room, 96) + "px";
+    }
 
     /** What may come next: the hint and the words, or the command once it is complete. */
     function nextWords() {
@@ -601,7 +622,7 @@
       const given = words(field.input.value).length;
       const name = model.needed(command)[given];
       if (!name) return { hint: "", words: [], command };
-      const grammar = command.examples[name][0];
+      const grammar = model.grammar(command, name);
       const found = model.examples(command, name, lang).map(([word, kind]) => ({ word, kind, place: 2, argument: name, given }));
       return { hint: t.nextArgument(found[0].word), words: found, grammar };
     }
@@ -792,12 +813,36 @@
     stop.onclick = () => setMoving(!moving);
     for (const event of ["pointerout", "pointerover", "focusin", "focusout"]) group.addEventListener(event, wake);
     still.addEventListener("change", () => host.isConnected && draw());
-    field = createField(fieldHost, model, lang, () => field && size.width && draw());
+    field = createField(fieldHost, model, lang, () => {
+      if (!field) return;
+      map.classList.toggle("typing", typing && field.open);
+      if (size.width) draw();
+      fitAboveKeyboard(false); // the field may have grown by a line
+    });
     box = fieldHost.querySelector(".cs-box");
     field.clear.onclick = () => {
       field.put([]);
-      field.input.focus();
+      field.refocus();
+      if (typing) field.showAll();
     };
+    field.input.addEventListener("focus", () => {
+      if (!touch.matches || typing) return;
+      typing = true;
+      field.showAll();
+      fitAboveKeyboard(true);
+    });
+    field.input.addEventListener("blur", () => {
+      // later, so that a tap on a link of the list still meets it in its place
+      setTimeout(() => {
+        if (!typing || fieldHost.contains(document.activeElement)) return;
+        typing = false;
+        field.pop.style.maxHeight = "";
+        field.close();
+        field.render();
+      }, 250);
+    });
+    visualViewport?.addEventListener("resize", () => fitAboveKeyboard(true), { signal: gone.signal });
+    visualViewport?.addEventListener("scroll", () => fitAboveKeyboard(false), { signal: gone.signal });
     setMoving(true);
     new ResizeObserver(resize).observe(map);
     new MutationObserver(wake).observe(document.body, { attributeFilter: ["data-md-color-scheme"] });
