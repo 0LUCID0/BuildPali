@@ -665,6 +665,7 @@
 #### 6. 건축 분석 및 품질 평가
 
 | ID | 서술 | 증거 | 관련 코드 |
+| CMD-AI-08 | 모드에 적힌 모델 이름은 없다. `localmodel`은 설정한 로컬 서버(Ollama, LM Studio)가 가진 모델을 제안하고, 고르지 않았으면 하나뿐일 때 그 모델을 쓴다. 여럿이면 목록을, 없으면 받으라는 말을 보이고 멈춘다. 클라우드 모델은 고르기 전에는 쓰지 않는다 | `AiModelsTest`, `AiErrorTextTest` | `AiModels`, `LocalModelCache`, `AiErrorText` |
 |----|------|------|-----------|
 | CMD-AI-07 | `ai evaluate/colorvariance/analyzetree`는 선택 영역 건축물을 분석해 알려 준다 | 수동 | `AiCommands` |
 

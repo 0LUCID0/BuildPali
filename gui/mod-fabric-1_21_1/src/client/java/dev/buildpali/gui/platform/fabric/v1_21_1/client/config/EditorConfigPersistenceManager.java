@@ -63,7 +63,6 @@ public final class EditorConfigPersistenceManager {
     public static class EditorSettingsFileDto extends EditorSettingsDtoMapper.EditorSettingsFileDto {}
 
     public static final String[] PROVIDER_URLS = EditorBackendSyncManager.PROVIDER_URLS;
-    public static final String[] PROVIDER_MODELS = EditorBackendSyncManager.PROVIDER_MODELS;
 
     public static synchronized String[] getUserPatternPresets() {
         return USER_PATTERN_PRESETS.clone();

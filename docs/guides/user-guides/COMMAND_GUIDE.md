@@ -953,8 +953,8 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 ```bash
 /bp ai configuration                          # 현재 AI 설정 요약
 /bp ai configuration uselocal <on|off>       # 로컬 LLM(Ollama 등) 사용 여부
-/bp ai configuration model <model>            # 클라우드 모델 선택 (gpt-4o, o1-mini 등)
-/bp ai configuration localmodel <name>        # 로컬 모델 이름 지정
+/bp ai configuration model <model>            # 클라우드 모델 선택 (Tab으로 목록)
+/bp ai configuration localmodel <name>        # 로컬 모델 선택 (Tab으로 받아 둔 모델 목록)
 /bp ai configuration apikey <key>             # OpenAI API Key 설정
 /bp ai configuration temperature <val>        # 생성 온도 설정 (0.0 ~ 1.0)
 /bp ai configuration autoexecute <on|off>    # 승인 과정 없이 즉시 실행할지 여부

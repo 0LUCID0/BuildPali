@@ -1,6 +1,7 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.support;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
+import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiModelMissingException;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiServerException;
 import dev.buildpali.api.command.syntax.CommandValidation;
 import net.minecraft.text.Text;
@@ -26,6 +27,7 @@ public final class AiErrorText {
             cause = cause.getCause();
         }
         if (cause instanceof AiServerException server) return ofStatus(server);
+        if (cause instanceof AiModelMissingException missing) return ofMissing(missing);
         for (Throwable t = cause; t != null; t = t.getCause()) {
             if (t instanceof HttpTimeoutException) return LocalizationService.translated("ai.error.timeout");
             if (t instanceof ConnectException || t instanceof UnknownHostException || t instanceof UnresolvedAddressException) {
@@ -48,6 +50,12 @@ public final class AiErrorText {
         }
         if (!refused.example.isEmpty()) text.append(LocalizationService.translated("ai.error.command.example", refused.example));
         return text;
+    }
+
+    private static Text ofMissing(AiModelMissingException missing) {
+        if (!missing.local()) return LocalizationService.translated("ai.error.no_model.cloud");
+        return missing.installed().isEmpty() ? LocalizationService.translated("ai.error.no_model.local_none")
+            : LocalizationService.translated("ai.error.no_model.local", String.join(", ", missing.installed()));
     }
 
     private static Text ofStatus(AiServerException server) {
