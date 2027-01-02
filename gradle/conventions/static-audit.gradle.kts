@@ -518,10 +518,13 @@ fun harnessOrderProblems(root: File): List<String> {
     val order = Regex(""""([^"]+)"""").findAll(list.replace(Regex("//.*"), "")).map { it.groupValues[1] }.toList()
     val sweep = Regex("""(\w+)\.add\(sweep\)""").findAll(registry).map { it.groupValues[1] }.toSet()
     val case = Regex("""(?:new Case\(|(?:keyCase|single|twin)\(CASES,)\s*(?:"([^"]+)"(?!\s*\+)|([A-Z_]+)\s*,)""")
+    val joined = Regex("""new Case\(\s*"([^"]+)"\s*\+""")   // a family made in a loop: only the start of its names is readable
+    val starts = mutableSetOf<String>()
     val listed = mutableSetOf<String>()
     val afterList = mutableSetOf<String>()
     dir.walkTopDown().filter { it.extension == "java" }.forEach { f ->
         val text = f.readText()
+        if (f.nameWithoutExtension !in sweep) joined.findAll(text).forEach { starts += it.groupValues[1] }
         case.findAll(text).forEach { m ->
             val name = m.groupValues[1].ifEmpty { Regex("""String ${m.groupValues[2]} = "([^"]+)"""").find(text)?.groupValues?.get(1).orEmpty() }
             if (name.isNotEmpty()) (if (f.nameWithoutExtension in sweep) afterList else listed) += name
@@ -529,7 +532,7 @@ fun harnessOrderProblems(root: File): List<String> {
     }
     return order.groupingBy { it }.eachCount().filter { it.value > 1 }.map { "RUN_ORDER lists ${it.key} ${it.value} times" } +
         (listed - order.toSet()).sorted().map { "harness case $it is not in RUN_ORDER" } +
-        (order.toSet() - listed).sorted().map {
+        (order.toSet() - listed).filter { name -> starts.none { name.startsWith(it) } }.sorted().map {
             if (it in afterList) "RUN_ORDER lists $it, whose family runs after the list: take it out" else "RUN_ORDER names $it, which no case defines"
         }
 }

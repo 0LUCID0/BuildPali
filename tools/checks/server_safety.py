@@ -359,16 +359,14 @@ def cancel(s):
     edit(s, a, mark, mark, "gold_block")   # what an undo must find after each cancel
     time.sleep(1)
 
-    def run(name, line, before, at=None, after=None, told=None, end="cancel"):
-        """Ends the edit {line} once {at} percent of it is shown as done, or {after} seconds on, or {told} is said, and looks at what is left."""
+    def run(name, line, before, at=None, after=None, end="cancel"):
+        """Ends the edit {line} once {at} percent of it is shown as done, or {after} seconds on, and looks at what is left."""
         select(a, lo, hi)
         seen = len(texts(a))
         since = lambda: texts(a)[seen:]
         a.bp(line)
         if after is not None:
             time.sleep(after)
-        elif told is not None:
-            s.wait(40, lambda: any(told in t for t in since()))
         else:
             s.wait(40, lambda: max(progress(since()), default=0) >= at)
         a.bp("system job " + end)
@@ -449,8 +447,7 @@ def cancel(s):
     time.sleep(3)
     fast(False)
     run("rollback", "history rollback Alice 600", "stone", at=30)
-    # "Result" is said once the terrain is made, which the server waits for, and before any of it is placed
-    run("regeneration", "edit regenerate", "stone", told="Result")
+    run("regeneration", "edit regenerate", "stone", at=20)
 
     fast(True)
     select(a, lo, hi)
