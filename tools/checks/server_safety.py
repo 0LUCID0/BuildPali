@@ -35,7 +35,7 @@ def check(name, ok, saw=""):
 def our_messages():
     """The names of the mod's messages, read from the code that registers them."""
     here = os.path.dirname(os.path.abspath(__file__))
-    found = {WIRE + "version"}
+    found = {"buildpali:version"}   # the one name without the number of the format
     for path in glob.glob(os.path.join(here, "..", "..", "core", "mod-fabric-1_21_1", "src", "main", "java", "**", "*.java"), recursive=True):
         with open(path, encoding="utf-8") as f:
             found.update(WIRE + name for name in re.findall(r'WireFormat\.id\("([a-z_]+)"\)', f.read()))
