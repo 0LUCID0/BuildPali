@@ -80,7 +80,7 @@ class ValueListFilesTest {
 
     @Test
     void aSignForEachLine() {
-        Pattern signs = PatternParser.parse("linear(sign(oak_sign,'$n.1',n=list(names)))", ValueListFilesTest::block);
+        Pattern signs = PatternParser.parse("cycle(sign(oak_sign,'$n.1',n=list(names)))", ValueListFilesTest::block);
         String[] texts = {"Kim", "Lee", "$1"};   // a line is a text, not a template
         for (int x = 0; x < 3; x++) {
             String data = signs.apply(null, BlockPos3i.of(x, 0, 0), null).getDataKey();

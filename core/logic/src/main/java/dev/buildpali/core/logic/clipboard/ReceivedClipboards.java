@@ -14,7 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Holds clipboards shared by other players in a separate per-receiver inbox.
  *
  * <p>Shared clipboards never overwrite the receiver's active clipboard and never enter the receiver's own clipboard
- * history, so nothing is pushed out. The receiver takes an entry explicitly when wanted.
+ * history, so nothing is pushed out. The receiver loads an entry when wanted; it stays until newer ones push it out.
  */
 public final class ReceivedClipboards {
 
@@ -76,22 +76,10 @@ public final class ReceivedClipboards {
         }
     }
 
-    /**
-     * Takes and removes the entry at {@code index} (0 = newest) from {@code receiverId}'s inbox, or {@code null} when
-     * out of range.
-     */
-    public Entry take(String receiverId, int index) {
-        if (receiverId == null || index < 0) return null;
-        Deque<Entry> list = inbox.get(receiverId);
-        if (list == null) return null;
-        synchronized (list) {
-            if (index >= list.size()) return null;
-            List<Entry> copy = new ArrayList<>(list);
-            Entry picked = copy.remove(index);
-            list.clear();
-            list.addAll(copy);
-            return picked;
-        }
+    /** The entry at {@code index} (0 = newest) of {@code receiverId}'s inbox, which keeps it; null when out of range. */
+    public Entry get(String receiverId, int index) {
+        List<Entry> list = list(receiverId);
+        return index < 0 || index >= list.size() ? null : list.get(index);
     }
 
     /** Clears {@code receiverId}'s inbox (for example on disconnect cleanup if configured). */

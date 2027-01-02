@@ -133,7 +133,7 @@ class GradientPatternTest {
     @Test
     void entriesCanBePatterns() {
         box(0, 0, 0, 0, 9, 0);
-        Pattern p = parse("gradient(y,linear(stone,cobblestone),dirt)");
+        Pattern p = parse("gradient(y,cycle(stone,cobblestone),dirt)");
         assertTrue(new HashSet<>(Arrays.asList("stone", "cobblestone")).contains(at(p, 0, 0, 0)));
         assertEquals("dirt", at(p, 0, 9, 0));
     }

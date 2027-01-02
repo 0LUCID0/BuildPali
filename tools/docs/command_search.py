@@ -163,7 +163,7 @@ def on_post_build(config):
     for path in sorted(commands.keys() - rows):
         log.warning("command_search: '%s' has no row in COMMANDS.md", path)
 
-    data = {"reference": pages.get("COMMANDS", ""), "arguments": links, "kinds": examples["kinds"],
+    data = {"reference": pages.get("COMMANDS", ""), "arguments": links, "kinds": examples["kinds"], "functions": examples["functions"],
             "groups": {g: help_text(texts, g) for g in sorted(groups)}, "commands": listed}
     target = Path(config["site_dir"]) / DATA
     target.parent.mkdir(parents=True, exist_ok=True)

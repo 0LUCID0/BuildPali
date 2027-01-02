@@ -335,5 +335,31 @@
     "tool transform": {"transform": ["none", "offset 0 1 0", "rotate 90"]},
     "world biome list": {"page": ["1"]},
     "world chunk pregenerate": {"radius": ["16"]}
-  }
+  },
+  "functions": [
+    {"kind": "pattern", "value": "cycle(white_wool,black_wool)", "ko": "차례로 번갈아 놓기. 블록 둘은 체크무늬, 셋부터 대각선 줄무늬. 서서히 바꾸려면 gradient()", "en": "Blocks in turn: two make a checkerboard, three or more diagonal stripes. For a gradual change use gradient()", "words": ["번갈아", "차례로", "순서대로", "반복", "줄무늬", "체크무늬", "바둑판", "대각선", "linear", "alternate", "alternating", "cycle", "repeat", "in order", "in turn", "stripes", "checkerboard", "chessboard", "diagonal"]},
+    {"kind": "pattern", "value": "noaxis(z,cycle2d(white_wool,black_wool,x=2))", "ko": "칸 크기를 정해 번갈아 놓기. 이 예는 너비 2의 곧은 줄무늬", "en": "Blocks in turn in tiles of a size you set; this one makes straight stripes 2 wide", "words": ["번갈아", "줄무늬", "체크무늬", "바둑판", "타일", "격자", "반복", "cycle2d", "linear", "alternate", "alternating", "repeat", "stripes", "checkerboard", "tiles", "grid"]},
+    {"kind": "pattern", "value": "gradient(y,stone,andesite,diorite)", "ko": "한쪽에서 다른 쪽으로 서서히 바꾸기", "en": "Changes gradually from one block to the next", "words": ["그라디언트", "그러데이션", "서서히", "점점", "단계", "gradient", "fade", "blend", "transition", "gradual"]},
+    {"kind": "pattern", "value": "weight(3,stone),dirt", "ko": "비율대로 무작위로 섞기", "en": "A random mix by ratio", "words": ["비율", "섞기", "확률", "무작위", "랜덤", "ratio", "mix", "random", "percent"]},
+    {"kind": "pattern", "value": "exact(stone,weight(3,dirt))", "ko": "무작위로 놓되 개수를 비율에 정확히 맞추기", "en": "Random places, but exact counts", "words": ["정확한", "개수", "정확히", "exact count", "exactly", "number of blocks"]},
+    {"kind": "pattern", "value": "noise(simplex,stone,andesite,size=8)", "ko": "비슷한 블록끼리 덩어리로 놓기", "en": "Groups blocks into natural patches", "words": ["얼룩", "덩어리", "자연스럽게", "patches", "blobs", "clumps", "natural"]},
+    {"kind": "pattern", "value": "spaced2d(8,oak_sapling)", "ko": "서로 거리를 두고 땅에 흩뿌리기", "en": "Scatters things over the ground, never closer than the distance", "words": ["간격", "흩뿌리기", "띄엄띄엄", "고르게", "나무심기", "scatter", "sprinkle", "spacing", "spread out", "evenly"]},
+    {"kind": "pattern", "value": "keep(spruce_stairs)", "ko": "방향 같은 상태는 두고 블록 종류만 바꾸기", "en": "Changes the kind of block and keeps its direction and state", "words": ["방향유지", "상태유지", "종류만", "keep direction", "keep state", "orientation"]},
+    {"kind": "pattern", "value": "anystate(oak_log)", "ko": "방향 같은 상태를 칸마다 무작위로", "en": "A random direction and state in every cell", "words": ["무작위방향", "랜덤방향", "회전", "random direction", "random rotation"]},
+    {"kind": "pattern", "value": "surfacelayer(2,grass_block)", "ko": "땅 윗면부터 몇 칸만 덮기", "en": "Covers only the top layers of the ground", "words": ["잔디", "덮기", "겉면", "윗면", "표면", "cover", "top layer", "topsoil", "surface"]},
+    {"kind": "pattern", "value": "if(surface(),grass_block,stone)", "ko": "조건에 따라 다른 블록 놓기", "en": "One block where a mask matches, another elsewhere", "words": ["조건", "다르게", "condition", "otherwise", "else"]},
+    {"kind": "pattern", "value": "height(-64..0,deepslate,1..64,stone)", "ko": "높이 구간마다 다른 블록 놓기", "en": "A different block for each height band", "words": ["높이별", "층별", "layers", "bands", "by height", "altitude"]},
+    {"kind": "pattern", "value": "existing()", "ko": "원래 블록 그대로 두기", "en": "Leaves the block that is there", "words": ["그대로", "건너뛰기", "유지", "leave", "skip", "unchanged", "keep"]},
+    {"kind": "pattern", "value": "clipboard()", "ko": "복사한 것을 타일처럼 반복해 채우기", "en": "Fills by repeating what you copied", "words": ["복사한", "반복", "타일", "copied", "repeat", "tile"]},
+    {"kind": "mask", "value": "touching(water)", "ko": "그 블록과 면이 맞닿은 칸", "en": "Cells with a face next to that block", "words": ["맞닿은", "붙은", "인접", "이웃", "옆", "next to", "adjacent", "neighbour", "neighbor"]},
+    {"kind": "mask", "value": "near(water,3)", "ko": "그 블록에서 가까운 칸", "en": "Cells within a distance of that block", "words": ["주변", "가까운", "근처", "around", "close", "within", "nearby"]},
+    {"kind": "mask", "value": "above(grass_block)", "ko": "그 블록 바로 위 칸", "en": "The cell right on top of that block", "words": ["위에", "on top of", "over"]},
+    {"kind": "mask", "value": "surface()", "ko": "공기와 맞닿아 드러난 블록", "en": "Blocks open to the air", "words": ["드러난", "노출", "표면", "겉", "exposed", "outside", "visible"]},
+    {"kind": "mask", "value": "wall()", "ko": "옆면이 드러난 블록", "en": "Blocks with an open side", "words": ["옆면", "벽면", "절벽", "side", "cliff", "facade"]},
+    {"kind": "mask", "value": "underground()", "ko": "어느 면도 드러나지 않은 블록", "en": "Blocks with no open face", "words": ["파묻힌", "묻힌", "속", "buried", "inside", "hidden"]},
+    {"kind": "mask", "value": "angle(40..90)", "ko": "경사가 가파른 땅", "en": "Ground by how steep it is", "words": ["경사", "절벽", "가파른", "비탈", "slope", "steep", "cliff"]},
+    {"kind": "mask", "value": "brightness(0..7)", "ko": "빛이 적은 칸", "en": "Cells by their light", "words": ["어두운", "밝은", "밝기", "빛", "조명", "dark", "light", "lit"]},
+    {"kind": "mask", "value": "chance(0.3)", "ko": "칸을 무작위로 일부만 고르기", "en": "A random share of the cells", "words": ["무작위", "랜덤", "확률", "일부", "random", "some", "percent"]},
+    {"kind": "mask", "value": "fullcube()", "ko": "반 블록, 계단, 울타리를 뺀 온전한 블록", "en": "Whole blocks: no slabs, stairs or fences", "words": ["온전한", "통블록", "full block", "whole"]}
+  ]
 }

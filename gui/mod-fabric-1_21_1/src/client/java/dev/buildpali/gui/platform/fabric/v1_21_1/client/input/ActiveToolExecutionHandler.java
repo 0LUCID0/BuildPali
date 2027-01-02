@@ -197,8 +197,7 @@ public final class ActiveToolExecutionHandler {
 
             case "paste_place": {
                 // place the clipboard where its preview is (the face under the cursor)
-                if (!state.clipboardPreviewActive) return false;
-                ClipboardCommandHelper.sendPasteCommand();
+                if (!ClipboardCommandHelper.sendPasteCommand()) return true;
                 // Axiom's stamp: the next one at a random quarter turn (the paste above already
                 // holds its clipboard; the preview shows the turned one)
                 if (state.stampRandomRotate) {

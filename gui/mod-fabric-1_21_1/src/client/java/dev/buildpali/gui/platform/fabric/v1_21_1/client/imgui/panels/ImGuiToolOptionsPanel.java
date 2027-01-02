@@ -64,11 +64,16 @@ public final class ImGuiToolOptionsPanel {
         Map<String, String> controlTexts
     ) {
         if (st == null) return;
+        if ("paste_place".equals(st.activeTool)) {
+            ClipboardToolOptions.drawPaste(st, horizontal);
+            return;
+        }
         String active = st.activeTool == null ? "" : st.activeTool;
         if (active.isBlank()) {
             if (!horizontal) {
                 sectionAccentHeader(tr("gui.panel.tool_options_header"));
                 ImGuiWidgets.paragraph(tr("gui.tools.no_tool_hint"));
+                ClipboardToolOptions.drawCopy(st);
             } else {
                 ImGuiWidgets.note(tr("gui.tools.none_short"));
             }
@@ -213,10 +218,6 @@ public final class ImGuiToolOptionsPanel {
         }
 
         sectionAccentHeader(tr("gui.sel.entities_header"));
-        // the clipboard panel's check: copies, cuts, saved selections and the gizmo's moves follow it
-        if (toggleSwitchRow("##sel_ent_along", tr("gui.panel.clip.include_entities"), st.includesEntities())) {
-            st.setIncludeEntities(!st.includesEntities());
-        }
         if (smallButton(tr("gui.sel.entities_remove") + "##sel_ent_rm")) {
             GuiEditorPackets.entityRemove("all", 0, BlockPos.ORIGIN, true);
         }

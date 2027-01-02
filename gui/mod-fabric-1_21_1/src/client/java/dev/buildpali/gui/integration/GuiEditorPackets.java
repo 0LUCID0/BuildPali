@@ -158,7 +158,7 @@ public final class GuiEditorPackets {
     /** Save the current <em>selection</em> as a blueprint, captured server-side in one step. */
     public static void schemSaveSelection(String name) {
         send("schem", "save_selection", "sphere", name == null ? "" : name, 1, 1, BlockPos.ORIGIN,
-            EditorState.get().includesEntities() ? "entities" : "");
+            EditorState.get().effectiveEntityMode());
     }
 
     /** Delete a blueprint from BuildPali's folder (WorldEdit's folder is never touched). */

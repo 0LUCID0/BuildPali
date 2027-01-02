@@ -1,5 +1,11 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.SelectionCases;
+import dev.buildpali.gui.integration.SelectionCommandHelper;
+import net.minecraft.text.Text;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostBlockRenderer;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.ShareClipboardHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
@@ -32,6 +38,13 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
  * Editor harness cases: Clipboard copy/paste, transforms and clipboard history.
  * <p>Cases are defined here and run in {@link EditorInteractionTestHarness#RUN_ORDER}; order matters (an
  * undo reaches two steps past its own edits, and some cases consume what the one before left).</p>
+ *
+ * <p>Parts:
+ * <ul>
+ *   <li>copy, cut and paste, and where a paste lands</li>
+ *   <li>turning, flipping, scaling and other changes of the clipboard</li>
+ *   <li>the preview, the history and the clipboard panel</li>
+ * </ul>
  */
 public final class ClipboardCases {
 
@@ -50,6 +63,28 @@ public final class ClipboardCases {
 
     /** clipboard.waits_for_edits: the job that keeps the player's queue busy. */
     private static PlayerWorkQueue.Slot slowEdit;
+
+    private static void select(BlockPos a, BlockPos b) {
+        AliasArgCases.run("/bp selection pos1 " + a.getX() + " " + a.getY() + " " + a.getZ());
+        AliasArgCases.run("/bp selection pos2 " + b.getX() + " " + b.getY() + " " + b.getZ());
+    }
+
+    private static void line(BlockPos a, BlockPos b, String block) {
+        select(a, b);
+        AliasArgCases.run("/bp edit set " + block);
+    }
+
+    /** Stone, gold, dirt, iron. */
+    private static void resetRow(BlockPos r) {
+        String[] blocks = {"stone", "gold_block", "dirt", "iron_block"};
+        for (int i = 0; i < 4; i++) line(r.add(1 + i, 1, 1), r.add(1 + i, 1, 1), blocks[i]);
+    }
+
+    private static void expectRow(BlockPos from, String what, String... blocks) {
+        for (int i = 0; i < blocks.length; i++) {
+            if (!serverHas(from.add(i, 0, 0), "minecraft:" + blocks[i])) opsProblems.add(what + ": cell " + i + " is not " + blocks[i]);
+        }
+    }
 
     private static String at(BlockPos p) {
         return p.getX() + "," + p.getY() + "," + p.getZ();
@@ -485,6 +520,223 @@ public final class ClipboardCases {
             MouseCases::run,
             () -> opsProblems.isEmpty() ? "PASS copied, turned, from the history, a file or lazily: the build lies from the player as when copied;"
                 + " corner=true puts its corner on the player's block" : "FAIL " + opsProblems, 0));
+
+        // A click with the paste tool but no preview (the cursor on the sky) places nothing and says why; it used to
+        // place the build at the player.
+        CASES.add(new Case("clipboard.paste_needs_a_preview", 438,
+            () -> { },
+            () -> {
+                MouseCases.begin();
+                opsProblems.clear();
+                BlockPos r = regionMin(438);
+                MouseCases.step(6, () -> {
+                    EntityCases.clearBlocks(438);
+                    teleportLooking(r.add(6, 3, 6), 0f, -89f);
+                });
+                MouseCases.step(4, () -> {
+                    setOne(r.add(1, 1, 1), "gold_block");
+                    GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                    GuiEditorPackets.selectPos(2, r.add(1, 1, 1));
+                    GuiEditorPackets.op("copy");
+                });
+                MouseCases.stepUntil(4, 60, () -> EditorState.get().clipboardPreviewActive && bpJobs() == 0);
+                MouseCases.step(2, () -> {
+                    SelectionCommandHelper.sendClearSelectionCommand();
+                    EditorState.get().armPastePlacement();
+                    ViewportRaycastManager.setTestRay(new Vec3d(r.getX() + 6, r.getY() + 9, r.getZ() + 6), new Vec3d(0, 1, 0));
+                });
+                MouseCases.step(20, () -> {
+                    if (ClipboardGhostStore.getBlocks().size() != 1) opsProblems.add("clearing the selection emptied the preview");
+                    if (GhostBlockRenderer.pasteAnchor() != null) opsProblems.add("the sky gave a preview at " + GhostBlockRenderer.pasteAnchor());
+                    MC.currentScreen.mouseClicked(MC.currentScreen.width / 2.0, MC.currentScreen.height / 2.0, MouseCases.tool());
+                    MC.currentScreen.mouseReleased(MC.currentScreen.width / 2.0, MC.currentScreen.height / 2.0, MouseCases.tool());
+                });
+                MouseCases.step(4, () -> {
+                    int gold = countOf(MC, 438, "minecraft:gold_block");
+                    if (gold != 1) opsProblems.add((gold - 1) + " blocks were placed");
+                    String why = Text.translatable("gui.toast.paste_no_target").getString();
+                    if (!why.equals(EditorState.get().toastMessage)) opsProblems.add("it said '" + EditorState.get().toastMessage + "'");
+                    ViewportRaycastManager.setTestRay(null, null);
+                    EditorState.get().deactivateActiveTool();
+                    EntityCases.clearBlocks(438);
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> {
+                ViewportRaycastManager.setTestRay(null, null);
+                return opsProblems.isEmpty() ? "PASS a click with no preview placed nothing and said why" : "FAIL " + opsProblems;
+            }, 0));
+
+        // The clipboard panel lists the player's own clipboards and what another player sent, by name; a double click on
+        // the received one makes it the clipboard and starts placing it, with no selection. "Decor" takes the frame only.
+        CASES.add(new Case("clipboard.stored_panel", 439,
+            () -> { },
+            () -> {
+                MouseCases.begin();
+                opsProblems.clear();
+                BlockPos r = regionMin(439);
+                MouseCases.step(6, () -> {
+                    EntityCases.clearBlocks(439);
+                    AliasArgCases.run("/bp history clear clipboard");
+                    teleportLooking(r.add(6, 6, 6), 0f, 89f);
+                });
+                MouseCases.step(4, () -> {
+                    setOne(r.add(1, 1, 1), "gold_block");
+                    setOne(r.add(1, 2, 1), "diamond_block");
+                    GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                    GuiEditorPackets.selectPos(2, r.add(1, 1, 1));
+                    GuiEditorPackets.op("copy");
+                });
+                MouseCases.stepUntil(4, 60, () -> ClipboardHistoryStore.getEntries().size() == 1);
+                MouseCases.step(4, () -> onServer(server -> {
+                    var me = server.getPlayerManager().getPlayer(MC.player.getUuid());
+                    ShareClipboardHandler.deliver(me, "Alex", BuildPaliCoreFabricMod.getPlayerClipboard(me.getUuidAsString()));
+                    return true;
+                }, false));
+                MouseCases.step(2, () -> {
+                    GuiEditorPackets.selectPos(1, r.add(1, 2, 1));
+                    GuiEditorPackets.selectPos(2, r.add(1, 2, 1));
+                    GuiEditorPackets.op("copy");
+                });
+                MouseCases.stepUntil(4, 60, () -> ClipboardHistoryStore.getEntries().size() == 2);
+                MouseCases.step(20, () -> {
+                    var own = ClipboardHistoryStore.getEntries();
+                    var got = ClipboardHistoryStore.getReceived();
+                    if (own.size() != 2 || !own.get(0).current()) opsProblems.add("own list " + own);
+                    if (got.isEmpty() || !"Alex".equals(got.get(0).sender()) || got.get(0).current()) opsProblems.add("received list " + got);
+                    SelectionCommandHelper.sendClearSelectionCommand();
+                    EditorState.get().deactivateActiveTool();
+                    openScreen(EditorScreenId.CLIPBOARD.id);
+                });
+                // up the right dock, a double click at each step, until one starts the placing: the received list is the lowest
+                int[] up = {0};
+                MouseCases.stepUntil(3, 400, () -> {
+                    if ("paste_place".equals(EditorState.get().activeTool)) return true;
+                    var view = editor().getViewportBounds();
+                    double s = (double) MC.getWindow().getWidth() / MC.getWindow().getScaledWidth();
+                    double y = view.y + view.height - 6 - 8 * (up[0] / 5);
+                    switch (up[0]++ % 5) {
+                        case 0 -> SelectionCases.moveCursor((view.x + view.width + 40) * s, y * s);
+                        case 1, 3 -> MouseCases.button(0, true);
+                        default -> MouseCases.button(0, false);
+                    }
+                    return false;
+                });
+                MouseCases.step(20, () -> {
+                    MouseCases.button(0, false);
+                    screenshot("editor-test-stored-clipboards.png");
+                    var got = ClipboardHistoryStore.getReceived();
+                    if (!"paste_place".equals(EditorState.get().activeTool)) opsProblems.add("a double click started no placing");
+                    if (got.isEmpty() || !got.get(0).current()) opsProblems.add("the received one is not the clipboard: " + got);
+                    if (EditorState.get().selectionPos1 != null) opsProblems.add("there is a selection");
+                });
+                MouseCases.step(4, () -> {
+                    AliasArgCases.run("/bp clipboard paste at=" + at(r.add(5, 1, 5)));
+                    EditorState.get().deactivateActiveTool();
+                });
+                MouseCases.stepUntil(4, 60, () -> bpJobs() == 0);
+                MouseCases.step(4, () -> {
+                    if (!serverHas(r.add(5, 1, 5), "minecraft:gold_block")) opsProblems.add("the paste was not the received gold");
+                    EntityCases.clearBlocks(439);
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> opsProblems.isEmpty() ? "PASS the panel keeps own and received clipboards; a double click on the received one started placing it"
+                : "FAIL " + opsProblems, 0));
+
+        // mask= takes only the matching blocks (the rest of the paste's box stays, the preview lies where they go), and
+        // a cut leaves fill= in exactly those cells; the left dock's two fields send the same.
+        CASES.add(new Case("clipboard.mask_and_fill", 441,
+            () -> { },
+            () -> {
+                MouseCases.begin();
+                opsProblems.clear();
+                BlockPos r = regionMin(441);
+                MouseCases.step(6, () -> {
+                    EntityCases.clearBlocks(441);
+                    teleportLooking(r.add(6, 3, 6), 0f, 60f);
+                });
+                MouseCases.step(4, () -> {
+                    resetRow(r);
+                    for (int z : new int[]{4, 6}) line(r.add(1, 1, z), r.add(4, 1, z), "diamond_block");
+                });
+                MouseCases.stepUntil(2, 60, () -> bpJobs() == 0);
+                MouseCases.step(6, () -> {
+                    select(r.add(1, 1, 1), r.add(4, 1, 1));
+                    AliasArgCases.run("/bp clipboard copy mask=gold_block|iron_block");
+                    AliasArgCases.run("/bp clipboard paste at=" + at(r.add(1, 1, 4)));
+                });
+                MouseCases.stepUntil(2, 60, () -> bpJobs() == 0);
+                MouseCases.step(6, () -> {
+                    expectRow(r.add(1, 1, 4), "copy mask=", "diamond_block", "gold_block", "diamond_block", "iron_block");
+                    var ghost = ClipboardGhostStore.getBlocks().keySet();
+                    if (ghost.size() != 2 || !ghost.contains(new BlockPos(1, 0, 0)) || !ghost.contains(new BlockPos(3, 0, 0))) {
+                        opsProblems.add("the preview has " + ghost);
+                    }
+                    String none = String.join(" ", AliasArgCases.run("/bp clipboard copy mask=emerald_block"));
+                    String bad = String.join(" ", AliasArgCases.run("/bp clipboard cut fill=no_such_block"));
+                    AliasArgCases.run("/bp clipboard cut mask=no_such_function(3)");
+                    int held = onServer(s -> BuildPaliCoreFabricMod.getPlayerClipboard(MC.player.getUuidAsString()).getBlockCount(), -1);
+                    if (held != 2 || none.isBlank() || bad.isBlank()) opsProblems.add("refused ones left " + held + " blocks: " + none + " / " + bad);
+                    expectRow(r.add(1, 1, 1), "refused cuts", "stone", "gold_block", "dirt", "iron_block");
+                    AliasArgCases.run("/bp clipboard copy lazy=true mask=gold_block");
+                    AliasArgCases.run("/bp clipboard paste at=" + at(r.add(1, 1, 6)));
+                });
+                MouseCases.stepUntil(2, 60, () -> bpJobs() == 0);
+                MouseCases.step(6, () -> {
+                    expectRow(r.add(1, 1, 6), "lazy mask=", "diamond_block", "gold_block", "diamond_block", "diamond_block");
+                    AliasArgCases.run("/bp clipboard cut mask=gold_block|dirt fill=emerald_block");
+                });
+                MouseCases.stepUntil(2, 60, () -> bpJobs() == 0);
+                MouseCases.step(6, () -> {
+                    expectRow(r.add(1, 1, 1), "cut fill=", "stone", "emerald_block", "emerald_block", "iron_block");
+                    AliasArgCases.run("/bp history undo");
+                });
+                MouseCases.stepUntil(2, 60, () -> bpJobs() == 0);
+                MouseCases.step(6, () -> {
+                    expectRow(r.add(1, 1, 1), "undo of the cut", "stone", "gold_block", "dirt", "iron_block");
+                    // half of a 4x4 floor at random: as many cells changed as were taken
+                    line(r.add(8, 1, 1), r.add(11, 1, 4), "stone");
+                });
+                MouseCases.stepUntil(2, 60, () -> bpJobs() == 0);
+                MouseCases.step(6, () -> {
+                    select(r.add(8, 1, 1), r.add(11, 1, 4));
+                    AliasArgCases.run("/bp clipboard cut mask=chance(0.5) fill=redstone_block");
+                });
+                MouseCases.stepUntil(2, 60, () -> bpJobs() == 0);
+                MouseCases.step(6, () -> {
+                    int left = countOf(MC, 441, "minecraft:redstone_block");
+                    int held = onServer(s -> BuildPaliCoreFabricMod.getPlayerClipboard(MC.player.getUuidAsString()).getBlockCount(), -1);
+                    if (left != held || left == 0 || left == 16) opsProblems.add("chance(0.5) took " + held + " and left " + left);
+                    // the editor's fields
+                    GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                    GuiEditorPackets.selectPos(2, r.add(4, 1, 1));
+                    EditorState.get().copyMask = "dirt | iron_block";
+                    EditorState.get().cutFill = "lapis_block";
+                });
+                MouseCases.step(6, ClipboardCommandHelper::sendCopyCommandWithTracking);
+                MouseCases.step(20, () -> {
+                    if (ClipboardGhostStore.getBlocks().size() != 2) opsProblems.add("the editor's copy took " + ClipboardGhostStore.getBlocks().size());
+                    expectRow(r.add(1, 1, 1), "the editor's copy", "stone", "gold_block", "dirt", "iron_block");
+                    ClipboardCommandHelper.sendCutCommand();
+                });
+                MouseCases.step(20, () -> {
+                    expectRow(r.add(1, 1, 1), "the editor's cut", "stone", "gold_block", "lapis_block", "lapis_block");
+                    EditorState.get().copyMask = "";
+                    EditorState.get().cutFill = "";
+                    EntityCases.clearBlocks(441);
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> {
+                EditorState.get().copyMask = "";
+                EditorState.get().cutFill = "";
+                return opsProblems.isEmpty() ? "PASS only the matching blocks were copied, pasted and cut, and fill= was left in their place"
+                    : "FAIL " + opsProblems;
+            }, 0));
 
         // Schematic slots, X-axis rotation, paste -o -s (origin + move selection), and /bp edit light relight.
         CASES.add(new Case("clipboard.slots_rotate_axis_flip_paste_opts", 248,

@@ -42,7 +42,7 @@ import java.util.function.ToDoubleFunction;
  * <p>Cases are defined here and run in {@link EditorInteractionTestHarness#RUN_ORDER}; order matters (an
  * undo reaches two steps past its own edits, and some cases consume what the one before left).</p>
  * <p>Parts: WorldEdit masks (offset, gmask, surface, biome expressions) · WorldEdit patterns (states, random, tags) ·
- * FAWE commands (lay, recursive, stencil, blob, feature placer) · FAWE masks and patterns (adjacent, angle, linear,
+ * FAWE commands (lay, recursive, stencil, blob, feature placer) · FAWE masks and patterns (adjacent, angle, cycle,
  * shade, biome) · gmask limiting set
  */
 public final class PatternMaskCases {
@@ -581,7 +581,7 @@ public final class PatternMaskCases {
         // FastAsyncWorldEdit 의 패턴 — #linear2d 로 x+z 짝홀 줄무늬(금/다이아)를 칠하고 #mask 로 금→에메랄드, 다이아→청금석.
         //     동쪽 참나무 계단 줄 위에 #offset[#existing][0][-1][0] 이면 계단이 상태째 복사되고, 아래 줄에
         //     #typeswap[oak][spruce] 면 가문비 계단(동쪽 그대로). 핫바에 금·다이아를 두고 #hotbar 면 그 둘만.
-        CASES.add(new Case("pattern.fawe_linear_offset_typeswap", 179,
+        CASES.add(new Case("pattern.fawe_cycle_offset_typeswap", 179,
             () -> { },
             () -> {
                 BlockPos r = regionMin(179);
@@ -589,7 +589,7 @@ public final class PatternMaskCases {
                 runRaw("item replace entity @s hotbar.1 with minecraft:diamond_block");
                 runCommand("selection pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
                 runCommand("selection pos2 " + (r.getX() + 6) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
-                runCommand("edit set linear2d(gold_block,diamond_block)");
+                runCommand("edit set cycle2d(gold_block,diamond_block)");
                 runCommand("edit set if(gold_block,emerald_block,lapis_block)");
                 runCommand("selection pos1 " + (r.getX() + 1) + " " + (r.getY() + 3) + " " + (r.getZ() + 5));
                 runCommand("selection pos2 " + (r.getX() + 4) + " " + (r.getY() + 3) + " " + (r.getZ() + 5));

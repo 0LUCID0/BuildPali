@@ -1,6 +1,5 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels;
 
-import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
@@ -9,7 +8,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.LargeNumberFormatter;
 import imgui.ImGui;
-import imgui.type.ImBoolean;
 import imgui.type.ImString;
 
 import java.util.List;
@@ -17,11 +15,12 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.actionTile;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.sectionAccentHeader;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.smallButton;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.tr;
 
 /**
- * Renders the Right Dock Library panels for schematic I/O search and clipboard slot/entity options.
+ * Renders the Right Dock Library panels for schematic I/O search and the stored clipboards.
  */
 final class ImGuiLibraryPanels {
 
@@ -59,64 +58,36 @@ final class ImGuiLibraryPanels {
         if (shown == 0) ImGuiWidgets.note(tr(q.isEmpty() ? "gui.panel.io.empty" : "gui.panel.io.no_match"));
     }
 
+    /** The stored clipboards: the player's own and those others sent. Copying and placing are the left dock's. */
     void drawClipboard(EditorState st, Consumer<String> openScreen) {
-        EditorState current = EditorState.get();
-        if (actionTile("##cp_copy", GuiIconResources.icon16("copy"), tr("gui.panel.actions.copy"),
-            current.includesEntities() ? "/bp clipboard copy -e" : "/bp clipboard copy", false)) {
-            ClipboardCommandHelper.sendCopyCommandWithTracking();
-        }
-        ImGui.sameLine(0, 4f);
-        if (actionTile("##cp_paste", GuiIconResources.icon16("paste"), tr("gui.panel.actions.paste"),
-            "/bp clipboard paste", false)) {
-            current.armPastePlacement();
-        }
-        ImGui.sameLine(0, 4f);
-        if (actionTile("##cp_rot", GuiIconResources.icon16("rotate"), tr("gui.panel.clip.rotate"), "/bp clipboard rotate 90", false)) {
-            ClipboardCommandHelper.sendRotateCommand(90);
-        }
-        ImGui.sameLine(0, 4f);
-        if (actionTile("##cp_flip", GuiIconResources.icon16("flip"), tr("gui.panel.clip.flip"), "/bp clipboard flip", false)) {
-            ClipboardCommandHelper.sendFlipCommand("look");
-        }
-        ImGui.sameLine(0, 4f);
         if (actionTile("##cp_hist", GuiIconResources.icon16("history"), tr("gui.clipboard_history.title"), "/bp history clipboard", false)) {
             ClipboardHistoryStore.request();
             openScreen.accept(EditorScreenId.CLIPBOARD_HISTORY.id);
         }
+        List<ClipboardHistoryStore.ClipboardEntry> own = ClipboardHistoryStore.getEntries();
+        List<ClipboardHistoryStore.ClipboardEntry> received = ClipboardHistoryStore.getReceived();
+        if (!own.isEmpty()) {
+            sectionAccentHeader(tr("gui.panel.clip.own"));
+            own.forEach(ImGuiLibraryPanels::storedRow);
+        }
+        if (!received.isEmpty()) {
+            sectionAccentHeader(tr("gui.panel.clip.received"));
+            received.forEach(ImGuiLibraryPanels::storedRow);
+        }
+        if (!own.isEmpty() || !received.isEmpty()) return;
+        ImGuiWidgets.paragraph(tr("gui.panel.clipboard.empty_hint"));
+        if ((st == null || !st.hasSelection) && smallButton(tr("gui.panel.history.start_select") + "##cp_empty_sel")) {
+            openScreen.accept("quick.tool.select");
+        }
+    }
 
-        ImGuiWidgets.note(tr("gui.panel.clip.include_entities"));
-        String pickedMode = ImGuiWidgets.choice("cp_ent_mode", new String[]{"off", "decor", "all"},
-            current.effectiveEntityMode(), m -> tr("gui.panel.clip.entities_mode." + m));
-        if (pickedMode != null) {
-            current.setEntityMode(pickedMode);
-        }
-        ImBoolean rndRot = new ImBoolean(current.stampRandomRotate);
-        if (ImGuiWidgets.checkbox(tr("gui.panel.clip.random_rotate"), rndRot)) {
-            current.stampRandomRotate = rndRot.get();
-        }
-        ImBoolean rndFlip = new ImBoolean(current.stampRandomFlip);
-        if (ImGuiWidgets.checkbox(tr("gui.panel.clip.random_flip"), rndFlip)) {
-            current.stampRandomFlip = rndFlip.get();
-        }
-
-        ImGui.spacing();
-        List<ClipboardHistoryStore.ClipboardEntry> entries = ClipboardHistoryStore.getEntries();
-        if (entries.isEmpty()) {
-            ImGuiWidgets.paragraph(tr("gui.panel.clipboard.empty_hint"));
-            if (st != null && st.hasSelection) {
-                if (smallButton(tr("gui.panel.actions.copy") + "##cp_empty_act")) {
-                    ClipboardCommandHelper.sendCopyCommandWithTracking();
-                }
-            } else if (smallButton(tr("gui.panel.history.start_select") + "##cp_empty_sel")) {
-                openScreen.accept("quick.tool.select");
-            }
-        } else {
-            for (var ce : entries) {
-                String lbl = "#" + ce.slot() + " " + ce.width() + "x" + ce.height() + "x" + ce.depth();
-                if (ImGuiWidgets.listRow(lbl, LargeNumberFormatter.format(ce.blockCount()), "##ce_" + ce.slot(), ce.current())) {
-                    GuiEditorPackets.bpCommand("history clipboard use " + ce.slot());
-                }
-            }
-        }
+    /** One stored clipboard: a click makes it the clipboard, a double click starts placing it too. */
+    private static void storedRow(ClipboardHistoryStore.ClipboardEntry e) {
+        String size = e.width() + "x" + e.height() + "x" + e.depth();
+        String name = e.sender().isEmpty() ? "#" + e.slot() + " " + size : e.sender() + " " + size;
+        boolean clicked = ImGuiWidgets.listRow(name, LargeNumberFormatter.format(e.blockCount()),
+            "##ce_" + e.sender() + e.slot(), e.current());
+        if (ImGui.isItemHovered() && ImGui.isMouseDoubleClicked(0)) EditorState.get().armPastePlacement();
+        else if (clicked) e.use();
     }
 }

@@ -103,7 +103,7 @@
 ```
 # config/buildpali/lists/names.txt        Kim,101
 #                                         Lee,102
-/bp edit set linear(sign(oak_sign,'$n.1','$n.2호',n=list(names)))       # 목록 순서대로 표지판에. 쉼표 앞은 $n.1, 뒤는 $n.2
+/bp edit set cycle(sign(oak_sign,'$n.1','$n.2호',n=list(names)))       # 목록 순서대로 표지판에. 쉼표 앞은 $n.1, 뒤는 $n.2
 /bp edit set sign(oak_sign,'$n.1') at=100+$i,64,0 for=(i=1..50,n=list(names,$i))   # i번째 줄은 i번째 자리에. 줄이 끝나면 멈춤
 ```
 
@@ -1015,7 +1015,7 @@ Claude Desktop, Cursor 같은 외부 AI나 직접 만든 도구가 MCP로 연결
 | 가중치 | `weight(3,stone),dirt` | 비율 지정 (`weight(수,패턴)`) |
 | 정확한 개수 | `exact(stone,weight(3,dirt))` | 비율대로 정확한 칸 수를 무작위 자리에 (브러시에서는 못 씀) |
 | 글이 든 표지판 | `sign(oak_sign,'No. $i',i=1..20)` | 번호마다 하나. `exact(...)`로 감싸면 번호마다 한 칸씩 |
-| 번호 두 개 | `sign(oak_sign,'$f층 $r호',f=1..4,r=1..5)` | 모든 조합(20개). `linear(...)`로 놓으면 뒤의 번호가 먼저 돕니다 |
+| 번호 두 개 | `sign(oak_sign,'$f층 $r호',f=1..4,r=1..5)` | 모든 조합(20개). `cycle(...)`로 놓으면 뒤의 번호가 먼저 돕니다 |
 | 일부 조합만 | `sign(oak_sign,'$f-$r',f=1..4,r=1..$f)` | 계단처럼 1개, 2개, 3개, 4개. 조건은 `where=$r!=3`처럼 |
 | 데이터가 든 블록 | `nbt(chest,'{Lock:"key $i"}',i=1..3)` | 바닐라 SNBT를 따옴표 안에. 안의 따옴표는 두 번(`''`) |
 | 칸마다 다른 데이터 | `nbt(chest,'{Lock:"$k"}',k=pick(red,blue))` | `pick(1..9)`, `pick(a,b)`: 칸마다 하나를 무작위로. 범위(`k=1..9`)와 달리 목록 원소를 늘리지 않습니다 |

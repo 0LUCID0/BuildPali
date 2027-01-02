@@ -76,7 +76,7 @@ class PatternDeterminismTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"stone,dirt,gold_block", "weight(70,stone),dirt", "scatter(0.5,stone)", "spaced(2,stone)", "spaced2d(2,stone)",
-        "spread(2,2,2,(stone,dirt))", "linear(stone,dirt,gold_block)", "hotbar()"})
+        "spread(2,2,2,(stone,dirt))", "cycle(stone,dirt,gold_block)", "hotbar()"})
     void parallelAndSerialRunsMatch(String spec) {
         Pattern p = PatternParser.parse(spec, RESOLVER);
         PatternContext c = ctx(7);
@@ -90,7 +90,7 @@ class PatternDeterminismTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"stone,dirt,gold_block", "weight(70,stone),dirt", "scatter(0.5,stone)", "spaced(2,stone)", "spaced2d(2,stone)",
-        "spread(2,2,2,(stone,dirt))", "linear(stone,dirt,gold_block)", "hotbar()"})
+        "spread(2,2,2,(stone,dirt))", "cycle(stone,dirt,gold_block)", "hotbar()"})
     void aShuffledProcessingOrderGivesTheSameResult(String spec) {
         Pattern p = PatternParser.parse(spec, RESOLVER);
         PatternContext c = ctx(7);

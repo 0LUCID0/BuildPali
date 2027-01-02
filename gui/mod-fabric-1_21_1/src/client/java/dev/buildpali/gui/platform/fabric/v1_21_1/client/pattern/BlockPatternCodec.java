@@ -12,7 +12,7 @@ import java.util.Locale;
 /**
  * Serializes and parses BuildPali native pattern syntax to and from {@link BlockPatternModel}.
  * <p>Parts: weighted and plain block list serialization · native pattern string emission · native syntax parser
- * (gradient, noise, linear, scatter, surface, atomic specials) · entry list and parenthesis helpers
+ * (gradient, noise, cycle, scatter, surface, atomic specials) · entry list and parenthesis helpers
  */
 final class BlockPatternCodec {
 
@@ -35,11 +35,11 @@ final class BlockPatternCodec {
             case SIMPLEX -> "noise(simplex," + weightedList + ",size=" + sizeStr + m.noiseSeed + ")";
             case RIDGED -> "noise(ridged," + weightedList + ",size=" + sizeStr + m.noiseSeed + ")";
             case VORONOI -> "noise(voronoi," + weightedList + ",size=" + sizeStr + m.noiseSeed + ")";
-            case LINEAR -> m.linearDims == 2
-                ? "linear2d(" + plainList + ",x=" + m.linearScale + ",z=" + m.linearScale + ")"
-                : m.linearDims == 3
-                    ? "linear3d(" + plainList + ",x=" + m.linearScale + ",y=" + m.linearScale + ",z=" + m.linearScale + ")"
-                    : "linear(" + plainList + ")";
+            case CYCLE -> m.cycleDims == 2
+                ? "cycle2d(" + plainList + ",x=" + m.cycleScale + ",z=" + m.cycleScale + ")"
+                : m.cycleDims == 3
+                    ? "cycle3d(" + plainList + ",x=" + m.cycleScale + ",y=" + m.cycleScale + ",z=" + m.cycleScale + ")"
+                    : "cycle(" + plainList + ")";
             case SCATTER -> "scatter(" + fmtDec(m.scatterDensity) + "," + wrappedWeighted + ")";
             case SURFACE -> "surfacelayer(" + m.surfaceDepth + "," + wrappedWeighted + ")";
         };
@@ -131,13 +131,13 @@ final class BlockPatternCodec {
             }
         }
 
-        if ((lower.startsWith("linear(") || lower.startsWith("linear2d(") || lower.startsWith("linear3d("))
+        if ((lower.startsWith("cycle(") || lower.startsWith("cycle2d(") || lower.startsWith("cycle3d("))
                 && canonical.endsWith(")")) {
             int open = canonical.indexOf('(');
             List<String> args = splitTopLevelCommas(canonical.substring(open + 1, canonical.length() - 1));
             if (!args.isEmpty()) {
-                m.patternType = PatternType.LINEAR;
-                m.linearDims = lower.startsWith("linear3d(") ? 3 : lower.startsWith("linear2d(") ? 2 : 1;
+                m.patternType = PatternType.CYCLE;
+                m.cycleDims = lower.startsWith("cycle3d(") ? 3 : lower.startsWith("cycle2d(") ? 2 : 1;
                 List<Integer> scales = new ArrayList<>();
                 StringBuilder list = new StringBuilder();
                 for (String rawArg : args) {
@@ -155,9 +155,9 @@ final class BlockPatternCodec {
                     }
                 }
                 // the window has one scale for every axis: an axis left out counts 1
-                while (scales.size() < m.linearDims) scales.add(1);
+                while (scales.size() < m.cycleDims) scales.add(1);
                 if (scales.stream().distinct().count() > 1 || scales.get(0) < 1) return m.loadAsWritten(canonical);
-                m.linearScale = scales.get(0);
+                m.cycleScale = scales.get(0);
                 if (!list.isEmpty()) return loadEntryList(m, list.toString());
             }
         }

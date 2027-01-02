@@ -164,11 +164,11 @@
 # 번호가 순서대로 적힌 표지판 (exact로 감싸면 번호마다 정확히 한 칸씩)
 /bp edit set "exact(sign(oak_sign,'No. $i',i=1..20))"
 
-# 층·호수 2중 조합을 linear()로 순서대로 배치 (뒤쪽 변수 r이 먼저 증가)
-/bp edit set "linear(sign(oak_sign,'$f층 $r호',f=1..4,r=1..5))"
+# 층·호수 2중 조합을 cycle()로 순서대로 배치 (뒤쪽 변수 r이 먼저 증가)
+/bp edit set "cycle(sign(oak_sign,'$f층 $r호',f=1..4,r=1..5))"
 
 # 조건이 있는 조합 (where=로 특정 번호 제외)
-/bp edit set "linear(sign(oak_sign,'$f-$r',f=1..4,r=1..$f,where=$r!=3))"
+/bp edit set "cycle(sign(oak_sign,'$f-$r',f=1..4,r=1..$f,where=$r!=3))"
 
 # SNBT 데이터와 칸마다 무작위 값 pick()
 /bp edit set "nbt(chest,'{Lock:\"$k\"}',k=pick(red,blue,gold))"

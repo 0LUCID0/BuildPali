@@ -58,7 +58,7 @@
 # config/buildpali/lists/names.txt 예:
 #   Kim,101
 #   Lee,102
-/bp edit set "linear(sign(oak_sign,'$n.1','$n.2호',n=list(names)))"
+/bp edit set "cycle(sign(oak_sign,'$n.1','$n.2호',n=list(names)))"
 /bp edit set "sign(oak_sign,'$n.1')" at=100+$i,64,0 for=(i=1..50,n=list(names,$i))
 ```
 

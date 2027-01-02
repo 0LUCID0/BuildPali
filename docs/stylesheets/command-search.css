@@ -220,6 +220,16 @@
   white-space: nowrap;
 }
 
+/* a function: its example and all of what it does, below each other */
+.cs-opt.whole {
+  grid-template-columns: 1fr;
+}
+
+.cs-opt.whole :is(code,.d) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .cs-opt[aria-selected=true] {
   background: var(--bp-accent-soft);
 }

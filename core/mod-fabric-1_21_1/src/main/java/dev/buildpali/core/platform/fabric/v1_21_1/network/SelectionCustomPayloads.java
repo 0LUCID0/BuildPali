@@ -290,7 +290,8 @@ public final class SelectionCustomPayloads {
 
     // ── Clipboard history ───────────────────────────────────────────────────
     // The clipboard history modal's rows, oldest first as the server keeps them:
-    // "HH:mm:ss<TAB>width<TAB>height<TAB>depth<TAB>blocks", and which one is the clipboard now.
+    // "HH:mm:ss<TAB>width<TAB>height<TAB>depth<TAB>blocks", and which one is the clipboard now (-1: none of them).
+    // Then the ones other players sent, newest first, each with "<TAB>sender" added, and which of those it is.
 
     public static final CustomPayload.Id<ClipHistoryPayload> CLIP_HISTORY_ID =
         new CustomPayload.Id<>(WireFormat.id("clip_history"));
@@ -298,25 +299,35 @@ public final class SelectionCustomPayloads {
     public static final PacketCodec<PacketByteBuf, ClipHistoryPayload> CLIP_HISTORY_CODEC =
         PacketCodec.of(
             (payload, buf) -> {
-                List<String> rows = payload.rows() == null ? List.of() : payload.rows();
-                int n = Math.min(rows.size(), 32);
-                buf.writeInt(n);
-                for (int i = 0; i < n; i++) buf.writeString(rows.get(i) == null ? "" : rows.get(i), 128);
+                writeClipRows(buf, payload.rows());
                 buf.writeInt(payload.cursor());
+                writeClipRows(buf, payload.received());
+                buf.writeInt(payload.receivedCursor());
             },
             buf -> {
                 try {
-                    int n = Math.max(0, Math.min(32, buf.readInt()));
-                    List<String> rows = new ArrayList<>(n);
-                    for (int i = 0; i < n; i++) rows.add(buf.readString(128));
-                    return new ClipHistoryPayload(rows, buf.readInt());
+                    return new ClipHistoryPayload(readClipRows(buf), buf.readInt(), readClipRows(buf), buf.readInt());
                 } catch (Throwable t) {
-                    return new ClipHistoryPayload(List.of(), -1);
+                    return new ClipHistoryPayload(List.of(), -1, List.of(), -1);
                 }
             }
         );
 
-    public record ClipHistoryPayload(List<String> rows, int cursor) implements CustomPayload {
+    private static void writeClipRows(PacketByteBuf buf, List<String> rows) {
+        int n = rows == null ? 0 : Math.min(rows.size(), 32);
+        buf.writeInt(n);
+        for (int i = 0; i < n; i++) buf.writeString(rows.get(i) == null ? "" : rows.get(i), 128);
+    }
+
+    private static List<String> readClipRows(PacketByteBuf buf) {
+        int n = Math.max(0, Math.min(32, buf.readInt()));
+        List<String> rows = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) rows.add(buf.readString(128));
+        return rows;
+    }
+
+    public record ClipHistoryPayload(List<String> rows, int cursor, List<String> received, int receivedCursor)
+            implements CustomPayload {
         @Override public Id<? extends CustomPayload> getId() { return CLIP_HISTORY_ID; }
     }
 

@@ -269,6 +269,25 @@ public final class SessionEditRunner {
     }
 
     /**
+     * As {@link #applyReading} for a job that only reads the world (a copy): it opens no edit, and no group limit on the
+     * number of edits at once holds it back.
+     */
+    public static int reading(ServerPlayerEntity player, IntSupplier read) {
+        if (player == null || read == null) return -1;
+        IntConsumer late = LATE_REPORT.get();
+        int[] now = {QUEUED};
+        boolean[] issuing = {true};
+        uncounted(player, () -> {
+            int count = read.getAsInt();
+            if (issuing[0]) now[0] = count;
+            else if (late != null) late.accept(count);
+            return null;
+        });
+        issuing[0] = false;
+        return now[0];
+    }
+
+    /**
      * For an edit that works its writes out off the server thread: {@code decide} runs as the player's next job on the
      * server thread (it reads the world after the edits issued before it), and its future gives the writes, which run
      * on the server thread into a session of the same job. The player's queue waits until they are committed, so edits
