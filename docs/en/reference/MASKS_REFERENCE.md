@@ -57,7 +57,7 @@ BuildPali enforces **one symbol per operator**, evaluated in precedence order **
 
 | Function | Example | Matches |
 |---|---|---|
-| `surface()` | `surface()` | Exposed blocks touching air on at least one face |
+| `surface()` | `surface()` | Exposed blocks touching air on at least one face; below the lowest layer of the world does not count as air |
 | `wall()` | `wall()` | Blocks with at least one side touching air (the top may be open too) |
 | `underground()` | `underground()` | Blocks, not air, with no face touching air (cave walls are left out) |
 | `y(range)` | `y(64..128)`, `y(65..)`, `y(..0)` | Inclusive Y-height interval |

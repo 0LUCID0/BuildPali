@@ -305,6 +305,11 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
     }
 
     @Override
+    public int lowestY() {
+        return world.getBottomY();
+    }
+
+    @Override
     public int getBlockLight(BlockPos3i pos) {
         return light(LightType.BLOCK, pos);
     }

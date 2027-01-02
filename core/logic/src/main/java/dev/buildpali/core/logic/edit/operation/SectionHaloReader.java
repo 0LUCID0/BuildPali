@@ -156,6 +156,11 @@ public final class SectionHaloReader implements WorldAccess {
     }
 
     @Override
+    public int lowestY() {
+        return underlying.lowestY();
+    }
+
+    @Override
     public int getBlockLight(BlockPos3i pos) {
         return underlying.getBlockLight(pos);
     }

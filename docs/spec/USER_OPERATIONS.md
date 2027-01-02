@@ -256,6 +256,7 @@
 | CMD-MASK-08 | 화면과 기록에 보이는 마스크 글은 문법의 표준형이다: 그대로 다시 읽으면 같은 마스크가 된다(`above(stone)`, `y(60..70)`, `offset(1,-2,3,stone)`) | `MaskTest` | `Mask`, `CompositeMask`, `MaskParser` |
 | CMD-MASK-09 | `brightness(범위[,sky])`는 편집하기 전의 블록 빛이나 하늘 빛(`sky`)으로 칸을 고른다: 편집이 놓는 빛은 자기 마스크를 바꾸지 않는다. 밝기를 알 수 없는 칸은 고르지 않는다. 옛 밝기는 기억하지 않으므로 200만 칸이 넘게 바꾸는 편집은 아무것도 쓰지 않고 거절한다 | `BrightnessEditTest`, `MaskCellsTest`, `mask.brightness_rooms` | `BrightnessMask`, `PreEditWorldView`, `AsyncEditSession`, `FabricWorldAccess` |
 | CMD-MASK-10 | `region()`은 내 선택 영역 안의 칸이다. 선택이 없으면 `!region()`을 포함해 그 마스크를 쓰는 명령, 붓질, 도구 클릭이 쓰기 전에 거절되고 선택이 없다고 알린다. 플레이어 없이 실행되면 아무 칸도 고르지 않는다. 패턴 안의 마스크도 같은 선택을 읽는다 | `MaskCellsTest`, `PatternCellsTest` | `SelectionRegionMask`, `MaskBinding`, `MaskedPattern`, `SessionEditRunner`, `BrushApplyExecutor`, `ToolTrace` |
+| CMD-MASK-11 | 이웃을 보는 마스크(`surface`, `wall`, `underground`, `beside`, `touching`, `around`, `near`, `above`, `below`, `angle`, `surfaceangle` 등)에게 월드 맨 아래층 밑은 공기가 아니고, 맨 위층 위는 공기다. 불러오지 않은 청크는 불러와서 읽는다 | `MaskCellsTest`, `MaskCombinationTest` | `MaskBinding`, `WorldAccess`, `SurfaceMask`, `AdjacentMask` |
 
 ### 도형과 지형 생성
 

@@ -41,6 +41,7 @@ public final class PreEditWorldView implements WorldAccess {
     }
 
     @Override public String getBiome(BlockPos3i pos) { return world.getBiome(pos); }
+    @Override public int lowestY() { return world.lowestY(); }
     @Override public int getBlockLight(BlockPos3i pos) { onLightRead.run(); return world.getBlockLight(pos); }
     @Override public int getSkyLight(BlockPos3i pos) { onLightRead.run(); return world.getSkyLight(pos); }
     @Override public void setBlock(BlockPos3i pos, Block block) { world.setBlock(pos, block); }
