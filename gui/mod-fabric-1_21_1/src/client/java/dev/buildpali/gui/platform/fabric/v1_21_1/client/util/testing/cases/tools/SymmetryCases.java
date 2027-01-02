@@ -279,8 +279,8 @@ public final class SymmetryCases {
     }
 
     /**
-     * Rings of eight stairs for a person to look at, high side out in one picture and in in the other: on the left as the slices
-     * make them, on the right with the corners left straight. And how many corners the game takes back at a neighbour's update.
+     * Rings of eight stairs for a person to look at, high side out in one picture and in in the other: on green as the slices
+     * make them, on white with the corners left straight. And how many corners the game takes back at a neighbour's update.
      */
     private static Case rings() {
         return new Case("tool.symmetry_rings", 476,
@@ -318,7 +318,7 @@ public final class SymmetryCases {
 
     private static final int QUIET = Block.NOTIFY_LISTENERS | Block.FORCE_STATE;
 
-    /** Eight stairs about {@code o} on a white plate: as the slices make them, or with those between the quarter turns left straight. */
+    /** Eight stairs about {@code o}: as the slices make them (on green), or with those between the quarter turns left straight (on white). */
     private static void layRing(net.minecraft.server.world.ServerWorld world, BlockPos o, Direction facing, boolean turned) {
         BlockState stairs = Blocks.OAK_STAIRS.getDefaultState().with(StairsBlock.FACING, facing), air = Blocks.AIR.getDefaultState();
         Map<BlockPos, BlockState> ring = new HashMap<>();
@@ -329,7 +329,7 @@ public final class SymmetryCases {
         }
         Map<BlockPos, BlockState> before = new HashMap<>(ring);
         if (turned) ring.replaceAll((p, s) -> SliceTurn.isCorner(s) ? SliceTurn.beside(s, p, q -> before.getOrDefault(q, air)) : s);
-        for (BlockPos p : BlockPos.iterate(o.add(-2, -1, -2), o.add(2, -1, 2))) world.setBlockState(p, Blocks.WHITE_CONCRETE.getDefaultState(), QUIET);
+        for (BlockPos p : BlockPos.iterate(o.add(-2, -1, -2), o.add(2, -1, 2))) world.setBlockState(p, (turned ? Blocks.LIME_CONCRETE : Blocks.WHITE_CONCRETE).getDefaultState(), QUIET);
         ring.forEach((p, s) -> world.setBlockState(p, s, QUIET));
     }
 
