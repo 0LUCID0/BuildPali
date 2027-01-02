@@ -3,10 +3,11 @@ package dev.buildpali.core.logic.edit.mask;
 import dev.buildpali.api.world.BlockPos3i;
 
 /**
- * A mask that passes only for blocks that are <em>exposed to air</em> — i.e.
- * at least one of the six cardinal neighbours is air (or missing).
+ * A mask that sorts blocks by whether they are <em>exposed to air</em> — i.e.
+ * a cardinal neighbour is air (or missing): {@code surface()}, {@code wall()} and {@code underground()}.
+ * Air itself matches none of them, so {@code surface()} and {@code underground()} split all other blocks.
  *
- * <p>This is the logic equivalent of WorldEdit's {@code #surface} mask.</p>
+ * <p>{@code surface()} is the logic equivalent of WorldEdit's {@code #surface} mask.</p>
  *
  * <p>Before use, the caller must inject a {@link WorldAwareMask.WorldAccessor}
  * via {@link #bindWorld}.  Without a bound world, the mask defaults to
@@ -24,8 +25,23 @@ public class SurfaceMask implements WorldAwareMask {
         { 0, 0, 1}, { 0, 0,-1}
     };
 
-    /** When true, only horizontal faces (±X, ±Z) are checked — "wall surface". */
-    private final boolean horizontalOnly;
+    /** Which blocks the mask passes. */
+    public enum Exposure {
+        /** Any of the six faces open to air. */
+        ANY("surface()"),
+        /** One of the four sides (±X, ±Z) open to air; the top and bottom do not matter. */
+        SIDE("wall()"),
+        /** No face open to air. */
+        NONE("underground()");
+
+        private final String written;
+
+        Exposure(String written) {
+            this.written = written;
+        }
+    }
+
+    private final Exposure exposure;
 
     private WorldAccessor world;
 
@@ -33,17 +49,11 @@ public class SurfaceMask implements WorldAwareMask {
      * Creates a full-surface mask (all 6 faces checked).
      */
     public SurfaceMask() {
-        this(false);
+        this(Exposure.ANY);
     }
 
-    /**
-     * Creates a surface mask.
-     *
-     * @param horizontalOnly if {@code true}, only ±X/±Z neighbours are checked
-     *                        (useful for the {@code #wall} mask variant)
-     */
-    public SurfaceMask(boolean horizontalOnly) {
-        this.horizontalOnly = horizontalOnly;
+    public SurfaceMask(Exposure exposure) {
+        this.exposure = exposure;
     }
 
     @Override
@@ -66,7 +76,7 @@ public class SurfaceMask implements WorldAwareMask {
 
     @Override
     public boolean test(BlockPos3i pos, String currentBlockId) {
-        // If the current block is air, it is never a "surface" block
+        // Air is neither exposed nor buried
         if (Mask.isAir(currentBlockId)) return false;
 
         // Without world access, fall back to pass-all
@@ -78,17 +88,17 @@ public class SurfaceMask implements WorldAwareMask {
         int pz = pos.getZ();
 
         for (int[] d : FACES) {
-            if (horizontalOnly && d[1] != 0) continue; // skip vertical faces
+            if (exposure == Exposure.SIDE && d[1] != 0) continue; // skip vertical faces
             q.set(px + d[0], py + d[1], pz + d[2]);
             String neighbourId = world.getBlockAt(q);
-            if (Mask.isAir(neighbourId)) return true;
+            if (Mask.isAir(neighbourId)) return exposure != Exposure.NONE;
         }
-        return false;
+        return exposure == Exposure.NONE;
     }
 
     @Override
     public String toString() {
-        return horizontalOnly ? "wall()" : "surface()";
+        return exposure.written;
     }
 }
 

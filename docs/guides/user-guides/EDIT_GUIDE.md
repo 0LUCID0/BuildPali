@@ -202,7 +202,7 @@
 |---|---|---|
 | **블록·상태·정규식** | `<블록>`, `#<태그>`, `[<속성>]`, `regex('<식>')` | `oak_stairs[facing=north]`, `[waterlogged]`, `regex('.*:.*_stairs')` |
 | **기본 속성** | `existing()` `air()` `solid()` `fullcube()` `liquid()` `natural()` `ores()` `logs()` `leaves()` `hotbar()` `region()` | 빈 칸 제외, 고체, 완전 육면체, 광석·원목·잎·핫바 블록, 현재 선택 안쪽 |
-| **위치·표면·바이옴** | `surface()` `wall()` `underground()` `y(a..b)` `axis(x\|y\|z)` `biome(<id>)` | 공기와 맞닿은 표면, 수직 벽면, 지하, 높이 구간(양 끝 포함), 바이옴 |
+| **위치·표면·바이옴** | `surface()` `wall()` `underground()` `y(a..b)` `axis(x\|y\|z)` `biome(<id>)` | 공기와 맞닿은 표면, 옆면이 드러난 벽, 드러나지 않은 땅속 블록, 높이 구간(양 끝 포함), 바이옴 |
 | **이웃 관계** | `above(<m>)` `below(<m>)` `offset(dx,dy,dz,<m>)` `touching(<m>,a..b)` `beside(<m>,a..b)` `around(<m>,a..b)` `near(<m>,r)` | 위·아래·임의 오프셋·6면 접촉 개수·수평 4면·모서리 포함 26칸·반경 `r` 이내 |
 | **지형·조명·확률·식** | `angle(a..b)` `surfaceangle(a..b)` `brightness(a..b[,sky])` `chance(p)` `noise(종류,a..b,size=n)` `expr(<식>)` | 경사각(도), 블록·하늘 밝기(0..15), 확률(0..1 또는 `percent(50)`), 노이즈, 수학식 |
 

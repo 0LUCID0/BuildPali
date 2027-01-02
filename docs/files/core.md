@@ -341,7 +341,7 @@ Decides which positions an edit may affect.
 - `SelectionRegionMask.java` — WorldEdit's #region / #selection / #sel (and the #dregion family): inside the current selection's box.
 - `SlopeMask.java` — FastAsyncWorldEdit's terrain masks, all read from the height of the ground around a block: #angle[min][max] (also /[min][max]): the slope — the steepest rise over the neighbouring columns, along x, z and both diagonal...
 - `SurfaceAngleMask.java` — FastAsyncWorldEdit's #surfaceangle[min][max][size]: surface blocks (not air, touching air) whose face points between min and max degrees from straight up — 0 a flat top, 90 a wall.
-- `SurfaceMask.java` — A mask that passes only for blocks that are exposed to air — i.e.
+- `SurfaceMask.java` — A mask that sorts blocks by whether they are exposed to air — i.e.
 - `TagMask.java` — WorldEdit's block-tag mask, ##wool: any block in the tag (the game answers).
 - `WorldAwareMask.java` — Extension of Mask that requires access to the surrounding world blocks to evaluate its condition.
 - `WorldEditMasks.java` — Rewrites a mask written the WorldEdit or FAWE way into BuildPali's spelling (Minecraft's notation, logic operators and functions), so their habits keep working through the we_compat aliases while /bp has one spelling...

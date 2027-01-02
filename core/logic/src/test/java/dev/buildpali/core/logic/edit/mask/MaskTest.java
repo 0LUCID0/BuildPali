@@ -687,4 +687,29 @@ class MaskTest {
         assertEquals("above(stone)", MaskParser.parse("offset(0,-1,0,stone)").toString());
         assertEquals("angle(30..45)", MaskParser.parse("angle(30..45)").toString());
     }
+
+    @Test
+    @DisplayName("surface() and underground() split the blocks that are not air; air is neither")
+    void undergroundIsBuriedBlocksWithoutTheAir() {
+        // stone up to y 10 with one air cell inside it
+        WorldAwareMask.WorldAccessor ground = pos -> pos.getY() > 10 || pos.getX() == 5 && pos.getY() == 5 && pos.getZ() == 5
+            ? "minecraft:air" : "minecraft:stone";
+        Mask surface = WorldAwareMask.bindIfAware(MaskParser.parse("surface()"), ground);
+        Mask underground = WorldAwareMask.bindIfAware(MaskParser.parse("underground()"), ground);
+        Mask notSurface = WorldAwareMask.bindIfAware(MaskParser.parse("!surface()"), ground);
+        assertTrue(underground.test(BlockPos3i.of(0, 3, 0), "minecraft:stone"), "a buried block");
+        assertFalse(underground.test(BlockPos3i.of(5, 4, 5), "minecraft:stone"), "a cave's wall");
+        assertFalse(underground.test(BlockPos3i.of(0, 10, 0), "minecraft:stone"), "the top of the ground");
+        assertFalse(underground.test(BlockPos3i.of(5, 5, 5), "minecraft:air"), "the air in the cave");
+        assertFalse(underground.test(BlockPos3i.of(0, 20, 0), "minecraft:air"), "the sky");
+        for (int x = 3; x <= 7; x++) {
+            for (int y = 3; y <= 12; y++) {
+                BlockPos3i pos = BlockPos3i.of(x, y, 5);
+                String id = ground.getBlockAt(pos);
+                assertEquals(!Mask.isAir(id), surface.test(pos, id) != underground.test(pos, id), pos + " " + id);
+                assertEquals(!surface.test(pos, id), notSurface.test(pos, id), "!surface() is the plain opposite, air included");
+            }
+        }
+        assertEquals("underground()", underground.toString());
+    }
 }

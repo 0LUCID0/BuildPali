@@ -164,7 +164,7 @@ BuildPali uses **one symbol per operator** with precedence **`!` (highest) → `
 |---|---|---|
 | **Blocks & States** | `<block>`, `#<tag>`, `[<prop>]`, `regex('<re>')` | `oak_stairs[facing=north]`, `[waterlogged]`, `regex('.*:.*_stairs')` |
 | **Built-in Sets** | `existing()` `air()` `solid()` `fullcube()` `liquid()` `natural()` `ores()` `logs()` `leaves()` `hotbar()` `region()` | Non-air, solid, full cube, ores, logs, leaves, hotbar blocks |
-| **Position & Surface** | `surface()` `wall()` `underground()` `y(a..b)` `axis(x\|y\|z)` `biome(<id>)` | Air-exposed surfaces, vertical walls, underground, inclusive height ranges |
+| **Position & Surface** | `surface()` `wall()` `underground()` `y(a..b)` `axis(x\|y\|z)` `biome(<id>)` | Air-exposed surfaces, walls with a side open, buried blocks, inclusive height ranges |
 | **Neighbors** | `above(<m>)` `below(<m>)` `offset(dx,dy,dz,<m>)` `touching(<m>,a..b)` `beside(<m>,a..b)` `around(<m>,a..b)` `near(<m>,r)` | Direct neighbors, 6-face count, 4-horizontal count, 26-neighbor cube, radius search |
 | **Terrain & Logic** | `angle(a..b)` `surfaceangle(a..b)` `brightness(a..b[,sky])` `chance(p)` `noise(type,a..b,size=n)` `expr(<e>)` | Slope degrees, light level 0–15, probability `0..1` or `percent(50)`, noise, math |
 

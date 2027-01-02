@@ -1,0 +1,637 @@
+/* Command search of the docs site: the /bp field in the middle of a star map, one colour per position. */
+
+/* Keeps the place while the data loads; without JavaScript there is no search and no gap. */
+.js .bp-commands {
+  min-height: 480px;
+  margin: 0 0 24px;
+}
+
+@media (max-width: 680px) {
+  .js .bp-commands {
+    min-height: 600px;
+  }
+}
+
+.js .bp-commands[hidden] {
+  display: none;
+}
+
+/* A command's row in the reference, when a link leads to it */
+.md-typeset tr[id] {
+  scroll-margin-top: 7rem;
+}
+
+.md-typeset tr[id]:target > td {
+  background: var(--bp-accent-soft);
+}
+
+.cs {
+  position: relative;
+  font-size: 16px;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.cs-parts {
+  display: contents;
+}
+
+.cs-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 52px;
+  padding: 6px 72px 6px 14px;
+  background: var(--bp-bg-card);
+  border: 1px solid var(--bp-hairline-strong);
+  border-radius: 26px;
+  cursor: text;
+  transition: border-color .15s;
+}
+
+.cs-box:hover {
+  border-color: var(--bp-accent-border);
+}
+
+.cs-box:focus-within {
+  border-color: var(--bp-accent);
+  box-shadow: 0 0 0 3px var(--bp-accent-soft);
+}
+
+.cs.open .cs-box {
+  border-radius: 20px;
+}
+
+.cs-pre,
+.cs-part,
+.cs-in,
+.cs-ghost,
+.cs code {
+  font-family: var(--md-code-font-family) !important;
+  font-size: 16px;
+}
+
+.cs-pre {
+  color: var(--bp-text-muted);
+}
+
+.cs-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 2px 9px;
+  border: 1px solid var(--bp-hairline-strong);
+  border-radius: 8px;
+  background: var(--bp-bg-raised);
+  color: var(--bp-text-primary);
+  cursor: pointer;
+}
+
+.cs-part::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  opacity: .6;
+}
+
+.cs-part:hover,
+.cs-part[aria-expanded=true] {
+  border-color: var(--bp-accent);
+  background: var(--bp-accent-soft);
+}
+
+.cs-part:focus-visible,
+.cs a:focus-visible,
+.cs button:focus-visible {
+  outline: 2px solid var(--bp-accent);
+  outline-offset: 2px;
+}
+
+.cs-wrap {
+  position: relative;
+  flex: 1 1 3.5rem;
+  min-width: 3.5rem;
+}
+
+.cs-in {
+  width: 100%;
+  height: 36px;
+  padding: 0 4px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--bp-text-primary);
+  position: relative;
+}
+
+.cs-ghost {
+  position: absolute;
+  inset: 0;
+  padding: 0 4px;
+  line-height: 36px;
+  color: var(--bp-text-muted);
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cs-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 20px;
+  background: none;
+  color: var(--bp-text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.cs-btn:hover {
+  background: var(--bp-bg-raised);
+  color: var(--bp-text-primary);
+}
+
+.cs-pop {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  margin-top: 6px;
+  max-height: min(430px,62vh);
+  overflow: auto;
+  background: var(--bp-bg-card);
+  border: 1px solid var(--bp-hairline-strong);
+  border-radius: 16px;
+  box-shadow: var(--bp-shadow-float);
+  padding: 6px;
+}
+
+.cs-sec {
+  padding: 8px 10px 4px;
+  font-size: 12px;
+  color: var(--bp-text-muted);
+}
+
+.cs-opt {
+  display: grid;
+  grid-template-columns: minmax(9rem,auto) 1fr auto;
+  gap: 2px 14px;
+  align-items: baseline;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  color: var(--bp-text-primary);
+}
+
+.cs-opt code {
+  background: none !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  font-size: 15px;
+  white-space: nowrap;
+  color: inherit;
+}
+
+.cs-opt .d {
+  color: var(--bp-text-secondary);
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-opt .n {
+  font-size: 12px;
+  color: var(--bp-text-muted);
+  white-space: nowrap;
+}
+
+.cs-opt[aria-selected=true] {
+  background: var(--bp-accent-soft);
+}
+
+.cs-opt mark {
+  background: none;
+  color: var(--bp-accent);
+  font-weight: 600;
+}
+
+.cs-foot {
+  padding: 8px 10px;
+  border-top: 1px solid var(--bp-hairline);
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--bp-text-muted);
+}
+
+.cs-card {
+  padding: 10px;
+}
+
+.cs-desc {
+  margin: 0 0 10px;
+  font-size: 15px;
+  color: var(--bp-text-primary);
+}
+
+.cs-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 0 0 4px;
+}
+
+.cs-form code {
+  background: none !important;
+  padding: 0 !important;
+  font-size: 15px;
+}
+
+.cs-form a {
+  padding: 3px 8px;
+  border: 1px dashed var(--bp-accent-border);
+  border-radius: 7px;
+  color: var(--bp-accent) !important;
+  font: 500 14px var(--md-code-font-family);
+}
+
+.cs-form a.now {
+  border-style: solid;
+  background: var(--bp-accent-soft);
+}
+
+.cs-form .plain {
+  padding: 3px 4px;
+  color: var(--bp-text-secondary);
+  font: 14px var(--md-code-font-family);
+}
+
+.cs-go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.cs-go a {
+  display: inline-block;
+  padding: 9px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--bp-hairline-strong);
+  font-size: 14px;
+  color: var(--bp-text-primary) !important;
+  text-decoration: none;
+}
+
+.cs-go a:first-child {
+  background: var(--bp-btn-primary-bg);
+  color: var(--bp-btn-primary-fg) !important;
+}
+
+.cs-label,
+.cs-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width:600px) {
+  .cs-opt {
+    grid-template-columns: 1fr auto;
+    min-height: 48px;
+  }
+
+  .cs-opt .d {
+    grid-column: 1/-1;
+    white-space: normal;
+  }
+
+  .cs-part {
+    min-height: 40px;
+  }
+
+  .cs-go a {
+    flex: 1 1 100%;
+    text-align: center;
+    padding: 12px;
+  }
+
+  .cs-foot {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .cs-box {
+    transition: none;
+  }
+}
+
+.bp-commands .cs-part.p0 {
+  color: var(--bp-piece-group);
+  background: var(--bp-piece-group-bg);
+}
+
+.bp-commands .cs-part.p1 {
+  color: var(--bp-piece-action);
+  background: var(--bp-piece-action-bg);
+}
+
+.bp-commands .cs-part {
+  border-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+
+.bp-commands .cs:has(.cs-part) .cs-in {
+  color: var(--bp-piece-argument);
+}
+
+/* The star map: a daytime star chart on the light site, the night sky on the dark one. */
+.sky {
+  --sky: #f4f7fc;
+  --sky-near: rgba(96, 140, 220, 0.16);
+  --sky-far: rgba(70, 160, 170, 0.09);
+  --star-group: 29, 78, 216;
+  --star-action: 22, 101, 52;
+  --star-argument: 146, 64, 14;
+  --star-hub: 71, 85, 105;
+  --star-far: 86, 112, 160;
+  --star-core: rgb(var(--star));
+  /* drifting text is drawn thinner, which shows on a light ground */
+  --name-weight: 700;
+  --kind: var(--bp-text-primary);
+  --line: 0.5;
+  --glow: 0.5;
+  --bp-piece-group: #1d4ed8;
+  --bp-piece-group-bg: #eff4ff;
+  --bp-piece-action: #166534;
+  --bp-piece-action-bg: #eefaf1;
+  --bp-piece-argument: #92400e;
+  /* clears the lines behind a name */
+  --halo: 0 0 2px var(--sky), 0 0 2px var(--sky), 0 0 2px var(--sky), 0 0 2px var(--sky), 0 0 2px var(--sky), 0 0 4px var(--sky), 0 0 4px var(--sky), 0 0 4px var(--sky), 0 0 4px var(--sky);
+  position: relative;
+  z-index: 2;
+  height: 480px;
+  border: 1px solid var(--bp-hairline);
+  border-radius: var(--bp-radius-lg);
+  background:
+    radial-gradient(45% 60% at 50% 50%, var(--sky-near), transparent),
+    radial-gradient(50% 70% at 12% 95%, var(--sky-far), transparent),
+    var(--sky);
+  color: var(--bp-text-primary);
+}
+
+[data-md-color-scheme="slate"] .sky {
+  --sky: #080b13;
+  --sky-near: rgba(70, 110, 190, 0.2);
+  --sky-far: rgba(30, 90, 110, 0.16);
+  --star-group: 147, 197, 253;
+  --star-action: 134, 239, 172;
+  --star-argument: 252, 211, 77;
+  --star-hub: 226, 232, 240;
+  --star-far: 214, 226, 255;
+  --star-core: #fff;
+  --name-weight: 500;
+  --kind: var(--bp-text-secondary);
+  --line: 0.42;
+  --glow: 1;
+  --bp-bg-card: #10141f;
+  --bp-bg-raised: #1b2130;
+  --bp-hairline-strong: rgba(226, 232, 240, 0.34);
+  --bp-text-secondary: #b4bece;
+  --bp-text-muted: #97a3b6;
+  --bp-piece-group: #93c5fd;
+  --bp-piece-group-bg: #172237;
+  --bp-piece-action: #86efac;
+  --bp-piece-action-bg: #14261b;
+  --bp-piece-argument: #fcd34d;
+}
+
+/* The field is the star in the middle: every line starts at its edge. */
+.sky-hub {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  width: min(480px, 62%);
+  transform: translate(-50%, -50%);
+}
+
+.sky .cs-box {
+  box-shadow: 0 0 34px 6px rgba(147, 176, 230, 0.2);
+}
+
+.sky .cs-box:focus-within {
+  box-shadow:
+    0 0 0 3px var(--bp-accent-soft),
+    0 0 44px 10px rgba(147, 176, 230, 0.3);
+}
+
+.sky *,
+.cs * {
+  box-sizing: border-box;
+}
+
+.sky [hidden],
+.cs [hidden] {
+  display: none !important;
+}
+
+.sky canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sky-stop {
+  position: absolute;
+  z-index: 1;
+  top: 4px;
+  right: 8px;
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.sky .star {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 48px;
+  padding: 8px 6px 4px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: rgb(var(--star));
+  white-space: nowrap;
+  cursor: pointer;
+  will-change: transform;
+}
+
+/* The star itself: a core, its colour around it, and a wide faint glow */
+.star i {
+  width: 8px;
+  height: 8px;
+  margin: 2px 0 9px;
+  border-radius: 50%;
+  background: var(--star-core);
+  box-shadow:
+    0 0 0 1.5px rgba(var(--star), 0.75),
+    0 0 10px 3px rgba(var(--star), calc(0.55 * var(--glow))),
+    0 0 26px 8px rgba(var(--star), calc(0.22 * var(--glow)));
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+
+.star:hover i,
+.star:focus-visible i {
+  transform: scale(1.45);
+  box-shadow:
+    0 0 0 1.5px rgba(var(--star), 1),
+    0 0 14px 5px rgba(var(--star), calc(0.75 * var(--glow))),
+    0 0 40px 14px rgba(var(--star), calc(0.34 * var(--glow)));
+}
+
+.star.faint i {
+  transform: scale(0.6);
+}
+
+.star small {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--kind);
+  text-shadow: var(--halo);
+}
+
+.star small:empty {
+  display: none;
+}
+
+.sky .star code {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: rgb(var(--star));
+  font: var(--name-weight) 15px/1.35 var(--md-code-font-family);
+  text-shadow: var(--halo);
+}
+
+.sky .star.gone {
+  pointer-events: none;
+}
+
+.sky .star.faint code {
+  font-size: 13px;
+  color: var(--bp-text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sky :is(button, a):focus-visible {
+  outline: 2px solid var(--bp-accent);
+  outline-offset: 1px;
+}
+
+/* Below the field without moving it */
+.sky-done {
+  position: absolute;
+  top: 100%;
+  /* wider than the field, so its buttons stay in one row */
+  left: -60px;
+  right: -60px;
+  padding-top: 12px;
+  text-align: center;
+}
+
+.sky-done p {
+  margin: 0;
+  font-size: 15px;
+  word-break: keep-all;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.sky-done .cs-go {
+  justify-content: center;
+}
+
+.sky-done .cs-go:first-child {
+  margin-top: 0;
+}
+
+.sky-done a {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 680px) {
+  .sky {
+    height: 600px;
+  }
+
+  .sky .star small ~ code {
+    font-size: 14px;
+  }
+
+  .sky .star small:not(:empty) ~ code {
+    font-size: 13px;
+  }
+
+  .sky-done {
+    left: 0;
+    right: 0;
+  }
+
+  .sky-done p {
+    -webkit-line-clamp: 2;
+  }
+
+  .sky-done .cs-go a {
+    padding: 9px 12px;
+  }
+
+  .sky-done .cs-go:first-child a {
+    flex: 0 1 auto;
+  }
+
+  .sky-hub {
+    width: calc(100% - 24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star i {
+    transition: none;
+  }
+}
