@@ -267,7 +267,7 @@ Displays and manipulates selection and entity handles.
 
 - `ArmorStandJoints.java` — Joint pivots, pose getters/setters, ray picking, and SNBT formatting for the armor stand 3D joint gizmo.
 - `DisplayModelBox.java` — The box a display's model fills before it is sized and turned: what the gizmo's face plates lie on.
-- `EntityGizmoController.java` — Viewport click-to-select & gizmo drag controller for Display, ArmorStand, and Marker entities (§9.12).
+- `EntityGizmoController.java` — Viewport click-to-select & gizmo drag controller for displays and armor stands; the game never sends markers to a client (§9.12).
 - `EntityGizmoMath.java` — Pure math & spec formatting utilities for viewport entity gizmo snapping (§9.12).
 - `EntityGizmoPreview.java` — Draws the picked entities where the gizmo is taking them, during a drag and until the server's answer arrives.
 - `EntityGizmoRenderer.java` — 3D viewport renderer for entity center markers and the selected entity's transform gizmo (§9.12).
