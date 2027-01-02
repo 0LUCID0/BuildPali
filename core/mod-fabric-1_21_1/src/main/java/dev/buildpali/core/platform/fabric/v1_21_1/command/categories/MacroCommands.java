@@ -208,7 +208,7 @@ public final class MacroCommands {
             if (!CommandRecursionGuard.checkAndPush()) {
                 return refuse(ctx, "error.recursion_limit", "max", String.valueOf(CommandRecursionGuard.MAX_DEPTH));
             }
-            try (var one = PlayerWorkQueue.getOrCreate(id).oneEdit("Macro: " + name)) {
+            try (var one = PlayerWorkQueue.oneEdit(player, "Macro: " + name)) {
                 tell(ctx, "msg.macro.play.start", "name", name, "count", String.valueOf(playing.size()));
                 for (MacroStep step : playing) NestedCommands.run(ctx.getSource(), "/bp " + step.command());
             } finally {
