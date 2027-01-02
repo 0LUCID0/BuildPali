@@ -113,7 +113,7 @@ final class HarnessRegistry {
         "selection.clone",
         "brush.flatten",
         "brush.paint",
-        "brush.scatter",
+        "brush.scatter", "brush.scatter_every_cell",
         "shape.hollow_sphere",
         "shape.torus",
         "sync.selection_s2c",

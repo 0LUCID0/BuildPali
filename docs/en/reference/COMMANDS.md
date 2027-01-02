@@ -130,13 +130,12 @@ Every `/bp` command with its arguments and the description shown by the in-game 
 | `/bp edit replace pairs` | `<pairs>` | Several replacements in one pass: from to from to ... |
 | `/bp edit revolve` | `<count>` | Revolve selection around the Y axis into evenly spaced copies |
 | `/bp edit rotate` | `<angle> <axis> <opts>`<br>`<angle> <opts>` | Rotate selection in place (displays: any angle, as display entities) |
-| `/bp edit scatter` | `<pattern> <density> <opts>` | Scatter the pattern on top of the ground across the selection |
+| `/bp edit scatter` | `<pattern> <density> <opts>`<br>`<pattern> <opts>` | Scatter the pattern on top of the ground across the selection; cells=all over every cell, edge= thins the border |
 | `/bp edit set` | `<pattern> <opts>` | Fill with blocks |
 | `/bp edit shatter` | `<pieces> <crack>` | Break the selection into fragments with cracks |
 | `/bp edit smooth` | `<iterations> <opts>`<br>`<opts>` | Smooth terrain |
 | `/bp edit snow` | `<opts>` | Add snow layer |
 | `/bp edit snowsmooth` | `<iterations> <opts>`<br>`<iterations> <stack> <opts>`<br>`<opts>` | Smooth the snow layers |
-| `/bp edit splatter` | `<pattern> <density> <opts>` | Splatter the pattern through the selection's blocks at random |
 | `/bp edit stack` | `<count> <dir> <opts>`<br>`<count> <opts>` | Stack the selection (repeat it) |
 | `/bp edit surface` | `<pattern> <opts>` | Repaint the top of the ground in each column (depth= blocks down, 1 by default) |
 | `/bp edit swap` | `<first> <second> <opts>` | Swap two block types |
@@ -301,7 +300,7 @@ Every `/bp` command with its arguments and the description shown by the in-game 
 | `/bp near remove entity` | `<type> <opts>`<br>`<type> <radius> <opts>` | Remove entities by type |
 | `/bp near remove mobs` | `<opts>`<br>`<radius> <opts>` | Kill hostile mobs |
 | `/bp near replace` | `<from> <to> <radius> <opts>` | Replace near |
-| `/bp near scatter` | `<pattern> <radius> <density> <opts>` | Scatter blocks on the surface around you |
+| `/bp near scatter` | `<pattern> <radius> <density> <opts>`<br>`<pattern> <radius> <opts>` | Scatter blocks on the ground around you; cells=all paints every cell, edge= thins the rim |
 | `/bp near sculpt carve` | `<opts>`<br>`<radius> <opts>`<br>`<radius> <strength> <falloff> <opts>`<br>`<radius> <strength> <falloff> <pattern> <opts>`<br>`<radius> <strength> <opts>` | Carve into it |
 | `/bp near sculpt flatten` | `<opts>`<br>`<radius> <opts>`<br>`<radius> <strength> <falloff> <opts>`<br>`<radius> <strength> <falloff> <pattern> <opts>`<br>`<radius> <strength> <opts>` | Flatten |
 | `/bp near sculpt inflate` | `<opts>`<br>`<radius> <opts>`<br>`<radius> <strength> <falloff> <opts>`<br>`<radius> <strength> <falloff> <pattern> <opts>`<br>`<radius> <strength> <opts>` | Inflate |
@@ -313,7 +312,6 @@ Every `/bp` command with its arguments and the description shown by the in-game 
 | `/bp near sculpt smooth` | `<opts>`<br>`<radius> <opts>`<br>`<radius> <strength> <falloff> <opts>`<br>`<radius> <strength> <falloff> <pattern> <opts>`<br>`<radius> <strength> <opts>` | Smooth |
 | `/bp near sculpt spike` | `<opts>`<br>`<radius> <opts>`<br>`<radius> <strength> <falloff> <opts>`<br>`<radius> <strength> <falloff> <pattern> <opts>`<br>`<radius> <strength> <opts>` | Spike up |
 | `/bp near sign` | `<line1> <line2> <line3> <line4> <opts>`<br>`<line1> <line2> <line3> <opts>`<br>`<line1> <line2> <opts>`<br>`<line1> <opts>` | Set the text of the sign you look at (up to four quoted lines) |
-| `/bp near splatter` | `<pattern> <radius> <density> <opts>` | Splatter blocks on the surface around you |
 | `/bp near state` | `<property> <opts>` | Turn one state of the block you look at (facing, half, open...) |
 
 ## object
@@ -511,7 +509,7 @@ Every `/bp` command with its arguments and the description shown by the in-game 
 | `/bp tool brush raise` | `<radius>` | Raise brush |
 | `/bp tool brush recursive` | `<pattern> <radius>` | Paints the connected blocks of one kind |
 | `/bp tool brush removemobs` | `<radius>` | Removes the hostile mobs around the click |
-| `/bp tool brush scatter` | `<pattern> <radius> <density>` | Scatters blocks |
+| `/bp tool brush scatter` | `<pattern> <radius> <density> <opts>`<br>`<pattern> <radius> <opts>` | Scatters blocks on the ground; cells=all paints walls and floors through, edge= thins the rim |
 | `/bp tool brush scatterclipboard` | `<radius> <points> <spacing>` | Pastes your clipboard at random ground points |
 | `/bp tool brush scattercommand` | `<radius> <points> <spacing> <commands>` | Runs commands at random ground points |
 | `/bp tool brush set` | `<pattern> <radius>` | Set brush (places the pattern) |
@@ -520,7 +518,6 @@ Every `/bp` command with its arguments and the description shown by the in-game 
 | `/bp tool brush snow` | `<radius>` | Snow brush |
 | `/bp tool brush snowsmooth` | `<radius> <iterations>` | Smooths snow layers |
 | `/bp tool brush sphere` | `<pattern> <radius> <opts>` | Sphere brush |
-| `/bp tool brush splatter` | `<pattern> <radius> <density>` | Splatters blocks |
 | `/bp tool brush spline` | `<pattern> <size>` | Click shapes, click the last spot again: they're joined along curves |
 | `/bp tool brush stencil` | `<pattern> <image> <radius> <opts>` | Paints the ground where a gray image says |
 | `/bp tool brush structure` | `<id>` | Places a vanilla structure |

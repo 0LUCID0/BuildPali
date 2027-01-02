@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
@@ -339,10 +340,6 @@ public final class BrushCommandExecutor {
         return ProceduralBrushHandler.executeBrushGradient(ctx);
     }
 
-    public static int executeBrushSplatter(CommandContext<ServerCommandSource> ctx, double intensity) throws CommandSyntaxException {
-        return ProceduralBrushHandler.executeBrushSplatter(ctx, intensity);
-    }
-
     public static int executeBrushNoise(CommandContext<ServerCommandSource> ctx, String type, int radius, double scale) {
         return ProceduralBrushHandler.executeBrushNoise(ctx, type, radius, scale);
     }
@@ -355,7 +352,7 @@ public final class BrushCommandExecutor {
         return ProceduralBrushHandler.executeBrushTexture(ctx, flatId, steepId, radius, slope);
     }
 
-    public static int executeBrushScatter(CommandContext<ServerCommandSource> ctx, String blockId, int radius, double density) {
-        return ProceduralBrushHandler.executeBrushScatter(ctx, blockId, radius, density);
+    public static int executeBrushScatter(CommandContext<ServerCommandSource> ctx, CommandOptions options, double density) throws CommandSyntaxException {
+        return ProceduralBrushHandler.executeBrushScatter(ctx, options, density);
     }
 }

@@ -1,4 +1,5 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
+import dev.buildpali.core.logic.edit.terrain.TerrainScatter;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.RatioArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.MaskArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -55,6 +56,12 @@ public final class EditCommands {
         OptionsArgument.declare("mask", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.VALUE,
             "box", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.WHOLE,
             "edge", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.WHOLE);
+    /** edit scatter's options: the terrain ones, and cells= (the ground or every cell). */
+    private static final java.util.Map<String, dev.buildpali.core.logic.command.syntax.CommandOptions.Kind> SCATTER_OPTIONS =
+        OptionsArgument.declare("mask", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.VALUE,
+            "box", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.WHOLE,
+            "edge", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.WHOLE,
+            "cells", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.VALUE);
     /** edit surface's options: the usual mask and box, and depth= (how many blocks down from the top). */
     private static final java.util.Map<String, dev.buildpali.core.logic.command.syntax.CommandOptions.Kind> SURFACE_OPTIONS =
         OptionsArgument.declare("mask", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.VALUE,
@@ -64,19 +71,7 @@ public final class EditCommands {
     /** {@code edge=<0..32>} (0 when absent), or -1 after saying the value is wrong. */
     private static int edge(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx,
                             dev.buildpali.core.logic.command.syntax.CommandOptions o) {
-        return intOption(ctx, o, "edge", 0, 0, 32);
-    }
-
-    /** A whole-number option between min and max (def when not given); -1 after telling the player when it is not. */
-    private static int intOption(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx,
-                                 dev.buildpali.core.logic.command.syntax.CommandOptions o, String name, int def, int min, int max) {
-        String raw = o.value(name, String.valueOf(def));
-        try {
-            int v = Integer.parseInt(raw);
-            if (v >= min && v <= max) return v;
-        } catch (NumberFormatException ignored) {}
-        ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value", "word", name + "=" + raw, "allowed", min + ".." + max));
-        return -1;
+        return OptionsArgument.whole(ctx, o, "edge", 0, 0, 32);
     }
 
     /** Runs {@code terrain <op> <numbers> <edge> [pattern]} over the selection, after reading {@code edge=}. */
@@ -85,6 +80,14 @@ public final class EditCommands {
         int edge = edge(ctx, o);
         if (edge < 0) return 0;
         return executeWithOptions(ctx, "terrain " + op + " " + numbers + " " + edge + (pattern == null ? "" : " " + pattern), o);
+    }
+
+    private static int scatter(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx,
+                               dev.buildpali.core.logic.command.syntax.CommandOptions o, double density) {
+        String cells = OptionsArgument.choice(ctx, o, "cells", "ground", TerrainScatter.Cells.words());
+        if (cells == null) return 0;
+        return terrain(ctx, o, cells.equals("all") ? "scatter all" : "scatter", RatioArgumentType.text(density),
+            PatternArgumentType.getPattern(ctx, "pattern"));
     }
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
@@ -400,7 +403,7 @@ public final class EditCommands {
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "surface"))
             .then(OptionsArgument.attach(CommandManager.argument("pattern", PatternArgumentType.pattern()),
                 SURFACE_OPTIONS, (ctx, o) -> {
-                    int depth = intOption(ctx, o, "depth", 1, 1, 32);
+                    int depth = OptionsArgument.whole(ctx, o, "depth", 1, 1, 32);
                     if (depth < 0) return 0;
                     return executeWithOptions(ctx, "terrain layer " + depth + " " + PatternArgumentType.getPattern(ctx, "pattern"), o);
                 })));
@@ -426,15 +429,15 @@ public final class EditCommands {
                 TERRAIN_OPTIONS, (ctx, o) -> terrain(ctx, o, "erode", String.valueOf(IntegerArgumentType.getInteger(ctx, "iterations")), null)))
             .then(OptionsArgument.slot(TERRAIN_OPTIONS, (ctx, o) -> terrain(ctx, o, "erode", "1", null)))
             .executes(ctx -> terrain(ctx, CommandOptions.none(), "erode", "1", null)));
-        // /bp edit scatter|splatter <pattern> <density 0..1> [edge=] [mask=] [box=]
-        for (String op : new String[]{"scatter", "splatter"}) {
-            edit.then(CommandManager.literal(op)
-                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", op))
-                .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                    .then(OptionsArgument.attach(CommandManager.argument("density", RatioArgumentType.ratio()),
-                        TERRAIN_OPTIONS, (ctx, o) -> terrain(ctx, o, op, RatioArgumentType.text(RatioArgumentType.getRatio(ctx, "density")),
-                            PatternArgumentType.getPattern(ctx, "pattern"))))));
-        }
+        // /bp edit scatter <pattern> [density 0..1] [cells=ground|all] [edge=] [mask=] [box=]
+        java.util.Map<String, String[]> cells = java.util.Map.of("cells", TerrainScatter.Cells.words());
+        edit.then(CommandManager.literal("scatter")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "scatter"))
+            .then(OptionsArgument.attach(CommandManager.argument("pattern", PatternArgumentType.pattern())
+                    // before the options: the first that reads the word gets it
+                    .then(OptionsArgument.attach(CommandManager.argument("density", RatioArgumentType.ratio()), SCATTER_OPTIONS, cells,
+                        (ctx, o) -> scatter(ctx, o, RatioArgumentType.getRatio(ctx, "density")))),
+                SCATTER_OPTIONS, cells, (ctx, o) -> scatter(ctx, o, TerrainScatter.DENSITY))));
         // /bp edit morph <erode_faces> <erode_iterations> <grow_faces> <grow_iterations> [mask=] [box=]
         edit.then(CommandManager.literal("morph")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "morph"))

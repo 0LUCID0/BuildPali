@@ -57,7 +57,7 @@ Every edit runs through four deterministic, server-authoritative stages:
 | `/bp edit raise` / `lower` | `<amount> [edge=<n>] [mask=] [box=]` | Raise or lower terrain columns (`edge=4` feathers borders over 4 blocks) |
 | `/bp edit flatten` | `<y> [edge=<n>] [mask=] [box=]` | Level all columns to height `y` (carves above, fills below with top block) |
 | `/bp edit erode` / `fillgaps` / `morph` | `[iterations 1..5] [edge=<n>]` | Erode exposed terrain, fill cavities, or combine eroding and growing |
-| `/bp edit scatter` / `splatter` | `<pattern> <density 0..1> [edge=] [seed=]` | Scatter onto surfaces / splatter randomly through volume |
+| `/bp edit scatter` | `<pattern> [density 0..1, 0.3 by default] [cells=ground\|all] [edge=<n>]` | Scatter on top of the ground; `cells=all` mixes it into every cell of the selection (weathered walls and floors) |
 | `/bp edit green` / `flora` / `forest` | `[density] [type]` | Convert dirt to grass / plant flora / plant trees |
 | `/bp edit snow` / `snowsmooth` / `thaw` | `[iterations]` | Cover with snow / smooth 8-level snow layers / melt snow & ice |
 | `/bp edit fall` / `noise` / `biome set` | `<type> [scale]` / `<biome>` | Drop floating blocks / apply noise height / set selection biome |

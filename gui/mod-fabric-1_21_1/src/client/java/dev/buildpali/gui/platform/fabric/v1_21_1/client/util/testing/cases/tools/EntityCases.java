@@ -929,7 +929,7 @@ public final class EntityCases {
             },
             () -> { },
             MouseCases::run,
-            () -> result("the clipboard and populate brushes paste the copied entities, and the gizmo's arrow takes them along"
+            () -> result("the clipboard and scatterclipboard brushes paste the copied entities, and the gizmo's arrow takes them along"
                 + " only with 'include entities' on, one undo each"), 0));
 
         cases.add(new Case("entities.unloaded_history", 433,

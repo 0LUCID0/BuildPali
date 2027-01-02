@@ -111,7 +111,7 @@
 | CMD-EDIT-05 | `edit naturalize`는 각 기둥의 맨 위를 잔디, 그 아래 2칸을 흙으로 바꾼다 | 수동 | `NaturalizeSelectionCommand`, `EditCommandExecutors` |
 | CMD-EDIT-06 | `edit surface <패턴> [depth=<n>]`은 각 기둥에서 땅의 맨 위부터 n칸(기본 1, 1..32)을 패턴으로 바꾸고, 사이의 공기는 그대로 둔다. layer 브러시와 같은 연산이다 | `fawe.lay_and_recursive`, `TerrainOperationsTest`, `OptionsSiblingOrderingTest` | `TerrainLayer`, `TerrainSelectionCommand`, `EditCommands` |
 | CMD-EDIT-RAISE-01 | `edit raise`·`lower <높이 1~32> [edge=<0~32>] [mask=] [box=]`는 선택 영역의 모든 기둥에서 맨 위 블록을 그 높이만큼 위로 복사하거나 위에서 그만큼 지운다. 맨 위는 선택 영역 높이 전체에서 찾고, `edge=n`이면 경계에서 안쪽 n칸 동안 높이를 줄인다. 올리고 내리는 브러시와 같은 연산이고 브러시 결과는 옮기기 전과 같다 | `TerrainRaiseTest`, `RaiseBrushTest`, `OptionsSiblingOrderingTest` | `TerrainRaise`, `TerrainArea`, `TerrainSelectionCommand`, `RaiseBrush`, `EditCommands` |
-| CMD-EDIT-TERRAIN-01 | 지형 브러시의 연산은 한 곳에만 있고 브러시와 `edit` 명령이 같이 쓴다: `edit flatten`·`erode`·`scatter`·`splatter`·`surface`·`morph`·`fillgaps`는 선택 영역의 기둥을 높이 전체에서 찾고, `edge=`(flatten·erode·scatter·splatter)는 경계 쪽 세기를 줄인다. gravity 브러시는 `edit fall`과 같은 연산이다. 브러시 결과는 옮기기 전과 같다(고정 시드) | `TerrainBrushPinTest`, `TerrainOperationsTest`, `OptionsSiblingOrderingTest` | `TerrainArea`, `TerrainSelectionCommand`, `TerrainFlatten`, `TerrainErosion`, `TerrainScatter`, `TerrainSplatter`, `TerrainLayer`, `TerrainMorph`, `TerrainGravity`, `TerrainFaces`, `EditCommands` |
+| CMD-EDIT-TERRAIN-01 | 지형 브러시의 연산은 한 곳에만 있고 브러시와 `edit` 명령이 같이 쓴다: `edit flatten`·`erode`·`scatter`·`surface`·`morph`·`fillgaps`는 선택 영역의 기둥을 높이 전체에서 찾고, `edge=`(flatten·erode·scatter)는 경계 쪽 세기를 줄인다. gravity 브러시는 `edit fall`과 같은 연산이다. 브러시 결과는 옮기기 전과 같다(고정 시드) | `TerrainBrushPinTest`, `TerrainOperationsTest`, `OptionsSiblingOrderingTest` | `TerrainArea`, `TerrainSelectionCommand`, `TerrainFlatten`, `TerrainErosion`, `TerrainScatter`, `TerrainLayer`, `TerrainMorph`, `TerrainGravity`, `TerrainFaces`, `EditCommands` |
 | CMD-EDIT-SET-AT-01 | `edit set <패턴> at=x,y,z`는 선택 영역 대신 그 한 칸에만 놓는다(좌표 낱말은 도형의 `at=`과 같음). `box=`와 함께 쓰면 거절한다 | `command.repeat_for` | `OptionsArgument`, `EditCommandExecutors` |
 | CMD-EDIT-07 | `edit set air`는 대상 영역을 공기로 비운다 | 수동 | `EditCommands` |
 | CMD-SEED-01 | 무작위로 고르는 패턴(섞기 목록, `anystate`, `weight`, `scatter`, `spread` 무리, `hotbar()`)은 칸의 위치와 명령의 시드로 고른다. 같은 시드면 새로 읽은 패턴도 같은 칸에 같은 블록 상태를 내고, 여러 스레드로 나눠 처리하거나 처리 순서를 섞어도 결과가 같다. `cycle(...)`는 x+y+z 순서로 돌아간다 | `PatternDeterminismTest`, `FawePatternSyntaxTest`, `MaskPatternSyntaxTest`, `SectionHaloEditTest` | `PositionRandom`, `RandomPattern`, `WeightedPattern`, `ScatterPattern`, `SpreadPattern`, `HotbarPattern`, `CyclePattern`, `SessionPatternContext`, `SectionHaloExecutor` |
@@ -192,7 +192,7 @@
 | CMD-NEAR-05 | `near remove mobs [반경] [armorstands=true] [at=x,y,z]`는 적대적 몹(`armorstands=true`면 갑옷 거치대까지)을 없애고, `near remove entity <종류> [반경] [at=x,y,z]`는 지정 엔티티를 없앤다. 반경 생략 시 서버 `maxSearchRadius`를 쓴다. 전리품은 나오지 않고 `/bp history undo` 한 번으로 돌아온다 | `entities.remove_undo` | `UtilEntityCleanupHandler`, `UtilCommandExecutor`, `EntityHistory` |
 | CMD-NEAR-07 | `near flora/forest/pumpkins`는 중심 위치(생략 시 플레이어, `at=x,y,z`·`mask=` 지원) 주변 작업량 반경 안에 식물·나무·호박을 밀도만큼 놓는다 | `gen.pumpkins` | `UtilCommands`, `FeatureScatter`, `ShapeCommandExecutor` |
 | CMD-NEAR-08 | `near replace`에서 `notair()`와 `!air()`는 모든 공기 변종을 제외한다. 원본 필터 또는 대안 목록에 단독 `*`가 있으면 치환 전에 거절하고 `notair()`를 안내한다 | `UtilEditEngineTest` | `UtilEditEngine`, `UtilCommandExecutor` |
-| CMD-NEAR-09 | 브러시로만 있던 지형 연산(`erode` `raise` `lower` `flatten` `fillgaps` `gravity` `pull` `morph` `scatter` `splatter` `layer`)은 `near <연산> <반경> … [at=] [mask=]`으로도 부를 수 있고(`layer`는 `mid=`/`base=` 포함), 같은 브러시를 그 점(생략 시 선 자리)에서 한 번 실행한다. `near sculpt`·`near dress`·`near biome`도 브러시 반경 한도를 쓰며, 반경이 서버의 브러시 한도보다 크면 한도를 적어 거절한다 | `OptionsSiblingOrderingTest` | `NearBrushCommands`, `BrushApplyExecutor`, `NearSculptCommandHandler`, `Clentaminator`, `EditLimits` |
+| CMD-NEAR-09 | 브러시로만 있던 지형 연산(`erode` `raise` `lower` `flatten` `fillgaps` `gravity` `pull` `morph` `scatter` `layer`)은 `near <연산> <반경> … [at=] [mask=]`으로도 부를 수 있고(`layer`는 `mid=`/`base=` 포함), 같은 브러시를 그 점(생략 시 선 자리)에서 한 번 실행한다. `near sculpt`·`near dress`·`near biome`도 브러시 반경 한도를 쓰며, 반경이 서버의 브러시 한도보다 크면 한도를 적어 거절한다 | `OptionsSiblingOrderingTest` | `NearBrushCommands`, `BrushApplyExecutor`, `NearSculptCommandHandler`, `Clentaminator`, `EditLimits` |
 
 #### 월드 (`world`)
 
@@ -515,7 +515,7 @@
 | CMD-SYS-ALIAS-05 | 별칭은 재시작 후에도 남는다 | `AliasStoreTest` | `CommandAliasRegistry`, `AliasCommands` |
 | CMD-SYS-PRESET-01 | `config/buildpali/presets/`의 팩 JSON은 별칭으로 읽히고 `custom preset list`에 나온다. 목록·정보는 권한 없이도 된다 | `CommandAliasRegistryTest`, `PresetCommandsTest` | `PresetPackCodec`, `PresetCommands`, `CommandAliasRegistry` |
 | CMD-SYS-PRESET-02 | 묶음을 끄면 그 묶음의 루트 명령(`/set`, `//set`)이 바로 없어지고, 켜면 돌아온다. 가져오기와 지우기도 같다 | `commands.we_compat_built_in` | `RootAliasCommands`, `PresetCommands`, `DynamicRootCommandManager` |
-| CMD-SYS-PRESET-03 | `we_compat`의 명령은 WorldEdit·FAWE에서 자주 쓰는 줄(`//set 50%stone,50%dirt`, `//stack 3 north -ae`, `//paste -a`)을 받아 정식 명령으로 실행하고, `/brush`의 브러시 이름이 다르면 우리 이름으로 바꾸고(`butcher`→`removemobs`, `dilate`→`fillgaps`, `populateschematic`→`scatterclipboard`), 실행한 정식 명령을 `output.alias_expand`에 따라 한 줄로 보여 준다 | `PresetPackManagerTest`, `commands.we_compat_built_in` | `core/logic/src/main/resources/presets/we_compat.json`, `AliasArgs`, `PlayerOutput` |
+| CMD-SYS-PRESET-03 | `we_compat`의 명령은 WorldEdit·FAWE에서 자주 쓰는 줄(`//set 50%stone,50%dirt`, `//stack 3 north -ae`, `//paste -a`)을 받아 정식 명령으로 실행하고, `/brush`의 브러시 이름이 다르면 우리 이름으로 바꾸고(`butcher`→`removemobs`, `dilate`→`fillgaps`, `populateschematic`→`scatterclipboard`, `splatter`→`scatter … cells=all edge=<반지름>`), 실행한 정식 명령을 `output.alias_expand`에 따라 한 줄로 보여 준다 | `PresetPackManagerTest`, `commands.we_compat_built_in` | `core/logic/src/main/resources/presets/we_compat.json`, `AliasArgs`, `PlayerOutput` |
 | CMD-SYS-PRESET-04 | 묶음의 이름은 플레이어 별칭에는 막힌 이름(`set` `copy` `undo`)도 루트 명령이 된다. `/bp` 뒤의 탭 완성에는 루트 명령으로 쓰는 묶음 이름이 나오지 않아 분류가 묻히지 않는다(실행은 된다) | `commands.we_compat_built_in` | `DynamicRootCommandManager`, `AliasCommands` |
 
 #### 사용자 정의 매개변수 (`$변수`)
@@ -834,7 +834,7 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
 | BRG-GRAD-01 | 그래디언트 브러시는 가운데에 블록1, 가장자리로 갈수록 블록2를 놓는다 | 수동 | `GradientBrush`, `ProceduralBrushHandler` |
-| BRG-SPLAT-01 | 스플래터 브러시는 가운데에서 멀수록 낮은 확률로, 강도(0.1~1.0)에 비례해 블록을 흩뿌린다 | 수동 | `SplatterBrush`, `ProceduralBrushHandler` |
+| BRG-SCAT-01 | `scatter`(edit·near·브러시)는 땅 위 빈칸에 밀도(기본 0.3)의 확률로 놓고, `cells=all`이면 모든 칸에 놓는다. `edge=`는 바깥쪽 그 블록 수에서 옅어지고(반지름과 같으면 가운데부터), 밀도 1은 그 안쪽을 빠짐없이 칠한다 | `TerrainOperationsTest`, `OptionsSiblingOrderingTest`, `brush.scatter`, `brush.scatter_every_cell` | `TerrainScatter`, `TerrainArea`, `ScatterBrush`, `NearBrushCommands` |
 | BRG-ERO-01 | 침식 브러시(기본 3, 서버 브러시 한도 이내)는 반지름 안 지형을 깎아 낮춘다 | 수동 | `ErosionBrush`, `ProceduralBrushHandler` |
 | BRG-GRAV-01 | 중력 브러시는 반지름 안에서 떠 있는 블록을 순서를 지켜 아래 바닥까지 떨어뜨리고, 이미 바닥에 닿은 기둥은 그대로 둔다 | `GravityBrushTest` | `GravityBrush`, `ProceduralBrushHandler`, `BrushApplyExecutor` |
 | BRG-BUTCH-01 | 몹 지우기 브러시(`tool brush removemobs`)는 클릭한 곳에서 반지름 안의 적대적 몹만 없애고 블록은 바꾸지 않는다 | 수동 | `BrushApplyExecutor`, `RemoveMobsBrush` |

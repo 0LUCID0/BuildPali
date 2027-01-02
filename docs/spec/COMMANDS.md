@@ -130,13 +130,12 @@
 | `/bp edit replace pairs` | `<pairs>` | 여러 바꾸기를 한 번에: 원래 바꿀것 원래 바꿀것 ... |
 | `/bp edit revolve` | `<count>` | 선택 영역을 Y축 둘레로 균등 간격 회전 복제 |
 | `/bp edit rotate` | `<angle> <axis> <opts>`<br>`<angle> <opts>` | 선택 영역 제자리 회전 (displays: 아무 각도로, 표시 엔티티로) |
-| `/bp edit scatter` | `<pattern> <density> <opts>` | 선택 영역의 땅 위에 패턴을 흩뿌리기 |
+| `/bp edit scatter` | `<pattern> <density> <opts>`<br>`<pattern> <opts>` | 선택 영역의 땅 위에 패턴을 흩뿌리기. cells=all이면 모든 칸에, edge=로 경계를 옅게 |
 | `/bp edit set` | `<pattern> <opts>` | 블록 채우기 |
 | `/bp edit shatter` | `<pieces> <crack>` | 선택 영역을 금이 간 조각으로 깨뜨리기 |
 | `/bp edit smooth` | `<iterations> <opts>`<br>`<opts>` | 지형 다듬기 |
 | `/bp edit snow` | `<opts>` | 눈 덮기 |
 | `/bp edit snowsmooth` | `<iterations> <opts>`<br>`<iterations> <stack> <opts>`<br>`<opts>` | 쌓인 눈 층 고르게 다듬기 |
-| `/bp edit splatter` | `<pattern> <density> <opts>` | 선택 영역 안에 패턴을 무작위로 튀기기 |
 | `/bp edit stack` | `<count> <dir> <opts>`<br>`<count> <opts>` | 반복해서 쌓기 |
 | `/bp edit surface` | `<pattern> <opts>` | 기둥마다 땅의 맨 위부터 depth칸(기본 1)을 패턴으로 다시 칠하기 |
 | `/bp edit swap` | `<first> <second> <opts>` | 두 블록 종류 교환 |
@@ -301,7 +300,7 @@
 | `/bp near remove entity` | `<type> <opts>`<br>`<type> <radius> <opts>` | 종류별 엔티티 제거 |
 | `/bp near remove mobs` | `<opts>`<br>`<radius> <opts>` | 적대적 몹 제거 |
 | `/bp near replace` | `<from> <to> <radius> <opts>` | 주변 블록 교체 |
-| `/bp near scatter` | `<pattern> <radius> <density> <opts>` | 내 둘레 표면에 블록 흩뿌리기 |
+| `/bp near scatter` | `<pattern> <radius> <density> <opts>`<br>`<pattern> <radius> <opts>` | 내 둘레 땅 위에 블록 흩뿌리기. cells=all이면 모든 칸에, edge=로 가장자리를 옅게 |
 | `/bp near sculpt carve` | `<opts>`<br>`<radius> <opts>`<br>`<radius> <strength> <falloff> <opts>`<br>`<radius> <strength> <falloff> <pattern> <opts>`<br>`<radius> <strength> <opts>` | 파내기 |
 | `/bp near sculpt flatten` | `<opts>`<br>`<radius> <opts>`<br>`<radius> <strength> <falloff> <opts>`<br>`<radius> <strength> <falloff> <pattern> <opts>`<br>`<radius> <strength> <opts>` | 평탄화 |
 | `/bp near sculpt inflate` | `<opts>`<br>`<radius> <opts>`<br>`<radius> <strength> <falloff> <opts>`<br>`<radius> <strength> <falloff> <pattern> <opts>`<br>`<radius> <strength> <opts>` | 부풀리기 |
@@ -313,7 +312,6 @@
 | `/bp near sculpt smooth` | `<opts>`<br>`<radius> <opts>`<br>`<radius> <strength> <falloff> <opts>`<br>`<radius> <strength> <falloff> <pattern> <opts>`<br>`<radius> <strength> <opts>` | 다듬기 |
 | `/bp near sculpt spike` | `<opts>`<br>`<radius> <opts>`<br>`<radius> <strength> <falloff> <opts>`<br>`<radius> <strength> <falloff> <pattern> <opts>`<br>`<radius> <strength> <opts>` | 뾰족하게 솟기 |
 | `/bp near sign` | `<line1> <line2> <line3> <line4> <opts>`<br>`<line1> <line2> <line3> <opts>`<br>`<line1> <line2> <opts>`<br>`<line1> <opts>` | 바라보는 표지판 글 쓰기 (따옴표로 묶은 줄 최대 넷) |
-| `/bp near splatter` | `<pattern> <radius> <density> <opts>` | 내 둘레 표면에 블록 뿌려 칠하기 |
 | `/bp near state` | `<property> <opts>` | 바라보는 블록의 상태 하나 바꾸기 (facing, half, open...) |
 
 ## object
@@ -511,7 +509,7 @@
 | `/bp tool brush raise` | `<radius>` | 지형 높이기 브러시 |
 | `/bp tool brush recursive` | `<pattern> <radius>` | 이어진 같은 블록을 모두 칠하는 브러시 |
 | `/bp tool brush removemobs` | `<radius>` | 몹 제거 브러시 |
-| `/bp tool brush scatter` | `<pattern> <radius> <density>` | 블록을 흩뿌리는 브러시 |
+| `/bp tool brush scatter` | `<pattern> <radius> <density> <opts>`<br>`<pattern> <radius> <opts>` | 땅 위에 블록을 흩뿌리는 브러시. cells=all이면 벽·바닥 속까지 모든 칸에, edge=로 가장자리를 옅게 |
 | `/bp tool brush scatterclipboard` | `<radius> <points> <spacing>` | 클립보드를 땅 위 여러 곳에 붙여넣는 브러시 |
 | `/bp tool brush scattercommand` | `<radius> <points> <spacing> <commands>` | 땅 위 여러 곳에서 명령을 실행하는 브러시 |
 | `/bp tool brush set` | `<pattern> <radius>` | 채우기 브러시 |
@@ -520,7 +518,6 @@
 | `/bp tool brush snow` | `<radius>` | 눈 브러시 |
 | `/bp tool brush snowsmooth` | `<radius> <iterations>` | 눈 층을 매끄럽게 하는 브러시 |
 | `/bp tool brush sphere` | `<pattern> <radius> <opts>` | 구 브러시 |
-| `/bp tool brush splatter` | `<pattern> <radius> <density>` | 블록을 튀기듯 칠하는 브러시 |
 | `/bp tool brush spline` | `<pattern> <size>` | 모양을 클릭하고 마지막 지점을 한 번 더 클릭해 곡선으로 잇기 |
 | `/bp tool brush stencil` | `<pattern> <image> <radius> <opts>` | 회색조 이미지대로 땅을 칠하는 브러시 |
 | `/bp tool brush structure` | `<id>` | 바닐라 구조물을 놓는 브러시 |

@@ -77,7 +77,7 @@
 /bp edit raise <높이> [edge=<n>] [mask=...] [box=...]   # 선택 영역 모든 기둥의 땅을 올림 (lower는 내림). edge=4면 경계 4칸에서 점점 약하게
 /bp edit flatten <y> [edge=<n>] [mask=...] [box=...]    # 모든 기둥의 땅을 높이 y에 맞춤(위는 깎고 아래는 맨 위 블록으로 채움)
 /bp edit erode [횟수] [edge=<n>] [mask=...] [box=...]    # 드러난 땅을 깎음(1~5회, 기본 1)
-/bp edit scatter <패턴> <밀도> [edge=<n>] ...            # 땅 위에 흩뿌림 (splatter는 블록 사이에 무작위로)
+/bp edit scatter <패턴> [밀도] [cells=ground|all] [edge=<n>] ...   # 땅 위에 흩뿌림(밀도 기본 0.3). cells=all이면 모든 칸에
 /bp edit morph <깎을면> <깎기횟수> <채울면> <채우기횟수>  # 깎은 뒤 채움. fillgaps는 패인 곳을 한 번 채움
 # 브러시와 같은 연산입니다. gravity 브러시의 선택 영역 형태는 /bp edit fall이고, pull은 선 자리를 기준으로 당겨 선택 영역 형태가 없습니다(옮기기는 /bp edit move).
 /bp edit set air [mask=...] [box=...]                 # 선택 영역을 즉시 공기로 채우기 (//air)
@@ -713,7 +713,7 @@ execute store result score #changed build run bp edit replace dirt stone
 /bp near flatten 8                            # 평평하게 (깊이 기본 8)
 /bp near erode 5                              # 깎아 닳게 (fillgaps는 패인 곳 메우기, gravity는 떨어뜨리기, pull은 당기기)
 /bp near morph 5 3 1 3 1                      # 깎은 뒤 키우기 (면 수, 횟수)
-/bp near scatter stone 6 0.2                   # 표면에 돌 20% 흩뿌리기 (splatter도 같은 모양)
+/bp near scatter stone 6 0.2                   # 땅 위에 돌 20% 흩뿌리기 (cells=all이면 모든 칸에)
 /bp near layer grass_block 8 mid=dirt base=stone at=aim # 바라보는 곳 둘레 표면에 층 깔기
 /bp near sculpt raise 8 5.0 cosine stone at=aim mask=dirt # 지형 조각 (각 단계마다 at=, mask= 지원)
 /bp near extinguish [radius] [at=] [mask=]    # 불 끄기 (기본 40)

@@ -22,6 +22,7 @@
 - 패턴 `cycle(white_wool,black_wool)`은 블록을 차례로 번갈아 놓습니다. 둘이면 체크무늬, 셋부터 대각선 줄무늬입니다. `cycle2d(…,x=3,z=3)`과 `cycle3d(…)`는 타일 크기를 정합니다.
 - 마스크 `peaks(1..)`는 양쪽보다 높은 봉우리와 능선을, `pits(1..)`는 양쪽보다 낮은 구덩이와 골을, `bend(0.5..2)`는 경사가 꺾이는 곳을 고릅니다.
 - 패턴 `once(p)`는 브러시를 한 번 긋는 동안 같은 칸을 한 번만 칠하고, `ignore(y,p)`는 그 축으로는 무늬가 바뀌지 않게 합니다. `same()`은 있던 블록을 그대로 둡니다.
+- `scatter`(edit·near·브러시) 하나로 땅 위에 꽃을 심고(`scatter poppy 5 0.3`) 벽과 바닥을 낡게 만듭니다(`scatter stone 5 0.5 cells=all edge=5`). 편집기에서는 놓을 곳과 가장자리 옅게로 고릅니다.
 - `/bp edit fillgaps`, `/bp near fillgaps`, 틈 메우기 브러시는 패인 곳과 안쪽 모서리를 이웃 블록으로 메우고 평평한 면은 그대로 둡니다. `/bp tool brush removemobs`는 클릭한 곳 둘레의 적대적 몹을 지웁니다.
 - 데이터와 엔티티 값도 무작위로 고릅니다: `nbt(chest,'{Lock:"$k"}',k=pick(red,blue))`, `/bp entity place block stone scale=pick(0.5,1,2)`. 같은 자리와 `seed=`면 같은 결과입니다.
 - `seed=` 없이 무작위로 편집하면 쓴 시드를 결과 메시지에 알려, 같은 무늬를 다시 만들 수 있습니다.

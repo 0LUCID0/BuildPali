@@ -15,14 +15,13 @@ import dev.buildpali.core.logic.edit.terrain.TerrainMorph;
 import dev.buildpali.core.logic.edit.terrain.TerrainPaint;
 import dev.buildpali.core.logic.edit.terrain.TerrainRaise;
 import dev.buildpali.core.logic.edit.terrain.TerrainScatter;
-import dev.buildpali.core.logic.edit.terrain.TerrainSplatter;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * The terrain brushes' operations over the selection ({@code edit raise|lower|flatten|erode|scatter|splatter|layer|
+ * The terrain brushes' operations over the selection ({@code edit raise|lower|flatten|erode|scatter|layer|
  * morph|fillgaps}): the same operations the brushes run, on the selection's columns at full height
  * (COMMAND_STRUCTURE_DESIGN 2.9). Engine line: {@code terrain <op> <numbers...> [pattern]}.
  */
@@ -35,7 +34,7 @@ public class TerrainSelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^(?://|/?bp\\s+)?terrain\\s+(raise|flatten|erode|scatter|splatter|layer|morph|fillgaps)"
+        return "^(?://|/?bp\\s+)?terrain\\s+(raise|flatten|erode|scatter|scatter all|layer|morph|fillgaps)"
             + "((?:\\s+-?\\d+(?:\\.\\d+)?)*)(?:\\s+(\\S+))?$";
     }
 
@@ -72,8 +71,9 @@ public class TerrainSelectionCommand implements SelectionCommand {
             case "raise": count = TerrainRaise.apply(area, cells, (int) n[0]); break;
             case "flatten": count = TerrainFlatten.apply(area, cells, (int) n[0]); break;
             case "erode": count = TerrainErosion.apply(area, cells, (int) n[0], new Random(context.getSession().seed())); break;
-            case "scatter": count = TerrainScatter.apply(area, cells, paint, n[0], new Random(context.getSession().seed())); break;
-            case "splatter": count = TerrainSplatter.apply(area, cells, paint, n[0], new Random(context.getSession().seed())); break;
+            case "scatter": case "scatter all":
+                count = TerrainScatter.apply(area, cells, paint,
+                    op.equals("scatter") ? TerrainScatter.Cells.GROUND : TerrainScatter.Cells.ALL, n[0], new Random(context.getSession().seed())); break;
             case "layer": count = TerrainLayer.apply(area, cells, paint, paint, paint, 0, (int) n[0], null); break;
             case "morph": count = TerrainMorph.apply(area, cells, (int) n[0], (int) n[1], (int) n[2], (int) n[3]); break;
             default: count = TerrainMorph.apply(area, cells, 5, 1, 2, 1); break;   // fillgaps, as the fillgaps brush
@@ -86,7 +86,7 @@ public class TerrainSelectionCommand implements SelectionCommand {
     /** How many numbers each operation's line carries (an edge counts as one). */
     static int numbers(String op) {
         switch (op) {
-            case "raise": case "flatten": case "erode": case "scatter": case "splatter": return 2;
+            case "raise": case "flatten": case "erode": case "scatter": case "scatter all": return 2;
             case "layer": return 1;
             case "morph": return 4;
             default: return 0;
@@ -98,7 +98,7 @@ public class TerrainSelectionCommand implements SelectionCommand {
     }
 
     private static boolean takesPattern(String op) {
-        return op.equals("scatter") || op.equals("splatter") || op.equals("layer");
+        return op.startsWith("scatter") || op.equals("layer");
     }
 
     /**
@@ -148,7 +148,7 @@ public class TerrainSelectionCommand implements SelectionCommand {
 
     @Override
     public String getUsageMessage() {
-        return "Usage: terrain raise|flatten|erode <n> <edge> | scatter|splatter <percent> <edge> <pattern>"
+        return "Usage: terrain raise|flatten|erode <n> <edge> | scatter [all] <density> <edge> <pattern>"
             + " | layer <depth> <pattern> | morph <erode_faces> <erode_iterations> <grow_faces> <grow_iterations> | fillgaps";
     }
 }

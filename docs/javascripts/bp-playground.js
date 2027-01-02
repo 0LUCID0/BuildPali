@@ -20,7 +20,6 @@
     "brush:heightmap": { name: { ko: "높이맵", en: "Heightmap" }, icon: "heightmap", cmd: "/bp tool brush heightmap 16", group: "brush", hint: "/bp tool brush heightmap" },
     "brush:surface": { name: { ko: "표면 칠", en: "Surface" }, icon: "surface", cmd: "/bp tool brush surface grass_block 10", group: "brush", hint: "/bp tool brush surface" },
     "brush:scatter": { name: { ko: "흩뿌리기", en: "Scatter" }, icon: "scatter", cmd: "/bp near scatter moss_block 10 0.25 at=aim", group: "brush", hint: "/bp tool brush scatter" },
-    "brush:splatter": { name: { ko: "튀기기", en: "Splatter" }, icon: "splatter", cmd: "/bp near splatter cobblestone 8 0.2 at=aim", group: "brush", hint: "/bp tool brush splatter" },
 
     "shape:sphere": { name: { ko: "구", en: "Sphere" }, icon: "sphere", cmd: "/bp generate sphere glass 12 -h", group: "shape", shape: "sphere", hint: "/bp generate sphere" },
     "shape:dome": { name: { ko: "돔", en: "Dome" }, icon: "dome", cmd: "/bp generate dome light_blue_stained_glass 10 -h", group: "shape", shape: "dome", hint: "/bp generate dome" },
@@ -54,7 +53,7 @@
       { id: "brush:replace", kind: "TOOL", items: ["brush:replace"] },
       { id: "folder:sculpt", kind: "FOLDER", label: { ko: "조각", en: "Sculpt" }, items: ["brush:smooth", "brush:raise", "brush:lower", "brush:flatten", "brush:erode"] },
       { id: "folder:terrain", kind: "FOLDER", label: { ko: "지형", en: "Terrain" }, items: ["brush:noise", "brush:heightmap", "brush:surface"] },
-      { id: "folder:scatter", kind: "FOLDER", label: { ko: "흩뿌리기", en: "Scatter" }, items: ["brush:scatter", "brush:splatter"] },
+      { id: "brush:scatter", kind: "TOOL", items: ["brush:scatter"] },
       { id: "folder:shape", kind: "FOLDER", label: { ko: "도형", en: "Shape" }, items: ["shape:sphere", "shape:dome", "shape:cylinder", "shape:cuboid", "shape:torus"] },
       { id: "folder:line", kind: "FOLDER", label: { ko: "선/곡선", en: "Line" }, items: ["panel.line.mode.line", "panel.line.mode.path", "panel.line.mode.slope", "panel.line.mode.catenary", "panel.line.mode.gradient", "panel.line.mode.sweep"] },
       { id: "folder:biome", kind: "FOLDER", label: { ko: "바이옴", en: "Biome" }, items: ["quick.tool.biome", "panel.world.mode.clent"] },

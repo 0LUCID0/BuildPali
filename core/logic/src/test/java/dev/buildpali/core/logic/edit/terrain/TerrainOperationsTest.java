@@ -92,21 +92,46 @@ class TerrainOperationsTest {
     @Test
     void scatterAtFullDensityPutsOneOnEveryColumnAndNoneAtZero() {
         flat(60);
-        assertEquals(81, TerrainScatter.apply(box(0), cells, paint("poppy"), 1.0, new Random(2)));
+        assertEquals(81, TerrainScatter.apply(box(0), cells, paint("poppy"), TerrainScatter.Cells.GROUND, 1.0, new Random(2)));
         assertEquals("poppy", id(3, 61, 5));
         flat(60);
-        assertEquals(0, TerrainScatter.apply(box(0), cells, paint("poppy"), 0.0, new Random(2)));
+        assertEquals(0, TerrainScatter.apply(box(0), cells, paint("poppy"), TerrainScatter.Cells.GROUND, 0.0, new Random(2)));
     }
 
     @Test
-    void splatterOnlyPaintsInsideTheBoxAndThinsAtTheEdge() {
+    void scatterOverEveryCellPaintsInsideTheBoxAndThinsAtTheEdge() {
         world.clear();
-        int inner = TerrainSplatter.apply(TerrainArea.box(0, 0, 0, 20, 0, 20, 0), cells, paint("moss_block"), 0.5, new Random(3));
+        int inner = TerrainScatter.apply(TerrainArea.box(0, 0, 0, 20, 0, 20, 0), cells, paint("moss_block"), TerrainScatter.Cells.ALL, 0.5, new Random(3));
         world.clear();
-        int faded = TerrainSplatter.apply(TerrainArea.box(0, 0, 0, 20, 0, 20, 10), cells, paint("moss_block"), 0.5, new Random(3));
+        int faded = TerrainScatter.apply(TerrainArea.box(0, 0, 0, 20, 0, 20, 10), cells, paint("moss_block"), TerrainScatter.Cells.ALL, 0.5, new Random(3));
         assertTrue(inner > 100);
         assertTrue(faded < inner * 0.8, "the edge thinned it: " + faded + " of " + inner);
         for (BlockPos3i p : world.keySet()) assertTrue(p.getX() >= 0 && p.getX() <= 20 && p.getY() == 0);
+    }
+
+    @Test
+    void aFullScatterOverEveryCellLeavesNoneOutButInTheFadingEdge() {
+        world.clear();
+        int[] ball = {0};
+        TerrainArea.sphere(0, 0, 0, 6, 0).forEachCell((x, y, z, w) -> ball[0]++);
+        assertEquals(ball[0], TerrainScatter.apply(TerrainArea.sphere(0, 0, 0, 6, 0), cells, paint("stone"), TerrainScatter.Cells.ALL, 1.0, new Random(4)));
+        world.clear();
+        TerrainScatter.apply(TerrainArea.sphere(0, 0, 0, 6, 0).fading(2), cells, paint("stone"), TerrainScatter.Cells.ALL, 1.0, new Random(4));
+        int[] missing = {0, 0};
+        TerrainArea.sphere(0, 0, 0, 6, 0).forEachCell((x, y, z, w) -> {
+            if (!world.containsKey(BlockPos3i.of(x, y, z))) missing[Math.sqrt(x * x + y * y + z * z) <= 4 ? 0 : 1]++;
+        });
+        assertEquals(0, missing[0], "every cell up to the edge is painted");
+        assertTrue(missing[1] > 0, "the last 2 blocks thin out");
+    }
+
+    @Test
+    void anEdgeAsWideAsTheRadiusFadesFromTheMiddle() {
+        TerrainArea.sphere(0, 0, 0, 5, 0).fading(9).forEachCell((x, y, z, w) ->
+            assertEquals(1 - Math.sqrt(x * x + y * y + z * z) / 5, w, 1e-9));
+        TerrainArea.circle(0, 0, 5, 10, 0).fading(2).forEachColumn((x, z, w) -> {
+            if (z == 0) assertEquals(Math.abs(x) <= 3 ? 1 : (5 - Math.abs(x)) / 2.0, w, 1e-9);
+        });
     }
 
     @Test

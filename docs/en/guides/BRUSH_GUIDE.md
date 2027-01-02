@@ -31,7 +31,7 @@ The `/bp tool` category turns any held item into a long-range brush, utility wan
 | Sphere / Cylinder / Circle | `/bp tool brush sphere <pattern> <r> [-h]`<br>`/bp tool brush cylinder <pattern> <r> <h>`<br>`/bp tool brush circle <pattern> <r>` | Blocking out organic forms, pillars, and rings |
 | Paint / Surface / Recursive | `/bp tool brush paint <pattern> <r>`<br>`/bp tool brush surface <pattern> <r>`<br>`/bp tool brush recursive <pattern> <r>` | Repaint exposed surfaces or flood-paint connected blocks |
 | Gradient / Texture / Layer | `/bp tool brush gradient <inner> <outer> <r>`<br>`/bp tool brush texture <flat> <steep> <r> <slope>`<br>`/bp tool brush layer <pattern> <r>` | Smooth falloff blends, cliff-vs-flat shading, and soil strata |
-| Scatter / Splatter / Snow | `/bp tool brush scatter <pattern> <r> <density>`<br>`/bp tool brush splatter <pattern> <r> <density>`<br>`/bp tool brush snow <r>` | Ground details, foliage, and snowfall |
+| Scatter / Snow | `/bp tool brush scatter <pattern> <r> [density] [cells=ground\|all] [edge=]`<br>`/bp tool brush snow <r>` | Flowers on the ground: `scatter poppy 5 0.3`. Weathering a wall or floor: `scatter stone 5 0.5 cells=all edge=5`. Snowfall |
 
 ### Sculpting & Terrain Brushes
 

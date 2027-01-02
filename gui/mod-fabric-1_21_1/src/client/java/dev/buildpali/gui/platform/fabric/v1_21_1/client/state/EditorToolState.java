@@ -164,6 +164,9 @@ public class EditorToolState extends EditorToolInteractionState {
     public boolean roughenAdd      = false;
     public int     roughenMinFaces = 2;
     public int     roughenRatio    = 50;
+    /** Scatter brush: over every cell or on the ground, and how many blocks at the rim thin out. */
+    public boolean scatterAllCells = false;
+    public int     scatterEdge     = 0;
     /** Fluid ball: water, lava or drain. */
     public String  fluidKind       = "water";
     /** Feature brush: the vanilla configured feature it grows (a tree makes it WorldEdit's forest brush). */

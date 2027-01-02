@@ -94,8 +94,7 @@ public final class ToolsetGridModel {
             List.of("panel.line.mode.line", "panel.line.mode.path", "panel.line.mode.slope", "panel.line.mode.catenary", "panel.line.mode.gradient", "panel.line.mode.sweep"));
         addFolder("folder:terrain", "gui.toolset.folder.terrain",
             List.of("brush:noise", "brush:heightmap", "brush:surface", "picker:brush"));
-        addFolder("folder:scatter", "gui.toolset.folder.scatter",
-            List.of("brush:scatter", "brush:splatter"));
+        addStandalone("brush:scatter");
         addFolder("folder:biome", "gui.toolset.folder.biome",
             List.of("quick.tool.biome", "panel.world.mode.clent"));
         addStandalone("quick.tool.text");

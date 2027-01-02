@@ -69,11 +69,14 @@ class OptionsSiblingOrderingTest {
         for (String op : List.of("erode", "fillgaps", "gravity", "pull"))
             assertEquals(List.of("bp", "near", op, "radius", "opts"), parsedNodeNames("bp near " + op + " 4 at=aim"), op);
         assertEquals(List.of("bp", "near", "scatter", "pattern", "radius", "density"), parsedNodeNames("bp near scatter stone 4 0.3"));
-        assertEquals(List.of("bp", "near", "splatter", "pattern", "radius", "density", "opts"), parsedNodeNames("bp near splatter dirt 4 0.125 mask=grass_block"));
+        assertEquals(List.of("bp", "near", "scatter", "pattern", "radius", "density", "opts"), parsedNodeNames("bp near scatter dirt 4 0.125 cells=all edge=4 mask=grass_block"));
+        assertEquals(List.of("bp", "near", "scatter", "pattern", "radius", "opts"), parsedNodeNames("bp near scatter dirt 4 cells=all"));
+        assertEquals(List.of("bp", "edit", "scatter", "pattern", "opts"), parsedNodeNames("bp edit scatter dirt cells=all"));
+        assertEquals(List.of("bp", "tool", "brush", "scatter", "pattern", "radius", "opts"), parsedNodeNames("bp tool brush scatter dirt 4 edge=2"));
+        assertEquals(List.of("bp", "tool", "brush", "scatter", "pattern", "radius", "density", "opts"), parsedNodeNames("bp tool brush scatter stone 5 0.5 cells=all edge=5"));
         assertEquals(List.of("bp", "near", "layer", "pattern", "radius"), parsedNodeNames("bp near layer grass_block 6"));
         assertEquals(List.of("bp", "near", "morph", "radius", "erode_faces", "erode_iterations", "grow_faces", "grow_iterations"),
             parsedNodeNames("bp near morph 5 3 1 3 1"));
-        assertCannotExecute("bp near scatter stone 4");
         assertEquals(List.of("bp", "edit", "raise", "amount", "opts"), parsedNodeNames("bp edit raise 3 edge=2 mask=grass_block"));
         assertEquals(List.of("bp", "edit", "lower", "amount"), parsedNodeNames("bp edit lower 2"));
         assertCannotExecute("bp edit raise 0");

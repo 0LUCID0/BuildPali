@@ -331,7 +331,7 @@ public final class BrushCases {
         CASES.add(new Case("brush.scatter", 15,
             () -> { selRegion(15, 1, 7); GuiEditorPackets.op("set", "stone"); }, // 8^3 = 512, 윗면 y+8
             () -> {
-                GuiEditorPackets.configureBrush("scatter", "glass", 4, 100, "");
+                GuiEditorPackets.configureBrush("scatter", "ground:0:glass", 4, 100, "");
                 GuiEditorPackets.applyBrush(regionMin(15).add(4, 10, 4), "");
             },
             () -> {
@@ -340,6 +340,21 @@ public final class BrushCases {
                 return (glass >= 20 && stone == 512)
                     ? "PASS glass(scattered on top)=" + glass + " stone(intact)=" + stone
                     : "FAIL glass=" + glass + " stone=" + stone + " (expected glass>=20, stone==512)";
+            }, 2));
+
+        // 흩뿌리기를 모든 칸에(cells=all): 밀도 100% 면 공 안의 돌이 빠짐없이 바뀐다
+        CASES.add(new Case("brush.scatter_every_cell", 15,
+            () -> { selRegion(15, 1, 7); GuiEditorPackets.op("set", "stone"); },
+            () -> {
+                GuiEditorPackets.configureBrush("scatter", "all:0:glass", 2, 100, "");
+                GuiEditorPackets.applyBrush(regionMin(15).add(4, 4, 4), "");
+            },
+            () -> {
+                int glass = countOf(MC, 15, "minecraft:glass");
+                int stone = countOf(MC, 15, "minecraft:stone");
+                return (glass == 81 && stone == 512 - 81)
+                    ? "PASS every one of the ball's 81 cells is glass, stone " + stone
+                    : "FAIL glass=" + glass + " stone=" + stone + " (expected 81 and 431)";
             }, 2));
 
         // 스크립트 브러시 — Axiom 의 Script Brush. 식이 참인 곳에만 칠한다: "y == 0 && x**2+z**2 <= 4"

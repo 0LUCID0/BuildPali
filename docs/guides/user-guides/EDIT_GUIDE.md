@@ -57,7 +57,7 @@
 | `/bp edit raise` / `lower` | `<높이> [edge=<n>] [mask=] [box=]` | 모든 기둥의 지표를 올리거나 내림 (`edge=4`면 경계 4칸에서 완만하게 감쇠) |
 | `/bp edit flatten` | `<y> [edge=<n>] [mask=] [box=]` | 모든 기둥의 지표를 높이 `y`에 맞춤(위는 깎고 아래는 맨 위 블록으로 채움) |
 | `/bp edit erode` / `fillgaps` / `morph` | `[횟수 1..5] [edge=<n>]` | 드러난 지형 침식 / 패인 곳 채우기 / 깎은 뒤 채우기 조합 |
-| `/bp edit scatter` / `splatter` | `<패턴> <밀도 0..1> [edge=] [seed=]` | 지표 위 흩뿌리기 / 블록 사이 무작위 튀기기 |
+| `/bp edit scatter` | `<패턴> [밀도 0..1, 기본 0.3] [cells=ground\|all] [edge=<n>]` | 땅 위에 흩뿌리기. `cells=all`이면 선택 영역의 모든 칸에 섞기(벽·바닥을 낡게) |
 | `/bp edit green` / `flora` / `forest` | `[밀도] [종류]` | 흙을 잔디로 / 풀·꽃 심기 / 나무 심기 |
 | `/bp edit snow` / `snowsmooth` / `thaw` | `[횟수]` | 눈 덮기 / 쌓인 눈 층을 8단계 높이로 매끄럽게 / 눈·얼음 녹이기 |
 | `/bp edit fall` / `noise` / `biome set` | `<타입> [스케일]` / `<바이옴>` | 떠 있는 블록 중력 낙하 / 노이즈 높이 변형 / 선택 영역 바이옴 지정 |

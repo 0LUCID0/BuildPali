@@ -138,7 +138,7 @@ final class HelpFlowRegistry {
         flow("generate text").next("history undo");
         // the terrain edits around you: each undone like an edit, the opposites linked
         for (String n : new String[]{"fillgaps", "erode", "fill", "flatten", "gravity", "layer", "lower", "morph", "pull",
-                "raise", "scatter", "splatter", "sign", "state"}) flow("near " + n).next("history undo");
+                "raise", "scatter", "sign", "state"}) flow("near " + n).next("history undo");
         flow("near raise").related("near lower");
         flow("near lower").related("near raise");
         flow("near erode").related("near fillgaps", "edit smooth");
@@ -226,7 +226,7 @@ final class HelpFlowRegistry {
         for (String g : new String[]{"tool brush shape", "tool brush terrain", "tool brush path", "tool brush utility"}) flow(g).next("tool manage", "history undo");
         for (String b : new String[]{"sphere", "cylinder", "stencil", "pull", "scatterclipboard", "surface", "command", "scattercommand",
                 "structure", "recursive", "heightmap", "deform", "fillgaps", "morph", "snowsmooth", "feature", "extinguish", "line", "fill",
-                "gradient", "splatter", "noise", "layer", "texture", "scatter", "erode"}) {
+                "gradient", "noise", "layer", "texture", "scatter", "erode"}) {
             flow("tool brush " + b).next("tool manage", "history undo");
         }
         flow("tool manage").prev("tool brush shape", "tool brush terrain", "tool brush path", "tool brush utility");

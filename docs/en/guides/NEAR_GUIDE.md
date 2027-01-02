@@ -124,7 +124,7 @@ Syntax: `/bp near sculpt <mode> [radius] [strength] [falloff] [pattern] [at=] [m
 /bp near gravity 8
 /bp near layer grass_block 12 mid=dirt base=stone at=aim
 /bp near scatter moss_block 8 0.25 at=aim
-/bp near splatter cobblestone 8 0.2 at=aim
+/bp near scatter cobblestone 8 0.2 cells=all edge=8 at=aim   # Every cell, thinning toward the rim
 ```
 
 ---

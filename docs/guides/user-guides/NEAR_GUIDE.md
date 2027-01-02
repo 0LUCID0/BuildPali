@@ -150,7 +150,7 @@
 | `/bp near morph <r> <깎을면> <횟수> <채울면> <횟수>` | `/bp near morph 6 3 1 3 1` | 열린 면 수 기준으로 깎은 뒤 키워 거친 돌출부 정리 |
 | `/bp near pull <r>` / `gravity <r>` | `/bp near gravity 8` | 지형을 중심으로 당기기 / 떠 있는 블록 아래로 떨어뜨리기 |
 | `/bp near layer <상층> <r> [mid=] [base=]` | `/bp near layer grass_block 12 mid=dirt base=stone` | 표면에 최대 3층 지질 구조 덮기 |
-| `/bp near scatter <패턴> <r> <밀도>` / `splatter` | `/bp near scatter moss_block 8 0.25 at=aim` | 표면에 흩뿌리기 / 블록 사이에 무작위 칠하기 |
+| `/bp near scatter <패턴> <r> [밀도] [cells=] [edge=]` | `/bp near scatter moss_block 8 0.25 at=aim` | 땅 위에 흩뿌리기(밀도 기본 0.3). `cells=all`이면 모든 칸에 섞고 `edge=`로 가장자리를 옅게 |
 
 ---
 

@@ -12,7 +12,7 @@ public final class BrushToolLogic {
     /** Interactive brush identifiers supported by client brush tools and test sweep. */
     public static final Set<String> INTERACTIVE_BRUSHES = Set.of(
         "sphere", "pattern", "replace", "smooth", "erode", "raise", "lower", "flatten", "paint", "scatter",
-        "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend", "weld",
+        "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend", "weld",
         "melt", "roughen", "fluid", "draw", "feature", "snowsmooth", "fillgaps", "deform", "heightmap", "structure", "recursive", "surface", "catenary", "surfacespline", "sweep", "image", "shatter"
     );
 
@@ -27,7 +27,7 @@ public final class BrushToolLogic {
         { { "terrain" }, { "noise", "rooted_dirt" }, { "heightmap", "map" }, { "image", "painting" }, { "surface", "grass_block" },
             { "snow", "snow_block" } },
         { { "paint" }, { "paint", "brush" }, { "replace", "shears" }, { "draw", "feather" } },
-        { { "scatter" }, { "scatter", "wheat_seeds" }, { "splatter", "ink_sac" } },
+        { { "scatter" }, { "scatter", "wheat_seeds" } },
         { { "line" }, { "catenary", "lead" }, { "surfacespline", "rail" }, { "sweep", "string" } },
     };
 
@@ -38,6 +38,7 @@ public final class BrushToolLogic {
         String block = st.brushBlock == null || st.brushBlock.isBlank() ? "stone" : st.brushBlock;
         if ("script".equals(st.brushType)) block = block + "|" + (st.brushScript == null ? "" : st.brushScript);
         if ("roughen".equals(st.brushType)) block = (st.roughenAdd ? "add" : "remove") + ":" + st.roughenMinFaces + ":" + st.roughenRatio;
+        if ("scatter".equals(st.brushType)) block = (st.scatterAllCells ? "all" : "ground") + ":" + st.scatterEdge + ":" + block;
         if ("fluid".equals(st.brushType)) block = st.fluidKind == null ? "water" : st.fluidKind;
         if ("feature".equals(st.brushType)) block = st.featureId == null || st.featureId.isBlank() ? "minecraft:oak" : st.featureId;
         if ("deform".equals(st.brushType)) block = st.deformExpression == null || st.deformExpression.isBlank() ? "y-=0.2" : st.deformExpression;
