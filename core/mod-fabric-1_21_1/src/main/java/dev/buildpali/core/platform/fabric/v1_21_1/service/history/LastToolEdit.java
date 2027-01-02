@@ -221,7 +221,7 @@ public final class LastToolEdit {
         var selection = UnifiedHistoryService.snapshot(id);
         Runnable putBackEntry = UnifiedHistoryService.takeLastBlockEdit(id);
         HistoryService history = CommandServices.getHistoryService();
-        FabricWorldAccess access = FabricWorldAccess.forPlayer(player.getServerWorld(), id);
+        FabricWorldAccess access = FabricWorldAccess.forPlayer(player.getServerWorld(), player);
         job(player, () -> history.undo(id, 1, access) == 1, undone -> {
             if (Boolean.TRUE.equals(undone)) {
                 runAgain(player, kept, selection, putBackEntry);
@@ -240,7 +240,7 @@ public final class LastToolEdit {
             UnifiedHistoryService.restore(id, e.before);   // on what it was made on, whatever is selected by now
             issuing = true;
             // one step, closed as its last job ends: an undo asked for right after takes it back whole
-            try (var step = PlayerWorkQueue.getOrCreate(id).oneEdit(e.stroke ? "Brush stroke" : "Tool edit")) {
+            try (var step = PlayerWorkQueue.oneEdit(player, e.stroke ? "Brush stroke" : "Tool edit")) {
                 // in place of the edit just undone, whose job may not have ended yet: no second one for the group's limit
                 SessionEditRunner.click(() -> {
                     for (EditorActionPayload p : kept) {
@@ -267,7 +267,7 @@ public final class LastToolEdit {
      */
     private void check(ServerPlayerEntity player, int from, UnifiedHistoryService.SelSnapshot selection, Runnable putBackEntry) {
         HistoryService history = CommandServices.getHistoryService();
-        FabricWorldAccess access = FabricWorldAccess.forPlayer(player.getServerWorld(), id);
+        FabricWorldAccess access = FabricWorldAccess.forPlayer(player.getServerWorld(), player);
         String[] step = {null};
         job(player, () -> {
             boolean nothing = recorded.get() == from || history instanceof BranchHistoryService tree && tree.dropUnchanged(id, access);

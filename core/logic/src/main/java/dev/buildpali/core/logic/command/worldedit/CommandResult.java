@@ -7,6 +7,15 @@ package dev.buildpali.core.logic.command.worldedit;
 public class CommandResult {
     private final boolean success;
     private final String message;
+    private int historySteps;
+
+    /** Number of completed history steps, negative for undo and positive for redo. */
+    public int historySteps() { return historySteps; }
+
+    public CommandResult withHistorySteps(int steps) {
+        historySteps = steps;
+        return this;
+    }
     /** A refusal's lang key and its named values (name, value, ...): the platform translates it; null for plain text. */
     private String key = null;
     private Object[] args = new Object[0];

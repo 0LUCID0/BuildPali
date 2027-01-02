@@ -3,6 +3,7 @@ import java.util.Map;
 
 
 import dev.buildpali.api.history.ChangeSet;
+import dev.buildpali.core.logic.command.worldedit.handler.HistoryCommandHandler;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
@@ -34,6 +35,17 @@ class HistoryServiceImplTest {
     void setUp() {
         historyService = new HistoryServiceImpl(5);
         world = new TestWorld();
+    }
+
+    @Test
+    void onlyStepsActuallyMovedReachUnifiedHistory() {
+        HistoryCommandHandler commands = new HistoryCommandHandler(
+            null, null, world, "player", BlockPos3i.ORIGIN, historyService);
+        historyService.record("player", changeSet("one"));
+        assertEquals(-1, commands.handle(null, "undo 3").join().historySteps());
+        assertEquals(0, commands.handle(null, "undo").join().historySteps());
+        assertEquals(1, commands.handle(null, "redo 2").join().historySteps());
+        assertEquals(0, commands.handle(null, "redo").join().historySteps());
     }
 
     @Test

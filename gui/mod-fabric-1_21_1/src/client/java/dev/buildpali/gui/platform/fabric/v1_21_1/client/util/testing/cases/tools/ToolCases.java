@@ -484,6 +484,27 @@ public final class ToolCases {
                     : "FAIL fourSides=" + all + " originClear=" + originClear;
             }, 1));
 
+        // six slices: a place each sixty degrees about the middle, not only the quarter turns
+        CASES.add(new Case("tool.symmetry_slices", 476,
+            () -> {},
+            () -> {
+                BlockPos o = regionMin(476).add(6, 2, 6);
+                GuiEditorPackets.symmetry(false, false, false, 6, o);
+                GuiEditorPackets.applyShape("sphere", "gold_block", 1, 1, o.add(4, 0, 0));
+                GuiEditorPackets.symmetry(false, false, false, 1, o);
+            },
+            () -> {
+                BlockPos o = regionMin(476).add(6, 2, 6);
+                StringBuilder missing = new StringBuilder();
+                for (int[] at : new int[][]{{4, 0}, {2, 3}, {-2, 3}, {-4, 0}, {-2, -3}, {2, -3}}) {
+                    if (!serverHas(o.add(at[0], 0, at[1]), "minecraft:gold_block")) missing.append(" ").append(at[0]).append(",").append(at[1]);
+                }
+                boolean quarter = serverHas(o.add(0, 0, 4), "minecraft:gold_block") && serverHas(o.add(0, 1, 4), "minecraft:gold_block");
+                return missing.isEmpty() && !serverHas(o, "minecraft:gold_block") && !quarter
+                    ? "PASS six slices: the sphere at +4 was repeated every sixty degrees around the middle, one undo"
+                    : "FAIL no gold at" + missing + ", gold at the quarter turn: " + quarter;
+            }, 1));
+
         // 지형 분무기 — Axiom 의 Clentaminator. 10×10 잔디 판의 네 구역에 차례로 뿌린다:
         //     지형(모래) · 풀·꽃 · 작물(다 자란 밀) · 식물 치우기. 판 안의 석재 벽돌(건축물)은 그대로여야
         //     하고, 치우기는 큰 풀의 두 칸을 다 없앤다(윗칸은 반경 밖). 도구는 바이옴 패널의 칩으로 켠다.

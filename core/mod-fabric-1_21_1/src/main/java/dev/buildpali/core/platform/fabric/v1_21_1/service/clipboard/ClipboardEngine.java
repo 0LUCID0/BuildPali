@@ -119,7 +119,7 @@ public final class ClipboardEngine {
         List<ClipboardEntity> taken = new ArrayList<>();
         int[] result = {0};
         boolean[] held = {false};
-        try (var edit = PlayerWorkQueue.getOrCreate(id).oneEdit("Cut")) {
+        try (var edit = PlayerWorkQueue.oneEdit(player, "Cut")) {
             SessionEditRunner.click(() -> {
                 // before the blocks: a painting whose wall has gone drops
                 SessionEditRunner.uncounted(player, () -> {
@@ -427,7 +427,7 @@ public final class ClipboardEngine {
         }
         Clipboard[] taken = {null};
         BlockPos3i[] at = {null};
-        try (var edit = queue.oneEdit("Paste")) {
+        try (var edit = PlayerWorkQueue.oneEdit(player, "Paste")) {
             SessionEditRunner.apply(player, session -> {
                 Clipboard held = which.get();
                 int refused = refusal(held);
@@ -514,7 +514,7 @@ public final class ClipboardEngine {
         if (player == null || (entitiesOf(clipboard).isEmpty() && ClipboardBiomes.of(clipboard) == null)) {
             return paste(player, clipboard, target, ignoreAir);
         }
-        try (var edit = PlayerWorkQueue.getOrCreate(player.getUuidAsString()).oneEdit("Paste")) {
+        try (var edit = PlayerWorkQueue.oneEdit(player, "Paste")) {
             int[] placed = {0};
             int n = paste(player, clipboard, target, ignoreAir, placed);
             if (n < 0) return n;

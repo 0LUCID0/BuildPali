@@ -191,7 +191,7 @@ public final class ServerSculptHandler {
 
             // the engine names what each cell becomes: the material, or a block of its own (slope painting)
             Map<String, Pattern> patterns = new HashMap<>(4);
-            FabricWorldAccess access = FabricWorldAccess.forPlayer(world, playerId);
+            FabricWorldAccess access = FabricWorldAccess.forPlayer(world, player);
             PatternContext patternContext = SessionPatternContext.of(access, playerId);
             PatternBindings.bindFor(player);
             Set<ChunkPos> affectedChunks = new HashSet<>();

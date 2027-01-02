@@ -54,6 +54,27 @@ class CancelBeforeItBeganTest {
     }
 
     @Test
+    void endingAllDropsUnstartedCommandsButNeverTheTakeBack() {
+        for (boolean keep : new boolean[]{false, true}) {
+            List<String> ran = new ArrayList<>();
+            begin("undo"); // holds admission while the other jobs wait
+            try {
+                for (String label : List.of("cancel", "undo", "redo", "set")) {
+                    jobs.startJob(JobFootprint.UNKNOWN, label, -1, next -> {
+                        ran.add(label);
+                        next.release();
+                    });
+                }
+                assertEquals(new PlayerWorkQueue.Ended(0, 3, 2, 0), jobs.endAll(keep));
+                assertEquals(0, jobs.endAll(!keep).waiting());
+            } finally {
+                slot.release();
+            }
+            assertEquals(List.of("cancel"), ran);
+        }
+    }
+
+    @Test
     void anUndoRunsToItsEnd() {
         begin("undo");
         assertEquals(new PlayerWorkQueue.Ended(0, 0, 1, 0), jobs.endCurrent(false));

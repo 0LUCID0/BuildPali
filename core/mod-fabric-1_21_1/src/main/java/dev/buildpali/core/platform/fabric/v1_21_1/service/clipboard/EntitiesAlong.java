@@ -54,7 +54,7 @@ public final class EntitiesAlong {
             return 0;
         }
         List<ClipboardEntity> held = new ArrayList<>();
-        try (var edit = PlayerWorkQueue.getOrCreate(player.getUuidAsString()).oneEdit(description)) {
+        try (var edit = PlayerWorkQueue.oneEdit(player, description)) {
             // before the blocks go: a painting whose wall has gone drops
             SessionEditRunner.uncounted(player, () -> {
                 held.addAll(move ? EntityCopies.take(player, min, max, shape, description, filter)

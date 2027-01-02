@@ -138,7 +138,7 @@ public final class ToolCommands {
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool", "symmetry"))
             .then(OptionsArgument.attach(CommandManager.argument("axes", StringArgumentType.word())
                     .suggests((ctx, b) -> net.minecraft.command.CommandSource.suggestMatching(
-                        java.util.List.of("x", "z", "xz", "xyz", "r4", "xzr4", "off"), b)),
+                        java.util.List.of("x", "z", "xz", "xyz", "r4", "r6", "r8", "xzr4", "off"), b)),
                 OptionsArgument.AT, ToolCommands::executeSymmetry)));
 
         // Brush settings on the held item (moved from /bp tool brush ... under /bp tool ...)
@@ -622,9 +622,9 @@ public final class ToolCommands {
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         var player = ctx.getSource().getPlayerOrThrow();
         String axes = StringArgumentType.getString(ctx, "axes").toLowerCase(java.util.Locale.ROOT);
-        if (!axes.equals("off") && !axes.matches("(?=.)x?y?z?(r2|r4)?")) {
+        if (!axes.equals("off") && SymmetryState.slices(axes) == 0) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value", "word", axes,
-                "allowed", "x, y, z, r2, r4 (together: xzr4), off"));
+                "allowed", "x, y, z, r2-r" + SymmetryState.MAX_SLICES + " (together: xzr6), off"));
             return 0;
         }
         int[] at = OptionsArgument.at(ctx, o);

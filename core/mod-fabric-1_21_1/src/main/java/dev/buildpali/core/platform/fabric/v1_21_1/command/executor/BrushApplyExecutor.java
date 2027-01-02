@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
+import dev.buildpali.api.world.Block;
+import java.util.function.BiConsumer;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.api.io.WorldAccess;
@@ -100,6 +102,11 @@ public final class BrushApplyExecutor {
      * @return number of block writes queued, or -1 on failure.
      */
     public static int applyAt(ServerPlayerEntity player, BrushTool brush, BlockPos3i target, String maskExpr) {
+        return applyAt(player, brush, target, maskExpr, null);
+    }
+
+    /** The same, telling {@code wrote} every block it writes. */
+    public static int applyAt(ServerPlayerEntity player, BrushTool brush, BlockPos3i target, String maskExpr, BiConsumer<BlockPos3i, Block> wrote) {
         if (player == null || brush == null || target == null) return -1;
         // the two brushes whose work is the platform's: their apply() only said so, and a dab did nothing
         if (brush instanceof RemoveMobsBrush) return removeMobs(player, target, brush.getSize());
@@ -107,7 +114,7 @@ public final class BrushApplyExecutor {
         try {
             String playerId = player.getUuidAsString();
             ServerWorld world = (ServerWorld) player.getWorld();
-            WorldAccess worldAccess = FabricWorldAccess.forPlayer(world, playerId);
+            WorldAccess worldAccess = FabricWorldAccess.forPlayer(world, player);
 
             // one seed for the dab's masks and patterns: the player's pinned /bp tool seed, else a fresh one
             final long seed = SessionEditRunner.seedFor(playerId);
@@ -156,7 +163,7 @@ public final class BrushApplyExecutor {
                 session.declareReads(ReadDistance.of(sm));
                 SessionBrushContext ctx = new SessionBrushContext(
                     playerId, session, reads, world, brush, target,
-                    RayTraceResult.Direction.UP, player, m).withExtras(sm, transform);
+                    RayTraceResult.Direction.UP, player, m).withExtras(sm, transform).telling(wrote);
                 // the script brush stops when it runs past the player's //timeout
                 ExpressionBudget.begin(
                     Placement.timeout(playerId));

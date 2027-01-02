@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
+import java.util.function.BiConsumer;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
@@ -40,6 +41,8 @@ final class SessionBrushContext implements BrushTool.BrushContext {
     /** FastAsyncWorldEdit's transform: where each write really goes. Null = where it's asked. */
     private BrushTransform transform;
     private final Random random = new Random();
+    /** Told every block written. Null = nobody asks. */
+    private BiConsumer<BlockPos3i, Block> wrote;
     private int placed = 0;
 
     /** Terrain brushes (lower/erosion) pass {@code null} to mean "clear to air". */
@@ -92,6 +95,11 @@ final class SessionBrushContext implements BrushTool.BrushContext {
     }
 
     /** The player using the brush (for brushes that run commands, like {@link CommandBrush}). */
+    SessionBrushContext telling(BiConsumer<BlockPos3i, Block> listener) {
+        this.wrote = listener;
+        return this;
+    }
+
     ServerPlayerEntity player() {
         return player;
     }
@@ -113,6 +121,7 @@ final class SessionBrushContext implements BrushTool.BrushContext {
             if (!mask.test(pos, id)) return;
         }
         session.setBlock(pos, block != null ? block : AIR);
+        if (wrote != null) wrote.accept(pos, block != null ? block : AIR);
         placed++;
     }
 

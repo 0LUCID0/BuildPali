@@ -18,7 +18,7 @@
 ## docs/assets
 
 - `grammar-preview.json` — What the docs site's pattern and mask previews show, computed by GrammarPreviewTest with the real patterns and masks (copied from its output, never edited).
-- `logo.svg` — Vector BuildPali cube logo and favicon for the MkDocs Material documentation header.
+- `logo.png` — BuildPali cube logo and favicon for the header of the documentation site.
 
 ## docs/assets/icons16
 

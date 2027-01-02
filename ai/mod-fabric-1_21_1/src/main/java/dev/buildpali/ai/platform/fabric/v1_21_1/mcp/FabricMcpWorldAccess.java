@@ -148,7 +148,7 @@ public class FabricMcpWorldAccess implements McpWorldAccess {
      */
     static CompletableFuture<List<ChangeSet>> undoInTurn(OwnedBuilder b, int times, HistoryService history) {
         String id = b.getUuidAsString();
-        FabricWorldAccess world = FabricWorldAccess.forPlayer(b.getServerWorld(), id);
+        FabricWorldAccess world = FabricWorldAccess.forPlayer(b.getServerWorld(), b);
         CompletableFuture<List<ChangeSet>> done = new CompletableFuture<>();
         SessionEditRunner.uncounted(b, () -> CompletableFuture.runAsync(() -> {
             try {

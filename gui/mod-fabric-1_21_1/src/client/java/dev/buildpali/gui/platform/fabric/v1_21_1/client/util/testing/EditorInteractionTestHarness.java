@@ -116,7 +116,7 @@ public final class EditorInteractionTestHarness {
 
     // --------------------------------------------------------------- registration
     public static void register() {
-        if (!Boolean.getBoolean("buildpali.editorTest")) return;
+        if (!InputGate.harnessRequested()) return;
         LOGGER.info("[EditorTest] Editor Interaction Regression Harness ENABLED (-Dbuildpali.editorTest=true)");
         // the real mouse and keyboard left out for the run: someone at the computer does not move its cursor, press
         // its buttons or hold its keys
@@ -132,7 +132,12 @@ public final class EditorInteractionTestHarness {
             if (!c.isWindowFocused()) markFocused(c);
             holdWindow(c);
         });
-        ClientTickEvents.END_CLIENT_TICK.register(EditorInteractionTestHarness::tick);
+        if (HarnessPairClient.wanted()) {
+            HarnessPairClient.listen();
+            ClientTickEvents.END_CLIENT_TICK.register(HarnessPairClient::tick);
+        } else {
+            ClientTickEvents.END_CLIENT_TICK.register(EditorInteractionTestHarness::tick);
+        }
         // the matrices the world was really drawn with, for viewport.cursor_ray_on_cursor
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.END.register(ctx -> {
             worldProj.set(ctx.projectionMatrix());

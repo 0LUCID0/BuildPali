@@ -925,6 +925,13 @@ public final class ClipboardCases {
                 MouseCases.stepUntil(2, 60, () -> bpJobs() == 0);
                 MouseCases.step(2, () -> {
                     if (!serverHas(from, "minecraft:stone") || !serverHas(from.add(1, 0, 0), "minecraft:gold_block")) opsProblems.add("expr() did not set stone and gold");
+                    // No intervening pattern bind: copy a strict subset from this brand new clipboard.
+                    AliasArgCases.run("/bp clipboard copy");
+                    select(from, from.add(1, 0, 0));
+                    AliasArgCases.run("/bp clipboard copy mask=clipboard()");
+                    int held = onServer(s -> BuildPaliCoreFabricMod.getPlayerClipboard(MC.player.getUuidAsString()).getBlockCount(), -1);
+                    if (held != 2) opsProblems.add("copy mask=clipboard() kept " + held + " blocks instead of two");
+                    select(from, from.add(2, 0, 0));
                     opsSeen.append(" copy=").append(AliasArgCases.run("/bp clipboard copy biomes=true"));
                     opsSeen.append(" paste=").append(AliasArgCases.run("/bp clipboard paste mask=gold_block biomes=true at=" + to.getX() + "," + to.getY() + "," + to.getZ()));
                 });

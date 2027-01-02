@@ -83,7 +83,7 @@ public final class EntityGizmoRenderer {
         BufferBuilder bb = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
         boolean drewAnything = false;
 
-        // Subtle clickable center dots on nearby Display / ArmorStand / Marker entities
+        // Subtle clickable center dots on nearby displays and armor stands
         for (Entity e : mc.world.getEntities()) {
             if (!EntityGizmoController.isManageable(e)) continue;
             if (e.squaredDistanceTo(cam) > MARKER_RANGE_SQ) continue;
@@ -119,25 +119,13 @@ public final class EntityGizmoRenderer {
             String grabKind = grabbing && activeHit != null ? activeHit.kind() : null;
             int grabAxis = grabbing && activeHit != null ? activeHit.axis() : -1;
 
-            // Wireframe & face scale plates always hug the single BlockDisplayEntity's local frame (scale has no shear).
-            org.joml.Quaternionf localRot = selected.size() == 1 ? EntityGizmoController.blockDisplayRotation(selected.get(0)) : null;
-            Matrix4f lm = localRot == null ? m : new Matrix4f(m)
-                .translate((float) localLay.center[0], (float) localLay.center[1], (float) localLay.center[2])
-                .rotate(localRot)
-                .translate((float) -localLay.center[0], (float) -localLay.center[1], (float) -localLay.center[2]);
+            // Wireframe & face scale plates always follow a single entity's own axes (scale has no shear).
+            Matrix4f lm = turned(m, localLay, EntityGizmoController.sizeRotation(selected));
 
             // Move arrows, rotation rings, and drag guide line follow the active space (Local or World).
             org.joml.Quaternionf frameRot = EntityGizmoController.activeGizmoRotation(selected);
-            Matrix4f gm = frameRot == null ? m : new Matrix4f(m)
-                .translate((float) lay.center[0], (float) lay.center[1], (float) lay.center[2])
-                .rotate(frameRot)
-                .translate((float) -lay.center[0], (float) -lay.center[1], (float) -lay.center[2]);
-            Vec3d frameCam = cam;
-            if (frameRot != null) {
-                org.joml.Vector3f rel = new org.joml.Quaternionf(frameRot).conjugate().transform(new org.joml.Vector3f(
-                    (float) (cam.x - lay.center[0]), (float) (cam.y - lay.center[1]), (float) (cam.z - lay.center[2])));
-                frameCam = new Vec3d(lay.center[0] + rel.x, lay.center[1] + rel.y, lay.center[2] + rel.z);
-            }
+            Matrix4f gm = turned(m, lay, frameRot);
+            Vec3d frameCam = EntityGizmoController.localRay(new Vec3d[]{cam, Vec3d.ZERO}, lay, frameRot)[0];
 
             // Thin 12-edge bounding wireframe (replaces decorative floating corner cubes)
             float edgeAlpha = (grabbing ? 0.16f : 0.34f) * alphaScale;
@@ -276,6 +264,9 @@ public final class EntityGizmoRenderer {
         // Whole-stand mode: 3 move arrows + only the Y (yaw) rotation ring (X/Z body rings do nothing on armor stands).
         GizmoLayout lay = EntityGizmoController.currentLayout(List.of(stand), cam);
         float sc = (float) lay.scale;
+        org.joml.Quaternionf facing = EntityGizmoController.activeGizmoRotation(List.of(stand));
+        Matrix4f gm = turned(m, lay, facing);
+        Vec3d own = EntityGizmoController.localRay(new Vec3d[]{cam, Vec3d.ZERO}, lay, facing)[0];
         int grabAxis = grabbing && activeHit != null ? activeHit.axis() : -1;
         if (grabbing && grabAxis >= 0) {
             float[] gc = axisColor[grabAxis];
@@ -283,30 +274,37 @@ public final class EntityGizmoRenderer {
             double[] g0 = lay.center.clone(), g1 = lay.center.clone();
             g0[grabAxis] -= reach;
             g1[grabAxis] += reach;
-            SelectionGizmoRenderer.drawStemLine(bb, m,
+            SelectionGizmoRenderer.drawStemLine(bb, gm,
                 (float) g0[0], (float) g0[1], (float) g0[2],
                 (float) g1[0], (float) g1[1], (float) g1[2],
                 0.022f * sc, gc[0], gc[1], gc[2], 0.85f * alphaScale);
         }
         for (int k = 0; k < 3; k++) {
-            int side = lay.arrowSide(k, cam);
+            int side = lay.arrowSide(k, own);
             boolean act = activeHit != null && "axis".equals(activeHit.kind()) && activeHit.axis() == k;
             float[] c = act ? new float[]{1f, 1f, 1f} : axisColor[k];
             float a = act ? 1.0f : (grabbing ? 0.12f : 0.95f);
             double[] a0 = lay.arrowPoint(k, side, lay.arrowStart());
             double[] a1 = lay.arrowPoint(k, side, lay.arrowShaftEnd());
             double[] tip = lay.arrowPoint(k, side, lay.arrowTip());
-            SelectionGizmoRenderer.drawStemLine(bb, m,
+            SelectionGizmoRenderer.drawStemLine(bb, gm,
                 (float) a0[0], (float) a0[1], (float) a0[2],
                 (float) a1[0], (float) a1[1], (float) a1[2],
                 0.045f * sc, c[0], c[1], c[2], a * alphaScale);
-            SelectionGizmoRenderer.drawCone(bb, m, a1, tip, k, (float) lay.coneRadius(), c[0], c[1], c[2], a * alphaScale);
+            SelectionGizmoRenderer.drawCone(bb, gm, a1, tip, k, (float) lay.coneRadius(), c[0], c[1], c[2], a * alphaScale);
         }
         boolean yawAct = activeHit != null && "ring".equals(activeHit.kind()) && activeHit.axis() == 1;
         float[] yc = yawAct ? new float[]{1f, 1f, 1f} : axisColor[1];
         float ya = yawAct ? 1.0f : (grabbing ? 0.12f : 0.82f);
-        SelectionGizmoRenderer.drawRotationRing(bb, m,
+        SelectionGizmoRenderer.drawRotationRing(bb, gm,
             (float) lay.center[0], (float) lay.center[1], (float) lay.center[2],
             (float) lay.ringRadius(1), (yawAct ? 0.095f : 0.075f) * sc, 1, yc[0], yc[1], yc[2], ya * alphaScale);
+    }
+
+    /** {@code m} turned by {@code by} about the middle of {@code lay}. */
+    private static Matrix4f turned(Matrix4f m, GizmoLayout lay, org.joml.Quaternionf by) {
+        if (by == null) return m;
+        float x = (float) lay.center[0], y = (float) lay.center[1], z = (float) lay.center[2];
+        return new Matrix4f(m).translate(x, y, z).rotate(by).translate(-x, -y, -z);
     }
 }

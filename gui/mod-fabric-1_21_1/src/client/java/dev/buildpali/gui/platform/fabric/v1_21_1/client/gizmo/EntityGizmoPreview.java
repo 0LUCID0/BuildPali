@@ -6,6 +6,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.decoration.DisplayEntity;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.List;
@@ -49,21 +50,17 @@ public final class EntityGizmoPreview {
                 float fx = scaleAxis == -1 || scaleAxis == 0 ? (float) scale : 1f;
                 float fy = scaleAxis == -1 || scaleAxis == 1 ? (float) scale : 1f;
                 float fz = scaleAxis == -1 || scaleAxis == 2 ? (float) scale : 1f;
-                if (e instanceof DisplayEntity.BlockDisplayEntity bd) {
-                    var cur = DisplayEntity.getTransformation(bd.getDataTracker()).getScale();
-                    sx = clampedFactor(cur.x, fx);
-                    sy = clampedFactor(cur.y, fy);
-                    sz = clampedFactor(cur.z, fz);
-                    if (scaleAxis >= 0 && scaleAxis <= 2 && anchorSign != 0) {
-                        float oldS = cur.get(scaleAxis);
-                        float factor = scaleAxis == 0 ? sx : (scaleAxis == 1 ? sy : sz);
-                        float deltaS = oldS * (factor - 1f);
-                        localShift = (anchorSign > 0 ? 0.5f : -0.5f) * deltaS;
-                    }
-                } else {
-                    sx = fx;
-                    sy = fy;
-                    sz = fz;
+                DisplayEntity d = (DisplayEntity) e;
+                var pose = DisplayEntity.getTransformation(d.getDataTracker());
+                var cur = pose.getScale();
+                sx = clampedFactor(cur.x, fx);
+                sy = clampedFactor(cur.y, fy);
+                sz = clampedFactor(cur.z, fz);
+                if (scaleAxis >= 0 && scaleAxis <= 2 && anchorSign != 0) {
+                    float factor = scaleAxis == 0 ? sx : (scaleAxis == 1 ? sy : sz);
+                    Vector3f shift = new Quaternionf(pose.getLeftRotation()).conjugate().transform(new Vector3f(pose.getTranslation()));
+                    localShift = DisplayModelBox.of(d).moved(scaleAxis, anchorSign, shift.get(scaleAxis),
+                        cur.get(scaleAxis), cur.get(scaleAxis) * factor);
                 }
             }
             Vec3d target = pivot == null ? e.getPos() : EntityGizmoMath.about(e.getPos(), pivot, turn, scale);
@@ -120,8 +117,8 @@ public final class EntityGizmoPreview {
         pushed = true;
         matrices.translate(x + left.x, y + left.y, z + left.z);
         if (!arrived) {
-            Quaternionf localRot = EntityGizmoController.blockDisplayRotation(e);
-            if (localRot != null && !way.unitScale()) {
+            if (e instanceof DisplayEntity && !way.unitScale()) {
+                Quaternionf localRot = EntityGizmoController.ownRotation(e);
                 matrices.multiply(localRot);
                 if (way.localShift() != 0f) {
                     float ox = way.anchorAxis() == 0 ? way.localShift() : 0f;

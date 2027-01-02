@@ -19,7 +19,7 @@ public class EditorToolInteractionState extends EditorSelectionState {
     public boolean autoSave = true;
     public int speedTenths = 10;
 
-    /** Rotational symmetry about the origin's vertical axis: 1 (off), 2 or 4 copies. */
+    /** Slices of the symmetry about the origin's vertical axis; 1 is off. */
     public int symmetryRotation = 1;
 
     public boolean anyMirror() { return mirrorX || mirrorY || mirrorZ || symmetryRotation > 1; }

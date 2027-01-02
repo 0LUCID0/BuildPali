@@ -35,7 +35,7 @@ Globs are relative to this folder. A `FILES.md` in a deeper folder is checked fi
 - `docs/javascripts/bp-grammar-preview.js` — Pattern and mask previews on the docs site's grammar pages: options on one side, the computed picture and its command on the other.
 - `docs/assets/grammar-preview.json` — What the docs site's pattern and mask previews show, computed by GrammarPreviewTest with the real patterns and masks (copied from its output, never edited).
 - `docs/spec/command-examples.json` — Example values for every command argument, which the docs site's command search offers; GivenCommandsTest puts each through the command tree.
-- `docs/assets/logo.svg` — Vector BuildPali cube logo and favicon for the MkDocs Material documentation header.
+- `docs/assets/logo.png` — BuildPali cube logo and favicon for the header of the documentation site.
 - `docs/assets/images/*.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the buttons at the top of the READMEs that open the docs in each language (`lang-*`).
 - `docs/assets/images/en/*.svg` — English architectural and workflow diagrams embedded in the English user guides.
 - `docs/assets/images/*.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.

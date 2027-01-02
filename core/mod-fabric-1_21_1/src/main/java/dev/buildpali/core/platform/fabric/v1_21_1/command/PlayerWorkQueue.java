@@ -1,6 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command;
 
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import dev.buildpali.core.logic.history.HistoryServiceImpl;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
@@ -61,7 +62,12 @@ public class PlayerWorkQueue {
 
     /** A job not started yet: whose, where it may write, what it is and how big (for the job list), and the job. */
     public record Waiting(PlayerWorkQueue queue, JobFootprint footprint, String label, long estimatedBlocks,
-                          long issuedAt, Runnable marker, OneEdit edit, boolean atOnce, Consumer<Slot> job) {}
+                          long issuedAt, Runnable marker, OneEdit edit, boolean atOnce, Consumer<Slot> job) {
+        /** A cancellation has already removed its history step. Its compensation must still run. */
+        private boolean mayDiscard() {
+            return !"cancel".equals(label);
+        }
+    }
 
     /** The edit the jobs this thread issues now belong to, or null: each is its own. */
     private static final ThreadLocal<OneEdit> ISSUING = new ThreadLocal<>();
@@ -71,6 +77,7 @@ public class PlayerWorkQueue {
      * ended or was taken off the queue, so nothing is open while they wait and nothing stays open when they are cancelled.
      */
     public final class OneEdit implements AutoCloseable {
+        private final ServerPlayerEntity by;
         private final String description;
         /** An edit around this one, which its jobs belong to. */
         private final OneEdit outer = ISSUING.get();
@@ -79,7 +86,8 @@ public class PlayerWorkQueue {
         /** Its jobs that had ended already are taken back once the last one has. */
         private volatile boolean cancelled;
 
-        private OneEdit(String description) {
+        private OneEdit(ServerPlayerEntity by, String description) {
+            this.by = by;
             this.description = description;
             if (outer == null) ISSUING.set(this);
         }
@@ -118,7 +126,7 @@ public class PlayerWorkQueue {
             if (history == null) return;
             if (cancelled && history instanceof HistoryServiceImpl kept) {
                 HistoryServiceImpl.Dropped done = kept.dropCompound(playerId);
-                if (done != null) takeBack(kept, done);
+                if (done != null) takeBack(kept, done, by);
             } else {
                 history.endCompound(playerId);
             }
@@ -129,10 +137,10 @@ public class PlayerWorkQueue {
      * Undoes what the jobs of a cancelled edit had written before it was cancelled, as the player's next job: others may
      * have built there since those ended, and their cells stay.
      */
-    private void takeBack(HistoryServiceImpl history, HistoryServiceImpl.Dropped done) {
+    private void takeBack(HistoryServiceImpl history, HistoryServiceImpl.Dropped done, ServerPlayerEntity by) {
         MinecraftServer server = BuildPaliCoreFabricMod.getServer();
         if (server == null) return;
-        var world = FabricWorldAccess.forPlayer(server.getOverworld(), playerId);   // each step goes to the world it was made in
+        var world = FabricWorldAccess.forPlayer(server.getOverworld(), by);   // each step goes to the world it was made in
         issue(JobFootprint.UNKNOWN, "cancel", -1, slot -> CompletableFuture
             .supplyAsync(() -> history.takeBack(playerId, done, world))
             .whenComplete((blocks, e) -> {
@@ -157,9 +165,9 @@ public class PlayerWorkQueue {
         });
     }
 
-    /** Until it is closed, the jobs this thread issues for this player are one edit to undo. */
-    public OneEdit oneEdit(String description) {
-        return new OneEdit(description);
+    /** Until it is closed, the jobs this thread issues for {@code player} are one edit to undo. */
+    public static OneEdit oneEdit(ServerPlayerEntity player, String description) {
+        return getOrCreate(player.getUuidAsString()).new OneEdit(player, description);
     }
 
     // Instance state
@@ -200,9 +208,9 @@ public class PlayerWorkQueue {
             this.atOnce = atOnce;
         }
 
-        /** An undo or redo: half of one is no state the history knows, so it can be neither cancelled nor stopped. */
+        /** An undo, redo or compensation must finish once started. */
         private boolean runsToItsEnd() {
-            return label.equals("undo") || label.equals("redo");
+            return label.equals("undo") || label.equals("redo") || label.equals("cancel");
         }
 
         private synchronized Boolean registered() {
@@ -318,7 +326,7 @@ public class PlayerWorkQueue {
      *
      * @param running jobs that were running: a cancelled one says what it took back once it has
      * @param waiting jobs taken off the queue, which had written nothing
-     * @param whole   undos and redos, which run to their end
+     * @param whole   undos, redos and compensations that must finish
      * @param blocks  blocks the stopped jobs had changed, which stay
      */
     public record Ended(int running, int waiting, int whole, int blocks) {}
@@ -343,15 +351,23 @@ public class PlayerWorkQueue {
     /** {@link #endCurrent} for every edit of the player, those waiting too. */
     public Ended endAll(boolean keep) {
         Set<OneEdit> edits = new HashSet<>();
-        int waiting;
+        int waiting = 0, protectedJobs = 0;
         synchronized (ADMISSION) {
-            for (Waiting w : WAITING) if (w.queue == this && w.edit != null) edits.add(w.edit);
+            for (Waiting w : WAITING) {
+                if (w.queue != this) continue;
+                if (!w.mayDiscard()) {
+                    protectedJobs++;
+                    continue;
+                }
+                if (!waitingQueue.remove(w.marker)) continue;
+                waiting++;
+                if (w.edit != null) edits.add(w.edit);
+            }
             for (Slot s : running) if (s.edit != null) edits.add(s.edit);
-            waiting = waitingQueue.size();
-            waitingQueue.clear();
         }
         if (current != null) edits.add(current);
-        return end(List.copyOf(running), edits, waiting, keep);
+        Ended ended = end(List.copyOf(running), edits, waiting, keep);
+        return new Ended(ended.running, ended.waiting, ended.whole + protectedJobs, ended.blocks);
     }
 
     private Ended end(Slot slot, boolean keep) {
@@ -359,7 +375,7 @@ public class PlayerWorkQueue {
         int waiting = 0;
         if (edit != null) {
             synchronized (ADMISSION) {
-                for (Waiting w : WAITING) if (w.edit == edit && waitingQueue.remove(w.marker)) waiting++;
+                for (Waiting w : WAITING) if (w.edit == edit && w.mayDiscard() && waitingQueue.remove(w.marker)) waiting++;
             }
         }
         List<Slot> slots = slot == null ? List.of() : edit == null ? List.of(slot) : running.stream().filter(s -> s.edit == edit).toList();
@@ -415,6 +431,7 @@ public class PlayerWorkQueue {
     static Ahead ahead(List<String> labels) {
         int edits = 0, undone = 0;
         for (String label : labels) {
+            if ("cancel".equals(label)) continue;
             if ("undo".equals(label)) {
                 if (edits == 0) continue;   // it takes back an edit already in the history
                 edits--;
