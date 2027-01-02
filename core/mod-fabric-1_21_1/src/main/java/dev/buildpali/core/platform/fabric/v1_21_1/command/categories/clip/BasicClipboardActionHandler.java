@@ -102,7 +102,7 @@ public final class BasicClipboardActionHandler {
                 syncGhost(player);
             };
             int n = SessionEditRunner.reporting(report, () -> ClipboardEngine.copy(player, cut, entities,
-                maskText == null ? null : MaskParser.parse(maskText), fill));
+                maskText == null ? null : MaskParser.parse(maskText), fill, options.flag("biomes")));
             if (n == ClipboardEngine.ERR_NO_SELECTION) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
                 return 0;
@@ -152,7 +152,10 @@ public final class BasicClipboardActionHandler {
         "skipair", CommandOptions.Kind.BOOLEAN,
         "origin", CommandOptions.Kind.BOOLEAN,
         "corner", CommandOptions.Kind.BOOLEAN,
-        "moveselection", CommandOptions.Kind.BOOLEAN);
+        "moveselection", CommandOptions.Kind.BOOLEAN,
+        "selectonly", CommandOptions.Kind.BOOLEAN,
+        "biomes", CommandOptions.Kind.BOOLEAN,
+        "mask", CommandOptions.Kind.VALUE);
 
     public static int executePaste(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
@@ -161,7 +164,8 @@ public final class BasicClipboardActionHandler {
 
     /**
      * Pastes what {@code which} gives: its copy point where the player stands, or its smallest corner with {@code corner}
-     * (there) or {@code at} (at that place), or where it was copied from with {@code origin}.
+     * (there) or {@code at} (at that place), or where it was copied from with {@code origin}. With {@code selectonly} no
+     * block is written: the selection goes where the paste would.
      */
     public static int paste(CommandContext<ServerCommandSource> ctx, Supplier<Clipboard> which, CommandOptions options) {
         ServerCommandSource source = ctx.getSource();
@@ -173,22 +177,40 @@ public final class BasicClipboardActionHandler {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.option.not_together", "word", (at != null ? "at" : "corner") + ", origin"));
             return 0;
         }
+        String maskText = options.value("mask", null);
+        if (maskText != null && CommandExecutionHelper.prepareMask(source, maskText) == null) return 0;
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
             String uuid = player.getUuidAsString();
             BlockPos3i here = ClipboardEngine.standing(player);
             int[] result = {1};
-            ClipboardEngine.pasteInTurn(player, which,
-                cb -> at != null ? BlockPos3i.of(at[0], at[1], at[2])
-                    : atOrigin && cb.getOrigin() != null ? cb.getOrigin()
-                    : corner ? here : ClipboardEngine.relativeTo(here, cb), ignoreAir, (cb, target, n) -> {
+            Function<Clipboard, BlockPos3i> where = cb -> at != null ? BlockPos3i.of(at[0], at[1], at[2])
+                : atOrigin && cb.getOrigin() != null ? cb.getOrigin()
+                : corner ? here : ClipboardEngine.relativeTo(here, cb);
+            if (options.flag("selectonly")) {
+                int n = ClipboardEngine.inTurn(player, () -> {
+                    Clipboard cb = which.get();
+                    if (cb == null || cb.getBlockCount() == 0) {
+                        source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.empty"));
+                        return 0;
+                    }
+                    selectPasted(uuid, cb, where.apply(cb));
+                    source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.paste.selected"), false);
+                    return 1;
+                });
+                return n == SessionEditRunner.QUEUED ? 1 : n;
+            }
+            Clipboard[] whole = {null};   // what is selected afterwards: all of it, whatever the mask left out
+            ClipboardEngine.pasteInTurn(player, () -> ClipboardEngine.part(player, whole[0] = which.get(),
+                    maskText == null ? null : MaskParser.parse(maskText), options.flag("biomes")), where, ignoreAir, (cb, target, n) -> {
                     if (n < 0) {
+                        boolean held = whole[0] != null && whole[0].getBlockCount() > 0;
                         if (n != ClipboardEngine.REFUSED) source.sendError(BuildPaliCoreFabricMod.msg(n == ClipboardEngine.ERR_TOO_LARGE
-                            ? "msg.clipboard.too_large" : "msg.clipboard.empty"));
+                            ? "msg.clipboard.too_large" : held ? "msg.clipboard.no_match" : "msg.clipboard.empty"));
                         result[0] = 0;
                         return;
                     }
-                    if (selectPasted) selectPasted(uuid, cb, target);
+                    if (selectPasted) selectPasted(uuid, whole[0], target);
                     source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(
                         "msg.paste.success", "count", String.valueOf(n)), false);
                 });

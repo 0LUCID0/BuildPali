@@ -44,7 +44,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Checks the commands BuildPali itself hands out (help examples, AI prompt, messages, code, the docs site's command search) against the live tree and
- * parsers, so a renamed command or an old spelling cannot stay behind in a text.
+ * parsers, so a text cannot hold a command or a spelling that does not exist.
  */
 class GivenCommandsTest {
 
@@ -114,6 +114,7 @@ class GivenCommandsTest {
             for (String key : texts.keySet()) {
                 if (!key.matches("help\\.syntax\\.(mask|pattern)\\.\\d+")) continue;
                 String line = texts.get(key).getAsString();
+                if (line.startsWith("at=")) continue;   // options for the end of a command, not a pattern
                 for (String token : line.substring(0, line.lastIndexOf('|')).split(" {2,}")) {
                     // numbers in another unit stand where a number does
                     if (token.startsWith("percent(")) token = "chance(" + token + ")";

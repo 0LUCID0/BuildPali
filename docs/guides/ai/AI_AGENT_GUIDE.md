@@ -1,213 +1,104 @@
-# AI Agent 명령어 및 히스토리 시스템 가이드
+# AI 에이전트 · 플래너 · MCP 서버
 
 > AI 기능은 아직 준비 중입니다. 명령과 설정이 바뀔 수 있습니다.
 
-## 개요
-
-AI 모듈에 두 가지 주요 기능이 있습니다:
-
-1. **AI Agent** (`/bp ai agent`): AI가 자동으로 명령어를 생성하고 실행하는 명령어
-2. **AI 명령어 히스토리**: 실행된 AI 명령어의 히스토리 관리 시스템
+AI 모듈을 함께 설치하면, 짓고 싶은 것을 말로 적었을 때 BuildPali가 `/bp` 명령으로 바꿔 지어 줍니다. 먼저 모델을 연결하세요: [AI 모델 연결하기](LOCAL_LLM_GUIDE.md).
 
 ---
 
-## AI Agent 명령어
-
-### 명령어 형식
-```
-/bp ai agent <프롬프트>
-```
-
-### 특징
-- **자동 실행**: 순차적으로 자동으로 명령어를 실행합니다
-- **진행 상황 표시**: 실시간으로 각 단계의 진행 상황을 보여줍니다
-- **히스토리 기록**: 실행된 모든 명령어를 히스토리에 자동으로 기록합니다
-- **빠른 건축**: 여러 단계의 건축 명령어를 한 번에 자동 실행합니다
-
-### 사용 예시
-
-#### 예시 1: 간단한 건축
-```
-/bp ai agent "큰 돌 구조물을 만들어줘"
-```
-결과:
-```
-[AI] 건축 계획:
- 1. gen sphere stone 20
- 2. edit set cobblestone
- 
-[AI] (1/2) 장식 요소를 추가하고 있습니다... /bp generate sphere stone 20
-[AI] (2/2) 마감재를 적용하고 있습니다... /bp edit set cobblestone
-[AI] 건축 완료! 멋진 건축물이 만들어졌습니다! 
-[AI] /bp ai history로 언제든 되돌릴 수 있습니다.
-```
-
-#### 예시 2: 복잡한 건축
-```
-/bp ai agent "2층 목재 집을 지어줘"
-```
-
-#### 예시 3: 건축 수정
-```
-/bp ai agent "이전 구조에 창문을 추가해줘"
-```
-
----
-
-## AI 명령어 히스토리
-
-### 히스토리 명령어 형식
-```
-/bp ai history <subcommand>
-```
-
-### 서브 명령어
-
-#### 1. 히스토리 보기
-```
-/bp ai history list
-```
-예시 결과:
-```
-[AI] 명령어 히스토리:
-[AI] Undo: 5 | Redo: 0
-[AI] 1. [14:30:25] gen sphere stone 20 (gen sphere stone 20)
-[AI] 2. [14:31:10] edit set cobblestone (edit set cobblestone)
-[AI] 3. [14:32:45] gen cylinder oak_log 5 10 (gen cylinder oak_log 5 10)
-[AI] 4. [14:33:20] shape stairs stone 5 (shape stairs stone 5)
-[AI] 5. [14:34:00] edit fill dirt (edit fill dirt)
-```
-
-#### 2. 마지막 명령어 되돌리기
-```
-/bp ai history undo
-```
-결과:
-```
-[AI] 되돌림: [14:34:00] edit fill dirt (edit fill dirt)
-[AI] 실행된 명령어: /bp edit set dirt
-[AI] 이 명령어는 /bp history로 확인할 수 있습니다.
-```
-
-#### 3. 마지막 되돌린 명령어 다시 실행
-```
-/bp ai history redo
-```
-결과:
-```
-[AI] 다시 실행: [14:34:00] edit fill dirt (edit fill dirt)
-[AI] 명령어 재실행 완료.
-```
-
-#### 4. 히스토리 초기화
-```
-/bp ai history clear
-```
-결과:
-```
-[AI] 명령어 히스토리가 초기화되었습니다.
-```
-
----
-
-## 사용 시나리오
-
-### 시나리오 1: 반복적인 수정
+## 1. 건축 부탁하기
 
 ```bash
-# 1단계: Agent로 초기 건축
-/bp ai agent "돌 집을 지어줘"
-
-# 2단계: 결과 확인
-(게임 내에서 결과 확인)
-
-# 3단계: 마음에 안 들면 되돌리기
-/bp ai history undo
-
-# 4단계: 다른 요청으로 다시 실행
-/bp ai agent "나무 집을 지어줘"
-
-# 5단계: 히스토리에서 이전 명령어 다시 실행
-/bp ai history redo
+/bp ai agent "2층 참나무 집을 지어줘"     # 계획을 세워 보여 줌
+/bp ai approve                            # 승인하고 짓기
+/bp ai reject                             # 계획 버리기
 ```
 
-### 시나리오 2: 복잡한 프로젝트
+- 승인하기 전에는 아무것도 짓지 않습니다. 묻지 않고 바로 짓게 하려면 `/bp ai configuration autoexecute on`을 쓰고, `buildpali.ai.autoexecute` 권한도 있어야 합니다.
+- AI는 내가 쓸 수 있는 `/bp` 명령만 씁니다. `/op` 같은 서버 명령은 실행하지 못합니다.
+- 정해진 곳에만 짓게 하려면 먼저 영역을 선택하세요.
+- 짓지 않고 묻기만 하려면 `/bp ai chat "심층암에 어울리는 블록은?"`처럼 씁니다.
+
+크기, 재료, 자리를 짧고 정확하게 적을수록 잘 됩니다.
+
+---
+
+## 2. AI가 지은 것 되돌리기
 
 ```bash
-# 1단계: 큰 구조 생성
-/bp ai agent "5x5x5 크기의 성을 지어줘"
-
-# 2단계: 히스토리 확인
-/bp ai history list
-
-# 3단계: 개별 단계별로 되돌리기
-/bp ai history undo
-/bp ai history undo
-
-# 4단계: 수정된 버전으로 다시 진행
-/bp ai agent "5x5x5 성에 문을 추가해줘"
+/bp ai history undo          # AI가 마지막으로 지은 것 전부
+/bp ai history undo 3        # 마지막 AI 명령 세 개 (1~50)
+/bp ai history redo          # 되돌린 것을 다시 실행
+/bp ai history list          # 최근 AI 명령
+/bp ai history clear         # 목록 비우기
 ```
 
----
-
-## 다중 사용 시나리오
-
-### 추천하는 사용법
-1. **작은 작업부터 시작**: 처음에는 제한된 영역에서 시작
-2. **히스토리 확인**: 자주 `/bp ai history list`로 상태 확인
-3. **정기적 초기화**: 완료된 프로젝트는 `/bp ai history clear`로 초기화
-4. **선택 영역 활용**: 큰 영역에서는 미리 선택 영역 지정 후 ai agent 사용
-
-### 주의사항
-1. **자동 실행**: agent 명령어는 승인 없이 즉시 실행되므로 실수할 수 있음
-2. **대량 변경**: 큰 건축은 generate로 미리 확인 후 실행 권장
-3. **백업**: 중요한 건축은 미리 클립보드에 저장해두기
-4. **명령어 이해**: AI가 생성하는 명령어가 정확한지 히스토리로 확인
+목록은 사람마다 따로이고 명령 100개까지 남습니다. AI의 편집은 보통 기록에도 있어서 `/bp history undo`로도 되돌릴 수 있습니다.
 
 ---
 
-## 기술 사양
+## 3. 큰 건축을 단계로 나누기
 
-### 히스토리 저장
-- **최대 크기**: 플레이어당 100개 명령어
-- **정보 저장**: 명령어, 타임스탬프, 설명
-- **메모리**: 플레이어별로 따로 관리
+```bash
+/bp ai plan start "언덕 위 망루와 안뜰 담장"
+/bp ai plan refine "지붕은 심층암 타일로"     # 계획 고치기
+/bp ai plan finalize                          # 계획 확정
+/bp ai plan execute                           # 지금 단계 짓기
+/bp ai plan next                              # 다음 단계로
+/bp ai plan status                            # 어디까지 왔는지
+/bp ai plan auto on                           # 단계를 이어서 자동으로
+```
 
-### 성능
-- **응답 시간**: < 50ms
-- **메모리 오버헤드**: 플레이어당 약 10KB
-- **스레드 안전**: 모든 히스토리 작업은 동기화됨
+벽이나 지붕처럼 한 부분만 맡기려면 모듈 하나를 실행하고, 여러 부분을 차례로 맡기려면 파이프라인을 실행합니다.
 
----
+```bash
+/bp ai module list
+/bp ai module run <id> <목표>
+/bp ai pipeline list
+/bp ai pipeline run <프리셋> <목표>
+```
 
-## 향후 계획
-
-- [ ] 명령어별 예상 실행 시간 표시
-- [ ] 부분 되돌리기 (특정 명령어만 선택)
-- [ ] 히스토리 저장/로드 (세션 유지)
-- [ ] 다중 브랜치 히스토리 (여러 경로 탐색)
-- [ ] AI 예측 모드 (AI가 다음 단계 제안)
-
----
-
-## 문제 해결
-
-### Q: agent 명령어가 실행되지 않음
-A: 다음을 확인하세요:
-1. OpenAI API 키 설정: `/bp ai configuration apikey <키>`
-2. 또는 로컬 LLM 활성화: `/bp ai configuration uselocal on`
-3. 상태 확인: `/bp ai status`
-
-### Q: 히스토리가 비어있음
-A: 아직 agent 명령어를 실행하지 않았을 수 있습니다. 
-- 먼저 `/bp ai agent "간단한 작업"`을 실행해보세요.
-
-### Q: 실수로 잘못된 명령어 실행함
-A: `/bp ai history undo`로 마지막 명령어를 되돌릴 수 있습니다.
-- 여러 단계 되돌리기: 여러 번 실행
+`/bp ai evaluate`는 선택한 건축물을 평가합니다.
 
 ---
 
-## 내부 구조 (개발자용)
+## 4. 다른 프로그램 연결하기 (MCP 서버) { #mcp }
 
-`:ai:logic`의 패키지 구성은 [`ai/README.md`](../../../ai/README.md)의 패키지 지도를, 각 패키지의 책임은 그 패키지의 `package-info.java`를 보세요. 이 가이드는 사용법만 다룹니다.
+Claude Desktop, Cursor 같은 AI 프로그램이나 직접 만든 도구가 MCP로 연결해 함께 지을 수 있습니다. 연결한 프로그램은 자기 이름을 가진 다른 플레이어처럼 움직이고, 허락한 사람(주인)보다 많은 일을 하지 못하며, 주인이 게임에 있을 때만 움직입니다.
+
+```bash
+/bp ai mcp start                       # 이 컴퓨터에서 오는 연결만 받기 (포트 25580)
+/bp ai mcp key add cursor propose      # 프로그램 허락. 열쇠는 이때 한 번만 보임 (눌러서 복사)
+/bp ai mcp key list                    # 내가 허락한 프로그램
+/bp ai mcp key level cursor selection  # 단계 바꾸기
+/bp ai mcp proposals                   # 승인을 기다리는 제안
+/bp ai mcp apply 1                     # 제안을 승인하고 짓기
+/bp ai mcp reject 1                    # 거절
+/bp ai mcp undo cursor                 # 그 프로그램의 마지막 편집 되돌리기
+/bp ai mcp key remove cursor           # 연결 끊기
+/bp ai mcp stop
+```
+
+| 단계 | 스스로 하는 일 |
+|---|---|
+| `look` | 블록을 읽기만 함 |
+| `propose` (기본) | 편집을 제안하고, 내가 승인하면 적용 |
+| `selection` | 내가 선택한 영역 안에서는 스스로 편집하고, 밖은 제안 |
+| `owner` | 내가 할 수 있는 만큼 스스로 편집 |
+
+연결을 끊기 전에 되돌릴 편집이 있으면 먼저 되돌리세요. 끊은 뒤에는 이름으로 찾을 수 없습니다.
+
+---
+
+## 문제 해결 { #troubleshooting }
+
+- **아무 일도 일어나지 않거나 API 키를 달라고 함**: `/bp ai status`로 연결을 확인하고 [AI 모델 연결하기](LOCAL_LLM_GUIDE.md)의 문제 해결을 보세요.
+- **계획이 마음에 들지 않음**: `/bp ai reject` 뒤에 크기와 재료를 적어 다시 부탁하세요.
+- **잘못 지음**: `/bp ai history undo`.
+
+## 관련 문서
+
+- [AI 모델 연결하기](LOCAL_LLM_GUIDE.md)
+- [서버 관리 가이드](../user-guides/SERVER_ADMIN_GUIDE.md): `buildpali.ai` 권한
+- [설계도 · 기록 가이드](../user-guides/SCHEMATIC_AND_HISTORY_GUIDE.md): 되돌리는 다른 방법
+- [명령 안내](../user-guides/COMMAND_GUIDE.md): `/bp ai` 명령 전체

@@ -58,8 +58,8 @@
 | [`docs/guides/SMOOTH_BRUSH_DESIGN.md`](guides/SMOOTH_BRUSH_DESIGN.md) | (설계, 구현) 표면 다듬기 브러시: 결함만 고치고 부피·모서리·재료를 지키는 이유, 높이맵·3D 방식, 만들며 바꾼 것과 남은 것 |
 | [`docs/guides/LIGHT_PLACEMENT_DESIGN.md`](guides/LIGHT_PLACEMENT_DESIGN.md) | (설계, 1차 구현) 광원 배치 도구: 목표 최소 블록 빛을 가장 적은 광원으로, 실제 빛 퍼뜨리기로 잰 범위의 집합 덮기, 잰 품질, 곡면 안팎, 빛 정확성 검증 |
 | [`docs/guides/networking/PACKET_SPECIFICATION.md`](guides/networking/PACKET_SPECIFICATION.md) | 클라이언트-서버 CustomPayload 패킷 규격, 청크 분할 전송, Netty 버퍼 한도 |
-| [`docs/guides/ai/AI_AGENT_GUIDE.md`](guides/ai/AI_AGENT_GUIDE.md) | `/bp ai` 명령 사용법(내부 구조는 `ai/README.md`) |
-| [`docs/guides/ai/LOCAL_LLM_GUIDE.md`](guides/ai/LOCAL_LLM_GUIDE.md) | Ollama / 로컬 LLM 및 VLM 엔드포인트 연동 설정 |
+| [`docs/guides/ai/AI_AGENT_GUIDE.md`](guides/ai/AI_AGENT_GUIDE.md) | AI에게 건축 부탁하기, 되돌리기, 단계로 나누기, MCP 서버(내부 구조는 `ai/README.md`) |
+| [`docs/guides/ai/LOCAL_LLM_GUIDE.md`](guides/ai/LOCAL_LLM_GUIDE.md) | Ollama·LM Studio·OpenAI 모델 고르기와 연결 |
 | [`docs/guides/ai/MCP_SERVER_DESIGN.md`](guides/ai/MCP_SERVER_DESIGN.md) | (설계 제안) BP를 MCP 도구 서버로: 도구 목록, 권한·승인, 전송·인증, 스키마 버전 |
 
 ## 3. 사용자 가이드 및 모듈 README
@@ -67,7 +67,7 @@
 | 문서 | 책임 범위 (Responsibility) |
 |------|---------------------------|
 | [`docs/index.md`](index.md) | GitHub Pages 공식 사용자 문서 홈 (한국어): 빌드빨리 정체성, 실제 스크린샷 갤러리, 18개 카테고리 전체 지도 |
-| [`docs/en/index.md`](en/index.md) | GitHub Pages 영문 공식 사용자 문서 홈(`/en/`) 및 카테고리별 영문 가이드 모음(`docs/en/guides/`) |
+| [`docs/en/index.md`](en/index.md) | GitHub Pages 영문 공식 사용자 문서 홈(`/en/`) 및 영문 가이드 모음(`docs/en/guides/`). 한국어 메뉴의 모든 쪽에 영어 쪽이 하나씩 있고, 짝은 `docs/javascripts/bp-docs.js`의 `PAGES`에 적습니다 |
 | [`docs/guides/user-guides/GETTING_STARTED.md`](guides/user-guides/GETTING_STARTED.md) | 설치, 모듈 구성, 첫 5분 튜토리얼, `/bp <카테고리>` 문법 및 공통 옵션(`mask=`·`box=`·`at=`·`seed=`·`for=`) |
 | [`docs/guides/user-guides/EDITOR_GUI_GUIDE.md`](guides/user-guides/EDITOR_GUI_GUIDE.md) | 에디터 GUI 사용법: 5영역 화면 구성, 단계 노출, 3D 기즈모, 명령 팔레트, 단면 보기, 단축키 |
 | [`docs/guides/user-guides/COMMAND_GUIDE.md`](guides/user-guides/COMMAND_GUIDE.md) | `/bp` 명령어 종합 예시 레퍼런스 |

@@ -43,7 +43,7 @@ Every button, 3D gizmo drag, and brush stroke in the <kbd>Right Shift</kbd> Edit
 
 ## Commands & Editor GUI: Exact 1:1 Symmetry
 
-WorldEdit gives you commands only; Axiom gives you a visual editor only. BuildPali mirrors **every command (`/bp`) and every Editor GUI panel (`Right Shift`) 1:1 on a single server-authoritative engine**:
+WorldEdit is built around commands, with a small on-screen part that shows the selection (CUI); Axiom is built around a visual editor. BuildPali mirrors **every command (`/bp`) and every Editor GUI panel (`Right Shift`) 1:1 on a single server-authoritative engine**:
 
 - Every button, gizmo drag, and tool click displays its canonical `/bp` command in the bottom status bar—click once to copy it into aliases, macros, or `for=` loops.
 - Every `$variable`, alias, and preset pack created via CLI appears live in the **Pattern Editor** and **`Ctrl+P` Command Palette**.
@@ -104,7 +104,7 @@ Filter by category, shape, or color swatch, store slots 1–6, and click `Save $
 
 | GUI Panel Control (`v More` Full) | Matching `/bp` Parameter |
 |---|---|
-| `Square / Hexagon / Round / Triangle` | `shape=` |
+| `Square / Round / Half / Quarter` | `shape=` |
 | `Size (W x D)` · `Levels` | `<width> <depth>` · `levels=` |
 | `Corridor Width` · `Wall thickness` · `Wall height` | `<corridor>` · `<wall>` · `height=` |
 | `Doorway width` · `Loops` · `Upward from below` | `width=` · `loops=` · `up=` |
@@ -284,7 +284,7 @@ Scroll vertically through spawn buttons, coordinates, turn, all 5 toggles, all 6
 
     Keep using `//set`, `//copy`, and `/br` on day one via `we_compat`, or map every Axiom screen to BuildPali.
 
-    [:octicons-arrow-right-24: Migration Guide](guides/MIGRATION_GUIDE.md)
+    [:octicons-arrow-right-24: WorldEdit](guides/FROM_WORLDEDIT.md) · [Axiom](guides/FROM_AXIOM.md)
 
 -   :material-robot-outline:{ .lg .middle } **AI Agent, Local LLM & MCP** <small>In preparation</small>
 
@@ -292,7 +292,7 @@ Scroll vertically through spawn buttons, coordinates, turn, all 5 toggles, all 6
 
     Plan and approve builds with Ollama, LM Studio, or OpenAI, or connect Claude Desktop and Cursor through MCP.
 
-    [:octicons-arrow-right-24: AI & MCP Guide](guides/AI_AND_MCP_GUIDE.md)
+    [:octicons-arrow-right-24: AI Guide](guides/AI_AGENT_GUIDE.md)
 
 -   :material-server-security:{ .lg .middle } **Server Administration**
 
@@ -424,7 +424,7 @@ Scroll vertically through spawn buttons, coordinates, turn, all 5 toggles, all 6
 
     Natural-language build planning with approval gates, multi-step modules/pipelines, local Ollama/LM Studio models, and scoped MCP access for external AI tools.
 
-    [:octicons-arrow-right-24: AI & MCP Guide](guides/AI_AND_MCP_GUIDE.md)
+    [:octicons-arrow-right-24: AI Guide](guides/AI_AGENT_GUIDE.md)
 
 -   :material-help-circle-outline:{ .lg .middle } <span class="bp-cat">help</span> **Command Reference & FAQ**
 

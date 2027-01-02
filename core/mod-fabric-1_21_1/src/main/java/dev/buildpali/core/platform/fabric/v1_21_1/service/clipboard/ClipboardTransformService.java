@@ -87,6 +87,11 @@ public final class ClipboardTransformService {
             }
         }
         out.setEntities(EntityCopies.scaled(EntityCopies.from(min, ClipboardEngine.entitiesOf(current)), f));
+        var biomes = ClipboardBiomes.of(current);
+        if (biomes != null) {
+            out.setBiomes(p -> biomes.apply(BlockPos3i.of(min.getX() + Math.min(w - 1, (int) (p.getX() / f)),
+                min.getY() + Math.min(h - 1, (int) (p.getY() / f)), min.getZ() + Math.min(l - 1, (int) (p.getZ() / f)))));
+        }
         BlockPos3i stood = current.getCopyPoint();
         if (stood != null) {
             out.setCopyPoint(BlockPos3i.of((int) Math.floor((stood.getX() - min.getX()) * f),
@@ -190,6 +195,18 @@ public final class ClipboardTransformService {
                 ? EntityCopies.flipped(world, entities, new int[]{w, h, l}, axis)
                 : EntityCopies.turned(world, entities, new int[]{w, h, l},
                     new int[]{result.getWidth(), result.getHeight(), result.getLength()}, rotAxis, degrees));
+            var biomes = ClipboardBiomes.of(current);
+            if (biomes != null) {
+                var back = ClipboardTransform.Rotation.fromDegrees(360 - rotation.getDegrees());
+                int[] size = {w, h, l}, turned = {result.getWidth(), result.getHeight(), result.getLength()};
+                out.setBiomes(p -> {
+                    int x = p.getX(), y = p.getY(), z = p.getZ();
+                    int[] src = axis != null ? ClipboardTransform.flippedPosition(x, y, z, w, h, l, axis)
+                        : free ? ClipboardTransform.freeSource(x, y, z, size, turned, rotAxis, degrees)
+                        : ClipboardTransform.rotatedPosition(x, y, z, turned[0], turned[1], turned[2], rotAxis, back);
+                    return src == null ? null : biomes.apply(BlockPos3i.of(min.getX() + src[0], min.getY() + src[1], min.getZ() + src[2]));
+                });
+            }
             out.setCopyPoint(turnedPoint(current.getCopyPoint(), min, new int[]{w, h, l},
                 new int[]{result.getWidth(), result.getHeight(), result.getLength()}, axis, rotAxis, degrees));
             Clipboard updated = current.getOrigin() != null ? out.withOrigin(current.getOrigin()) : out;

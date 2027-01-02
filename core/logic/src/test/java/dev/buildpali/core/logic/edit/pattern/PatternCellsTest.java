@@ -69,6 +69,7 @@ class PatternCellsTest {
         held.put(HandPattern.Source.OFFHAND, SimpleBlock.of("minecraft:iron_block"));
         HandPattern.bind(PLAYER, held);
         HandPattern.bindCorner(PLAYER, BlockPos3i.of(0, 1, 0));
+        HandPattern.bindSlots(PLAYER, Collections.singletonMap(5, SimpleBlock.of("minecraft:gold_block")));
         PlayerEditState.bindHotbar(PLAYER, Arrays.asList("minecraft:stone", "minecraft:dirt"));
         PlayerEditState.bindSelection(PLAYER, BlockPos3i.of(0, 0, 0), BlockPos3i.of(7, 3, 0));
         // gold and iron side by side, copied from its first block
@@ -126,6 +127,11 @@ class PatternCellsTest {
         gives("same()", GROUND);
         gives("hand()", "GGGGGGGG", "GGGGGGGG", "GGGGGGGG", "GGGGGGGG");
         gives("offhand()", "IIIIIIII", "IIIIIIII", "IIIIIIII", "IIIIIIII");
+        gives("slot(5)", "GGGGGGGG", "GGGGGGGG", "GGGGGGGG", "GGGGGGGG");
+        gives("slot(6)", GROUND);   // nothing there: the blocks stay
+        // 1 is stone, 3 dirt, 254 was no block
+        gives("expr(x%2*2+1)", "sdsdsdsd", "sdsdsdsd", "sdsdsdsd", "sdsdsdsd");
+        gives("expr(min(y,1)*253+1)", "........", "..T.....", "dddd,,dd", "ssssssss");
         // the block at the first corner, 0,1,0
         gives("pos1()", "dddddddd", "dddddddd", "dddddddd", "dddddddd");
         // one copy, where it was taken from; outside it the blocks stay

@@ -472,6 +472,17 @@ def biomes(s, name, claim, unclaim):
     now("pattern_skips_it", "desert", "mushroom_fields", said(bea, "edit replace stone biome(mushroom_fields)", 2))
     select(ann, (32, 100, 32), (47, 103, 47))
     now("the_owner_may", "plains", "mushroom_fields", said(ann, "edit biome set plains", 2))
+    # a paste takes its own way to the biomes: a copy of savanna laid over the border, by Bea and then by the owner
+    s.rc.cmd("fill 0 100 0 31 103 15 emerald_block")
+    for p in (bea, ann):
+        select(p, (0, 100, 0), (31, 103, 15))
+        said(p, "edit biome set savanna", 2)
+        said(p, "clipboard copy biomes=true", 2)
+    told = said(bea, "clipboard paste biomes=true at=24,100,32", 2)
+    now("paste_skips_it", "plains", "savanna", told)
+    check(f"{name}.biome_paste_says_what_it_left", any("biome cell" in t for t in told), told[-3:])
+    now("paste_of_the_owner", "savanna", "savanna", said(ann, "clipboard paste biomes=true at=24,100,32", 2))
+    s.rc.cmd("fill 0 100 0 31 103 15 air")
     s.rc.cmd("fill 24 100 32 55 103 47 air")
     unclaim(ann)
     ann.close()

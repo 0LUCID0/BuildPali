@@ -26,7 +26,7 @@ A **Pattern** defines *what blocks to place* across every block-placing category
 | Modded block | `create:cogwheel` | Any registered third-party mod block ID |
 | Block state | `oak_stairs[facing=north,half=top]` | Block with explicit properties |
 | Block tag | `#planks`, `#wool`, `#terracotta` | Uniform random pick across all blocks in the tag |
-| Variable / GUI Preset | `$wall`, `$roof.2`, `$(wood)_stairs` | Expands `/bp custom arguments` variables and saved GUI pattern presets |
+| Variable / GUI Preset | `$wall`, `$roof[1]`, `$(wood)_stairs` | Expands `/bp custom arguments` variables and saved GUI pattern presets |
 
 ---
 
@@ -62,6 +62,8 @@ A **Pattern** defines *what blocks to place* across every block-placing category
 | `clipboard` | `clipboard()` | Tiles your active clipboard across 3D space |
 | `same` | `same()` | Leaves the existing block unchanged (useful in `if` false branches) |
 | `hand` / `offhand` | `hand()`, `offhand()` | Block held in main hand / off-hand |
+| `slot` | `slot(5)` | Block in an inventory slot: 0 to 8 is the hotbar, 9 to 35 the rows above; an empty slot leaves the block as it is |
+| `expr` | `expr(y%2+1)` | Block whose old number (Minecraft 1.12) the formula gives: 1 is `stone`, 2 is `grass_block` |
 | `pos1` | `pos1([facing=east])` | Copies the block (including block entity) at `pos1` with optional state overrides |
 
 ### Alternating Blocks: Stripes and Checkerboards (`cycle`) { #alternate }

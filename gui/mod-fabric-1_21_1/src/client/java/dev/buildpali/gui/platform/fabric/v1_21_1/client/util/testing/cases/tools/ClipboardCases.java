@@ -789,6 +789,76 @@ public final class ClipboardCases {
             () -> { },
             MouseCases::run,
             () -> (opsProblems.isEmpty() ? "PASS" : "FAIL " + opsProblems) + " ||" + opsSeen, 5));
+
+        // paste mask= puts only the matching blocks, biomes=true the copied biomes, one undo takes both back,
+        // selectonly=true writes nothing; the clipboard() mask takes the cells that still are as copied.
+        CASES.add(new Case("clipboard.paste_part_and_biomes", 473,
+            () -> { },
+            () -> {
+                MouseCases.begin();
+                opsSeen.setLength(0);
+                opsProblems.clear();
+                BlockPos min = regionMin(473);
+                BlockPos from = min.add(1, 1, 1), to = min.add(9, 1, 9);
+                String[] biome = {"?"};
+                MouseCases.step(2, () -> {
+                    biome[0] = storedBiome(to);
+                    AliasArgCases.run("/bp selection pos1 " + from.getX() + " " + from.getY() + " " + from.getZ());
+                    AliasArgCases.run("/bp selection pos2 " + (from.getX() + 2) + " " + from.getY() + " " + from.getZ());
+                    AliasArgCases.run("/bp edit set expr(" + "41-40*(x==" + from.getX() + ")" + ")");   // 1 stone, 41 gold_block
+                    AliasArgCases.run("/bp edit biome set mushroom_fields");
+                });
+                MouseCases.stepUntil(2, 60, () -> bpJobs() == 0);
+                MouseCases.step(2, () -> {
+                    if (!serverHas(from, "minecraft:stone") || !serverHas(from.add(1, 0, 0), "minecraft:gold_block")) opsProblems.add("expr() did not set stone and gold");
+                    opsSeen.append(" copy=").append(AliasArgCases.run("/bp clipboard copy biomes=true"));
+                    opsSeen.append(" paste=").append(AliasArgCases.run("/bp clipboard paste mask=gold_block biomes=true at=" + to.getX() + "," + to.getY() + "," + to.getZ()));
+                });
+                MouseCases.stepUntil(2, 60, () -> bpJobs() == 0);
+                MouseCases.step(2, () -> {
+                    if (serverHas(to, "minecraft:stone")) opsProblems.add("mask=gold_block pasted the stone");
+                    if (!serverHas(to.add(1, 0, 0), "minecraft:gold_block") || !serverHas(to.add(2, 0, 0), "minecraft:gold_block")) opsProblems.add("the gold was not pasted");
+                    if (!storedBiome(to).equals("mushroom_fields")) opsProblems.add("biome after the paste: " + storedBiome(to));
+                    AliasArgCases.run("/bp history undo block 1");
+                });
+                MouseCases.stepUntil(2, 60, () -> bpJobs() == 0);
+                MouseCases.step(2, () -> {
+                    if (serverHas(to.add(1, 0, 0), "minecraft:gold_block") || !storedBiome(to).equals(biome[0])) {
+                        opsProblems.add("one undo left gold or the biome " + storedBiome(to) + " (before: " + biome[0] + ")");
+                    }
+                    setOne(from.add(2, 0, 0), "dirt");
+                });
+                MouseCases.stepUntil(2, 60, () -> serverHas(from.add(2, 0, 0), "minecraft:dirt"));
+                MouseCases.step(2, () -> {
+                    AliasArgCases.run("/bp selection pos1 " + from.getX() + " " + from.getY() + " " + from.getZ());   // setOne moved it
+                    AliasArgCases.run("/bp selection pos2 " + (from.getX() + 2) + " " + from.getY() + " " + from.getZ());
+                    AliasArgCases.run("/bp edit replace clipboard() diamond_block");
+                });
+                MouseCases.stepUntil(2, 60, () -> bpJobs() == 0);
+                MouseCases.step(2, () -> {
+                    if (!serverHas(from, "minecraft:diamond_block") || !serverHas(from.add(1, 0, 0), "minecraft:diamond_block")
+                        || !serverHas(from.add(2, 0, 0), "minecraft:dirt")) opsProblems.add("replace clipboard() should change the two cells still as copied");
+                    opsSeen.append(" only=").append(AliasArgCases.run("/bp clipboard paste selectonly=true at=" + to.getX() + "," + to.getY() + "," + to.getZ()));
+                    String selected = onServer(sv -> {
+                        var sel = BuildPaliCoreFabricMod.getPlayerSelection(MC.player.getUuidAsString());
+                        return sel.getPos1().getX() + ".." + sel.getPos2().getX() + " at z " + sel.getPos1().getZ();
+                    }, "?");
+                    if (!selected.equals(to.getX() + ".." + (to.getX() + 2) + " at z " + to.getZ())) opsProblems.add("selectonly selected x " + selected);
+                    if (serverHas(to, "minecraft:stone")) opsProblems.add("selectonly=true wrote blocks");
+                    AliasArgCases.run("/bp selection pos1 " + from.getX() + " " + from.getY() + " " + from.getZ());
+                    AliasArgCases.run("/bp selection pos2 " + (from.getX() + 2) + " " + from.getY() + " " + from.getZ());
+                    AliasArgCases.run("/bp edit biome set " + biome[0]);
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> (opsProblems.isEmpty() ? "PASS" : "FAIL " + opsProblems) + " ||" + opsSeen, 5));
+    }
+
+    /** The biome kept for the cell {@code p} is in ({@code getBiome} blends with its neighbours). */
+    private static String storedBiome(BlockPos p) {
+        return onServer(sv -> sv.getOverworld().getBiomeForNoiseGen(p.getX() >> 2, p.getY() >> 2, p.getZ() >> 2)
+            .getKey().map(k -> k.getValue().getPath()).orElse("?"), "?");
     }
 }
 

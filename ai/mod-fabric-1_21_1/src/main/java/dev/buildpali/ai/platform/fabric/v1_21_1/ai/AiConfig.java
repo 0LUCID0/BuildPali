@@ -5,14 +5,12 @@ package dev.buildpali.ai.platform.fabric.v1_21_1.ai;
  * Supports both OpenAI API and local LLM (Ollama, LM Studio, etc.)
  */
 public final class AiConfig {
-    private static final String DEFAULT_OPENAI_MODEL = "gpt-4o";
     private static final String DEFAULT_OPENAI_CHAT_COMPLETIONS_URL = "https://api.openai.com/v1/chat/completions";
     private static final double DEFAULT_TEMPERATURE = 0.4;
     private static final int DEFAULT_MAX_TOKENS = 2048;
     private static final boolean DEFAULT_AUTO_EXECUTE = false;
     private static final boolean DEFAULT_USE_LOCAL_LLM = true;
     private static final String DEFAULT_LOCAL_LLM_URL = "http://localhost:11434/api/chat";
-    private static final String DEFAULT_LOCAL_LLM_MODEL = "qwen2.5-coder:7b";
     private static final long DEFAULT_LOCAL_MODELS_CACHE_TTL_SECONDS = 300;
     private static final boolean DEFAULT_ENABLE_CHAIN_OF_THOUGHT = true;
     private static final boolean DEFAULT_ENABLE_FEW_SHOT = true;
@@ -20,7 +18,8 @@ public final class AiConfig {
     private static final boolean DEFAULT_USE_CONSTRAINED_GRAMMAR = false;
 
     private String openAiApiKey = "";
-    private String model = DEFAULT_OPENAI_MODEL;
+    /** Cloud model name; blank until the player chooses one (see {@link AiModels}). */
+    private String model = "";
     private String baseUrl = DEFAULT_OPENAI_CHAT_COMPLETIONS_URL;
     private double temperature = DEFAULT_TEMPERATURE;
     private int maxTokens = DEFAULT_MAX_TOKENS;
@@ -30,8 +29,8 @@ public final class AiConfig {
     private boolean useLocalLlm = DEFAULT_USE_LOCAL_LLM;
     /** Local LLM endpoint (e.g., {@code http://localhost:11434/api/chat} for Ollama). */
     private String localLlmUrl = DEFAULT_LOCAL_LLM_URL;
-    /** Local LLM model name (e.g., "llama2", "mistral", "neural-chat") */
-    private String localLlmModel = DEFAULT_LOCAL_LLM_MODEL;
+    /** Local model name; blank takes the local server's only model (see {@link AiModels}). */
+    private String localLlmModel = "";
     /** Cache TTL for local model list (seconds). */
     private long localModelsCacheTtlSeconds = DEFAULT_LOCAL_MODELS_CACHE_TTL_SECONDS;
     /** Enable Chain of Thought reasoning for better planning */

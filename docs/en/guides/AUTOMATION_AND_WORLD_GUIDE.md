@@ -42,7 +42,9 @@ Declare parameter types, value bounds, default values, direction helpers, and in
 /bp custom arguments add r 8
 
 /bp edit set $roof
-/bp edit set $roof.2                              # Second item of the list
+/bp edit replace $block air for=(block=$roof)     # Once for each item, in order
+/bp edit set $roof[0]                              # One item; items count from 0
+/bp edit set $roof[$i] at=100+$i,64,0 for=(i=0..$roof.length-1)   # When the number itself is needed
 /bp edit set "$(wood)_stairs"                     # Parentheses join suffix text cleanly
 /bp generate sphere stone $r*2+1 at=100+$r,64,0
 /bp custom arguments list
@@ -167,5 +169,5 @@ Record multi-step sequences—including vanilla commands—and replay the entire
 
 ## Related Guides
 
-- [Coming from WorldEdit, FAWE & Axiom](MIGRATION_GUIDE.md)
+- [Coming from WorldEdit & FAWE](FROM_WORLDEDIT.md) · [Coming from Axiom](FROM_AXIOM.md)
 - [Server Admin Guide](SERVER_ADMIN_GUIDE.md)

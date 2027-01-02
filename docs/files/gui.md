@@ -1319,6 +1319,10 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 - `BlockPatternModelShareTest.java` — The pattern bar's arithmetic: shares as percent or whole numbers, added, typed, locked, written out.
 - `BlockStateTextTest.java` — One block as text: its id, its states changed one at a time, and lists of blocks added to and taken from.
 
+## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/render
+
+- `MazeSettingsTest.java` — The maze panel's settings against the maze generator: it offered hexagons and triangles, which no maze has.
+
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/screen
 
 - `EditorScreenIdTest.java` — Checks that every right panel has a group and every overlay screen ID has a lang key, round-trips, and is registered.

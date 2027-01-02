@@ -710,7 +710,7 @@ public class BlockPatternModel {
     }
 
     /**
-     * Parses BuildPali native pattern syntax into this model. Old WorldEdit/FAWE text is not rewritten: it stays as
+     * Parses BuildPali native pattern syntax into this model. WorldEdit/FAWE text is not rewritten: it stays as
      * written, and running it shows the converted form when the command refuses it. So does a call whose numbers the
      * window's controls cannot hold: writing the model back never changes what the pattern does.
      */

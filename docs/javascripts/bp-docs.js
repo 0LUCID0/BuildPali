@@ -1,66 +1,49 @@
 // Interactive native <dialog> image lightbox, showcase carousel controls, and 1:1 bilingual language switcher for BuildPali's MkDocs Material docs.
 (function () {
-  const SHARED_GUIDES = new Set([
-    "GETTING_STARTED",
-    "EDITOR_GUI_GUIDE",
-    "SELECTION_GUIDE",
-    "EDIT_GUIDE",
-    "NEAR_GUIDE",
-    "GENERATE_GUIDE",
-    "BRUSH_GUIDE",
-    "CLIPBOARD_GUIDE",
-    "SCHEMATIC_AND_HISTORY_GUIDE",
-    "OBJECT_AND_ENTITY_GUIDE",
-    "AUTOMATION_AND_WORLD_GUIDE",
-    "SERVER_ADMIN_GUIDE",
-  ]);
-
-  const SHARED_REFS = new Set([
-    "PATTERNS_REFERENCE",
-    "MASKS_REFERENCE",
-    "EXPRESSIONS_REFERENCE",
-    "SERVER_CONFIG_REFERENCE",
-    "FAQ",
-    "DEVELOPER_API_GUIDE",
-    "CONTRIBUTING_GUIDE",
-  ]);
-
-  const KO_TO_EN_SPECIAL = {
-    "guides/user-guides/FROM_WORLDEDIT": "guides/MIGRATION_GUIDE",
-    "guides/user-guides/FROM_AXIOM": "guides/MIGRATION_GUIDE",
-    "guides/ai/AI_AGENT_GUIDE": "guides/AI_AND_MCP_GUIDE",
-    "guides/ai/LOCAL_LLM_GUIDE": "guides/AI_AND_MCP_GUIDE",
-    "spec/COMMANDS": "reference/COMMANDS",
-  };
-
-  const EN_TO_KO_SPECIAL = {
-    "guides/MIGRATION_GUIDE": "guides/user-guides/FROM_WORLDEDIT",
-    "guides/AI_AND_MCP_GUIDE": "guides/ai/AI_AGENT_GUIDE",
-    "reference/COMMANDS": "spec/COMMANDS",
-  };
+  // Every page of the Korean site and its English page. staticAudit check 34: both menus list exactly these.
+  const PAGES = [
+    ["guides/user-guides/GETTING_STARTED", "guides/GETTING_STARTED"],
+    ["guides/user-guides/EDITOR_GUI_GUIDE", "guides/EDITOR_GUI_GUIDE"],
+    ["guides/user-guides/FROM_WORLDEDIT", "guides/FROM_WORLDEDIT"],
+    ["guides/user-guides/FROM_AXIOM", "guides/FROM_AXIOM"],
+    ["guides/user-guides/SELECTION_GUIDE", "guides/SELECTION_GUIDE"],
+    ["guides/user-guides/EDIT_GUIDE", "guides/EDIT_GUIDE"],
+    ["guides/user-guides/NEAR_GUIDE", "guides/NEAR_GUIDE"],
+    ["guides/user-guides/GENERATE_GUIDE", "guides/GENERATE_GUIDE"],
+    ["guides/user-guides/BRUSH_GUIDE", "guides/BRUSH_GUIDE"],
+    ["guides/user-guides/CLIPBOARD_GUIDE", "guides/CLIPBOARD_GUIDE"],
+    ["guides/user-guides/SCHEMATIC_AND_HISTORY_GUIDE", "guides/SCHEMATIC_AND_HISTORY_GUIDE"],
+    ["guides/user-guides/OBJECT_AND_ENTITY_GUIDE", "guides/OBJECT_AND_ENTITY_GUIDE"],
+    ["guides/user-guides/AUTOMATION_AND_WORLD_GUIDE", "guides/AUTOMATION_AND_WORLD_GUIDE"],
+    ["guides/user-guides/SERVER_ADMIN_GUIDE", "guides/SERVER_ADMIN_GUIDE"],
+    ["guides/user-guides/COMMAND_GUIDE", "guides/COMMAND_GUIDE"],
+    ["guides/ai/AI_AGENT_GUIDE", "guides/AI_AGENT_GUIDE"],
+    ["guides/ai/LOCAL_LLM_GUIDE", "guides/LOCAL_LLM_GUIDE"],
+    ["guides/MOD_COMPATIBILITY", "guides/MOD_COMPATIBILITY"],
+    ["guides/reference/PATTERNS_REFERENCE", "reference/PATTERNS_REFERENCE"],
+    ["guides/reference/MASKS_REFERENCE", "reference/MASKS_REFERENCE"],
+    ["guides/reference/EXPRESSIONS_REFERENCE", "reference/EXPRESSIONS_REFERENCE"],
+    ["guides/reference/SERVER_CONFIG_REFERENCE", "reference/SERVER_CONFIG_REFERENCE"],
+    ["guides/reference/FAQ", "reference/FAQ"],
+    ["guides/reference/DEVELOPER_API_GUIDE", "reference/DEVELOPER_API_GUIDE"],
+    ["guides/reference/CONTRIBUTING_GUIDE", "reference/CONTRIBUTING_GUIDE"],
+    ["spec/COMMANDS", "reference/COMMANDS"],
+    ["FEATURE_COMPARISON", "FEATURE_COMPARISON"],
+    ["BENCHMARK", "BENCHMARK"],
+  ];
 
   function stripIndexAndSlashes(path) {
     return path.replace(/\/index\.html$/i, "").replace(/^\/+|\/+$/g, "");
   }
 
   function mapKoToEn(rel) {
-    if (!rel) return "";
-    if (KO_TO_EN_SPECIAL[rel]) return KO_TO_EN_SPECIAL[rel];
-    const g = rel.match(/^guides\/user-guides\/([^/]+)$/);
-    if (g && SHARED_GUIDES.has(g[1])) return "guides/" + g[1];
-    const r = rel.match(/^guides\/reference\/([^/]+)$/);
-    if (r && SHARED_REFS.has(r[1])) return "reference/" + r[1];
-    return "";
+    const page = PAGES.find(([ko]) => ko === rel);
+    return page ? page[1] : "";
   }
 
   function mapEnToKo(rel) {
-    if (!rel) return "";
-    if (EN_TO_KO_SPECIAL[rel]) return EN_TO_KO_SPECIAL[rel];
-    const g = rel.match(/^guides\/([^/]+)$/);
-    if (g && SHARED_GUIDES.has(g[1])) return "guides/user-guides/" + g[1];
-    const r = rel.match(/^reference\/([^/]+)$/);
-    if (r && SHARED_REFS.has(r[1])) return "guides/reference/" + r[1];
-    return "";
+    const page = PAGES.find(([, en]) => en === rel);
+    return page ? page[0] : "";
   }
 
   function normalizeBasePath(rawHref, fallback) {

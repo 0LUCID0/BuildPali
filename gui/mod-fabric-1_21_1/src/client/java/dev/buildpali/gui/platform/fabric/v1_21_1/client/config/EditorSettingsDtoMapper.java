@@ -126,7 +126,7 @@ public final class EditorSettingsDtoMapper {
         dest.selectedAiModel = src.selectedAiModel;
         dest.aiModel = src.aiModel != null ? src.aiModel : "";
         dest.localLlmUrl = src.localLlmUrl != null ? src.localLlmUrl : "http://localhost:11434/api/chat";
-        dest.localLlmModel = src.localLlmModel != null ? src.localLlmModel : "qwen2.5-coder:7b";
+        dest.localLlmModel = src.localLlmModel != null ? src.localLlmModel : "";
 
         dest.panelGlassOpacity = src.panelGlassOpacity;
         dest.selectedThemePreset = src.selectedThemePreset;

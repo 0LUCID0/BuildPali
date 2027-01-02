@@ -149,6 +149,12 @@
   padding: 2px 6px;
 }
 
+/* The theme puts a Mac key sign before or after the name (⌃ Ctrl, ⎋ Esc): the name alone is what the keyboard shows. */
+.md-typeset .keys kbd::before,
+.md-typeset .keys kbd::after {
+  content: none !important;
+}
+
 /* ==========================================================================
    3. Landing Hero (Quiet Chrome, Editor Viewport Carries the Color)
    ========================================================================== */

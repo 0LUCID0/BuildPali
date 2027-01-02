@@ -1,8 +1,10 @@
 <p align="center">
-  <a href="README.md"><img src="docs/assets/images/lang-ko-on.svg" height="60" alt="한국어"></a>
+  <a href="https://0lucid0.github.io/BuildPali/"><img src="docs/assets/images/lang-ko-on.svg" height="60" alt="한국어 문서"></a>
   &nbsp;
-  <a href="README.en.md"><img src="docs/assets/images/lang-en.svg" height="60" alt="English"></a>
+  <a href="https://0lucid0.github.io/BuildPali/en/"><img src="docs/assets/images/lang-en.svg" height="60" alt="English docs"></a>
 </p>
+
+<p align="center"><a href="README.en.md">This page in English</a></p>
 
 # 빌드빨리 (BuildPali)
 
