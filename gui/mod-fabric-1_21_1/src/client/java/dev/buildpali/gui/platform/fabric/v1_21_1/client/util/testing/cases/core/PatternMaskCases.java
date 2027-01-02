@@ -184,6 +184,7 @@ public final class PatternMaskCases {
             () -> {
                 HarnessFiles.writeBetweenPng();
                 BlockPos r = regionMin(472);
+                teleportLooking(r.add(5, 12, 0), -90f, 0f);   // a picture runs ahead and to your right: facing east, both stay inside the region
                 runCommand("mask set none");
                 String[] row = {"oak_log", "white_wool", "oak_planks", "stone"};
                 for (int x = 0; x < 4; x++) {
