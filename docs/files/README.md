@@ -15,7 +15,7 @@
 | [docs](docs.md) | 190 |
 | [examples](examples.md) | 1 |
 | [gradle](gradle.md) | 8 |
-| [gui](gui.md) | 968 |
+| [gui](gui.md) | 970 |
 | [ml](ml.md) | 37 |
 | [root](root.md) | 21 |
 | [scripts](scripts.md) | 1 |

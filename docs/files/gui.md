@@ -456,6 +456,7 @@ Connects editor controls to the game client and renderer.
 - `GameRendererFovMixin.java` — FOV를 조정하여 줌 효과를 구현하는 Mixin
 - `GlyphRendererPixelSnapMixin.java` — At a fractional editor GUI scale, draws each glyph from a whole screen pixel (GlyphPixelSnap).
 - `GuiMixinPlugin.java` — Leaves out the GUI mixins another mod makes pointless or impossible.
+- `HarnessWindowMixin.java` — Keeps the harness window from taking focus at creation or when Minecraft first shows it.
 - `InGameHudMixin.java` — Hides the vanilla HUD under BuildPali screens and draws the editor HUD and shortcut panel while the free editor camera is on.
 - `InputUtilGateMixin.java` — While the harness runs, "is this key held" is what the harness's key events said, not the real keyboard: a key held by someone at the computer (Shift, Alt...) changed what a drag or a click did (Screen.hasShiftDown an...
 - `KeyboardHeldKeysMixin.java` — Every key event the game takes, for HeldKeys (the held keys as the events said); while the harness runs, the real keyboard's events are left out (InputGate).
@@ -1308,6 +1309,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/input
 
+- `InputGateTest.java` — Checks that harness input can reach screens without releasing the real cursor gate.
 - `SelectionModeResolverTest.java` — Checks temporary Shift/Alt/Shift+Alt selection combine overrides and viewport USE chord exclusion.
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/panel/properties
