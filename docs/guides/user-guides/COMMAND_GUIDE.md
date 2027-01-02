@@ -506,6 +506,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 ```bash
 /bp generate path point [x y z]           # 웨이포인트 추가
 /bp generate path line <pattern> [t] [thick]  # 곡선 생성
+/bp generate path line <pattern> width=5 ground=true  # 땅을 따라가는 납작한 길 (width=7..3은 점점 좁게)
 /bp generate slope <너비> [pattern] [sides=]  # 두 점의 땅을 잇는 비탈 (아래는 메우고 위는 깎음)
 /bp edit maze stone 3 1 algo=prim shape=circle    # 미로 (7 알고리즘, 4 모양, 입구·층 옵션)
 ```

@@ -374,6 +374,52 @@ public final class LastToolEditCases {
                 check("end", "yes", "yes");
             });
         }, () -> { }, MouseCases::run, LastToolEditCases::verdict, 0));
+
+        // both are sent as commands with the tool's options
+        CASES.add(new Case("tools.last_edit_path_slope", 463, () -> scene(463, STAND), () -> {
+            EditorState st = EditorState.get();
+            begin();
+            step(1, () -> {
+                problems.clear();
+                saw.setLength(0);
+                runCommand("selection clear");
+                CurrentMaterial.set("gold_block");
+                st.pathFlat = st.pathGround = true;
+                st.pathSmooth = false;
+                st.pathWidth = st.pathEndWidth = 1;
+                st.slopeWidth = 1;
+                st.slopeMaterial = true;
+                st.slopeSmooth = false;
+            });
+            step(25, ToolSweepCases::openToolDock);
+            step(10, MouseCases::aimAtViewport);
+            for (String tool : new String[] {"path", "slope"}) {
+                ToolSweepCases.pickTool("quick.tool." + tool);
+                click(tool(), floorTop(463, 2, 6));
+                click(tool(), floorTop(463, 9, 6));
+                if ("path".equals(tool)) ToolSweepCases.clickButtonText("gui.panel.path.build");
+                until(463, "gold_block", 8);
+                step(1, () -> {
+                    check(tool + "_narrow", count(463, "gold_block"), 8);
+                    st.pathWidth = st.pathEndWidth = 3;
+                    st.slopeWidth = "slope".equals(tool) ? 3 : 1;
+                });
+                stepUntil(5, 60, LastToolEditCases::on);
+                press();
+                until(463, "gold_block", 24);
+                step(1, () -> {
+                    check(tool + "_wide", count(463, "gold_block"), 24);
+                    runCommand("history undo block");
+                });
+                until(463, "gold_block", 0);
+                step(1, () -> check(tool + "_one_undo", count(463, "gold_block") + "+" + count(463, "stone"), "0+" + REGION * REGION));
+            }
+            step(1, () -> {
+                st.pathFlat = st.slopeMaterial = false;
+                CurrentMaterial.set("stone");
+                check("end", "yes", "yes");
+            });
+        }, () -> { }, MouseCases::run, LastToolEditCases::verdict, 0));
     }
 
 }

@@ -133,7 +133,7 @@ Instead of blindly placing torches on a grid, BuildPali simulates real Minecraft
 | Function | Example | Description |
 |---|---|---|
 | `noise` | `noise(perlin,stone,andesite,cobblestone,size=8)` | 3D procedural noise (`perlin`, `simplex`, `ridged`, `voronoi`) |
-| `gradient` | `gradient(y,deepslate_bricks,stone_bricks,andesite,calcite,dither=blue)` | Axis gradient (`x`, `y`, `z`) with `dither=blue\|bayer` and `blend=0..1` |
+| `gradient` | `gradient(y,deepslate_bricks,stone_bricks,andesite,calcite,dither=blue)` | Axis gradient (`x`, `y`, `z`; `path` along the path in `generate path line`) with `dither=blue\|bayer` and `blend=0..1` |
 | `height` | `height(-60..0,deepslate,1..64,stone,65..120,calcite)` | Height-band material switching |
 | `if` | `if(surface(),grass_block,stone)` | Conditional branch using any mask |
 | `keep` | `keep(#terracotta)` | Change block type while preserving existing block states |

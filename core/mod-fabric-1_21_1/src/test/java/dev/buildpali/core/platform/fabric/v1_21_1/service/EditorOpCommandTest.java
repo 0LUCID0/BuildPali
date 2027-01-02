@@ -39,8 +39,6 @@ class EditorOpCommandTest {
         {"physics", "", "on", "", 1},
         {"rotate_sel", "22.5", "x", "", 23}, {"rotate_sel", "", "", "", 90}, {"flip_sel", "", "y", "", 1},
         {"extrude_sel", "", "north", "", -3}, {"extrude_sel", "", "", "", 5},
-        {"path", "0,64,0;5,66,3;9,64,9", "", "", 50, 2}, {"path", "0,64,0;9,64,9", "", "stone_bricks", 0, 0},
-        {"surface", "0,64,0;8,64,0;4,70,8", "flat", "sandstone", 1, 3}, {"surface", "0,64,0;8,64,0;4,70,8", "", "", 1, 0},
         {"rotate_display", "30", "y", "", 30}, {"palette_replace", "stone>andesite; oak_log>keep(spruce_log)", "", "", 1},
         {"distort", "", "", "", 3, 16}, {"shatter", "", "", "", 12, 1}, {"autoshade", "deepslate,stone,diorite", "north", "", 1},
         {"paste_at", "", "", "", 1, 1, AT},
@@ -103,10 +101,6 @@ class EditorOpCommandTest {
         assertEquals("edit flip x", line("flip_sel", "", "", "", 1));
         assertEquals("edit extrude -3 north", line("extrude_sel", "", "north", "", -3));
         assertNull(line("extrude_sel", "", "up", "", 0), "nothing to push");
-        assertEquals("generate path line stone 0.5 2 points=0,64,0;9,64,9",
-            line("path", "0,64,0; 9,64,9", "", "", 50, 2));
-        assertEquals("generate path surface smart stone 1 points=0,64,0;8,64,0;4,70,8",
-            line("surface", "0,64,0;8,64,0;4,70,8", "", "", 1, 0));
     }
 
     @Test

@@ -59,7 +59,7 @@ public final class TerrainSlope {
         /** Whether the surface's own pattern decides this cell instead of {@link #block}. */
         public final boolean surface;
 
-        private Write(BlockPos3i pos, Block block, boolean surface) {
+        public Write(BlockPos3i pos, Block block, boolean surface) {
             this.pos = pos;
             this.block = block;
             this.surface = surface;
@@ -98,15 +98,24 @@ public final class TerrainSlope {
         return slope.run() ? slope.writes : null;
     }
 
+    /** Whether {@link #plan} looks for such a slope at all: the box around it has not too many columns. */
+    public static boolean fits(BlockPos3i from, BlockPos3i to, int width) {
+        return fits(new SlopePlane(from, to, width).columns());
+    }
+
+    private static boolean fits(int[] box) {
+        return ((long) box[2] - box[0] + 1) * ((long) box[3] - box[1] + 1) <= MAX_COLUMNS;
+    }
+
     private boolean run() {
         int[] box = plane.columns();
-        if ((box[2] - box[0] + 1L) * (box[3] - box[1] + 1L) > MAX_COLUMNS) return false;
+        if (!fits(box)) return false;
         List<int[]> edge = new ArrayList<int[]>();
         Set<Long> seen = new HashSet<Long>();
         for (int x = box[0]; x <= box[2]; x++) {
             for (int z = box[1]; z <= box[3]; z++) {
                 if (plane.beyond(x, z) > 0) continue;
-                seen.add(key(x, z));
+                seen.add(PathRibbon.key(x, z));
                 edge.add(new int[] {x, z});
                 onSlope(x, z);
                 if (writes.size() > limit) return false;
@@ -119,7 +128,7 @@ public final class TerrainSlope {
             for (int[] c : edge) {
                 for (int[] d : SIDES) {
                     int x = c[0] + d[0], z = c[1] + d[1];
-                    if (!seen.add(key(x, z))) continue;
+                    if (!seen.add(PathRibbon.key(x, z))) continue;
                     if (onBank(x, z)) next.add(new int[] {x, z});
                     if (writes.size() > limit) return false;
                 }
@@ -127,10 +136,6 @@ public final class TerrainSlope {
             edge = next;
         }
         return true;
-    }
-
-    private static long key(int x, int z) {
-        return (long) x << 32 | z & 0xffffffffL;
     }
 
     private void onSlope(int x, int z) {
@@ -162,7 +167,7 @@ public final class TerrainSlope {
         else clearPlants(x, z, top);
         if (ground != top && (own || ground < top)) relayer(x, z, top, ground, layers, own ? 0 : 1);
         if (own) return;
-        if (end != null) set(x, top, z, wet(x, top, z) ? end.withProperty("waterlogged", "true") : end);
+        if (end != null) set(x, top, z, BlockForms.inPlaceOf(end, world.at(x, top, z)));
         else writes.add(new Write(BlockPos3i.of(x, top, z), null, true));
     }
 
@@ -262,11 +267,6 @@ public final class TerrainSlope {
         Block[] out = new Block[LAYERS];
         Arrays.fill(out, b);
         return out;
-    }
-
-    private boolean wet(int x, int y, int z) {
-        Block b = world.at(x, y, z);
-        return b != null && (b.getId().endsWith(":water") || "true".equals(b.getProperties().get("waterlogged")));
     }
 
     private void set(int x, int y, int z, Block block) {
