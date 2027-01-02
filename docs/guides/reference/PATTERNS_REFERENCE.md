@@ -26,7 +26,7 @@
 | 모드 블록 | `create:cogwheel` | 타 모드 블록 ID 그대로 지원 |
 | 블록 상태 지정 | `oak_stairs[facing=north,half=top]` | 방향·반 블록 위치·물잠김 등 상태 포함 |
 | 블록 태그 | `#planks`, `#wool`, `#terracotta` | 태그에 속한 블록을 균등 확률로 배치 |
-| 변수 / GUI 프리셋 | `$wall`, `$roof.2`, `$(wood)_stairs` | `/bp custom arguments` 변수 및 GUI 패턴 프리셋 이름 호출 |
+| 변수 / GUI 프리셋 | `$wall`, `$roof[1]`, `$(wood)_stairs` | `/bp custom arguments` 변수 및 GUI 패턴 프리셋 이름 호출 |
 
 ---
 

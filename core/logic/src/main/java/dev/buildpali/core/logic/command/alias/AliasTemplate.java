@@ -312,8 +312,12 @@ public final class AliasTemplate {
 
         /** Only a direction has parts; any other is refused here, when the alias is saved. */
         @Override public String part(String name, String part) {
+            return parts(name).contains(part) ? "1" : null;
+        }
+
+        @Override public Collection<String> parts(String name) {
             String type = name.equals("facing") ? "direction" : types.getOrDefault(name, "");
-            return type.replaceFirst("\\(.*", "").equals("direction") && DIRECTION_PARTS.contains(part) ? "1" : null;
+            return type.replaceFirst("\\(.*", "").equals("direction") ? DIRECTION_PARTS : Collections.<String>emptyList();
         }
 
         @Override public Collection<String> names() {

@@ -100,13 +100,13 @@ Works on any command. Each number goes into `$i`, and one undo takes everything 
 - Where a number goes you can calculate directly, as in `100+$r` or `$i*10`. Positions must come out whole. If one value is wrong nothing is placed, and you are told which line it was.
 - Up to 4096 repeats in total.
 
-**Values from a file.** Put a text file in the server's `config/buildpali/lists` folder and write `list(name)` in place of the range. Each line is one value.
+**Values from a file.** Put a text file in the server's `config/buildpali/lists` folder and write `list(name)` in place of the range. Each line is one value. Lines count from 0, so the same `$i` fits `$wall[$i]` and `list(names,$i)`.
 
 ```bash
 # config/buildpali/lists/names.txt        Kim,101
 #                                         Lee,102
-/bp edit set cycle(sign(oak_sign,'$n.1','Room $n.2',n=list(names)))       # signs in the order of the list. $n.1 is before the comma, $n.2 after it
-/bp edit set sign(oak_sign,'$n.1') at=100+$i,64,0 for=(i=1..50,n=list(names,$i))   # line i at place i; stops when the lines run out
+/bp edit set cycle(sign(oak_sign,'$name[0]','Room $name[1]',name=list(names)))       # signs in the order of the list. $name[0] is before the comma, $name[1] after it
+/bp edit set sign(oak_sign,'$name[0]') at=100+$i,64,0 for=(i=0..49,name=list(names,$i))   # the line number in the position too; stops when the lines run out
 ```
 
 - Save the file as UTF-8. Names use only letters, digits, `_` and `-`. A changed file is used from the next command on.
@@ -739,7 +739,7 @@ With the compass in hand, left-click jumps to the block you look at (`/bp naviga
 ```bash
 /bp custom arguments add <name> <value>
 /bp edit set $<name>          # inside a word too: weight(3,$<name>),dirt
-/bp edit set $<name>.2        # the second item of a list
+/bp edit set $<name>[1]       # the second item of a list: counting starts at 0
 /bp edit set pick($<name>)    # pick one by weight for the whole edit
 /bp generate sphere stone $r*2+1 at=100+$r,64,0   # where a number goes (radius, position, count), calculate directly
 /bp edit set sign(oak_sign,'No. $calc($r*2+1)')   # inside text, calculate with $calc( ). '$f-$r' stays text: 3-2

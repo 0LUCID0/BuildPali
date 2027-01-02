@@ -187,7 +187,7 @@ Defines typed arguments and options for editor commands.
 - `FlagStorage.java` — Saves players' own flags to a JSON file ({"owner": {"m": "algo=prim"}}) so they survive a restart.
 - `OptionException.java` — A command's options that cannot be read, carrying a language key and the word at fault so the player sees which part to fix.
 - `PosOption.java` — Parses a single coordinate option at=x,y,z so inline position overrides share one format across shape, near, and gen.
-- `ValueListFiles.java` — The list files behind n=list(names): names.txt in one folder of the server, a value on each line.
+- `ValueListFiles.java` — The list files behind name=list(names): names.txt in one folder of the server, a value on each line.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit
 
