@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.network;
 
+import dev.buildpali.core.logic.util.HeldInOrder;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionFilter;
 import dev.buildpali.core.logic.network.RateLimiter;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -58,7 +60,20 @@ public final class ClientPackets {
     /** When each player was last logged as sending too many. Server thread only. */
     private static final Map<UUID, Long> WARNED = new LinkedHashMap<>();
 
+    /** What players sent after a question whose answer changes their selection: an edit sent next means the new one. */
+    private static final HeldInOrder<UUID> HELD = new HeldInOrder<>(200);
+
     private ClientPackets() {}
+
+    /** From now on {@code player}'s packets wait, until {@link #answered}; server thread only. */
+    public static void awaitAnswer(UUID player) {
+        HELD.begin(player);
+    }
+
+    /** The awaited answer was given, or there is none: what waited is done now. */
+    public static void answered(UUID player) {
+        HELD.settled(player);
+    }
 
     /** The packets registered so far. */
     public static Collection<Registered> all() {
@@ -94,11 +109,20 @@ public final class ClientPackets {
                     LOG.debug("{} from {} refused: no {}", name, player.getName().getString(), access.node());
                     return;
                 }
-                try {
-                    handler.accept(player, payload);
-                } catch (Exception e) {
-                    LOG.warn("Could not handle {} from {}", name, player.getName().getString(), e);
+                if (HELD.isFull(player.getUuid())) {
+                    tooMany(player, name);
+                    return;
                 }
+                Runnable handle = () -> {
+                    try {
+                        handler.accept(player, payload);
+                    } catch (Exception e) {
+                        LOG.warn("Could not handle {} from {}", name, player.getName().getString(), e);
+                    }
+                };
+                if (payload instanceof EditorActionPayload asked && SelectionFilter.ACTION.equals(asked.action())
+                    && HELD.mayReplace(player.getUuid())) handle.run();
+                else HELD.run(player.getUuid(), handle);
             });
         });
     }
@@ -109,6 +133,7 @@ public final class ClientPackets {
             UUID id = handler.getPlayer().getUuid();
             for (RateLimiter limit : LIMITS.values()) limit.forget(id);
             WARNED.remove(id);
+            HELD.forget(id);
             dev.buildpali.core.platform.fabric.v1_21_1.service.ServerEditorActionHandler.forgetPlayer(id);
         });
     }
