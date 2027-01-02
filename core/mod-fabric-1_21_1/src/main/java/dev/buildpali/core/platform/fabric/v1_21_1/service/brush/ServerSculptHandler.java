@@ -1,7 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.brush;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService;
 
 import dev.buildpali.api.world.BlockPos3i;
@@ -262,7 +261,6 @@ public final class ServerSculptHandler {
             HistoryService historyService = CommandServices.getHistoryService();
             if (historyService != null) {
                 historyService.record(session.playerId, session.changeSet);
-                UnifiedHistoryService.recordBlockEdit(session.playerId);
                 LOGGER.debug("Committed sculpt stroke for player {} ({} blocks)", session.playerId, session.changeSet.size());
 
                 if (session.server != null) {

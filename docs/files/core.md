@@ -1206,7 +1206,7 @@ Registers and dispatches editor commands.
 - `ModeRefusal.java` — Says why a /bp line is refused in survival mode; the command tree hides it there, so the game would only call it unknown.
 - `NestedCommands.java` — Runs a command from inside another one at once.
 - `OwnedBuilder.java` — Builds for a player who let it in, without being one (an outside program): it has a name, a selection, a clipboard and an undo of its own, but no rights of its own.
-- `PlayerWorkQueue.java` — Manages work queue for a player's concurrent jobs.
+- `PlayerWorkQueue.java` — A player's edits in the order issued: which may run now beside everyone else's, and how a running one is ended.
 - `SchematicManagerState.java` — Manages schematic storage state.
 - `ServerBuilder.java` — Who builds when no player does: a command block, a function or the console gets a stand-in, which has a selection, a clipboard and an undo of its own (one for the whole server).
 
@@ -1605,10 +1605,11 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.history .
 - `HistoryBrowse.java` — FastAsyncWorldEdit's //history list and //history find: a player's history entries, newest first, and whose edits touched blocks near you.
 - `HistoryCompoundSession.java` — Manages atomic compound history recording for multi-step edits, macros, or AI jobs.
 - `HistoryRollback.java` — FastAsyncWorldEdit's //history rollback: another player's recent edits, taken back.
+- `HistorySteps.java` — One player's steps in the order they were made - block edits and changes of the selection - so that each undo takes back the newest and the next one the step before it.
 - `KeptSteps.java` — What the undo steps kept over a restart need of Minecraft: the steps that are not blocks, and whether a block's data is still what the edit put there.
 - `LastToolEdit.java` — Runs the player's last edit with an editor tool again with other values: undone first, one step in the history, and put back when it cannot run.
 - `ToolHistoryService.java` — Per-player undo/redo stack for tool and brush changes: bound brushes and their attributes, tool bindings, target/range/tracemask settings, symmetry planes, and pinned seeds.
-- `UnifiedHistoryService.java` — Unified history service that tracks both block edits and selection changes.
+- `UnifiedHistoryService.java` — Each player's block edits and selection changes in one order, so that undo and redo go one step at a time through both, and the selection each of them goes back to.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service/macro
 
@@ -1625,7 +1626,6 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.macro .
 Package dev.buildpali.core.platform.fabric.v1_21_1.service.selection .
 
 - `SelectionCombine.java` — The one way a selection is combined with another (new, union, subtract, intersect), for every tool: the box select (box or shape), the magic select, lasso and freehand (sets of blocks), and the set commands.
-- `SelectionHistoryService.java` — Manages selection history for undo/redo of selection changes.
 - `SelectionOperations.java` — SelectionOperations contains the mathematical and algorithmic logic for selection manipulation (expand, contract, shift, inset, outset, smart face, grow).
 - `SelectionPersistenceService.java` — Keeps players' selections across rejoins and restarts by restoring on join and autosaving to selections.json.
 - `SelectionService.java` — 플레이어 선택 영역 관리
@@ -1723,6 +1723,7 @@ Checks the availability of localized core messages.
 - `ChunkAndToolCommandsTest.java` — Command-tree coverage for selection info (SEL-04), chunk selection (SEL-05), chunk info (UT-09), flood tool (TL-05), clipboard clear (CLIP-01) and the edit/history commands behind REG-03, UT-05, HIS-02, UT-07.
 - `GrammarPreviewTest.java` — Computes what the docs site's pattern and mask previews show with the real patterns and masks and checks docs/assets/grammar-preview.json holds it, so the pages cannot show what the mod would not do.
 - `JobFootprintTest.java` — Which jobs of different players have to wait for one another.
+- `JobsAheadTest.java` — Which edits an undo typed now has to wait for: those still running or waiting that no earlier undo takes back.
 - `MazeBlockEstimateTest.java` — The maze's block count before it runs (for the limit check and the progress bar) against what the generators really place: within a third for the box, the round shapes and levels; the box-only estimate the shapes used...
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/argument
@@ -1791,6 +1792,7 @@ Checks live-world edit services and wand settings.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/history
 
+- `HistoryStepsTest.java` — Undo and redo go through edits and selection changes one step at a time, in the order they were made.
 - `ToolHistoryServiceTest.java` — Verifies ToolHistoryService stack semantics (first-change undo, redo, overflow, suppression) and snapshot/restore round-trips for brush, tool binding, trace, symmetry, scroll action, and seed state.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/macro

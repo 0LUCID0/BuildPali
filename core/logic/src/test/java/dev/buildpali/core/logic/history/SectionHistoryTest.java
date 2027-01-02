@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -208,6 +209,37 @@ class SectionHistoryTest {
 
         cs.apply(world);
         assertEquals(STONE, world.getBlock(new BlockPos3i(0, 0, 0)));
+    }
+
+    /** In the game a read from a worker waits for the writes before it: one for each cell made an undo of 3 million take minutes. */
+    @Test
+    void undoCellByCellReadsASectionAtOnce() {
+        AtomicInteger waits = new AtomicInteger();
+        PlainWorld world = new PlainWorld() {
+            @Override public Block getBlock(BlockPos3i pos) { waits.incrementAndGet(); return super.getBlock(pos); }
+            @Override public Block getBlockSnapshot(int x, int y, int z) { return super.getBlock(new BlockPos3i(x, y, z)); }
+            @Override public void flush() { waits.incrementAndGet(); }
+        };
+        Block[] mixed = { DIRT, STONE };
+        short[] at = new short[4096];
+        for (int i = 0; i < at.length; i++) at[i] = (short) (i % 7 == 0 ? 1 : 0);
+        ChangeSetImpl cs = new ChangeSetImpl("read-once", "src");
+        cs.recordSectionUniform(-1, 4, 2, mixed, at, GRANITE);
+        for (int i = 0; i < 4096; i++) world.setBlock(cell(-1, 4, 2, i), GRANITE);
+        world.setBlock(cell(-1, 4, 2, 1234), DIAMOND);
+
+        cs.revert(world);
+
+        assertTrue(waits.get() <= 1, "waits for the writes before it: " + waits.get());
+        for (int i = 0; i < 4096; i++) {
+            Block want = i == 1234 ? DIAMOND : mixed[at[i]];
+            assertSame(want, world.getBlock(cell(-1, 4, 2, i)), "cell " + i);
+        }
+    }
+
+    /** Cell {@code i} (y, z, x) of a section. */
+    private static BlockPos3i cell(int sx, int sy, int sz, int i) {
+        return new BlockPos3i((sx << 4) + (i & 15), (sy << 4) + (i >> 8), (sz << 4) + ((i >> 4) & 15));
     }
 
     @Test
