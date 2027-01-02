@@ -245,6 +245,16 @@ final class ImGuiBrushOptions {
             st.brushAmount = dens.get();
             BrushToolLogic.reconfigureBrush(st);
         }
+        String cells = ImGuiWidgets.choice("bsc_c", new String[]{"ground", "all"}, st.scatterAllCells ? "all" : "ground", v -> tr("gui.brush.scatter_cells." + v));
+        if (cells != null) {
+            st.scatterAllCells = "all".equals(cells);
+            BrushToolLogic.reconfigureBrush(st);
+        }
+        ImInt edge = new ImInt(Math.min(st.scatterEdge, Math.max(1, st.brushRadius)));
+        if (stepperSliderInt("bsc_e_v", tr("gui.brush.scatter_edge"), edge, 0, Math.max(1, st.brushRadius))) {
+            st.scatterEdge = edge.get();
+            BrushToolLogic.reconfigureBrush(st);
+        }
 
         if (showAdv) {
             ImGui.separator();

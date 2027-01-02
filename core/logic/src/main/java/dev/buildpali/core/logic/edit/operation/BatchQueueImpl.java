@@ -46,6 +46,11 @@ public class BatchQueueImpl implements BatchQueue {
 
     private volatile int rateLimitBps = Integer.MAX_VALUE;
 
+    /** How the edit this queue serves was ended early; null while it was not. */
+    private volatile Ended ended;
+
+    private enum Ended { CANCELLED, STOPPED }
+
     // ---- The pump: batches placed on the server thread, at each tick's end, within a budget ----
     private final ConcurrentLinkedQueue<QueuedBatch> ready = new ConcurrentLinkedQueue<>();
     private final AtomicBoolean pumpScheduled = new AtomicBoolean(false);
@@ -92,6 +97,15 @@ public class BatchQueueImpl implements BatchQueue {
     @Override
     public CompletableFuture<BatchResult> submit(BatchOperation batch) {
         Objects.requireNonNull(batch, "batch");
+        if (ended != null) {
+            return CompletableFuture.completedFuture(new BatchResultImpl(batch.getBatchId(), 0, 0, 0, ended == Ended.CANCELLED));
+        }
+        CompletableFuture<BatchResult> result = accept(batch);
+        if (ended != null) dropAll();   // ended while it was being handed over
+        return result;
+    }
+
+    private CompletableFuture<BatchResult> accept(BatchOperation batch) {
         if (batch instanceof BoxFillBatchOperation) {
             return submitBoxFill((BoxFillBatchOperation) batch);
         }
@@ -182,13 +196,29 @@ public class BatchQueueImpl implements BatchQueue {
     }
 
     @Override
-    public int cancelAllForSource(String sourceId) {
-        return BatchQueueCancellationHandler.cancelAllForSource(sourceId, queue, activeBatches, ready, sourceStats, activeCount, workerLock);
+    public boolean cancel() {
+        return end(Ended.CANCELLED);
     }
 
     @Override
-    public int stopAllForSource(String sourceId) {
-        return BatchQueueCancellationHandler.stopAllForSource(sourceId, queue, activeBatches, ready, sourceStats, activeCount, workerLock);
+    public int stop() {
+        return end(Ended.STOPPED) ? (int) Math.min(Integer.MAX_VALUE, blocksWritten.get()) : -1;
+    }
+
+    private boolean end(Ended how) {
+        if (ended != null) return false;
+        ended = how;
+        dropAll();
+        return true;
+    }
+
+    private void dropAll() {
+        BatchQueueCancellationHandler.dropAll(ended == Ended.CANCELLED, queue, activeBatches, ready, activeCount, workerLock);
+    }
+
+    @Override
+    public boolean isStopped() {
+        return ended == Ended.STOPPED;
     }
 
     @Override

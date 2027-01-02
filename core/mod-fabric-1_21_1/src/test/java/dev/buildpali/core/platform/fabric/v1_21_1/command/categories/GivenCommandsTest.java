@@ -181,6 +181,10 @@ class GivenCommandsTest {
         JsonObject commands = file.getAsJsonObject("commands");
         Map<String, List<String>> wanted = shortestForms();
         for (String path : commands.keySet()) if (!wanted.containsKey(path)) bad.add(path + ": no such command with arguments");
+        String tree = "\n" + Files.readString(root().resolve("docs/spec/command-tree.txt"), StandardCharsets.UTF_8).replace("\r", "");
+        for (String path : file.getAsJsonObject("words").keySet()) {
+            if (!tree.contains("\nbp " + path + "\n") && !tree.contains("\nbp " + path + " <")) bad.add(path + ": search words for no such command");
+        }
         int lines = 0;
         for (Map.Entry<String, List<String>> command : wanted.entrySet()) {
             String path = command.getKey();

@@ -104,7 +104,7 @@ public final class SelectionCommandHelper {
     }
 
     public static void sendSelTrimCommand(String mask) {
-        String m = mask == null || mask.isBlank() ? "existing()" : mask.trim();
+        String m = mask == null || mask.isBlank() ? "notair()" : mask.trim();
         GuiEditorPackets.bpCommand("selection trim " + m);
         EditorState.get().showToast(Text.translatable("gui.toast.sel.trim").getString(), false);
     }

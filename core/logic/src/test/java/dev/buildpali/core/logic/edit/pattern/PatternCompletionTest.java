@@ -44,7 +44,7 @@ class PatternCompletionTest {
     @Test
     void functionsAreOfferedWithTheirBracketAndMatchParser() {
         assertEquals(Arrays.asList("weight("), PatternCompletion.functions("wei"));
-        assertEquals(Arrays.asList("existing()"), PatternCompletion.functions("exi"));
+        assertEquals(Arrays.asList("same()"), PatternCompletion.functions("sam"));
         for (String f : PatternCompletion.functions("")) {
             assertTrue(PatternFunctions.USAGE.containsKey(f.substring(0, f.indexOf('('))), f);
         }

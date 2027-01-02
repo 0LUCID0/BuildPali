@@ -18,7 +18,7 @@ BuildPali enforces **one symbol per operator**, evaluated in precedence order **
 | `\|` | OR | 4 (lowest) | `stone\|dirt\|gravel` | Matches any listed block |
 
 - `true` matches everything; `false` matches nothing.
-- Function calls always require parentheses even with zero arguments (`surface()`, `existing()`).
+- Function calls always require parentheses even with zero arguments (`surface()`, `notair()`).
 - Ranges are inclusive (`a..b`, `65..`, `..127`), and named arguments (`size=16`) go last.
 - Default units are ratios `0..1` and degrees; explicit unit helpers are `percent(50)`, `deg(30)`, `rad(0.5)`, and `slope(1)`.
 
@@ -42,7 +42,7 @@ BuildPali enforces **one symbol per operator**, evaluated in precedence order **
 
 | Function | Matches |
 |---|---|
-| `existing()` | Any non-air block (`air`, `cave_air`, `void_air` excluded) |
+| `notair()` | Any non-air block (`air`, `cave_air`, `void_air` excluded) |
 | `air()` | Air blocks only |
 | `solid()` | Solid blocks |
 | `fullcube()` | Full 1×1×1 solid cubes (excludes slabs, stairs, fences) |
@@ -82,7 +82,9 @@ BuildPali enforces **one symbol per operator**, evaluated in precedence order **
 | Function | Example | Matches |
 |---|---|---|
 | `angle(range)` / `surfaceangle(range)` | `angle(40..90)` | Terrain slope / surface normal angle in degrees |
-| `roc(range)` / `extrema(range)` | `roc(..)` / `extrema(..)` | Rate of curvature / ridges & valleys |
+| `bend(range)` | `bend(0.5..2)`, `bend(-2..-0.5)` | How sharply the slope bends: above 0 where a rise begins, below 0 where the ground turns down |
+| `peaks(range)` | `peaks(1..)` | Peaks and ridges, lower on both sides. The number is how many blocks the neighbours are lower on average (larger is sharper) |
+| `pits(range)` | `pits(1..)` | Pits and gullies, higher on both sides. The number is how many blocks the neighbours are higher on average (larger is deeper) |
 | `brightness(range[,sky])` | `brightness(0..7)`, `brightness(15..15,sky)` | Block light or sky light (`0..15`), as it was before the edit |
 | `chance(p)` | `chance(0.5)`, `chance(percent(25))` | Position/seed-deterministic probability |
 | `noise(type,range,size=n)` | `noise(simplex,0.3..0.7,size=16)` | 3D noise (`simplex`, `perlin`, `ridged`, `voronoi`) in range |
@@ -108,7 +110,7 @@ BuildPali enforces **one symbol per operator**, evaluated in precedence order **
 | `stone,dirt` | `stone\|dirt` |
 | `stone !air` | `stone&!air` |
 | `>stone` / `<stone` | `above(stone)` / `below(stone)` |
-| `#solid` / `#existing` / `#surface` | `solid()` / `existing()` / `surface()` |
+| `#solid` / `#existing` / `#surface` | `solid()` / `notair()` / `surface()` |
 | `%50` | `chance(0.5)` or `chance(percent(50))` |
 | `~stone` | `touching(stone)` |
 | `^[facing=north]` | `[facing=north]` |

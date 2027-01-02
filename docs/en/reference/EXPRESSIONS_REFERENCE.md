@@ -18,7 +18,7 @@ BuildPali supports mathematical shape generation and deformation, live world que
 /bp edit generate stone "x**2 + y**2 + z**2 < 100"
 /bp edit generate stone "y < tan(deg(30))*x"
 /bp edit generate stone "simplex(x/12,y/12,z/12) > 0.5"
-/bp edit generate oak_leaves "is('air') && is('existing()',0,-1,0) && simplex(x/4,y/4,z/4) > 0.6"
+/bp edit generate oak_leaves "is('air') && is('notair()',0,-1,0) && simplex(x/4,y/4,z/4) > 0.6"
 /bp edit deform "y -= 0.25 * sin(x * 3.14159)"
 ```
 
@@ -52,7 +52,7 @@ Define reusable parameterized functions in `config/buildpali/functions.json` and
     "parameters": [
       {"name": "where", "type": "mask"},
       {"name": "paint", "type": "pattern"},
-      {"name": "otherwise", "type": "pattern", "fallback": "existing()"}
+      {"name": "otherwise", "type": "pattern", "fallback": "same()"}
     ],
     "body": "if($where,$paint,$otherwise)"
   },

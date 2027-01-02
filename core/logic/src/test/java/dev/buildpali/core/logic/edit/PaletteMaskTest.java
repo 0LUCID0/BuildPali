@@ -23,7 +23,7 @@ class PaletteMaskTest {
         Predicate<String> named = ImagePalette.named("(stone|dirt)&!dirt");
         assertTrue(named.test("minecraft:stone"));
         assertFalse(named.test("minecraft:dirt"));
-        for (String mask : new String[]{"stone", "solid()&!logs()", "air()", "!air()", "existing()", "solid()", "fullcube()", "liquid()",
+        for (String mask : new String[]{"stone", "solid()&!logs()", "air()", "!air()", "notair()", "solid()", "fullcube()", "liquid()",
             "ores()", "natural()", "logs()|leaves()", "regex('minecraft:.*_wool')", "stone^dirt"}) {
             assertTrue(MaskParser.parse(mask).needsOnlyTheBlockId(), mask);
             ImagePalette.named(mask);

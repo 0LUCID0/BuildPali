@@ -28,16 +28,16 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
 /**
- * Handles butcher and entity cleanup commands.
+ * Handles mob and entity cleanup commands.
  */
 public final class UtilEntityCleanupHandler {
     private UtilEntityCleanupHandler() {}
 
-    public static int executeButcher(CommandContext<ServerCommandSource> ctx, int radius, String flags) {
-        return executeButcher(ctx, radius, flags, null);
+    public static int executeRemoveMobs(CommandContext<ServerCommandSource> ctx, int radius, String flags) {
+        return executeRemoveMobs(ctx, radius, flags, null);
     }
 
-    public static int executeButcher(CommandContext<ServerCommandSource> ctx, int radius, String flags, BlockPos3i center) {
+    public static int executeRemoveMobs(CommandContext<ServerCommandSource> ctx, int radius, String flags, BlockPos3i center) {
         ServerCommandSource source = ctx.getSource();
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
@@ -55,9 +55,9 @@ public final class UtilEntityCleanupHandler {
             List<Entity> found = new ArrayList<>(world.getEntitiesByClass(MobEntity.class, box, e -> e instanceof HostileEntity));
             if (flags.contains("-r")) found.addAll(world.getEntitiesByClass(ArmorStandEntity.class, box, e -> true));
 
-            final int finalKilled = EntityHistory.remove(player, found, "Remove mobs");
-            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.butcher.complete",
-                "count", String.valueOf(finalKilled)), false);
+            final int finalRemoved = EntityHistory.remove(player, found, "Remove mobs");
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.removemobs.complete",
+                "count", String.valueOf(finalRemoved)), false);
             return 1;
         } catch (Exception e) {
             source.sendError(BuildPaliCoreFabricMod.msg("error.player_only"));

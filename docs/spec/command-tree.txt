@@ -153,8 +153,6 @@ bp edit clone <amount> <opts>
 bp edit deform
 bp edit deform <expression>
 bp edit deform <expression> <opts>
-bp edit dilate
-bp edit dilate <opts>
 bp edit distort
 bp edit distort <size>
 bp edit distort <size> <amount>
@@ -172,6 +170,8 @@ bp edit faces <pattern>
 bp edit faces <pattern> <opts>
 bp edit fall
 bp edit fall <opts>
+bp edit fillgaps
+bp edit fillgaps <opts>
 bp edit flatten
 bp edit flatten <y>
 bp edit flatten <y> <opts>
@@ -226,8 +226,8 @@ bp edit maze <pattern> <room>
 bp edit maze <pattern> <room> <thickness>
 bp edit maze <pattern> <room> <thickness> <opts>
 bp edit morph
-bp edit morph <erode_faces> <erode_iterations> <dilate_faces> <dilate_iterations>
-bp edit morph <erode_faces> <erode_iterations> <dilate_faces> <dilate_iterations> <opts>
+bp edit morph <erode_faces> <erode_iterations> <grow_faces> <grow_iterations>
+bp edit morph <erode_faces> <erode_iterations> <grow_faces> <grow_iterations> <opts>
 bp edit move
 bp edit move <amount>
 bp edit move <amount> <dir>
@@ -280,8 +280,10 @@ bp edit rotate <angle> <axis>
 bp edit rotate <angle> <axis> <opts>
 bp edit rotate <angle> <opts>
 bp edit scatter
+bp edit scatter <pattern>
 bp edit scatter <pattern> <density>
 bp edit scatter <pattern> <density> <opts>
+bp edit scatter <pattern> <opts>
 bp edit set
 bp edit set <pattern>
 bp edit set <pattern> <opts>
@@ -300,9 +302,6 @@ bp edit snowsmooth <iterations> <opts>
 bp edit snowsmooth <iterations> <stack>
 bp edit snowsmooth <iterations> <stack> <opts>
 bp edit snowsmooth <opts>
-bp edit splatter
-bp edit splatter <pattern> <density>
-bp edit splatter <pattern> <density> <opts>
 bp edit stack
 bp edit stack <count>
 bp edit stack <count> <dir>
@@ -570,9 +569,6 @@ bp near
 bp near biome
 bp near biome <biome> <radius>
 bp near biome <biome> <radius> <opts>
-bp near dilate
-bp near dilate <radius>
-bp near dilate <radius> <opts>
 bp near drain
 bp near drain <radius>
 bp near drain <radius> <opts>
@@ -601,6 +597,9 @@ bp near fill <pattern> <radius>
 bp near fill <pattern> <radius> <depth>
 bp near fill <pattern> <radius> <depth> <opts>
 bp near fill <pattern> <radius> <opts>
+bp near fillgaps
+bp near fillgaps <radius>
+bp near fillgaps <radius> <opts>
 bp near fix
 bp near fix lava
 bp near fix lava <radius>
@@ -639,8 +638,8 @@ bp near lower <radius> <amount>
 bp near lower <radius> <amount> <opts>
 bp near lower <radius> <opts>
 bp near morph
-bp near morph <radius> <erode_faces> <erode_iterations> <dilate_faces> <dilate_iterations>
-bp near morph <radius> <erode_faces> <erode_iterations> <dilate_faces> <dilate_iterations> <opts>
+bp near morph <radius> <erode_faces> <erode_iterations> <grow_faces> <grow_iterations>
+bp near morph <radius> <erode_faces> <erode_iterations> <grow_faces> <grow_iterations> <opts>
 bp near pull
 bp near pull <radius>
 bp near pull <radius> <opts>
@@ -682,8 +681,10 @@ bp near replace
 bp near replace <from> <to> <radius>
 bp near replace <from> <to> <radius> <opts>
 bp near scatter
+bp near scatter <pattern> <radius>
 bp near scatter <pattern> <radius> <density>
 bp near scatter <pattern> <radius> <density> <opts>
+bp near scatter <pattern> <radius> <opts>
 bp near sculpt
 bp near sculpt carve
 bp near sculpt carve <opts>
@@ -794,9 +795,6 @@ bp near sign <line1> <line2> <line3> <line4> <opts>
 bp near sign <line1> <line2> <line3> <opts>
 bp near sign <line1> <line2> <opts>
 bp near sign <line1> <opts>
-bp near splatter
-bp near splatter <pattern> <radius> <density>
-bp near splatter <pattern> <radius> <density> <opts>
 bp near state
 bp near state <property>
 bp near state <property> <opts>
@@ -1047,8 +1045,6 @@ bp tool bind superpickaxe single
 bp tool bind tree
 bp tool bind tree <type>
 bp tool brush
-bp tool brush butcher
-bp tool brush butcher <radius>
 bp tool brush catenary <pattern>
 bp tool brush catenary <pattern> <slack>
 bp tool brush catenary <pattern> <slack> <radius>
@@ -1066,8 +1062,6 @@ bp tool brush cylinder <pattern> <radius> <height> <opts>
 bp tool brush deform
 bp tool brush deform <expression>
 bp tool brush deform <expression> <radius>
-bp tool brush dilate
-bp tool brush dilate <radius>
 bp tool brush erode
 bp tool brush erode <radius>
 bp tool brush extinguish
@@ -1079,6 +1073,8 @@ bp tool brush feature <id> <radius> <density>
 bp tool brush fill
 bp tool brush fill <pattern> <radius>
 bp tool brush fill <pattern> <radius> <depth>
+bp tool brush fillgaps
+bp tool brush fillgaps <radius>
 bp tool brush flatten
 bp tool brush flatten <radius>
 bp tool brush flatten <radius> <depth>
@@ -1108,7 +1104,7 @@ bp tool brush line <pattern>
 bp tool brush lower
 bp tool brush lower <radius>
 bp tool brush morph
-bp tool brush morph <radius> <erode_faces> <erode_iterations> <dilate_faces> <dilate_iterations>
+bp tool brush morph <radius> <erode_faces> <erode_iterations> <grow_faces> <grow_iterations>
 bp tool brush noise
 bp tool brush noise <type>
 bp tool brush noise <type> <radius>
@@ -1116,16 +1112,20 @@ bp tool brush noise <type> <radius> <scale>
 bp tool brush paint
 bp tool brush paint <pattern>
 bp tool brush paint <pattern> <radius>
-bp tool brush populateschematic <radius> <points> <spacing>
 bp tool brush pull
 bp tool brush pull <radius>
 bp tool brush raise
 bp tool brush raise <radius>
 bp tool brush recursive <pattern>
 bp tool brush recursive <pattern> <radius>
+bp tool brush removemobs
+bp tool brush removemobs <radius>
 bp tool brush scatter
 bp tool brush scatter <pattern> <radius>
 bp tool brush scatter <pattern> <radius> <density>
+bp tool brush scatter <pattern> <radius> <density> <opts>
+bp tool brush scatter <pattern> <radius> <opts>
+bp tool brush scatterclipboard <radius> <points> <spacing>
 bp tool brush scattercommand <radius> <points> <spacing> <commands>
 bp tool brush set
 bp tool brush set <pattern>
@@ -1144,9 +1144,6 @@ bp tool brush snowsmooth <radius> <iterations>
 bp tool brush sphere
 bp tool brush sphere <pattern> <radius>
 bp tool brush sphere <pattern> <radius> <opts>
-bp tool brush splatter
-bp tool brush splatter <pattern> <radius>
-bp tool brush splatter <pattern> <radius> <density>
 bp tool brush spline <pattern>
 bp tool brush spline <pattern> <size>
 bp tool brush stencil <pattern> <image>

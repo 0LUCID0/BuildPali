@@ -17,21 +17,29 @@ public interface BatchQueue {
     CompletableFuture<BatchResult> submit(BatchOperation batch);
 
     /**
-     * Cancels all batches for a given source.
+     * Ends the edit this queue serves for good: nothing more is written, and what it has written is taken back (see
+     * {@link #takenBack}).
      *
-     * @param sourceId the source (e.g., player) to cancel batches for
-     * @return number of batches cancelled
+     * @return false when the edit was over already
      */
-    int cancelAllForSource(String sourceId);
+    boolean cancel();
 
     /**
-     * Stops all batches for a given source WITHOUT reverting changes.
-     * Unlike cancel, this keeps all already placed blocks.
+     * Ends the edit this queue serves for good, keeping what it has written. To call on the thread that writes.
      *
-     * @param sourceId the source (e.g., player) to stop batches for
-     * @return number of batches stopped
+     * @return the blocks it has changed, or -1 when the edit was over already
      */
-    int stopAllForSource(String sourceId);
+    int stop();
+
+    /** Whether {@link #stop} ended the edit. */
+    default boolean isStopped() {
+        return false;
+    }
+
+    /** Done once the blocks of an edit ended by {@link #cancel} are as before it, with how many they were; null otherwise. */
+    default CompletableFuture<Integer> takenBack() {
+        return null;
+    }
 
     /**
      * Cancels a specific batch by ID.

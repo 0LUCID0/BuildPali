@@ -180,6 +180,17 @@ final class LightChecks {
         }
     }
 
+    /** How many cells the boxes hold. */
+    static int cellCount(long[] boxes, int size) {
+        int cells = 0;
+        for (int i = 0; i < size; i += 2) {
+            long lo = boxes[i], hi = boxes[i + 1];
+            cells += (BlockPos.unpackLongX(hi) - BlockPos.unpackLongX(lo) + 1) * (BlockPos.unpackLongY(hi) - BlockPos.unpackLongY(lo) + 1)
+                * (BlockPos.unpackLongZ(hi) - BlockPos.unpackLongZ(lo) + 1);
+        }
+        return cells;
+    }
+
     /** Expands uniform cuboids without retaining a long per cell in the light worker's queue. */
     static void checkSkyBoxes(long[] boxes, int size, BlockPos.Mutable m, Consumer<BlockPos> check) {
         for (int i = 0; i < size; i += 2) {

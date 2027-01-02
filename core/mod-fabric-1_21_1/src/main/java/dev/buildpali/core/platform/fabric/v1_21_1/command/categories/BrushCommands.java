@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.logic.edit.terrain.TerrainScatter;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.RatioArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.MaskArgumentType;
 import com.mojang.brigadier.CommandDispatcher;
@@ -139,11 +140,11 @@ public final class BrushCommands {
             )
         );
 
-        // /bp tool brush butcher [radius] — search radius
-        brush.then(CommandManager.literal("butcher")
-            .executes(ctx -> BrushCommandExecutor.executeBrushButcher(ctx, 5))
+        // /bp tool brush removemobs [radius] — search radius
+        brush.then(CommandManager.literal("removemobs")
+            .executes(ctx -> BrushCommandExecutor.executeBrushRemoveMobs(ctx, 5))
             .then(CommandManager.argument("radius", NumberArguments.searchRadius())
-                .executes(ctx -> BrushCommandExecutor.executeBrushButcher(ctx, NumberArguments.searchRadius(ctx, "radius")))));
+                .executes(ctx -> BrushCommandExecutor.executeBrushRemoveMobs(ctx, NumberArguments.searchRadius(ctx, "radius")))));
 
         // /bp tool brush erode [radius]
         addBrushRadiusCommand(brush, "erode", 3, BrushCommandExecutor::executeBrushErosion);
@@ -170,19 +171,6 @@ public final class BrushCommands {
                 .then(CommandManager.argument("outer", PatternArgumentType.pattern())
                     .then(CommandManager.argument("radius", NumberArguments.brushRadius())
                         .executes(BrushCommandExecutor::executeBrushGradient)
-                    )
-                )
-            )
-        );
-
-        // /bp tool brush splatter <pattern> <radius> [density]
-        brush.then(CommandManager.literal("splatter")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "splatter"))
-            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                .then(CommandManager.argument("radius", NumberArguments.brushRadius())
-                    .executes(ctx -> BrushCommandExecutor.executeBrushSplatter(ctx, 0.5))
-                    .then(CommandManager.argument("density", RatioArgumentType.ratio())
-                        .executes(ctx -> BrushCommandExecutor.executeBrushSplatter(ctx, RatioArgumentType.getRatio(ctx, "density")))
                     )
                 )
             )
@@ -246,19 +234,17 @@ public final class BrushCommands {
                                     NumberArguments.brushRadius(ctx, "radius"),
                                     RatioArgumentType.getRatio(ctx, "slope"))))))));
 
-        // /bp tool brush scatter <pattern> <radius> [density]
+        // /bp tool brush scatter <pattern> <radius> [density] [cells=ground|all] [edge=]
+        var scatterOpts = OptionsArgument.declare("cells", CommandOptions.Kind.VALUE, "edge", CommandOptions.Kind.WHOLE);
+        var scatterCells = java.util.Map.of("cells", TerrainScatter.Cells.words());
         brush.then(CommandManager.literal("scatter")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "scatter"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                .then(CommandManager.argument("radius", NumberArguments.brushRadius())
-                    .executes(ctx -> BrushCommandExecutor.executeBrushScatter(ctx,
-                            PatternArgumentType.getPattern(ctx, "pattern"),
-                            NumberArguments.brushRadius(ctx, "radius"), 0.3))
-                    .then(CommandManager.argument("density", RatioArgumentType.ratio())
-                        .executes(ctx -> BrushCommandExecutor.executeBrushScatter(ctx,
-                                PatternArgumentType.getPattern(ctx, "pattern"),
-                                NumberArguments.brushRadius(ctx, "radius"),
-                                RatioArgumentType.getRatio(ctx, "density")))))));
+                .then(OptionsArgument.attach(CommandManager.argument("radius", NumberArguments.brushRadius())
+                        // before the options: the first that reads the word gets it
+                        .then(OptionsArgument.attach(CommandManager.argument("density", RatioArgumentType.ratio()), scatterOpts, scatterCells,
+                            (ctx, o) -> BrushCommandExecutor.executeBrushScatter(ctx, o, RatioArgumentType.getRatio(ctx, "density")))),
+                    scatterOpts, scatterCells, (ctx, o) -> BrushCommandExecutor.executeBrushScatter(ctx, o, TerrainScatter.DENSITY)))));
 
         // Delegate to advanced / procedural brush commands
         BrushAdvancedCommands.register(brush, dispatcher);

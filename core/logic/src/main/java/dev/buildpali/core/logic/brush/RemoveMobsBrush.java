@@ -3,9 +3,9 @@ package dev.buildpali.core.logic.brush;
 import dev.buildpali.api.world.Block;
 
 /**
- * Butcher brush - kills hostile mobs in radius
+ * Removes the hostile mobs within the radius of the click; {@code BrushApplyExecutor} does it, no block changes.
  */
-public class ButcherBrush extends AbstractBrush implements BrushTool {
+public class RemoveMobsBrush extends AbstractBrush implements BrushTool {
     private String mask;
     private int range = 240;
     private Block material;
@@ -13,24 +13,24 @@ public class ButcherBrush extends AbstractBrush implements BrushTool {
     private boolean killNPCs = false;
     private boolean killGolems = false;
 
-    public ButcherBrush(int radius) {
+    public RemoveMobsBrush(int radius) {
         this.size = Math.max(1, radius);
     }
 
     @Override
     public String getBrushId() {
-        return "butcher";
+        return "removemobs";
     }
 
     @Override
     public String getDisplayName() {
-        return "Butcher Brush";
+        return "Remove Mobs Brush";
     }
 
     @Override
     public void apply(BrushContext context) {
-        // Butcher brush kills entities - platform-specific implementation needed
-        context.sendKey("msg.brush.butcher.applied", "pos", context.getTargetPos(), "radius", size);
+        // entities are the platform's: BrushApplyExecutor removes them
+        context.sendKey("msg.brush.removemobs.applied", "pos", context.getTargetPos(), "radius", size);
     }
 
     @Override
@@ -50,7 +50,7 @@ public class ButcherBrush extends AbstractBrush implements BrushTool {
 
     @Override
     public BrushTool copy() {
-        ButcherBrush copy = new ButcherBrush(this.size);
+        RemoveMobsBrush copy = new RemoveMobsBrush(this.size);
         copy.mask = this.mask;
         copy.range = this.range;
         copy.killAnimals = this.killAnimals;

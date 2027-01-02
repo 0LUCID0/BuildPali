@@ -101,6 +101,7 @@ public final class BlockUpdates {
             }
             final int count = reshaped;
             return session.commit().whenComplete((r, e) -> world.getServer().execute(() -> {
+                if (e != null) return;   // cancelled
                 awake.forEach(pos -> wake(world, pos));
                 if (!quiet) player.sendMessage(BuildPaliCoreFabricMod.msg(physics ? "msg.edit.update.physics" : "msg.edit.update.shapes",
                     "count", String.valueOf(count), "woken", String.valueOf(awake.size())), false);

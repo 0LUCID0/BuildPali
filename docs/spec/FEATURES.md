@@ -158,10 +158,10 @@ MP-03·MP-04가 "일부"인 이유: `=expr`과 `#fullcopy`는 하지 않습니�
 | BR-04 | 중력 | `/brush gravity` | 완료 | 통합 | `brush.gravity_clipboard_fall`, `GravityBrushTest` | `GravityBrush`, `EditorBrushActionDispatcher` |
 | BR-05 | 칠하기·덮어쓰기 | `/brush paint` `/brush set` `/brush apply` | 완료 | 통합 | `brush.paint`, `brush.replace_mask` | `PaintBrush`, `BrushApplyExecutor`, `BrushCommandExecutor`, `EditorBrushActionDispatcher` |
 | BR-06 | 숲·흩뿌리기 | `/brush forest`, FAWE `scatter` | 완료 | 통합 | `brush.feature_forest`, `brush.scatter` | `FeatureBrush`, `ScatterBrush`, `ProceduralBrushHandler`, `EditorBrushActionDispatcher` |
-| BR-07 | 몹 지우기·불 끄기 | `/brush butcher` `/brush extinguish` | 완료 | 통합 | `util.extinguish` | `ExtinguishBrush`, `ButcherBrush`, `UtilSubcommandExecutors` |
+| BR-07 | 몹 지우기·불 끄기 | `/brush butcher` `/brush extinguish` | 완료 | 통합 | `util.extinguish` | `ExtinguishBrush`, `RemoveMobsBrush`, `UtilSubcommandExecutors` |
 | BR-08 | 스플라인·현수선·표면 스플라인 | FAWE `spline` `catenary` `surfacespline` | 완료 | 통합 | `brush.spline_joins_shapes`, `brush.catenary_hangs`, `SplineBrushTest`, `CatenaryBrushTest`, `SurfaceSplineBrushTest` | `SplineBrush`, `CatenaryBrush`, `SurfaceSplineBrush`, `BrushBindingHelpers` |
 | BR-09 | 높이맵·이미지 | FAWE `heightmap` `image` | 완료 | 통합 | `gen.heightmap_image_and_brush`, `brush.image_paints_ground`, `HeightmapBrushTest`, `ImageBrushTest` | `HeightmapBrush`, `ImageBrush`, `Heightmaps`, `BrushBindingHelpers` |
-| BR-10 | 깨뜨리기·녹이기·거칠게·팽창 | FAWE `shatter`, Axiom 조각 브러시 | 완료 | 통합 | `brush.shatter_cracks`, `brush.melt_rounds_cube`, `brush.roughen_remove_add`, `brush.dilate_fills_inside_corner`, `ShatterBrushTest`, `MorphBrushTest` | `ShatterBrush`, `MorphBrush`, `MeltBrush`, `RoughenBrush` |
+| BR-10 | 깨뜨리기·녹이기·거칠게·틈 메우기 | FAWE `shatter`, Axiom 조각 브러시 | 완료 | 통합 | `brush.shatter_cracks`, `brush.melt_rounds_cube`, `brush.roughen_remove_add`, `brush.fillgaps_fills_inside_corner`, `ShatterBrushTest`, `MorphBrushTest` | `ShatterBrush`, `MorphBrush`, `MeltBrush`, `RoughenBrush` |
 | BR-11 | 브러시 크기·마스크·변환·저장 | `/size` `/mask` `/material`, FAWE `/transform` | 완료 | 통합 | `brush.scroll_size`, `brush.transform_and_smask`, `brush.save_load`, `BrushTransformTest` | `BrushBindingHelpers`, `BrushTransform`, `BrushRecipes`, `BrushCommandExecutor` |
 | BR-12 | 손으로 그리기·이음 메우기 | Axiom 자유 그리기 | 완료 | 통합 | `brush.freehand_draw_joins`, `brush.weld_holes`, `brush.blend_seam` | `DrawBrush`, `WeldBrush`, `BlendBrush`, `EditorBrushActionDispatcher` |
 
@@ -222,7 +222,7 @@ SC-03의 옵션 검사와 탭 완성은 `CommandOptionsTest`와 `OptionsSiblingO
 | GUI-05 | 편집 카메라 | Axiom Editor Camera | 완료 | 통합 | `camera.editor_cam_moves_view`, `camera.chunks_follow_camera`, `FirstPersonBuilderModeTest` | `EditorCameraManager`, `CameraChunkSync`, `EditorCameraChunks`, `FirstPersonToolMode` |
 | GUI-06 | 저장한 시점 | Axiom Views | 완료 | 통합 | `views.saved_view_round_trip`, `SavedViewStoreTest` | `SavedViewStore`, `EditorCameraManager` |
 | GUI-07 | 조각 모드·클릭 바꾸기 | Axiom Sculpt / Replace | 완료 | 통합 | `tools.sculpt_mode`, `tools.sculpt_keeps_states`, `tools.click_replace` | `SculptModeHandler`, `ServerSculptHandler`, `ClickInteractionHandler` |
-| GUI-08 | 대칭 | Axiom Symmetry | 완료 | 통합 | `tool.symmetry_mirrors_shape`, `tool.symmetry_rotate4`, `tool.symmetry_slices`, `SymmetryStateTest` | `SymmetryState`, `EditorOpActionDispatcher` |
+| GUI-08 | 대칭 | Axiom Symmetry | 완료 | 통합 | `tool.symmetry_mirrors_shape`, `tool.symmetry_rotate4`, `tool.symmetry_slices`, `tool.symmetry_panel`, `SymmetryStateTest` | `SymmetryState`, `EditorOpActionDispatcher` |
 | GUI-09 | 경로 도구 | Axiom Path Tool | 완료 | 통합 | `tool.path_curve`, `row.path`, `row.path_flat` | `PathLineBuilder`, `CurveCommandHandler`, `CurveGenerator`, `GuiEditorPackets` |
 | GUI-10 | 글자 도구 | Axiom Text Tool | 완료 | 통합 | `tool.text_places_letters`, `ui.text_tool` | `BlockText`, `EditorBrushActionDispatcher`, `TextToolLogic`, `ActiveToolExecutionHandler` |
 | GUI-11 | 바이옴 칠하기 | Axiom Biome Painting | 완료 | 통합 | `tool.biome_paint_undo`, `biome.panel_picks_biome`, `BiomeAutocompleteTest` | `BiomeEdits`, `ShapeBiomeGhostHelper`, `BiomeAutocomplete` |
@@ -285,7 +285,7 @@ AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱�
 | NF-04 | 서버 전체 작업 대기열(한 사람이 서버를 막지 않음) | 완료 | 통합 | `edit.jobs_apply_in_order`, `edit.bad_biome_frees_slot` | `PlayerWorkQueue`, `JobFootprint`, `JobEta` |
 | NF-05 | 무거운 계산은 서버 스레드 밖에서 | 완료 | 통합 | `gen.maze_preview_off_thread`, `gen.maze_big_server_ticks` | `ShapeCommandExecutor`, `AsyncEditSession`, `FabricScheduler` |
 | NF-06 | 편집 속도(WorldEdit·FAWE 비교 측정) | 완료 | 수동 | `BenchmarkHarnessTest`(benchmark 태그, CI 밖) | `BatchQueueImpl`, `BulkBlockWriter`, `EditSessionSectionFlusher` |
-| NF-07 | 빛 계산이 바닐라와 같음 | 완료 | 통합 | `light.fast_matches_vanilla`, `light.sphere_matches_vanilla`, `SectionLightAndNotifyTest`, `StarlightChunkRelighterTest`, `VanillaBulkRelighterTest` | `DeferredLighting`, `SectionLightPlan`, `VanillaBulkRelighter`, `StarlightChunkRelighter`, `StarlightLightWriter`, `BulkBlockWriter` |
+| NF-07 | 빛 계산이 바닐라와 같음 | 완료 | 통합 | `light.fast_matches_vanilla`, `light.sphere_matches_vanilla`, `SectionLightAndNotifyTest`, `StarlightChunkRelighterTest`, `VanillaBulkRelighterTest`, `LightPortionsTest` | `DeferredLighting`, `SectionLightPlan`, `VanillaBulkRelighter`, `LightPortions`, `StarlightChunkRelighter`, `StarlightLightWriter`, `BulkBlockWriter` |
 | NF-08 | 번역 키 누락 없음(영어·한국어) | 완료 | 단위 | `BuildPaliI18nTest`, `GuiLangKeysTest`, `InputExceptionKeysTest` | `core/mod-fabric-1_21_1/src/main/resources/assets/buildpali-core/lang`, `gui/mod-fabric-1_21_1/src/main/resources/assets/buildpali/lang`, `LocalizationService`, `GuiText` |
 | NF-09 | AI 키 저장과 로컬 모델 우선 | 일부 | 통합 | `settings.ai_provider_key` | `AiConfig`, `AiConfigLoader`, `AiService` |
 | NF-10 | AI 편집 승인·권한·기록(MCP 보안 경계) | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest`, `FabricMcpServiceTest`, `McpGoldenEvaluationTest` | `McpToolServer`, `AccessKeys`, `AccessLevel`, `McpCallerContext`, `FabricMcpService` |

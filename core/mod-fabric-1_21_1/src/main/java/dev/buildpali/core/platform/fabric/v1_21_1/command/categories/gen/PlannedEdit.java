@@ -109,7 +109,7 @@ final class PlannedEdit {
             CompletableFuture.runAsync(() -> {
                 EditJob job;
                 try {
-                    job = EditJob.start(source, player, world, jobs, slot::release, EditJob.newId(player), held, edit.name);
+                    job = EditJob.start(source, player, world, jobs, slot, EditJob.newId(player), held, edit.name);
                 } catch (Throwable e) {   // an Error too: a job that never frees its place stops the player's queue
                     slot.release();
                     throw e;
@@ -144,7 +144,7 @@ final class PlannedEdit {
         Block air = ShapeBlockResolver.resolveBlock("minecraft:air");
         int count = 0;
         for (TerrainSlope.Write w : writes) {
-            if (job.cancelled()) break;   // what the session holds already is committed below, so that it can be undone
+            if (job.cancelled()) break;   // nothing more is written, and the commit below ends the job
             if (mask != null) {
                 Block now = reads.getBlock(w.pos);
                 if (!mask.test(w.pos, now == null || now.getId() == null ? "minecraft:air" : now.getId())) continue;
