@@ -32,6 +32,16 @@ def check(name, ok, saw=""):
     print(f"{'PASS' if ok else 'FAIL'} {name} {saw}", flush=True)
 
 
+def our_messages():
+    """The names of the mod's messages, read from the code that registers them."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    found = {WIRE + "version"}
+    for path in glob.glob(os.path.join(here, "..", "..", "core", "mod-fabric-1_21_1", "src", "main", "java", "**", "*.java"), recursive=True):
+        with open(path, encoding="utf-8") as f:
+            found.update(WIRE + name for name in re.findall(r'WireFormat\.id\("([a-z_]+)"\)', f.read()))
+    return sorted(found)
+
+
 class Player(Mc1211Bot):
     def __init__(self, *args):
         super().__init__(*args)
@@ -50,6 +60,10 @@ class Player(Mc1211Bot):
 
     def payload(self, channel, body):
         self._send_packet(0x12, pack_string(channel) + body)
+
+    def announce(self):
+        """Says what a game with the mod says when it joins: the messages it takes. The server sends ours to no one else."""
+        self.payload("minecraft:register", "\0".join(our_messages()).encode("ascii"))
 
     def wand(self, action):
         self.payload(WIRE + "wand_action", pack_string(action))
@@ -94,6 +108,7 @@ class Server:
     def player(self, name, op):
         p = Player("127.0.0.1", bench.SERVER_PORT, name)
         p.connect()
+        p.announce()
         p.mark_edit((0, 0, 0, 0, 0, 0))
         self.rc.cmd(("op " if op else "deop ") + name)
         self.rc.cmd(f"gamemode creative {name}")
