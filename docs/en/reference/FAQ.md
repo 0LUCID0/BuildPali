@@ -20,7 +20,7 @@ Quick answers to the most common questions about installing BuildPali, game mode
     - **GUI** (Recommended, client): Integrated 3D Editor & visual previews
     - **3DIO** (Optional): `.schem`, `.litematic`, `.schematic` I/O & `/bp schematic verify`
     - **Terrain** (Optional): `/bp generate terrain` and advanced terrain brushes
-    - **AI** (Optional): `/bp ai` build agent & MCP server
+    - **AI** (optional, in preparation): `/bp ai` build agent & MCP server
 
 ---
 
@@ -56,7 +56,7 @@ Quick answers to the most common questions about installing BuildPali, game mode
     Yes. BuildPali streams commits within `tickTimeBudgetMs` (default 40 ms) to keep TPS smooth. Monitor with `/bp system job status`, halt keeping progress with `/bp system job stop`, or cancel and roll back with `/bp system job cancel`.
 
 ??? question "Do I need a paid OpenAI key to use `/bp ai`?"
-    No. BuildPali supports free local LLMs (**Ollama** and **LM Studio**) out of the box. The built-in MCP server (`/bp ai mcp start`) binds strictly to localhost (`127.0.0.1`), runs only while its authorizing player is online, and can never execute server admin commands like `/op`.
+    The AI module is in preparation. You can use a local model without a paid API key. The built-in MCP server (`/bp ai mcp start`) binds strictly to localhost (`127.0.0.1`), runs only while its authorizing player is online, and can never execute server admin commands like `/op`.
 
 ---
 

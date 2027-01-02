@@ -55,8 +55,16 @@ BuildPali is licensed under **LGPL-3.0** (`:api` is **MIT**):
 
 ## 4. Testing, Localization & Documentation
 
+### 4.1 Writing tests
+
 - **Regression Tests**: Every bug fix must include a test (JUnit or GUI harness case) that fails on the old code and passes with the fix.
+
+### 4.2 Translation
+
 - **Localization (`en_us.json` & `ko_kr.json`)**: Add matching keys and `%s` placeholders to both language files (Minecraft `Text.translatable` does not support `%d`). Korean strings must follow the official glossary enforced by `staticAudit` check 7.
+
+### 4.3 Documentation and file descriptions
+
 - **File Descriptions & Docs**: Every tracked file requires a 1-sentence description (Java top-level Javadoc, Markdown `# Heading`, or `FILES.md`). Update `docs/README.md` when adding docs and run `./gradlew fileMap commandRef staticAudit`.
 
 ---

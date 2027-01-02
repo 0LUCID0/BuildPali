@@ -65,7 +65,7 @@ public final class MyBuildAddon implements BuildPaliExtension {
 
 ## 3. Registering a Custom Schematic Format (`ClipboardIO` · `ClipboardFormats`)
 
-Registering a `ClipboardIO` implementation makes your file format immediately available in `/bp schematic list`, `/bp schematic load`, `/bp schematic save`, and the Editor Blueprint Browser:
+Register a `ClipboardIO` implementation to make the format available to `/bp schematic list`, `/bp schematic load` and the editor browser. `/bp schematic save tower` still saves the clipboard as `.nbt`.
 
 ```java
 import dev.buildpali.api.clipboard.ClipboardData;

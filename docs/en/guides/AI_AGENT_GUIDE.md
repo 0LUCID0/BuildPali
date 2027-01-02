@@ -64,7 +64,7 @@ For one part of a building, such as the walls or the roof, run a single module; 
 
 ## 4. Connecting other programs (MCP server) { #mcp }
 
-AI programs such as Claude Desktop and Cursor, or your own tools, can connect over MCP and build with you. Each one acts as a separate player with its own name, can do no more than the person who allowed it (the owner), and works only while the owner is in the game.
+External AI programs and your own tools can connect over MCP and build with you. Each one acts as a separate player with its own name, can do no more than the person who allowed it (the owner), and works only while the owner is in the game.
 
 ```bash
 /bp ai mcp start                       # accept connections from this computer only (port 25580)

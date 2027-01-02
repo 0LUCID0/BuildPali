@@ -81,6 +81,12 @@ Place and transform **block displays, item displays, text displays, and posed ar
 | `/bp entity place text "<1>" ...` | Up to 4 lines, `alignment=`, `background=`, `brightness=`, `shadow=`, `see_through=` | `/bp entity place text "Royal Library" "Reading Room" alignment=center` |
 | `/bp entity place armorstand` | `at=`, `arms=true`, `head=x,y,z`, `body=`, `left_arm=`, `right_arm=`, `left_leg=`, `right_leg=` | `/bp entity place armorstand arms=true head=0,30,0` |
 
+Choose scale and yaw with `pick()`. Reuse the same position and seed to repeat the result.
+
+```text
+/bp entity place block stone scale=pick(0.5,1,2) yaw=pick(0..359) seed=7
+```
+
 ### 2.2 Inspection, Fractional Move, Group Rotation & Editing
 
 Target selectors (`@e[...]`) or UUIDs safely filter to displays, armor stands, and markers—living mobs and players are always skipped.
@@ -128,7 +134,30 @@ Target selectors (`@e[...]`) or UUIDs safely filter to displays, armor stands, a
 
 ---
 
-## 3. Troubleshooting
+## 3. Building examples
+
+### Change oaks to cherry trees
+
+Scan nearby trees, select oaks and change their species while keeping their shapes.
+
+```text
+/bp object scan 32
+/bp object use tree kind=oak
+/bp object species cherry
+```
+
+### Turn a small display sign
+
+Place a backing and lettering. Rotate each display group 15° around Y. Keep unrelated displays outside the four-block selectors.
+
+```text
+/bp entity place block dark_oak_planks scale=2.5,0.7,0.15
+/bp entity place text "Workshop" "Open at 9 AM" alignment=center brightness=15
+/bp entity rotate @e[type=block_display,distance=..4] 15 y
+/bp entity rotate @e[type=text_display,distance=..4] 15 y
+```
+
+## 4. Troubleshooting
 
 ??? warning "`/bp object reset` did not revert to the original scan"
     Running `/bp object bake` commits the current transformed blocks as the new baseline and discards the previous original. Use `/bp history undo` instead to step back.

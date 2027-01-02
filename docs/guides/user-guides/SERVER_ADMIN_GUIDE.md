@@ -2,13 +2,12 @@
 
 권한, 함께 쓰는 모드, 로그, 저장 파일을 서버 관리자 입장에서 정리한 문서입니다.
 
-각 절 끝의 표는 그 절이 약속하는 동작(스펙 항목)입니다. `증거`는 그 동작을 확인하는 JUnit 테스트나 하네스 케이스이고, `관련 코드`의 첫 항목이 동작을 정하는 곳입니다.
 
 ---
 
 ## 권한
 
-BuildPali는 Fabric Permissions API(`me.lucko:fabric-permissions-api` 0.3.1)로 권한을 묻습니다.
+BuildPali는 Fabric Permissions API(`me.lucko:fabric-permissions-api`)로 권한을 묻습니다.
 - 이 API는 Fabric 권한 모드(LuckPerms 등)가 공통으로 답하는 창구입니다.
 - BuildPali jar 안에 들어 있으므로, 권한 모드가 없어도 따로 설치할 것이 없습니다.
 
@@ -48,13 +47,14 @@ BuildPali 도구는 크리에이티브용입니다. 서바이벌·모험 모드 
 | `buildpali.args.global` | 2 | 전역 `$변수` 설정 |
 | `buildpali.preset.manage` | 2 | 서버 공용 프리셋 팩 가져오기·내보내기·활성화·비활성화·삭제. 목록과 상세 정보는 권한 없이 조회할 수 있음 |
 | `buildpali.editor` | 2 | 에디터 화면 열기 |
-| `buildpali.ai` | 2 | AI 명령과 외부 프로그램 연결(`/bp ai mcp key`). 외부 프로그램은 허락한 플레이어의 권한을 넘지 못함. AI는 건축 명령만 실행할 수 있고, OP가 쓰더라도 `/op` 같은 서버 명령과 서버 설정은 실행하지 못함 |
+| `buildpali.ai` | 2 | 준비 중인 AI 명령과 외부 프로그램 연결(`/bp ai mcp key`). 외부 프로그램은 허락한 플레이어의 권한을 넘지 못함. AI는 건축 명령만 실행할 수 있고, OP가 쓰더라도 `/op` 같은 서버 명령과 서버 설정은 실행하지 못함 |
 | `buildpali.region.read` | 2 | 외부 프로그램이 월드의 블록을 읽기(주인에게 물음) |
 | `buildpali.command` | 2 | 외부 프로그램이 `/bp` 명령을 실행하기(주인에게 물음). 명령마다 그 영역의 노드도 따로 확인함 |
-| `buildpali.bypass.protection` | 4 | 땅 보호 건너뛰기 우회 |
+| `buildpali.bypass.protection` | 4 | 땅 보호 건너뛰기 |
 | `buildpali.tutorial.apply` | 4 | 멀티플레이 튜토리얼 실제 월드 적용 |
 
-LuckPerms 예:
+### LuckPerms 예시
+
 ```bash
 /lp group builder permission set buildpali.edit true
 /lp group builder permission set buildpali.history true
@@ -62,7 +62,7 @@ LuckPerms 예:
 /lp group builder permission set buildpali.survival true   # 서바이벌에서도 사용
 ```
 
-실제 서버에서 시험한 권한 모드는 **LuckPerms 5.4.140**입니다. 명령 영역별 노드의 허용과 거부, `buildpali.survival`, 그룹별 한도가 접속 중인 플레이어에게 바로 적용되는 것을 확인했습니다. 다른 권한 모드는 확인하지 않았습니다.
+실제 서버에서 시험한 권한 모드는 **LuckPerms**입니다. 명령 영역별 노드의 허용과 거부, `buildpali.survival`, 그룹별 한도가 접속 중인 플레이어에게 바로 적용되는 것을 확인했습니다. 다른 권한 모드는 확인하지 않았습니다.
 
 ### 노드 이름 바꾸기 (`config/buildpali/permissions.csv`)
 
@@ -84,7 +84,7 @@ buildpali.history,server.region.undo
 개인 땅·클레임 모드가 설치된 멀티플레이 서버에서는 편집이 남의 땅을 저절로 건너뜁니다. Common Protection API로 자기 땅을 알려 주는 모드와 Open Parties and Claims를 지킵니다. 서버 시작 로그의 `Land protection check` 줄에 연결된 모드가 나옵니다.
 
 - **Open Parties and Claims**는 이 API를 쓰지 않아 그 모드의 공개 API로 따로 연결합니다. 모드 버전이 달라 연결하지 못하면 서버 로그와 관리자의 채팅에 알립니다.
-- 실제 서버에서 시험한 모드는 **Flan 1.12.9**와 **Open Parties and Claims 0.34.1**입니다. 채우기·바꾸기·붙여넣기·도형·브러시·조각·스키매틱·재생성·물체 옮기기·되돌리기·다시 실행·엔티티 편집·`/bp navigate up`과, 주인 대신 편집하는 외부 AI가 남의 땅을 건너뛰는 것을 확인했습니다.
+- 실제 서버에서 시험한 모드는 **Flan**과 **Open Parties and Claims**입니다. 채우기·바꾸기·붙여넣기·도형·브러시·조각·스키매틱·재생성·물체 옮기기·되돌리기·다시 실행·엔티티 편집·`/bp navigate up`과, 주인 대신 편집하는 외부 AI가 남의 땅을 건너뛰는 것을 확인했습니다.
 - **FTB Chunks, ItsOurs** 등 다른 모드는 확인하지 않았습니다.
 - 엔티티 편집도 남의 땅을 건너뜁니다. `/bp run`으로 실행한 바닐라 명령은 채팅에 직접 친 것과 같아 땅 보호를 보지 않습니다.
 - `config/buildpali-core.json` 또는 `/bp system configuration landProtection false`로 끕니다(기본값 `true`).
@@ -99,30 +99,26 @@ buildpali.history,server.region.undo
 
 ## 함께 쓰는 모드
 
-| 모드 | 상태 | 비고 |
-|---|---|---|
-| Sodium 0.8.13 | 지원 | 개발 실행과 하네스가 항상 함께 돌림 |
-| ScalableLux 0.1.0.1 | 지원 | 하네스의 빛 테스트 8개 통과. 빛 계산 메모리가 크게 줄어듦(아래) |
-| WorldEdit 7.3.8 | 함께 설치 가능 | WorldEdit이 쓰는 명령 이름의 별칭은 `/bp <이름>`으로만 실행 |
-| Litematica 0.19.61 | 파일 호환 | Litematica가 저장한 `.litematic`을 3D I/O 모듈이 읽음(하네스로 확인). BuildPali의 `.nbt`는 구조물 블록과 Litematica가 열 수 있음 |
-| Moonrise 0.1.0-beta.15 | 기본 동작 확인 | 하네스의 빛·편집·자유 카메라 테스트, 넓은 편집 116/117 통과. Fabric API 0.110~0.115.x 필요 |
+- Sodium과 함께 쓸 수 있습니다. ScalableLux는 조명 계산에 쓰는 메모리를 줄입니다.
+- WorldEdit과 이름이 겹치는 별칭은 `/bp <이름>`으로 실행하세요.
+- 3D I/O로 Litematica의 `.litematic`을 읽을 수 있습니다. 저장한 `.nbt`는 구조물 블록이나 Litematica로 여세요.
+- Moonrise에서는 빛 편집과 자유 카메라를 확인했습니다. 청크 미리 생성, 종료 시 저장, 대규모 편집 중 청크 로딩은 확인하지 않았습니다. [모드 호환성](../MOD_COMPATIBILITY.md)에서 설치 조건을 확인하세요.
 
-**ScalableLux 효과:** 보기 거리 32청크, 같은 장면에서 측정했습니다.
-- 총 메모리 할당: 49.5GB → 24.7GB
-- 빛 데이터 복사: 19.3GB → 0
+## 작업 확인과 한도
 
-**Moonrise:** 단계적으로 맞추고 있습니다.
-- 확인한 것:
-  - 빛 작업을 미루는 방법을 지원하지 않아 생기던 크래시를 고쳤습니다.
-  - 자유 카메라 주변 청크가 Moonrise의 플레이어 청크 로더로 옵니다.
-  - 빠른 편집의 빛이 일반 배치와 같습니다(섹션 채우기와 그 되돌리기 포함).
-  - `setblocklight`/`setskylight`/`removelighting`이 Moonrise의 빛 저장 방식에서도 동작합니다.
-- Fabric API는 0.110~0.115.x를 쓰세요. 더 낮으면 Moonrise가 필요로 하는 이벤트가 없고, 0.116 이상은 Moonrise와 충돌합니다.
-- 아직 확인하지 않은 것: 지형 재생성 이외의 청크 기능(미리 생성, 종료 시 저장, 대규모 편집 중 청크 로딩).
+선택 복사 한도는 기본 1,000만 블록(`maxSelectionVolume`)입니다. 큰 작업은 범위를 확인한 뒤 요청이 뜨면 `/bp system job confirm`으로 승인하세요. `buildpali.limits.<그룹>`이 여러 개면 `groupLimits`의 항목마다 가장 큰 값을 씁니다. 승인해도 그룹 한도를 넘을 수 없습니다.
 
-부딪히는 지점과 처리 방법의 자세한 내용은 [모드 호환성](../MOD_COMPATIBILITY.md)에 있습니다.
+큰 편집은 틱마다 나눠 적용합니다. `/bp system job list`로 확인하고 중단하려면 `/bp system job cancel`을 쓰세요. 스레드는 `/bp system threads`, 진단 보고서는 `/bp system report`로 확인합니다.
 
----
+권한을 확인할 때 필요한 예시만 골라 쓰세요. 도구는 아이템을 들고 설정합니다. 내보내기는 3D I/O와 저장된 설계도가 필요합니다.
+
+```text
+/bp system speed 2
+/bp navigate up 3
+/bp tool bind flood stone 4
+/bp tool bind stacker 4 stone
+/bp schematic export tower
+```
 
 ## 되돌리기 기록의 보관
 
@@ -131,10 +127,10 @@ buildpali.history,server.region.undo
 - 기록 파일이 깨졌으면 그 편집만 이름을 알리고 건너뜁니다. 한 번 더 되돌리면 그 앞 편집으로 이어집니다.
 - 스냅샷은 찍은 차원에서만 복원됩니다.
 - `/bp system configuration`으로 정합니다.
-  - `historyMaxDiskMb`(기본 1024): 모든 플레이어의 기록이 쓰는 디스크 한도입니다. 넘으면 오래된 것부터 잊습니다. 스냅샷은 따로 같은 한도까지 쓰고, 저절로 지워지지 않는 대신 새로 만들 수 없게 됩니다.
+  - `historyMaxDiskMb`(기본 1024 MiB): 모든 플레이어의 기록이 쓰는 디스크 한도입니다. 넘으면 오래된 것부터 잊습니다. 가장 최근 한 건은 용량을 넘어도 남습니다. 스냅샷은 따로 같은 한도까지 쓰고, 저절로 지워지지 않는 대신 새로 만들 수 없게 됩니다.
   - `historyKeepDays`(기본 30): 이보다 오래된 기록은 편집할 때와 월드를 열 때 잊습니다.
   - `historyMaxUndoCount`(기본 20): 플레이어마다 되돌릴 수 있는 편집 수입니다.
-  - `historyPersistenceMode`를 `MEMORY`로 하면 디스크에 남기지 않습니다.
+  - `historyPersistenceMode`(기본 `HYBRID`)를 `MEMORY`로 하면 디스크에 남기지 않습니다.
 
 ## 로그
 
@@ -167,8 +163,12 @@ buildpali.history,server.region.undo
 | `buildpali/alias_exports/` | 별칭 내보내기 파일 |
 | `buildpali/selections.json` | 플레이어 선택 영역. 30일, 최대 1000명분 보관. 접속하면 복원 |
 | `buildpali/permissions.csv` | 권한 노드 이름 바꾸기 |
-| `buildpali-core.json`의 반경 한도 | `maxBrushRadius`(브러시 반경: 기본 64, 1~128), `maxShapeRadius`(한 번 클릭하는 도형: 기본 64, 최대 64), `maxBiomeRadius`(바이옴 브러시: 기본 64, 최대 256), `maxSearchRadius`(주변 탐색 반경: 기본 128, 1~512), `maxWorkloadRadius`(도구 채우기·쌓기 거리·개수: 기본 256, 1~512). `/bp tool brush`, `/bp tool bind flood`/`stacker`, `/bp near` 명령과 에디터의 슬라이더·Ctrl+휠은 접속한 서버의 이 값과 `maxSelectionVolume`·`clipboardMaxBlocks`·기록 개수에서 멈춥니다 |
+| `buildpali-core.json`의 반경 한도 | `maxBrushRadius`(브러시 반경: 기본 64, 1~128), `maxShapeRadius`(한 번 클릭하는 도형: 기본 64, 최대 64), `maxBiomeRadius`(바이옴 브러시: 기본 64, 최대 256), `maxSearchRadius`(주변 탐색 반경: 기본 128, 1~512), `maxWorkloadRadius`(도구 채우기·쌓기 거리·개수: 기본 256, 1~512). `/bp tool brush`, `/bp tool bind flood`/`/bp tool bind stacker`, `/bp near` 명령과 에디터의 슬라이더·Ctrl+휠은 접속한 서버의 이 값과 `maxSelectionVolume`·`clipboardMaxBlocks`·기록 개수에서 멈춥니다 |
 | `buildpali/mcp/keys.json` | 허락한 외부 프로그램의 이름·주인·단계와 열쇠의 해시. 지우면 모든 연결이 끊김 |
 | `buildpali/schematics/` | 설계도. 저장은 바닐라 구조물 `.nbt`. 3D I/O 모듈이 있으면 `.schem`, `.schematic`, `.litematic`도 읽음. `config/worldedit/schematics`의 파일도 목록에 함께 나옴(BuildPali에서 지우지 않음. `/bp schematic export`만 그 폴더에 씀) |
 
-[상세 동작 명세](../../spec/USER_OPERATIONS.md#서버-관리-동작-명세)
+## 관련 가이드
+
+- [작업 관리](AUTOMATION_AND_WORLD_GUIDE.md)
+- [설계도와 기록](SCHEMATIC_AND_HISTORY_GUIDE.md)
+- [서버 설정](../reference/SERVER_CONFIG_REFERENCE.md)

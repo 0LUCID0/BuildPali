@@ -20,7 +20,7 @@
     - **GUI** (권장, 클라이언트): 통합 3D 에디터와 시각화
     - **3DIO** (선택): `.schem`, `.litematic`, `.schematic` 입출력 및 `/bp schematic verify`
     - **Terrain** (선택): `/bp generate terrain` 및 고급 지형 브러시
-    - **AI** (선택): `/bp ai` 자연어 건축 에이전트 및 MCP 서버
+    - **AI** (선택, 준비 중): `/bp ai` 자연어 건축 에이전트 및 MCP 서버
 
 ---
 
@@ -56,7 +56,7 @@
     정상 동작입니다. 빌드빨리는 서버 틱 예산(`tickTimeBudgetMs`, 기본 40ms) 안에서 비동기 배치로 블록을 커밋해 TPS 급락을 방지합니다. 진행 상황은 `/bp system job status`, 중지는 `/bp system job stop`, 취소 롤백은 `/bp system job cancel`로 제어합니다.
 
 ??? question "AI 에이전트(`/bp ai`)를 쓰려면 유료 API 키가 꼭 필요한가요?"
-    아니요. **Ollama**나 **LM Studio** 같은 무료 로컬 LLM을 우선 지원합니다. 또한 MCP 서버(`/bp ai mcp start`)는 로컬호스트(`127.0.0.1`)에서만 열리며, 권한이 허락된 플레이어가 접속해 있을 때만 작동하고 `/op` 같은 서버 관리 명령은 실행할 수 없습니다.
+    AI 모듈은 준비 중입니다. 로컬 모델을 쓰면 유료 API 키가 필요 없습니다. 또한 MCP 서버(`/bp ai mcp start`)는 로컬호스트(`127.0.0.1`)에서만 열리며, 권한이 허락된 플레이어가 접속해 있을 때만 작동하고 `/op` 같은 서버 관리 명령은 실행할 수 없습니다.
 
 ---
 

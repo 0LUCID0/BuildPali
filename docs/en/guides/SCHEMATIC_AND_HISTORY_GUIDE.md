@@ -42,29 +42,50 @@ Manage Schematics, Clipboard slots, History, blueprint search, and 3D/schematic 
 
 Run `/bp schematic formats` in-game to inspect the exact formats active on your server.
 
-### 1.2 Save, Load, Export, Pools & Verification
+### 1.2 Save, load, export and organise
+
+Save the active clipboard in `config/buildpali/schematics/`. Add `from=object` to save an object instead. Loading a schematic updates the clipboard and its preview. Use `schematic paste` to load and place it in one step. The placement options match `/bp clipboard paste`.
+
+| Example | What it does |
+|---|---|
+| `/bp schematic save watchtower` | Save the copy |
+| `/bp schematic load watchtower` | Load it without placing it |
+| `/bp schematic paste watchtower -a` | Skip air. Use `corner=true` to align the lowest north-west corner or `-o` for the original location. |
+| `/bp schematic list` | List saved files |
+| `/bp schematic info watchtower` | Check size and block count |
+| `/bp schematic materials watchtower` | List materials. Omit the name to inspect the clipboard. |
+| `/bp schematic move watchtower medieval/towers` | Move the file into a subfolder |
+| `/bp schematic export watchtower overwrite=true` | Replace the existing .schem file in the WorldEdit folder. Requires 3D I/O. |
+| `/bp schematic delete watchtower` | Delete the saved file |
+
+### 1.3 Random variants from a folder
+
+Load a folder of trees, then stamp with `/bp tool brush clipboard` or use `/bp clipboard paste -a`. Each placement picks a variant. Unload one entry or clear the pool when done.
 
 ```bash
-# Core file management (saved under config/buildpali/schematics/)
-/bp schematic save watchtower
-/bp schematic load watchtower
-/bp schematic paste watchtower -a
-/bp schematic list
-/bp schematic info watchtower
-/bp schematic materials watchtower
-/bp schematic move watchtower medieval/towers
-/bp schematic export watchtower overwrite=true    # .schem v3 to WorldEdit folder (3DIO)
-/bp schematic delete watchtower
-
 # Random variant pool — paste or brush a folder of trees/houses with random variety
 /bp schematic loadall pine_trees
 /bp schematic unload pine_trees/tree_01
 /bp schematic clear
 
+```
+
+### 1.4 Share codes
+
+Click the chat link to copy the code. The recipient can copy it and open the editor to import it into the library and clipboard.
+
+```bash
 # One-line clipboard share code (bpstruct1:...) — paste into Discord or chat
 # Opening BuildPali's Editor auto-detects codes on your OS clipboard for one-click import
 /bp schematic code watchtower
 
+```
+
+### 1.5 Check a build against a schematic
+
+Use 3D I/O and a modded client to see missing and misplaced blocks in colour.
+
+```bash
 # Live build verification against a schematic (3DIO; your own game needs the mod to show it)
 /bp schematic verify start watchtower at=100,64,200
 /bp schematic verify status
@@ -93,17 +114,26 @@ BuildPali separates **block edits (`block`)**, **selection changes (`selection`)
 /bp history clear block              # Clear track (all|block|selection|clipboard|tool)
 ```
 
-### 2.2 Multiplayer-Safe Undo & Preserved Branches
+### 2.2 Multiplayer-Safe Undo
 
-- **Ownership-Aware Undo**: When multiple builders edit overlapping areas, `/bp history undo` reverts **only your blocks** and skips blocks modified more recently by another player (reporting how many blocks were preserved). When that other player later undoes their edit, the original pre-both-edits block returns cleanly.
-- **Branching Timeline**: Undoing several steps and making a new edit never erases your undone work—previous branches remain accessible:
+- `/bp history undo` reverses your edit. It skips and counts blocks another player changed later. If that player also undoes their edit, the blocks return to their state before both edits.
+- `/bp history redo` acts like a new edit. It reports how many of another player’s blocks it overwrites. Undo again to restore those blocks.
+- This protection applies to recorded edits. Blocks placed or mined by hand may be overwritten.
+
+Large overlapping edits take time to check. The server keeps running, but other edits wait for the undo to finish. Until then the history list shows the state before the undo.
+
+### 2.3 Branching history
+
+If you undo three steps and try a different design, those steps stay on a separate branch. List the branches and choose one by number.
 
 ```bash
 /bp history branch list
 /bp history branch use 2
 ```
 
-### 2.3 Compound Edits & Region Snapshots
+### 2.4 Compound edits and clipboard slots
+
+Run `/bp history clipboard list` before `/bp history clipboard use 2`. Slot 0 is the oldest.
 
 ```bash
 # Bundle multiple commands into one undo entry
@@ -112,17 +142,25 @@ BuildPali separates **block edits (`block`)**, **selection changes (`selection`)
 /bp edit overlay mossy_stone_bricks
 /bp history compound end
 
+```
+
+### 2.5 Region snapshots
+
+Before changing the roof, save the selection. The name defaults to `default`. Select a snapshot with `use`, then apply it with `restore` in the original dimension. If the current selection overlaps the snapshot in that dimension, only the overlap is restored. Set the time zone before choosing a snapshot by time.
+
+```bash
 # Save and restore named or timestamped region snapshots (same dimension only)
 /bp history snapshot save before_roof
 /bp history snapshot list
 /bp history snapshot use before_roof
 /bp history snapshot restore before_roof
-/bp history timezone UTC
+/bp history timezone Asia/Seoul
 /bp history snapshot before 2026-12-01T18:00
+/bp history snapshot after 2026-12-01T12:00
 /bp history snapshot delete before_roof
 ```
 
-### 2.4 Investigating & Rolling Back Edits (`find` · `rollback` · `rerun`)
+### 2.6 Investigating & Rolling Back Edits (`find` · `rollback` · `rerun`)
 
 Moderators and leads (OP level 3 or `buildpali.history.*.others` for other players) can inspect nearby edits and roll them back cleanly:
 
@@ -134,6 +172,8 @@ Moderators and leads (OP level 3 or `buildpali.history.*.others` for other playe
 ```
 
 ---
+
+Use `/bp system job cancel` to interrupt a large rollback. If the area is too large, reduce the radius or time window. You can undo a rollback or rerun with `/bp history undo`.
 
 ## 3. Troubleshooting
 

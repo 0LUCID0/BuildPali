@@ -65,7 +65,7 @@ public final class MyBuildAddon implements BuildPaliExtension {
 
 ## 3. 커스텀 설계도 형식 등록 (`ClipboardIO` · `ClipboardFormats`)
 
-`:3dio` 모듈이 `.schem`, `.schematic`, `.litematic`을 등록하는 방식과 동일하게, 새 설계도 형식을 `ClipboardFormats.register(...)`로 등록하면 `/bp schematic list`, `/bp schematic load`, 에디터 설계도 브라우저가 자동으로 새 형식을 인식합니다.
+`:3dio` 모듈이 `.schem`, `.schematic`, `.litematic`을 등록하는 방식과 동일하게, 새 설계도 형식을 `ClipboardFormats.register(...)`로 등록하면 `/bp schematic list`, `/bp schematic load`, 에디터 설계도 브라우저가 자동으로 새 형식을 인식합니다. `/bp schematic save tower`로 클립보드를 저장할 때는 `.nbt`를 씁니다.
 
 ```java
 import dev.buildpali.api.clipboard.ClipboardData;

@@ -23,17 +23,38 @@
 | **Best for** | Walls, bulk replace, auto-lighting, math gen | Draining floods, one-shot hills, quick cleanup, sign/state tweaks | Continuous mountain sculpting, cliff painting, symmetry |
 | **Shared options** | `mask=` `box=` `seed=` `for=` | `at=` `mask=` `seed=` `for=` | `/bp tool size` `mask` `symmetry` |
 
-Every `/bp near` operation records into `/bp history undo` and respects server radius limits and land protection automatically.
+Undo a `/bp near` edit with `/bp history undo`. Server radius limits and land protection apply. When removing mobs or entities, omitting the radius uses `maxSearchRadius`.
 
 ---
 
 ## 2. Cleanup, Liquids & Entity/Block Removal
+
+### 2.1 Water, lava and fire
+
+Use `/bp near fix lava 8` for lava or `/bp near fix liquid 8` for both water and lava.
 
 | Command | Arguments & Options | Behavior |
 |---|---|---|
 | `/bp near drain` | `<radius> [at=] [mask=]` | Remove water & lava (including waterlogged states) |
 | `/bp near fix water` / `lava` / `liquid` | `<radius> [at=] [mask=]` | Convert flowing liquids back into still source blocks |
 | `/bp near extinguish` | `[radius] [at=] [mask=]` | Extinguish fires (default radius `40`) |
+
+Choose one line to drain an area or still flowing liquids. The last puts out fires.
+
+```text
+/bp near drain 8
+/bp near fix water 8
+/bp near fix lava 8
+/bp near fix liquid 8
+/bp near extinguish 8
+```
+
+### 2.2 Fill, replace and remove blocks or entities
+
+To clear below your feet, use `/bp near remove below 12 20`. Check the depth first.
+
+| Command | Arguments & Options | Behavior |
+|---|---|---|
 | `/bp near fill` | `<pattern> <radius> [depth\|recursive=true]` | Fill depressions below feet (`recursive=true` fills to floor) |
 | `/bp near replace` | `<fromMask> <toPattern> <radius> [at=] [mask=]` | Replace blocks within radius (`notair()` matches all non-air) |
 | `/bp near remove block` | `<mask> <radius> [at=] [mask=]` | Remove matching blocks within radius |
@@ -42,6 +63,20 @@ Every `/bp near` operation records into `/bp history undo` and respects server r
 | `/bp near remove entity` | `<type> [radius] [at=]` | Remove specific entity types (`item`, `arrow`, `boat`, etc.) |
 
 ---
+
+These are separate edits. Check the radius before removing blocks or entities.
+
+```text
+/bp near fill stone 12 6
+/bp near fill water 16 recursive=true
+/bp near replace dirt grass_block 15
+/bp near replace notair() stone_bricks 8 at=aim
+/bp near remove block torch|lantern 20
+/bp near remove above 12 20
+/bp near remove below 12 20
+/bp near remove mobs 32
+/bp near remove entity item 40
+```
 
 ## 3. One-Shot Sculpting (`/bp near sculpt`) & Terrain Ops
 
@@ -53,7 +88,7 @@ Append `at=aim` to target the distant surface under your crosshair instead of st
 
 ```bash
 # 1. Raise a smooth hill at your crosshair using cosine falloff
-/bp near sculpt raise 16 10.0 cosine stone at=aim  # (1)!
+/bp near sculpt raise 16 9.0 cosine stone at=aim  # (1)!
 
 # 2. Soften voxel steps across the ridge
 /bp near sculpt smooth 18 1.5 at=aim
@@ -69,7 +104,7 @@ Append `at=aim` to target the distant surface under your crosshair instead of st
 /bp tool symmetry x
 ```
 
-1. Falloff options (`cosine`, `linear`, `smooth`) shape how smoothly the raised mound blends into surrounding terrain.
+1. Falloff options (`cosine`, `linear`, `gaussian`, `sharp`) shape how smoothly the raised mound blends into surrounding terrain.
 2. `near layer` automatically assigns top, `mid=`, and `base=` materials by depth from the exposed surface.
 
 | GUI Widget (`Sculpt · v More`) | Matching `/bp` Parameter |
@@ -129,7 +164,7 @@ Syntax: `/bp near sculpt <mode> [radius] [strength] [falloff] [pattern] [at=] [m
 
 ---
 
-## 4. Vegetation Dressing, Biomes & Instant Block Tweaks
+## 4. Vegetation Dressing, Biomes
 
 ```bash
 # Terrain dressing (/bp near dress)
@@ -138,13 +173,22 @@ Syntax: `/bp near sculpt <mode> [radius] [strength] [falloff] [pattern] [at=] [m
 /bp near dress crops wheat 10                  # Plant crops on hydrated farmland (grown for mature)
 /bp near dress clear 15                        # Clear plants, flowers, and crops
 
-# Flora, forests, pumpkins & circular biome painting (radius 0–64)
+# Flora, forests, pumpkins & circular biome painting (radius 0 to the server brush limit, normally 64)
 /bp near flora 12 0.2
 /bp near forest oak 16 0.08
 /bp near pumpkins 12 0.05
 /bp near biome cherry_grove 20 at=aim
 
-# Tweak the aimed block's state or sign lines directly
+```
+
+Use `/bp edit biome set cherry_grove` for the full selection.
+
+## 5. Change a block state or sign
+
+Aim at a block and cycle a property it has. For signs, give up to four lines. Quote lines containing spaces.
+
+```bash
+/bp near state waterlogged
 /bp near state facing
 /bp near state half
 /bp near sign "Central Plaza" "North Gate" "Library 50m"
@@ -152,7 +196,20 @@ Syntax: `/bp near sculpt <mode> [radius] [strength] [falloff] [pattern] [at=] [m
 
 ---
 
-## 5. Troubleshooting
+## 6. Build a lakeside hill
+
+Aim at the bank. Raise and smooth the ground, add soil layers and flowers, then colour the biome and plant a cherry tree.
+
+```text
+/bp near sculpt raise 16 9.0 cosine stone at=aim
+/bp near sculpt smooth 18 1.5 at=aim
+/bp near layer grass_block 22 mid=dirt base=stone at=aim
+/bp near dress decorations 22 at=aim
+/bp near biome cherry_grove 24 at=aim
+/bp generate tree cherry at=aim seed=7
+```
+
+## 7. Troubleshooting
 
 ??? warning "`at=aim` did nothing"
     Your crosshair is pointing at open sky beyond the raycast distance. Aim directly at a block or increase reach with `/bp tool range 512`.

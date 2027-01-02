@@ -1,109 +1,149 @@
-# Brushes & Tools Guide (`tool`)
+# Brushes and tools
 
-The `/bp tool` category turns any held item into a long-range brush, utility wand, or custom command trigger—with independent **primary (right-click)** and **secondary (left-click)** bindings, scroll-wheel actions, source masks, transforms, and axis symmetry.
+## Getting started
 
----
+Hold a stick and enter `/bp tool brush sphere stone 3`. Right-click a block to build a stone sphere there. Right-click in the air to reach a distant block in sight. You need an item in hand to bind a brush.
 
-## 1. Quick Start with Brushes
-
-```bash
-# Hold any item (e.g. blaze rod or arrow) and bind a brush
-/bp tool brush sphere stone,andesite 5
-
-# Right-click blocks or distant air (default range 256 blocks) to paint
-# Or apply once at your crosshair via command:
-/bp tool apply
-
-# Inspect or remove bindings
-/bp tool info
-/bp tool list
-/bp tool unbind
-```
-
----
-
-## 2. Core Brush Catalog (40+ Brushes)
-
-### Shape & Painting Brushes
-
-| Brush | Command | Use Case |
-|---|---|---|
-| Sphere / Cylinder / Circle | `/bp tool brush sphere <pattern> <r> [-h]`<br>`/bp tool brush cylinder <pattern> <r> <h>`<br>`/bp tool brush circle <pattern> <r>` | Blocking out organic forms, pillars, and rings |
-| Paint / Surface / Recursive | `/bp tool brush paint <pattern> <r>`<br>`/bp tool brush surface <pattern> <r>`<br>`/bp tool brush recursive <pattern> <r>` | Repaint exposed surfaces or flood-paint connected blocks |
-| Gradient / Texture / Layer | `/bp tool brush gradient <inner> <outer> <r>`<br>`/bp tool brush texture <flat> <steep> <r> <slope>`<br>`/bp tool brush layer <pattern> <r>` | Smooth falloff blends, cliff-vs-flat shading, and soil strata |
-| Scatter / Snow | `/bp tool brush scatter <pattern> <r> [density] [cells=ground\|all] [edge=]`<br>`/bp tool brush snow <r>` | Flowers on the ground: `scatter poppy 5 0.3`. Weathering a wall or floor: `scatter stone 5 0.5 cells=all edge=5`. Snowfall |
-
-### Sculpting & Terrain Brushes
-
-| Brush | Command | Use Case |
-|---|---|---|
-| Raise / Lower / Pull | `/bp tool brush raise <r>` · `lower` · `pull` | Sculpt hills, valleys, and pull faces toward you |
-| Smooth / Flatten / Cliff | `/bp tool brush smooth <r>` · `flatten <r> <d>` · `cliff <r> <d>` | Blend rough voxels, level plateaus, and carve sheer cliffs |
-| Erode / Fill gaps / Morph | `/bp tool brush erode <r>` · `fillgaps` · `morph` | Natural weathering and cavity filling |
-| Noise / Deform / Shatter / Gravity | `/bp tool brush noise <type> <r> <scale>`<br>`/bp tool brush deform <expr> <r>`<br>`/bp tool brush gravity <r>` | Procedural roughness, custom math sculpting, and falling blocks |
-| Heightmap / Image / Stencil | `/bp tool brush heightmap <img > <r> <strength>`<br>`/bp tool brush image <file> <r>`<br>`/bp tool brush stencil <pattern> <img > <r>` | Stamp greyscale mountains, decals, or stenciled materials |
-
-### Curves, Clipboard & Automation Brushes
-
-| Brush | Command | Use Case |
-|---|---|---|
-| Line / Catenary / Spline | `/bp tool brush line <pattern>`<br>`/bp tool brush catenary <pattern> <slack> <r>`<br>`/bp tool brush spline <pattern> <size>`<br>`/bp tool brush surfacespline <pattern> <r> <tension>` | Bridges, hanging ropes, arched ribs, and terrain roads |
-| Clipboard / Sweep / Scatter clipboard | `/bp tool brush clipboard`<br>`/bp tool brush sweep <count>`<br>`/bp tool brush scatterclipboard <r> <points> <spacing>` | Stamp copied builds, sweep along paths, or scatter forests |
-| Feature / Structure / Item | `/bp tool brush feature <id> <r> <density>`<br>`/bp tool brush structure <id>`<br>`/bp tool brush item <item> <r> <density>` | Paint vanilla trees/features, structures, or bone-meal/hoe effects |
-| Command / ScatterCommand | `/bp tool brush command <r> <cmds>`<br>`/bp tool brush scattercommand <r> <pts> <spacing> <cmds>` | Execute arbitrary commands on click or across scattered points |
-
----
-
-## 3. Dual Bindings, Modifiers & Symmetry
-
-Configure the brush currently held in your hand without retyping the brush command:
-
-```bash
-# Assign separate right-click (primary) and left-click (secondary) brushes
-/bp tool primary sphere stone 5
-/bp tool secondary smooth 6
-
-# Adjust parameters on the fly
-/bp tool size 8                        # Change radius
-/bp tool mask !air&surface()           # Per-brush target mask
-/bp tool source solid()                # Treat non-matching blocks as air
-/bp tool range 512                     # Long-range raycast distance
-/bp tool tracemask !water              # Stop raycast on matching blocks only
-/bp tool target surface 0              # Aim mode (block / surface / point) & offset
-/bp tool scroll size                   # Mouse wheel adjusts size/pattern/range
-/bp tool seed 42                       # Deterministic brush seed (off to randomize)
-/bp tool transform offset(0,2,0)       # Offset, spread, scale, or rotate output
-
-# Mirror brush strokes across X/Y/Z axes (off to disable)
-/bp tool symmetry x
-/bp tool symmetry off
-
-# Save and reload named brush presets
-/bp custom brush save cliff_sculpt
-/bp custom brush load cliff_sculpt
-```
-
----
-
-## 4. Utility Wands (`/bp tool bind`)
-
-| Command | Tool |
+| Example | What it does |
 |---|---|
-| `/bp tool give selection` / `/bp tool bind selection` | Selection wand |
-| `/bp tool bind navwand` | Compass navigation (jump / through) |
-| `/bp tool bind replace <pattern>` | Click to replace individual blocks |
-| `/bp tool bind flood <pattern> <radius>` | Flood-fill connected blocks |
-| `/bp tool bind stacker <count> <mask>` | Extrude clicked blocks along face normal |
-| `/bp tool bind longrangebuild <left> <right>` | Long-range break (left) and place (right) |
-| `/bp tool bind superpickaxe single\|area\|recursive` | Instant block breaking |
-| `/bp tool bind blockinfo` / `cycler` | Inspect or cycle block states |
-| `/bp tool bind tree <type>` / `deletetree` | Stamp or remove trees on click |
-| `/bp tool bind command <cmd>` | Run any command on right-click |
+| `/bp tool apply` | Apply once at the crosshair |
+| `/bp tool info` | Inspect the held tool |
+| `/bp tool list` | List bound items |
+| `/bp tool unbind` | Restore normal item use |
 
----
+## Shapes and materials
 
-## Related Guides
+Stay within the server's radius limit, normally 64. For cylinders, put height after radius. Height runs from 1 to the world height. Add `-h` to a sphere or cylinder for a shell.
 
-- [Edit & Mask Guide](EDIT_GUIDE.md) — Pattern & mask expressions usable inside brushes
-- [Near Guide](NEAR_GUIDE.md) — Run the same sculpting operations once without holding an item
-- [Editor GUI Guide](EDITOR_GUI_GUIDE.md) — Configure brushes and symmetry visually
+| Example | What it does |
+|---|---|
+| `/bp tool brush sphere glass 5 -h` | Hollow glass sphere |
+| `/bp tool brush cylinder stone_bricks 2 20` | Pillar 20 blocks tall |
+| `/bp tool brush circle quartz_block 4` | Draw a ring facing you |
+| `/bp tool brush set stone 3` | Place stone in the brush area |
+| `/bp tool brush paint moss_block 4` | Cover the exposed skin with moss |
+| `/bp tool brush surface grass_block 4` | Paint exposed blocks only |
+| `/bp tool brush recursive bricks 4` | Repaint connected blocks of the same kind |
+| `/bp tool brush gradient stone dirt 6` | Blend from stone at the centre to dirt at the rim |
+| `/bp tool brush texture grass_block stone 6 0.5` | Grass on flats and stone on steep slopes |
+| `/bp tool brush layer grass_block 5 mid=dirt base=stone` | Layer dirt and stone under grass |
+| `/bp tool brush scatter poppy 5 0.3` | Scatter flowers in air above the ground |
+| `/bp tool brush scatter stone 5 0.5 cells=all edge=5` | Weather walls or floors through their depth and fade the rim |
+
+Scatter density ranges from 0 to 1 and defaults to 0.3. The default `cells=ground` targets the space above each column's top block.
+
+## Terrain and cleanup
+
+| Example | What it does |
+|---|---|
+| `/bp tool brush raise 5` | Raise a hill |
+| `/bp tool brush lower 5` | Lower a valley |
+| `/bp tool brush pull 4` | Pull a block towards you |
+| `/bp tool brush smooth 5` | Soften spikes and dents |
+| `/bp tool brush flatten 5 3` | Level to the clicked height |
+| `/bp tool brush cliff 5 3` | Leave a steep edge |
+| `/bp tool brush erode 3` | Wear down exposed ground |
+| `/bp tool brush fillgaps 4` | Fill gaps and inside corners |
+| `/bp tool brush morph 5 3 1 4 1` | Erode then grow, giving face count and passes for each |
+| `/bp tool brush fill water 5 1` | Fill holes one block deep under the surface |
+| `/bp tool brush noise perlin 5 2` | Roughen the surface |
+| `/bp tool brush deform "y-=0.2" 5` | Reshape terrain with a formula |
+| `/bp tool brush shatter stone 5 6` | Crack the ground into pieces |
+| `/bp tool brush gravity 5` | Drop floating blocks |
+| `/bp tool brush snow 5` | Add snow |
+| `/bp tool brush snowsmooth 5 2` | Smooth snow layers twice |
+| `/bp tool brush removemobs 5` | Clear hostile mobs only |
+| `/bp tool brush extinguish 5` | Put out fire and soul fire |
+
+The default radius is 3 for `erode` and 5 for `gravity`, `snow`, `removemobs` and `extinguish`. Mob removal uses the search limit (normally 128). Fill depth ranges from 1 to 256 and defaults to 1.
+
+## Images, curves and stamps
+
+Substitute an image available on the server. For stamps, select a build and run `/bp clipboard copy` first.
+
+| Example | What it does |
+|---|---|
+| `/bp tool brush heightmap hills 8 4` | Shape hills by brightness |
+| `/bp tool brush image logo 8` | Paint an image on the ground |
+| `/bp tool brush stencil sand logo 8` | Stencil sand using brightness |
+| `/bp tool brush line oak_log` | Join two clicks with a line |
+| `/bp tool brush catenary chain 1.2 0` | Hang a chain between two points |
+| `/bp tool brush spline stone 1` | Click the last point again to join the curve |
+| `/bp tool brush surfacespline gravel 2 0.5` | Trace a curved path over the ground |
+| `/bp tool brush clipboard` | Centre the copy on the clicked block |
+| `/bp tool brush sweep 6` | Place six copies along a curve |
+| `/bp tool brush scatterclipboard 12 4 3` | Scatter stamps at four points within radius 12 with spacing 3 |
+| `/bp tool brush feature minecraft:oak 8 0.1` | Scatter oaks |
+| `/bp tool brush structure minecraft:igloo` | Place an igloo |
+| `/bp tool brush item bone_meal 4 0.5` | Apply bone meal |
+| `/bp tool brush command 3 setblock ~ ~ ~ stone` | Run a command as yourself at the click |
+| `/bp tool brush scattercommand 8 3 2 setblock ~ ~ ~ stone` | Run a command at scattered points |
+
+## Mouse buttons and settings
+
+| Example | What it does |
+|---|---|
+| `/bp tool primary sphere stone 5` | Bind a stone sphere to right-click |
+| `/bp tool secondary smooth 6` | Bind smoothing to left-click |
+| `/bp tool size 8` | Resize without changing material |
+| `/bp tool mask !air` | Change only non-air blocks |
+| `/bp tool source solid()` | Read unmatched source blocks as air |
+| `/bp tool range 128` | Set click reach |
+| `/bp tool tracemask !water` | Aim through water |
+| `/bp tool target face 0` | Aim at a face, or choose block or point |
+| `/bp tool scroll size` | Resize with the wheel |
+| `/bp tool seed 42` | Choose a repeatable random seed |
+| `/bp tool transform offset(0,2,0)` | Move output up two blocks |
+| `/bp tool symmetry x` | Mirror across X |
+| `/bp tool symmetry off` | Stop mirroring |
+
+Save with `/bp custom brush save cliff_sculpt` and recall it with `/bp custom brush load cliff_sculpt`.
+
+## Utility wands
+
+Get a wand with `/bp tool give selection` or bind one of these actions to a held item.
+
+| Example | What it does |
+|---|---|
+| `/bp tool bind selection` | Set selection corners |
+| `/bp tool bind navwand` | Jump or pass through |
+| `/bp tool bind replace glass` | Replace a block |
+| `/bp tool bind flood stone 4` | Flood connected blocks |
+| `/bp tool bind stacker 4 stone` | Repeat stone out from a face |
+| `/bp tool bind longrangebuild air stone` | Break on left-click and place on right-click at range |
+| `/bp tool bind superpickaxe single` | Break just the clicked block |
+| `/bp tool bind superpickaxe area 2` | Break matching blocks nearby |
+| `/bp tool bind superpickaxe recursive 5` | Break connected matching blocks |
+| `/bp tool bind blockinfo` | Inspect block state |
+| `/bp tool bind cycler` | Cycle block states |
+| `/bp tool bind tree oak` | Plant a tree |
+| `/bp tool bind deletetree` | Remove a tree |
+| `/bp tool bind feature minecraft:oak` | Grow an oak by the clicked face |
+| `/bp tool bind structure minecraft:igloo` | Place an igloo in the chunk |
+| `/bp tool bind command say Ready` | Run a command on right-click |
+
+## Settings history and undo
+
+Check the setting count with `/bp history tool`. Use `/bp history undo tool` and `/bp history redo tool` for settings. Wheel adjustments are excluded. Clear this history with `/bp history clear tool`.
+
+Use `/bp history undo` and `/bp history redo` for block edits.
+
+## Building examples
+
+- Build a hill with `/bp tool brush sphere stone 5`. Cover it with `/bp tool brush paint dirt 5`, smooth with `/bp tool brush smooth 5` and plant grass with `/bp tool brush scatter short_grass 5 0.5`.
+- Copy one lamp and stamp it along a road with `/bp tool brush clipboard`. For pillars, click four corners with `/bp tool brush cylinder stone_bricks 2 20`.
+- Dig with `/bp tool brush sphere air 8` and smooth the entrance. For a thick dome, hollow a stone sphere with a smaller air sphere at the same centre.
+
+## Tips and cautions
+
+Use a different item type for each brush. You can bind up to ten and rebind existing ones. To change material, bind the brush again with the new material.
+
+## Checklist
+
+- [ ] Checked the held item and target?
+- [ ] Tested a small radius first? Large brushes add server load.
+- [ ] If stamping fails, did you copy first?
+
+## Related guides
+
+[Editing and masks](EDIT_GUIDE.md) · [Nearby edits](NEAR_GUIDE.md) · [Editor](EDITOR_GUI_GUIDE.md) · [Clipboard](CLIPBOARD_GUIDE.md)

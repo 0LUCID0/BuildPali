@@ -27,6 +27,7 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 /bp clipboard copy -e                 # 엔티티 포함 복사
 /bp clipboard copy entities=decor     # 액자·갑옷 거치대 같은 장식만 포함
 /bp clipboard copy mask=oak_log|oak_leaves  # 이 블록만 복사
+/bp clipboard copy -b                  # 바이옴 포함, lazy=true와 함께 사용 불가
 /bp clipboard copy lazy=true          # 붙여넣는 순간의 원본을 읽는 참조 복사
 ```
 - 공기도 함께 복사되므로, 붙여넣으면 원본의 빈 공간까지 그대로 옮겨집니다.
@@ -71,6 +72,9 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 /bp clipboard paste corner=true       # 가장 작은 모서리를 내 블록에 맞추기
 /bp clipboard paste -a                # 공기 블록 무시
 /bp clipboard paste -o                # 원래 복사한 위치에 붙여넣기
+/bp clipboard paste -b mask=stone      # 돌과 상자 전체의 바이옴 붙여넣기
+/bp clipboard paste selectonly=true   # 블록을 놓지 않고 자리만 선택
+/bp clipboard paste at=100,64,200     # 가장 작은 모서리 지정
 /bp clipboard paste -s                # 붙여넣은 영역으로 선택 옮기기
 ```
 - 기본은 복사할 때 서 있던 자리가 기준입니다. 건물 앞 세 칸에서 복사했다면, 붙여넣은 건물도 지금 선 자리에서 세 칸 앞에 놓입니다. 클립보드를 돌리거나 뒤집으면 이 자리도 함께 돌고, 저장한 파일(`.nbt`, `.schem`)과 공유한 클립보드에도 남습니다. 이 자리가 적혀 있지 않은 파일은 가장 작은 모서리를 씁니다.
@@ -116,7 +120,7 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 /bp clipboard flip north              # 남북 뒤집기 (south도 같음)
 /bp clipboard flip east               # 동서 뒤집기 (west도 같음)
 /bp clipboard flip up                 # 위아래 뒤집기 (down도 같음)
-/bp clipboard flip                    # 방향 생략: 동서 뒤집기
+/bp clipboard flip                    # 방향 생략 시 시선 기준
 ```
 - `me` 또는 방향을 생략하면 플레이어 시선 방향(위/아래 45도 이상이면 `up`/`down`, 수평이면 바라보는 동서남북)으로 뒤집습니다.
 - 블록의 방향(계단, 문 경첩 등)도 거울상으로 바뀝니다.
@@ -162,16 +166,29 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 
 ### 다른 플레이어와 나누기
 ```bash
-/bp clipboard share <플레이어>        # 내 클립보드를 그 플레이어에게 보내기
+/bp clipboard share Builder        # 내 클립보드를 그 플레이어에게 보내기
 /bp clipboard received                # 받은 클립보드 목록
 /bp clipboard received 1              # 1번(가장 최근)을 내 클립보드로 불러오기
 ```
 - 받은 것은 따로 쌓이므로 지금 쓰던 클립보드가 바뀌지 않습니다.
 
 ### 편집기에서
-- **왼쪽 도크**: 영역을 선택하면 복사·잘라내기에 엔티티를 포함할지(끔·장식·전체) 고릅니다. 붙여넣는 동안에는 회전, 반전, 무작위 회전, 무작위 반전이 나옵니다.
-- ++ctrl+v++ 는 미리보기를 띄웁니다. 놓을 곳을 클릭하면 놓이고, 계속 클릭하면 또 놓입니다. ++esc++ 로 끝냅니다.
-- **오른쪽 도크 클립보드 패널**: '내가 복사한 것'과 '받은 것'이 쌓입니다. 클릭하면 그 항목이 클립보드가 되고, 더블클릭하면 바로 붙여넣기를 시작합니다.
+
+=== "명령어 (/bp)"
+
+    ```text
+    /bp clipboard copy -e
+    /bp clipboard rotate 90
+    /bp clipboard paste -a -s
+    ```
+
+=== "편집기"
+
+    ++ctrl+c++ 로 복사하고 ++ctrl+x++ 로 잘라냅니다. 미리보기에서는 ++ctrl+r++ 로 돌리고 ++ctrl+f++ 로 뒤집습니다.
+
+    - **왼쪽 도크**: 영역을 선택하면 복사·잘라내기에 엔티티를 포함할지(끔·장식·전체) 고릅니다. 붙여넣는 동안에는 회전, 반전, 무작위 회전, 무작위 반전이 나옵니다.
+    - ++ctrl+v++ 는 미리보기를 띄웁니다. 놓을 곳을 클릭하면 놓이고, 계속 클릭하면 또 놓입니다. ++esc++ 로 끝냅니다.
+    - **오른쪽 도크 클립보드 패널**: '내가 복사한 것'과 '받은 것'이 쌓입니다. 클릭하면 그 항목이 클립보드가 되고, 더블클릭하면 바로 붙여넣기를 시작합니다.
 
 ---
 
@@ -213,7 +230,7 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 /bp clipboard apply hollow [두께]     # 두께 1~10, 생략하면 1
 /bp clipboard apply hollow 1          # 1블록 두께 중공
 
-# 중심점 변경
+# 가운데 칸 채우기
 /bp clipboard apply center <패턴>
 /bp clipboard apply center stone      # 중심에 돌 배치
 ```
@@ -293,10 +310,10 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 
 ```bash
 # 클립보드를 스케매틱으로 저장
-/bp schematic save <이름>
+/bp schematic save tower
 
 # 스케매틱을 클립보드로 로드
-/bp schematic load <이름>
+/bp schematic load tower
 
 # 클립보드로 붙여넣기
 /bp clipboard paste
@@ -348,7 +365,7 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 - 영구 보관하려면 스케매틱으로 저장하세요
 
 **너무 큰 영역은 메모리 문제가 발생할 수 있습니다**
-- 권장 최대 크기: 100 x 100 x 100 (100만 블록)
+- 큰 건물은 나눠서 복사하세요.
 
 **변환은 누적됩니다**
 ```bash
@@ -358,6 +375,13 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 ```
 
 ---
+
+## 문제 해결
+
+- 재시작 뒤에도 쓰려면 미리 `/bp schematic save tower`로 저장하세요.
+- 그림과 액자가 떨어지면 잘라낼 때 `/bp clipboard cut -e`로 함께 담으세요.
+- 바이옴은 복사와 붙여넣기 양쪽에 `-b`가 필요합니다.
+- 반복 배치는 복사 후 `/bp tool brush clipboard`로 찍으세요.
 
 ## 체크리스트
 
@@ -376,13 +400,13 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 ## 설계도 파일로 저장·불러오기 (`/bp schematic`)
 
 ```bash
-/bp schematic save <이름>             # 활성 클립보드를 파일로 저장 (from=object로 오브젝트 저장 가능)
-/bp schematic load <이름>             # 저장된 설계도(.nbt/.schem/.bpobj)를 불러오고 미리보기 갱신
-/bp schematic info <이름>             # 저장된 설계도의 크기와 블록 수 보기
+/bp schematic save tower             # 활성 클립보드를 파일로 저장 (from=object로 오브젝트 저장 가능)
+/bp schematic load tower             # 저장된 설계도(.nbt/.schem/.bpobj)를 불러오고 미리보기 갱신
+/bp schematic info tower             # 저장된 설계도의 크기와 블록 수 보기
 /bp schematic list                    # 저장된 목록 및 블록 수 확인
-/bp schematic delete <이름>           # 설계도 파일 삭제
+/bp schematic delete tower           # 설계도 파일 삭제
 ```
-- 영구 보관은 `/bp schematic save <이름>`을 사용합니다.
+- 영구 보관은 `/bp schematic save tower`을 사용합니다.
 
 ---
 
@@ -391,4 +415,4 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 - [COMMAND_GUIDE.md](COMMAND_GUIDE.md) - 전체 명령어 레퍼런스
 - [설계도·기록 가이드](SCHEMATIC_AND_HISTORY_GUIDE.md) - 설계도 파일 입출력, 공유 코드, 되돌리기와 스냅샷
 
-[상세 동작 명세](../../spec/USER_OPERATIONS.md#클립보드-동작-명세)
+- [브러시](BRUSH_GUIDE.md)
