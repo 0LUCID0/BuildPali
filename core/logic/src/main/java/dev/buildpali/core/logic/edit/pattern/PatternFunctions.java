@@ -44,8 +44,8 @@ public final class PatternFunctions {
         Map<String, List<String>> m = new HashMap<>();
         m.put("noise", Arrays.asList("size", "seed"));
         m.put("gradient", Arrays.asList("from", "to", "dither", "blend", "curve", "cut"));
-        m.put("linear2d", Arrays.asList("x", "z"));
-        m.put("linear3d", Arrays.asList("x", "y", "z"));
+        m.put("cycle2d", Arrays.asList("x", "z"));
+        m.put("cycle3d", Arrays.asList("x", "y", "z"));
         m.put("surfacepaint", Arrays.asList("seed", "depth", "shade"));
         NAMED_ARGS = Collections.unmodifiableMap(m);
     }
@@ -86,9 +86,9 @@ public final class PatternFunctions {
         u.put("offset", "offset(displacement,pattern) / offset(dx,dy,dz,pattern)");
         u.put("randomoffset", "randomoffset(dx,dy,dz,pattern)");
         u.put("relative", "relative(pattern)");
-        u.put("linear", "linear(pattern...)");
-        u.put("linear2d", "linear2d(pattern...,x=1,z=1)");
-        u.put("linear3d", "linear3d(pattern...,x=1,y=1,z=1)");
+        u.put("cycle", "cycle(pattern...)");
+        u.put("cycle2d", "cycle2d(pattern...,x=1,z=1)");
+        u.put("cycle3d", "cycle3d(pattern...,x=1,y=1,z=1)");
         u.put("buffer", "buffer(pattern)");
         u.put("buffer2d", "buffer2d(pattern)");
         u.put("noaxis", "noaxis(x|y|z,pattern)");
@@ -281,22 +281,22 @@ public final class PatternFunctions {
             case "relative":
                 requireCount(fn, a, 1, 1, token);
                 return new ShiftedPattern(PatternParser.parse(a.get(0), r), ShiftedPattern.Mode.RELATIVE, 0, 0, 0);
-            case "linear": {
+            case "cycle": {
                 if (a.isEmpty()) throw usage(fn, token);
-                return new LinearPattern(parseList(a, r), LinearPattern.Mode.SEQUENCE, 1, 1, 1);
+                return new CyclePattern(parseList(a, r), CyclePattern.Mode.SEQUENCE, 1, 1, 1);
             }
-            case "linear2d": {
+            case "cycle2d": {
                 if (a.isEmpty()) throw usage(fn, token);
                 int x = opt.containsKey("x") ? MaskFunctions.intArg(opt.get("x"), token) : 1;
                 int z = opt.containsKey("z") ? MaskFunctions.intArg(opt.get("z"), token) : 1;
-                return new LinearPattern(parseList(a, r), LinearPattern.Mode.PLANE, x, 1, z);
+                return new CyclePattern(parseList(a, r), CyclePattern.Mode.PLANE, x, 1, z);
             }
-            case "linear3d": {
+            case "cycle3d": {
                 if (a.isEmpty()) throw usage(fn, token);
                 int x = opt.containsKey("x") ? MaskFunctions.intArg(opt.get("x"), token) : 1;
                 int y = opt.containsKey("y") ? MaskFunctions.intArg(opt.get("y"), token) : 1;
                 int z = opt.containsKey("z") ? MaskFunctions.intArg(opt.get("z"), token) : 1;
-                return new LinearPattern(parseList(a, r), LinearPattern.Mode.SPACE, x, y, z);
+                return new CyclePattern(parseList(a, r), CyclePattern.Mode.SPACE, x, y, z);
             }
             case "buffer":
                 requireCount(fn, a, 1, 1, token);

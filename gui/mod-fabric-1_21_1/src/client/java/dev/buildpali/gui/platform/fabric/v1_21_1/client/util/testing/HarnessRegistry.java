@@ -293,7 +293,7 @@ final class HarnessRegistry {
         "history.list_find",
         "brush.save_load", "brush.command_places", "brush.commands_use_looked_at", "commands.macro_root_plays",
         "mask.fawe_adjacent_angle_yaxis",
-        "pattern.fawe_linear_offset_typeswap",
+        "pattern.fawe_cycle_offset_typeswap",
         "pattern.fawe_shade_biome_radius", "pattern.offhand_and_pos1",
         "pattern.biome_pattern_hotbar_mask",
         "brush.spline_joins_shapes",

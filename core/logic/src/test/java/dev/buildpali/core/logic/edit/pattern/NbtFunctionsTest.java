@@ -52,7 +52,7 @@ class NbtFunctionsTest {
 
     @Test
     void aRangeIsAListForThePatternAroundIt() {
-        Pattern inTurn = parse("linear(nbt(chest,'{n:$i}',i=1..3),stone)");
+        Pattern inTurn = parse("cycle(nbt(chest,'{n:$i}',i=1..3),stone)");
         List<String> placed = new ArrayList<>();
         for (int x = 0; x < 4; x++) placed.add(String.valueOf(at(inTurn, x).getDataKey()));
         assertEquals(Arrays.asList("{n:1}", "{n:2}", "{n:3}", "null"), placed);
@@ -66,7 +66,7 @@ class NbtFunctionsTest {
 
     @Test
     void severalRangesGiveEveryCombination() {
-        Pattern inTurn = parse("linear(nbt(chest,'{f:$f,r:$r,n:$calc(($f-1)*3+$r)}',f=1..2,r=1..3))");
+        Pattern inTurn = parse("cycle(nbt(chest,'{f:$f,r:$r,n:$calc(($f-1)*3+$r)}',f=1..2,r=1..3))");
         List<String> placed = new ArrayList<>();
         for (int x = 0; x < 6; x++) placed.add(at(inTurn, x).getDataKey());
         assertEquals(Arrays.asList("{f:1,r:1,n:1}", "{f:1,r:2,n:2}", "{f:1,r:3,n:3}",
@@ -128,7 +128,7 @@ class NbtFunctionsTest {
         assertNotEquals(first, other, "another seed gives other data");
         assertEquals(6, new HashSet<>(first).size(), "three numbers with two words");
 
-        Pattern inTurn = parse("linear(nbt(chest,'{i:$i,n:$n}',i=1..2,n=pick(5..6)),stone)");
+        Pattern inTurn = parse("cycle(nbt(chest,'{i:$i,n:$n}',i=1..2,n=pick(5..6)),stone)");
         assertTrue(at(inTurn, 0).getDataKey().startsWith("{i:1,") && at(inTurn, 1).getDataKey().startsWith("{i:2,"));
         assertNull(at(inTurn, 2).getDataKey(), "a range is an entry per value, a pick adds none");
         assertEquals("msg.parse.template.taken_name", refusal("nbt(chest,'{n:$i}',i=1..2,i=pick(1,2))"));

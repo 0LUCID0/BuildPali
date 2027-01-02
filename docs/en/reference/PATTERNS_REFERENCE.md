@@ -65,17 +65,17 @@ A **Pattern** defines *what blocks to place* across every block-placing category
 
 ---
 
-## 4. Signs, SNBT Block Entities, `pick()` & `linear()`
+## 4. Signs, SNBT Block Entities, `pick()` & `cycle()`
 
 ```bash
 # Numbered signs (wrapping in exact() places each number once)
 /bp edit set "exact(sign(oak_sign,'No. $i',i=1..20))"
 
 # Two-level floor/room grid placed sequentially (inner variable r increments first)
-/bp edit set "linear(sign(oak_sign,'Floor $f Room $r',f=1..4,r=1..5))"
+/bp edit set "cycle(sign(oak_sign,'Floor $f Room $r',f=1..4,r=1..5))"
 
 # Filtered stepped combinations
-/bp edit set "linear(sign(oak_sign,'$f-$r',f=1..4,r=1..$f,where=$r!=3))"
+/bp edit set "cycle(sign(oak_sign,'$f-$r',f=1..4,r=1..$f,where=$r!=3))"
 
 # Vanilla SNBT with per-cell random pick()
 /bp edit set "nbt(chest,'{Lock:\"$k\"}',k=pick(red,blue,gold))"

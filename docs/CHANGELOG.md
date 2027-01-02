@@ -19,6 +19,7 @@
 - 편집으로 놓은 잎은 시들지 않습니다: `/bp edit set oak_leaves`. 자연 잎을 원하면 `oak_leaves[persistent=false]`로 씁니다. 나무 생성 도구가 만든 나무는 자연 잎입니다.
 - 하단 상태바에 지금 하는 일의 경로(`조각 > 거칠게 > 4`)와 대칭·마스크·진행 중인 작업·최근 알림이 나옵니다. 누르면 값을 바꾸는 곳이 열리고, 바를 우클릭하면 보일 것을 고릅니다.
 - 패턴 `anystate(oak_stairs[half=bottom])`은 아래쪽 계단을 유지하면서 방향 등 나머지 속성을 무작위로 고릅니다.
+- 패턴 `cycle(white_wool,black_wool)`은 블록을 차례로 번갈아 놓습니다. 둘이면 체크무늬, 셋부터 대각선 줄무늬입니다. `cycle2d(…,x=3,z=3)`과 `cycle3d(…)`는 타일 크기를 정합니다.
 - 데이터와 엔티티 값도 무작위로 고릅니다: `nbt(chest,'{Lock:"$k"}',k=pick(red,blue))`, `/bp entity place block stone scale=pick(0.5,1,2)`. 같은 자리와 `seed=`면 같은 결과입니다.
 - `seed=` 없이 무작위로 편집하면 쓴 시드를 결과 메시지에 알려, 같은 무늬를 다시 만들 수 있습니다.
 - `/bp run <명령>`은 게임이나 다른 모드의 명령을 실행하고, 바뀐 블록·상자 속 내용·엔티티를 되돌리기 한 번으로 되돌립니다: `/bp run fill $pos1 $pos2 dirt replace stone`.
@@ -62,7 +63,7 @@
 - 방향 자리에 `forward` `back` `left` `right`를 쓸 수 있습니다: `/bp edit move 5 left`. 짧은 이름 팩을 켜면 `f` `b` `l` `r`도 됩니다.
 - `/bp custom alias explain <이름> [인자]`가 별칭이 인자를 어떻게 채우는지 실행하지 않고 보여 줍니다.
 - 별칭의 자리에 여러 단어를 받을 수 있고(`b=list(pattern)`), 방향 자리는 `$d.opposite`와 `$d.axis`로 반대 방향과 축을 씁니다. 자기 자신을 다시 부르는 별칭은 저장할 때 거절합니다.
-- 글 파일 한 줄씩을 값으로 쓸 수 있습니다: `config/buildpali/lists/names.txt`를 두고 `/bp edit set linear(sign(oak_sign,'$n',n=list(names)))`.
+- 글 파일 한 줄씩을 값으로 쓸 수 있습니다: `config/buildpali/lists/names.txt`를 두고 `/bp edit set cycle(sign(oak_sign,'$n',n=list(names)))`.
 - 이웃 마스크 둘을 더했습니다: `near(water,3)`은 3블록 안에 물이 있는 칸, `around(stone,14..26)`은 모서리까지 26칸 중 14칸 이상이 돌인 칸입니다.
 - `/bp edit set`에 `at=x,y,z`를 붙이면 선택 없이 그 한 칸에만 놓습니다.
 - `surfacepaint(프리셋)` 패턴으로 곡면의 겉 땅을 모양에 맞게 칠할 수 있습니다(평평한 곳은 풀, 가파른 곳은 돌, 오목한 곳은 이끼 등). 프리셋을 이름으로 쓸 때만 동작하고, 같은 시드로 여러 번 칠해도 이음매가 없으며, 떨어지는 모래나 덮인 잔디는 남기지 않습니다.

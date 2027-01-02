@@ -65,17 +65,17 @@
 
 ---
 
-## 4. 표지판 · SNBT 블록 엔티티 · `pick()` · `linear()`
+## 4. 표지판 · SNBT 블록 엔티티 · `pick()` · `cycle()`
 
 ```bash
 # 1. 번호가 붙은 표지판 (exact로 감싸면 번호마다 정확히 한 칸씩 배치)
 /bp edit set "exact(sign(oak_sign,'No. $i',i=1..20))"
 
-# 2. 2중 번호 조합을 순서대로 배치 (linear는 뒤쪽 변수 r이 먼저 증가)
-/bp edit set "linear(sign(oak_sign,'$f층 $r호',f=1..4,r=1..5))"
+# 2. 2중 번호 조합을 순서대로 배치 (cycle은 뒤쪽 변수 r이 먼저 증가)
+/bp edit set "cycle(sign(oak_sign,'$f층 $r호',f=1..4,r=1..5))"
 
 # 3. 계단형 범위와 조건 필터(where=)
-/bp edit set "linear(sign(oak_sign,'$f-$r',f=1..4,r=1..$f,where=$r!=3))"
+/bp edit set "cycle(sign(oak_sign,'$f-$r',f=1..4,r=1..$f,where=$r!=3))"
 
 # 4. 바닐라 SNBT를 넣는 nbt()와 칸마다 무작위로 하나를 뽑는 pick()
 /bp edit set "nbt(chest,'{Lock:\"$k\"}',k=pick(red,blue,gold))"
