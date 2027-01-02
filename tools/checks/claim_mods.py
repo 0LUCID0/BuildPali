@@ -488,7 +488,7 @@ def cost_drag(s):
         check(f"drag.{name}_holds_the_server_under_a_tick", worst < 50, worst)
     s.rc.cmd("save-all flush")
     time.sleep(3)
-    region = os.path.join(s.folder, "world", "region")
+    region = os.path.join(s.folder, "bench", "region")
     made = [f for f in os.listdir(region) if re.match(r"r\.(8|9|15|16)\.", f)]
     check("drag.makes_no_land", not made, made)
     select(bea, (0, 120, 0), (199, 319, 199))   # 8 million

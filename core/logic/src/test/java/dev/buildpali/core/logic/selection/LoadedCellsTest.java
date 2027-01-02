@@ -3,6 +3,8 @@ package dev.buildpali.core.logic.selection;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -15,6 +17,10 @@ class LoadedCellsTest {
 
     private int read;
     private final List<String> found = new ArrayList<>();
+
+    private static Set<String> blocks(String... at) {
+        return new HashSet<>(Arrays.asList(at));
+    }
 
     /** A world with the chunks x 0..loadedTo loaded and a block at each of {@code blocks} ("x,y,z"). */
     private LoadedCells.Chunks<Boolean> world(int loadedTo, Set<String> blocks) {
@@ -42,34 +48,34 @@ class LoadedCellsTest {
 
     @Test
     void aBlockFarIntoAHundredMillionEmptyCellsIsFoundByReadingOneSection() {
-        assertTrue(look(new int[]{511, 319, 511}, 1_000_000, world(40, Set.of("500,300,500")), 5000));
-        assertEquals(List.of("500,300,500"), found);
+        assertTrue(look(new int[]{511, 319, 511}, 1_000_000, world(40, blocks("500,300,500")), 5000));
+        assertEquals(Arrays.asList("500,300,500"), found);
         assertEquals(4096, read);
     }
 
     @Test
     void whatIsNotLoadedIsLeftOutAndSaid() {
-        assertFalse(look(new int[]{511, 319, 511}, 1_000_000, world(10, Set.of("5,0,5", "500,0,5")), 5000));
-        assertEquals(List.of("5,0,5"), found);
+        assertFalse(look(new int[]{511, 319, 511}, 1_000_000, world(10, blocks("5,0,5", "500,0,5")), 5000));
+        assertEquals(Arrays.asList("5,0,5"), found);
     }
 
     @Test
     void neverMoreCellsThanTheCap() {
-        assertFalse(look(new int[]{511, 319, 511}, 10_000, world(40, Set.of("1,0,1", "20,0,1", "40,0,1")), 5000));
+        assertFalse(look(new int[]{511, 319, 511}, 10_000, world(40, blocks("1,0,1", "20,0,1", "40,0,1")), 5000));
         assertTrue(read <= 10_000, "read " + read);
         assertFalse(found.isEmpty());
     }
 
     @Test
     void aTakerThatIsFullStopsIt() {
-        assertFalse(look(new int[]{511, 319, 511}, 1_000_000, world(40, Set.of("1,0,1", "2,0,1")), 1));
+        assertFalse(look(new int[]{511, 319, 511}, 1_000_000, world(40, blocks("1,0,1", "2,0,1")), 1));
         assertEquals(1, found.size());
     }
 
     @Test
     void theEdgesOfTheBoxAreItsOwn() {
-        assertTrue(look(new int[]{15, 16, 15}, 1_000_000, world(40, Set.of("15,16,15", "15,17,15")), 5000));
-        assertEquals(List.of("15,16,15"), found);
+        assertTrue(look(new int[]{15, 16, 15}, 1_000_000, world(40, blocks("15,16,15", "15,17,15")), 5000));
+        assertEquals(Arrays.asList("15,16,15"), found);
     }
 
     @Test
