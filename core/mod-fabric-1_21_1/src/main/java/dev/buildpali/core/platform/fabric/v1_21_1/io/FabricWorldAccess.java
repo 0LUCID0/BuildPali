@@ -39,6 +39,7 @@ import net.minecraft.block.Blocks;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.world.LightType;
 import net.minecraft.util.Identifier;
@@ -68,6 +69,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
     private final LandProtectionGuard protectionGuard;
     // block-entity policy: whose writes these are (no player: the non-operator rules)
     private volatile String actorPlayerId;
+    private ServerPlayerEntity actor;
     private volatile BlockEntityActor baseActor = BlockEntityActor.PLAYER;
     private final AtomicLong blockEntityBlocked = new AtomicLong();
 
@@ -116,11 +118,12 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
     public static FabricWorldAccess forPlayer(ServerWorld world, String playerId) {
         LandProtectionGuard guard = LandProtectionGuard.ALLOW_ALL;
         BlockEntityActor actor = BlockEntityActor.PLAYER;
+        ServerPlayerEntity player = null;
         if (world != null && playerId != null) {
             try {
                 var srv = world.getServer();
                 if (srv != null) {
-                    var player = OwnedBuilder.playerOrBuilder(srv, java.util.UUID.fromString(playerId));
+                    player = OwnedBuilder.playerOrBuilder(srv, java.util.UUID.fromString(playerId));
                     if (player != null) {
                         guard = new LandProtectionGuard(FabricLandProtectionService.checkerFor(world, player));
                         actor = player instanceof OwnedBuilder ? BlockEntityActor.AI : BlockEntityWriteGate.baseActorOf(player);
@@ -132,8 +135,14 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
         FabricWorldAccess access = new FabricWorldAccess(world, SideEffects.of(playerId),
             UtilPlayerConfigHandler.isFastMode(playerId), guard);
         access.actorPlayerId = playerId;
+        access.actor = player;
         access.baseActor = actor;
         return access;
+    }
+
+    /** The player (or outside program) whose edits these are, kept when they leave meanwhile; null when nobody's. */
+    public ServerPlayerEntity actor() {
+        return actor;
     }
 
     /** Who a block-entity write made now is by: a restore, the AI during the player's AI run, else this access's player. */

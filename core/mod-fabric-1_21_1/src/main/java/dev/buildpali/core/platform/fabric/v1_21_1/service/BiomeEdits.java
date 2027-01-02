@@ -9,7 +9,12 @@ import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.api.history.EditIds;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.protection.LandProtectionChecker;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService;
 import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.Chunk;
@@ -34,6 +39,9 @@ import org.slf4j.LoggerFactory;
  * back and redo paints it again. Runs on the server thread (chunk biome containers are not
  * safe to write from anywhere else) and sends the new biomes to the players watching, as
  * vanilla /fillbiome does.
+ *
+ * <p>A cell changes whole, so one with any block the player may not change stays as it is, in a paint, its undo and its
+ * redo alike; the player is told how many stayed.</p>
  */
 public final class BiomeEdits {
 
@@ -65,12 +73,46 @@ public final class BiomeEdits {
     /** One cell: quart coordinates (block >> 2) and its biome before and after. */
     private record Cell(int qx, int qy, int qz, RegistryEntry<Biome> before, RegistryEntry<Biome> after) {}
 
+    /** The land one paint, undo or redo may not change, and how many cells it left for that. */
+    private static final class Land {
+        private final LandProtectionChecker checker;
+        private final ServerPlayerEntity player;
+        private int left;
+
+        /** @param player whose land it may be; null for the server's own edits, which nothing holds back */
+        Land(ServerWorld world, ServerPlayerEntity player) {
+            this.player = player;
+            this.checker = player == null ? LandProtectionChecker.ALLOW_ALL : FabricLandProtectionService.checkerFor(world, player);
+        }
+
+        /** Whether every block of the cell may be changed; one that may not be is counted. */
+        boolean open(int qx, int qy, int qz) {
+            if (!checker.isActive()) return true;
+            int x0 = qx << 2, y0 = qy << 2, z0 = qz << 2;
+            if (!checker.mayProtectBox(x0, y0, z0, x0 + 3, y0 + 3, z0 + 3)) return true;
+            for (int i = 0; i < 64; i++) {
+                if (!checker.canModify(x0 + (i & 3), y0 + (i >> 4), z0 + (i >> 2 & 3))) {
+                    left++;
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        void tell() {
+            if (left > 0) player.sendMessage(BuildPaliCoreFabricMod.msg("msg.biome.protected", "count", left), false);
+        }
+    }
+
     /**
      * Paints {@code biome} over the cells touching [min, max] (block coordinates, inclusive).
      *
+     * @param player whose protected land counts; null for the server itself
      * @return the change (null when no cell changed); the caller records it
      */
-    public static ChangeSet paint(ServerWorld world, String sourceId, BlockPos3i min, BlockPos3i max, RegistryEntry<Biome> biome) {
+    public static ChangeSet paint(ServerWorld world, ServerPlayerEntity player, String sourceId, BlockPos3i min, BlockPos3i max,
+                                  RegistryEntry<Biome> biome) {
+        Land land = new Land(world, player);
         int bottom = world.getBottomY() >> 2, top = (world.getTopY() - 1) >> 2;
         List<Cell> cells = new ArrayList<>();
         Map<Long, Chunk> touched = new LinkedHashMap<>();
@@ -78,6 +120,7 @@ public final class BiomeEdits {
             for (int qz = min.getZ() >> 2; qz <= max.getZ() >> 2; qz++) {
                 WorldChunk chunk = world.getChunk(qx >> 2, qz >> 2);
                 for (int qy = Math.max(bottom, min.getY() >> 2); qy <= Math.min(top, max.getY() >> 2); qy++) {
+                    if (!land.open(qx, qy, qz)) continue;
                     RegistryEntry<Biome> before = set(chunk, qx, qy, qz, biome);
                     if (before != null && !before.equals(biome)) {
                         cells.add(new Cell(qx, qy, qz, before, biome));
@@ -86,6 +129,7 @@ public final class BiomeEdits {
                 }
             }
         }
+        land.tell();
         if (cells.isEmpty()) return null;
         resync(world, touched.values());
         return new BiomeChangeSet(world, sourceId, cells);
@@ -95,9 +139,11 @@ public final class BiomeEdits {
      * Paints each position's biome (FAWE's $biome pattern: block coordinates → biome id), cell by
      * cell (a cell takes the last biome given in it). Unknown biome ids are skipped.
      *
+     * @param player whose protected land counts; null for the server itself
      * @return the change (null when no cell changed); the caller records it
      */
-    public static ChangeSet paintAt(ServerWorld world, String sourceId, Map<BlockPos3i, String> biomes) {
+    public static ChangeSet paintAt(ServerWorld world, ServerPlayerEntity player, String sourceId, Map<BlockPos3i, String> biomes) {
+        Land land = new Land(world, player);
         var registry = world.getRegistryManager().get(RegistryKeys.BIOME);
         int bottom = world.getBottomY() >> 2, top = (world.getTopY() - 1) >> 2;
         Map<Long, RegistryEntry<Biome>> byCell = new LinkedHashMap<>();
@@ -117,6 +163,7 @@ public final class BiomeEdits {
             int qx = BlockPos.unpackLongX(c.getKey());
             int qy = BlockPos.unpackLongY(c.getKey());
             int qz = BlockPos.unpackLongZ(c.getKey());
+            if (!land.open(qx, qy, qz)) continue;
             WorldChunk chunk = world.getChunk(qx >> 2, qz >> 2);
             RegistryEntry<Biome> before = set(chunk, qx, qy, qz, c.getValue());
             if (before != null && !before.equals(c.getValue())) {
@@ -124,6 +171,7 @@ public final class BiomeEdits {
                 touched.putIfAbsent(chunk.getPos().toLong(), chunk);
             }
         }
+        land.tell();
         if (cells.isEmpty()) return null;
         resync(world, touched.values());
         return new BiomeChangeSet(world, sourceId, cells);
@@ -175,8 +223,8 @@ public final class BiomeEdits {
         }
 
         @Override public int size() { return cells.size(); }
-        @Override public void apply(WorldAccess ignored) { write(false); }
-        @Override public void revert(WorldAccess ignored) { write(true); }
+        @Override public void apply(WorldAccess access) { write(access, false); }
+        @Override public void revert(WorldAccess access) { write(access, true); }
         @Override public long getTimestampMillis() { return time; }
         @Override public String getDescription() { return "Paint biome"; }
         @Override public String getSourceId() { return sourceId; }
@@ -203,16 +251,20 @@ public final class BiomeEdits {
             }
         }
 
-        private void write(boolean undo) {
+        /** As an undo of blocks: land somebody else has claimed since stays, unless {@code access} guards nobody's (a rollback). */
+        private void write(WorldAccess access, boolean undo) {
             Runnable run = () -> {
+                Land land = new Land(world, access instanceof FabricWorldAccess by && by.isProtectionActive() ? by.actor() : null);
                 Map<Long, Chunk> touched = new LinkedHashMap<>();
                 for (Cell c : cells) {
                     WorldChunk chunk = world.getChunk(c.qx() >> 2, c.qz() >> 2);
                     if (fromBefore && !chunk.getBiomeForNoiseGen(c.qx(), c.qy(), c.qz()).equals(undo ? c.after() : c.before())) continue;
+                    if (!land.open(c.qx(), c.qy(), c.qz())) continue;
                     set(chunk, c.qx(), c.qy(), c.qz(), undo ? c.before() : c.after());
                     touched.putIfAbsent(chunk.getPos().toLong(), chunk);
                 }
                 resync(world, touched.values());
+                land.tell();
             };
             var server = world.getServer();
             if (server.isOnThread()) run.run();
