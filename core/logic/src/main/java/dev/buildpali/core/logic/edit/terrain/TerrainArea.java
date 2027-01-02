@@ -4,7 +4,7 @@ import dev.buildpali.api.shape.BlockSampling;
 
 /**
  * Which columns or cells a terrain operation works on and how strongly in each: a brush's circle, square or sphere
- * (weakening toward its rim by a falloff), or a selection's box (even, fading over {@code edge} border columns).
+ * (weakening toward its rim by a falloff or over its last {@code edge} blocks), or a selection's box (even, fading over {@code edge} border columns).
  */
 public final class TerrainArea {
 
@@ -62,6 +62,12 @@ public final class TerrainArea {
         return new TerrainArea(Shape.BOX, 0, 0, 0, 0, 0, minX, minY, minZ, maxX, maxY, maxZ, edge);
     }
 
+    /** This area fading over {@code edge} blocks at its border; round areas take at most their radius, which fades from the middle. */
+    public TerrainArea fading(int edge) {
+        return new TerrainArea(shape, cx, cy, cz, radius, falloff, minX, minY, minZ, maxX, maxY, maxZ,
+            shape == Shape.BOX ? edge : Math.min(edge, radius));
+    }
+
     /** Visits the columns x by x, z within x. */
     public void forEachColumn(Column c) {
         if (shape == Shape.SPHERE) throw new IllegalStateException("a sphere has cells, not columns");
@@ -108,6 +114,7 @@ public final class TerrainArea {
     }
 
     private double rim(double distSq) {
+        if (edge > 0) return Math.min(1.0, (radius - Math.sqrt(distSq)) / edge);
         return falloff == 0 ? 1.0 : 1.0 - Math.sqrt(distSq) * (falloff / radius);
     }
 
@@ -139,6 +146,6 @@ public final class TerrainArea {
     /** Whether this area is a box with uniform full strength (no edge falloff). */
     public boolean isUniformBox() { return shape == Shape.BOX && edge == 0; }
 
-    /** Border fade width in columns for box areas. */
+    /** Border fade width in blocks. */
     public int edge() { return edge; }
 }

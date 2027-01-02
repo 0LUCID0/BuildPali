@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects;
 import dev.buildpali.core.logic.edit.operation.ClientUpdateBudget;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
@@ -60,6 +61,9 @@ public final class UtilCases {
     public static int rulesPressed = 0;
     public static String jobsSeen = "";
     public static int jobsWait;
+    private static final StringBuilder CANCEL_WRONG = new StringBuilder();
+    private static int cancelStage;
+    private static int cancelMark;
     public static boolean jobsModalShowsResume = false;
     public static String jobsQueuedSeen = "";
     public static boolean worldNotesBefore;
@@ -817,6 +821,26 @@ public final class UtilCases {
                     + "; " + jobsQueuedSeen + (ok ? "); resumed from that button" : "");
             }, 2));   // the second set is its own undo step
 
+        // one edit cancelled from the monitor while it places, one made of many jobs between two of them, and an undo, which
+        // says it cannot be cancelled: the first two must leave the region empty, and no step to undo
+        CASES.add(new Case("jobs.cancel_takes_back", 193,
+            () -> {
+                CANCEL_WRONG.setLength(0);
+                cancelStage = 0;
+                jobsWait = 0;
+                cancelMark = CHAT.size();
+                runCommand("system configuration fast off");   // vanilla placement: the job lasts over a second
+            },
+            () -> {},
+            () -> {},
+            UtilCases::cancelStep,
+            () -> {
+                runCommand("system configuration fast on");
+                return CANCEL_WRONG.isEmpty() && cancelStage == 7
+                    ? "PASS a cancelled edit and a cancelled repeated line left nothing; an undo said it runs to its end"
+                    : "FAIL stage " + cancelStage + ":" + CANCEL_WRONG;
+            }, 0));
+
         HarnessChunks.alsoHold("edit.busy_tick_budget",
             () -> new BlockPos[]{regionMin(198), regionMin(198).add(31, 0, 31)});
         CASES.add(new Case("edit.busy_tick_budget", 198,
@@ -919,5 +943,98 @@ public final class UtilCases {
                     + ", farTick=" + farArrivedTick + ", spread=" + spread
                     + ", maxFrame=" + String.format(Locale.ROOT, "%.1f", maxFrameMs) + "ms, placed=" + placedOk;
             }, 1));
+    }
+
+    private static void cancelSelect() {
+        BlockPos r = regionMin(193);
+        int yLo = r.getY() + 14;
+        GuiEditorPackets.selectPos(1, new BlockPos(r.getX() - 40, yLo, r.getZ() - 40));
+        GuiEditorPackets.selectPos(2, new BlockPos(r.getX() + 119, Math.min(319, yLo + 59), r.getZ() + 119));
+    }
+
+    /** How many of a few cells all over the box, and of the repeated line, hold stone. */
+    private static int cancelStone() {
+        BlockPos r = regionMin(193);
+        int yLo = r.getY() + 14, yHi = Math.min(319, yLo + 59), stone = 0;
+        for (int x = -40; x <= 119; x += 53) {
+            for (int z = -40; z <= 119; z += 53) {
+                for (int y : new int[]{yLo, (yLo + yHi) / 2, yHi}) {
+                    if (isBlock(new BlockPos(r.getX() + x, y, r.getZ() + z), "minecraft:stone")) stone++;
+                }
+            }
+        }
+        for (int i = 0; i < 400; i += 3) if (isBlock(cancelLineCell(i), "minecraft:stone")) stone++;
+        return stone;
+    }
+
+    private static BlockPos cancelLineCell(int i) {
+        BlockPos r = regionMin(193);
+        return new BlockPos(r.getX() + i % 20, r.getY() + 2, r.getZ() + i / 20);
+    }
+
+    /** The next step of jobs.cancel_takes_back; true when it is over or stands still. */
+    private static boolean cancelStep() {
+        boolean en = chatSince(cancelMark, "blocks taken back"), ko = chatSince(cancelMark, "칸을 되돌렸습니다");
+        if (++jobsWait > 1200) return true;
+        switch (cancelStage) {
+            case 0 -> {   // the case before may still be undoing its own edit
+                var earlier = PlayerWorkQueue.get(MC.player.getUuidAsString());
+                if (earlier != null && !earlier.isIdle()) return false;
+                cancelMark = CHAT.size();
+                cancelSelect();
+                GuiEditorPackets.op("set", "stone");
+                cancelStage = 1;
+            }
+            case 1 -> {
+                JobListStore.requestIfStale(50);
+                var jobs = JobListStore.jobs();
+                if (jobs.isEmpty() || jobs.get(0).percent() < 20) return false;
+                if (!(MC.currentScreen instanceof EditorUiSurface scr)
+                    || !scr.invokeAction("jobs.item.cancel." + jobs.get(0).number())) {
+                    CANCEL_WRONG.append(" the monitor's cancel button did nothing;");
+                }
+                cancelStage = 2;
+            }
+            case 2 -> {
+                if (!en && !ko) return false;
+                int left = cancelStone();
+                if (left > 0) CANCEL_WRONG.append(" the cancelled set left ").append(left).append(" of its cells;");
+                BlockPos r = regionMin(193);
+                cancelMark = CHAT.size();
+                runCommand("edit set stone at=" + r.getX() + "+$i," + (r.getY() + 2) + "," + r.getZ() + "+$j for=(j=0..19,i=0..19)");
+                cancelStage = 3;
+            }
+            case 3 -> {
+                if (!isBlock(cancelLineCell(6), "minecraft:stone")) return false;
+                runCommand("system job cancel");
+                cancelStage = 4;
+            }
+            case 4 -> {
+                if (!chatSince(cancelMark, "Earlier parts of that edit") && !chatSince(cancelMark, "그 편집이 앞서 바꾼")) return false;
+                int left = cancelStone();
+                if (left > 0) CANCEL_WRONG.append(" the cancelled line left ").append(left).append(" cells;");
+                if (isBlock(cancelLineCell(399), "minecraft:stone")) CANCEL_WRONG.append(" the line ran to its end;");
+                cancelMark = CHAT.size();
+                cancelSelect();
+                GuiEditorPackets.op("set", "stone");
+                cancelStage = 5;
+            }
+            case 5 -> {
+                if (!chatSince(cancelMark, "blocks in") && !chatSince(cancelMark, "블록 (")) return false;
+                cancelMark = CHAT.size();
+                runCommand("history undo");
+                runCommand("system job cancel");
+                cancelStage = 6;
+            }
+            default -> {
+                if (cancelStone() > 0) return false;
+                if (!chatSince(cancelMark, "runs to its end") && !chatSince(cancelMark, "끝까지 갑니다")) {
+                    CANCEL_WRONG.append(" an undo did not say it runs to its end;");
+                }
+                cancelStage = 7;
+                return true;
+            }
+        }
+        return false;
     }
 }

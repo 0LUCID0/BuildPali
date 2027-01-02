@@ -31,7 +31,8 @@ public final class WorldEditMasks {
     private static final Map<String, String> NAMED;
     static {
         Map<String, String> m = new HashMap<>();
-        for (String n : new String[]{"existing", "solid", "fullcube", "air", "surface", "wall", "underground", "natural",
+        m.put("existing", "notair()");
+        for (String n : new String[]{"solid", "fullcube", "air", "surface", "wall", "underground", "natural",
                                      "liquid", "leaves", "hotbar"}) {
             m.put(n, n + "()");
         }
@@ -223,7 +224,9 @@ public final class WorldEditMasks {
         String args = open < 0 ? "" : rest.substring(open);
         if (open < 0) return NAMED.containsKey(name) ? NAMED.get(name) : "#" + rest;
         switch (name) {
-            case "angle": case "roc": case "extrema": return slope(name, args);
+            case "angle": return slope("angle", args);
+            case "roc": return slope("bend", args);
+            case "extrema": return extrema(args);
             case "beside": return neighbours("beside", args);
             case "adjacent": return neighbours("touching", args);
             case "surfaceangle": {
@@ -270,7 +273,7 @@ public final class WorldEditMasks {
         String first = close > 0 ? args.substring(1, close) : "";
         if (first.contains(",")) {   // [x,y,z]mask
             String mask = args.substring(close + 1).trim();
-            return "offset(" + first.replace(" ", "") + "," + (mask.isEmpty() ? "existing()" : convert(mask)) + ")";
+            return "offset(" + first.replace(" ", "") + "," + (mask.isEmpty() ? "notair()" : convert(mask)) + ")";
         }
         List<String> a = FaweMaskSyntax.richArgs(args);
         if (a.size() != 4) return "#offset" + args;
@@ -295,7 +298,7 @@ public final class WorldEditMasks {
         }
         if (bounds.size() != 2) return fn + "(" + args + ")";
         // FAWE reads a bare bound as a slope and 30d as degrees. Our angle() reads degrees (slope() says the other);
-        // roc() and extrema() read the plain number, so a 30d there becomes its slope
+        // bend() reads the plain number, so a 30d there becomes its slope
         String lo = bounds.get(0).trim(), hi = bounds.get(1).trim();
         boolean degLo = lo.toLowerCase(Locale.ROOT).endsWith("d"), degHi = hi.toLowerCase(Locale.ROOT).endsWith("d");
         String range;
@@ -303,6 +306,38 @@ public final class WorldEditMasks {
         else if (!degLo && !degHi) range = "slope(" + lo + ".." + hi + ")";
         else range = angleBound(lo, degLo) + ".." + angleBound(hi, degHi);
         return fn + "(" + range + (exposed ? ",exposed" : "") + ")";
+    }
+
+    /**
+     * FAWE's {@code #extrema[min][max]}: the bend where both sides go the same way, below 0 on a peak and above 0 in a
+     * pit, strictly between its bounds; 0, where neither holds, is a value like any other.
+     */
+    private static String extrema(String args) {
+        boolean exposed = false;
+        List<Double> bounds = new ArrayList<>();
+        for (String a : FaweMaskSyntax.richArgs(args)) {
+            if (a.equalsIgnoreCase("-o")) {
+                exposed = true;
+                continue;
+            }
+            String b = a.trim().toLowerCase(Locale.ROOT);
+            try {
+                bounds.add(Double.parseDouble(plainBound(b, b.endsWith("d"))));
+            } catch (NumberFormatException e) {
+                return "#extrema" + args;
+            }
+        }
+        if (bounds.size() != 2) return "#extrema" + args;
+        double lo = bounds.get(0), hi = bounds.get(1);
+        String only = exposed ? ",exposed" : "";
+        if (lo >= 0) return "(" + between("pits", lo, hi, only) + ")";
+        if (hi <= 0) return "(" + between("peaks", -hi, -lo, only) + ")";
+        return "(bend(-1000..1000" + only + ")&!peaks(" + number(-lo) + "..)&!pits(" + number(hi) + "..))";
+    }
+
+    /** {@code fn} strictly between two bounds, which it includes itself. */
+    private static String between(String fn, double lo, double hi, String only) {
+        return fn + "(0.." + only + ")&!" + fn + "(0.." + number(lo) + ")&!" + fn + "(" + number(hi) + "..)";
     }
 
     private static String plainBound(String b, boolean degrees) {

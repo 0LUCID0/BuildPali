@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.logic.edit.terrain.TerrainScatter;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.RatioArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
@@ -14,7 +15,6 @@ import dev.buildpali.core.logic.brush.LayerBrush;
 import dev.buildpali.core.logic.brush.MorphBrush;
 import dev.buildpali.core.logic.brush.RaiseBrush;
 import dev.buildpali.core.logic.brush.ScatterBrush;
-import dev.buildpali.core.logic.brush.SplatterBrush;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands;
@@ -43,16 +43,21 @@ public final class NearBrushCommands {
     private NearBrushCommands() {}
 
     private static final Map<String, CommandOptions.Kind> DECLARED = OptionsArgument.AT_MASK;
+    private static final Map<String, CommandOptions.Kind> SCATTER_OPTS = OptionsArgument.declare(
+        "at", CommandOptions.Kind.WHOLE,
+        "mask", CommandOptions.Kind.VALUE,
+        "cells", CommandOptions.Kind.VALUE,
+        "edge", CommandOptions.Kind.WHOLE);
     private static final Map<String, CommandOptions.Kind> LAYER_OPTS = OptionsArgument.declare(
         "at", CommandOptions.Kind.WHOLE,
         "mask", CommandOptions.Kind.VALUE,
         "mid", CommandOptions.Kind.VALUE,
         "base", CommandOptions.Kind.VALUE);
 
-    /** Registers {@code near erode|raise|lower|flatten|dilate|gravity|pull|morph|scatter|splatter|layer}. */
+    /** Registers {@code near erode|raise|lower|flatten|fillgaps|gravity|pull|morph|scatter|layer}. */
     public static void register(LiteralArgumentBuilder<ServerCommandSource> near) {
         near.then(radiusOnly("erode", ErosionBrush::new));
-        near.then(radiusOnly("dilate", MorphBrush::dilate));
+        near.then(radiusOnly("fillgaps", MorphBrush::fillGaps));
         near.then(radiusOnly("gravity", GravityBrush::new));
         near.then(radiusOnly("pull", PullBrush::new));
 
@@ -73,22 +78,23 @@ public final class NearBrushCommands {
             .then(OptionsArgument.slot(DECLARED, (ctx, o) -> apply(ctx, o, "flatten", new FlattenBrush(r(ctx), 8))))
             .executes(ctx -> apply(ctx, CommandOptions.none(), "flatten", new FlattenBrush(r(ctx), 8)))));
 
-        // /bp near morph <radius> <erode_faces> <erode_iterations> <dilate_faces> <dilate_iterations>
+        // /bp near morph <radius> <erode_faces> <erode_iterations> <grow_faces> <grow_iterations>
         near.then(literal("morph").then(radius()
             .then(CommandManager.argument("erode_faces", IntegerArgumentType.integer(1, 6))
                 .then(CommandManager.argument("erode_iterations", IntegerArgumentType.integer(0, 10))
-                    .then(CommandManager.argument("dilate_faces", IntegerArgumentType.integer(1, 6))
-                        .then(run(CommandManager.argument("dilate_iterations", IntegerArgumentType.integer(0, 10)), "morph",
+                    .then(CommandManager.argument("grow_faces", IntegerArgumentType.integer(1, 6))
+                        .then(run(CommandManager.argument("grow_iterations", IntegerArgumentType.integer(0, 10)), "morph",
                             ctx -> new MorphBrush(r(ctx), i(ctx, "erode_faces"), i(ctx, "erode_iterations"),
-                                i(ctx, "dilate_faces"), i(ctx, "dilate_iterations")))))))));
+                                i(ctx, "grow_faces"), i(ctx, "grow_iterations")))))))));
 
-        // /bp near scatter|splatter <pattern> <radius> <density 0..1>
-        near.then(literal("scatter").then(CommandManager.argument("pattern", PatternArgumentType.pattern()).then(radius()
-            .then(run(CommandManager.argument("density", RatioArgumentType.ratio()), "scatter",
-                ctx -> new ScatterBrush(r(ctx), block(ctx, "pattern"), RatioArgumentType.getRatio(ctx, "density")))))));
-        near.then(literal("splatter").then(CommandManager.argument("pattern", PatternArgumentType.pattern()).then(radius()
-            .then(run(CommandManager.argument("density", RatioArgumentType.ratio()), "splatter",
-                ctx -> new SplatterBrush(r(ctx), block(ctx, "pattern"), RatioArgumentType.getRatio(ctx, "density")))))));
+        // /bp near scatter <pattern> <radius> [density 0..1] [cells=ground|all] [edge=] [at=] [mask=]
+        Map<String, String[]> cells = Map.of("cells", TerrainScatter.Cells.words());
+        near.then(literal("scatter").then(CommandManager.argument("pattern", PatternArgumentType.pattern()).then(
+            run(radius()
+                    // before the options: the first that reads the word gets it
+                    .then(run(CommandManager.argument("density", RatioArgumentType.ratio()), "scatter", SCATTER_OPTS, cells,
+                        (ctx, o) -> scatterBrush(ctx, o, RatioArgumentType.getRatio(ctx, "density")))),
+                "scatter", SCATTER_OPTS, cells, (ctx, o) -> scatterBrush(ctx, o, TerrainScatter.DENSITY)))));
 
         // /bp near layer <pattern> <radius> [mid=] [base=] [at=] [mask=]
         near.then(literal("layer").then(CommandManager.argument("pattern", PatternArgumentType.pattern()).then(
@@ -101,6 +107,16 @@ public final class NearBrushCommands {
             }))));
     }
 
+    /** The brush of {@code <pattern> <radius>} with {@code cells=} and {@code edge=}, or null after telling the player which is wrong. */
+    static ScatterBrush scatterBrush(CommandContext<ServerCommandSource> ctx, CommandOptions o, double density) {
+        String cells = OptionsArgument.choice(ctx, o, "cells", "ground", TerrainScatter.Cells.words());
+        if (cells == null) return null;
+        int edge = OptionsArgument.whole(ctx, o, "edge", 0, 0, r(ctx));
+        if (edge < 0) return null;
+        return new ScatterBrush(r(ctx), block(ctx, "pattern"), density, TerrainScatter.Cells.of(cells), edge);
+    }
+
+    /** Makes the brush, or null after telling the player what is wrong. */
     @FunctionalInterface
     private interface Make {
         BrushTool make(CommandContext<ServerCommandSource> ctx, CommandOptions o) throws Exception;
@@ -127,7 +143,12 @@ public final class NearBrushCommands {
 
     private static <T extends ArgumentBuilder<ServerCommandSource, T>> T run(
             T node, String op, Map<String, CommandOptions.Kind> declared, Make make) {
-        return OptionsArgument.attach(node, declared, (ctx, o) -> {
+        return run(node, op, declared, Map.of(), make);
+    }
+
+    private static <T extends ArgumentBuilder<ServerCommandSource, T>> T run(
+            T node, String op, Map<String, CommandOptions.Kind> declared, Map<String, String[]> values, Make make) {
+        return OptionsArgument.attach(node, declared, values, (ctx, o) -> {
             BrushTool brush;
             try {
                 brush = make.make(ctx, o);
@@ -137,7 +158,7 @@ public final class NearBrushCommands {
                 ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
                 return 0;
             }
-            return apply(ctx, o, op, brush);
+            return brush == null ? 0 : apply(ctx, o, op, brush);
         });
     }
 

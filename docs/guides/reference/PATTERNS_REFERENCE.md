@@ -60,7 +60,7 @@
 | `surfacelayer` | `surfacelayer(2,grass_block)` | 공기에 노출된 표면부터 아래 `n`칸까지만 패턴 적용 |
 | `biomesurface` | `biomesurface()` | 각 칸 바이옴의 자연 지표 블록 배치 |
 | `clipboard` | `clipboard()` | 현재 클립보드 내용을 3D 공간 반복 타일 패턴으로 사용 |
-| `existing` | `existing()` | 원래 있던 블록을 변경하지 않고 유지 (`if`의 거짓 분기 등에 활용) |
+| `same` | `same()` | 원래 있던 블록을 변경하지 않고 유지 (`if`의 거짓 분기 등에 활용) |
 | `hand` / `offhand` | `hand()`, `offhand()` | 주로 쓰는 손 / 왼손에 든 블록 |
 | `pos1` | `pos1([facing=east])` | `pos1` 위치 블록(상태·블록 엔티티 포함)을 가져오되 대괄호 안의 속성만 덮어씀 |
 
@@ -74,7 +74,7 @@
 |---|---|---|
 | 체크무늬 | `/bp edit set cycle(white_wool,black_wool)` | 블록이 둘이면 이웃한 칸이 늘 다릅니다 |
 | 대각선 줄무늬 | `/bp edit set cycle(white_wool,gray_wool,black_wool)` | 셋부터는 대각선으로 이어집니다 |
-| 곧은 줄무늬 | `/bp edit set noaxis(z,cycle2d(white_wool,black_wool,x=2))` | `x=2`는 줄의 너비. `noaxis(z,…)`는 z 방향으로는 바뀌지 않게 합니다 |
+| 곧은 줄무늬 | `/bp edit set ignore(z,cycle2d(white_wool,black_wool,x=2))` | `x=2`는 줄의 너비. `ignore(z,…)`는 z 방향으로는 바뀌지 않게 합니다 |
 | 큰 체크무늬 | `/bp edit set cycle2d(white_wool,black_wool,x=3,z=3)` | 가로 3칸, 세로 3칸짜리 타일. 높이까지 나누려면 `cycle3d(…,x=3,y=3,z=3)` |
 
 무늬는 놓는 순서가 아니라 좌표로 정해집니다. `cycle`은 `x+y+z`로 고르므로 첫 블록이 선택 영역의 모서리에서 시작하지 않을 수 있습니다. 한 칸 밀고 싶으면 첫 블록을 목록 맨 뒤로 옮깁니다.

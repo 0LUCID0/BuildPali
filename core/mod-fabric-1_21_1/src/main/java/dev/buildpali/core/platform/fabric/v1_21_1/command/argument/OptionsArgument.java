@@ -145,6 +145,17 @@ public final class OptionsArgument {
         return null;
     }
 
+    /** A whole-number option between min and max ({@code fallback} when not given), or -1 after telling the player it is wrong. */
+    public static int whole(CommandContext<ServerCommandSource> ctx, CommandOptions options, String name, int fallback, int min, int max) {
+        String raw = options.value(name, String.valueOf(fallback));
+        try {
+            int v = Integer.parseInt(raw);
+            if (v >= min && v <= max) return v;
+        } catch (NumberFormatException ignored) {}
+        ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value", "word", name + "=" + raw, "allowed", min + ".." + max));
+        return -1;
+    }
+
     /**
      * The {@code dir=} option as a canonical direction word ({@code fallback} when not given): any direction word or
      * synonym, a relative one read from the player's look. With {@code horizontal} (doors, arches, walls) {@code me} takes

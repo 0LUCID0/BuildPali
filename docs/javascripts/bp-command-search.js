@@ -96,7 +96,7 @@
 
   function createModel(data, root) {
     const url = (path) => new URL(path, root).href;
-    const commands = data.commands.map(([path, forms, about, aboutOther, guide, used, examples]) => ({
+    const commands = data.commands.map(([path, forms, about, aboutOther, guide, used, examples, also]) => ({
       path,
       forms,
       about,
@@ -104,6 +104,7 @@
       used,
       examples, // argument -> [value, ...], or "pattern" / "mask" for one example of each kind
       words: path.split(" "),
+      also, // what people may call it instead
       guide: guide && { href: url(guide[0]), title: guide[1] },
       reference: url(data.reference + "#bp-" + path.replace(/ /g, "-")),
     }));
@@ -126,11 +127,12 @@
       });
     }
 
-    /** How well a command answers one word: its name first, then how much of its help text the word is, then its guide section. */
+    /** How well a command answers one word: its name first, then the other words for it, then how much of its help text the word is, then its guide section. */
     function score(c, word) {
       const last = c.words[c.words.length - 1];
       if (last === word) return 9;
       if (last.startsWith(word)) return 7;
+      if (c.also.some((name) => name.startsWith(word))) return 6;
       if (c.words.includes(word)) return 5;
       if (c.path.includes(word)) return 4;
       const about = c.about.toLowerCase();
@@ -140,7 +142,7 @@
       return about.includes(word) || c.aboutOther.toLowerCase().includes(word) ? 2 : 0;
     }
 
-    /** Commands whose name or help text (in either language) has every searched word, best first. */
+    /** Commands whose name, search words or help text (in either language) have every searched word, best first. */
     function search(query, parts) {
       const wanted = words(query.toLowerCase());
       const found = [];

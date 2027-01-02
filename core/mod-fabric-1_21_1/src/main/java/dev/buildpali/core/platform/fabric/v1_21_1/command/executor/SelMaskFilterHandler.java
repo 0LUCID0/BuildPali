@@ -41,7 +41,7 @@ public final class SelMaskFilterHandler {
         SelCommandExecutor.SelectionContext selection = SelCommandExecutor.requireSelection(ctx, true);
         if (selection == null) return 0;
         ServerPlayerEntity player = selection.player();
-        String expr = maskExpr == null || maskExpr.isBlank() ? "existing()" : maskExpr.trim();
+        String expr = maskExpr == null || maskExpr.isBlank() ? "notair()" : maskExpr.trim();
         Mask mask;
         try {
             mask = MaskParser.parse(expr);

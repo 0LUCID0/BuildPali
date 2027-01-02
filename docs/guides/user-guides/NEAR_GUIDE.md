@@ -51,7 +51,7 @@
 
 # 주변 블록 교체 (마스크·패턴 모두 지원)
 /bp near replace dirt grass_block 15
-/bp near replace existing() stone_bricks 8 at=aim
+/bp near replace notair() stone_bricks 8 at=aim
 
 # 주변 특정 블록 제거
 /bp near remove block torch|lantern 20
@@ -146,11 +146,11 @@
 |---|---|---|
 | `/bp near raise <r> [양]` / `lower <r> [양]` | `/bp near raise 8 3 at=aim` | 반경 내 지표를 지정 칸만큼 올리거나 내림 |
 | `/bp near flatten <r> [깊이]` | `/bp near flatten 10` | 현재 높이 기준으로 평탄화(기본 깊이 8) |
-| `/bp near erode <r>` / `dilate <r>` | `/bp near erode 6 at=aim` | 침식(깎아 닳게) / 팽창(표면 한 칸 키우기) |
-| `/bp near morph <r> <깎을면> <횟수> <채울면> <횟수>` | `/bp near morph 6 3 1 3 1` | 열린 면 수 기준으로 침식 후 팽창해 거친 돌출부 정리 |
+| `/bp near erode <r>` / `fillgaps <r>` | `/bp near erode 6 at=aim` | 침식(깎아 닳게) / 패인 곳과 안쪽 모서리 메우기(평평한 땅은 그대로) |
+| `/bp near morph <r> <깎을면> <횟수> <채울면> <횟수>` | `/bp near morph 6 3 1 3 1` | 열린 면 수 기준으로 깎은 뒤 키워 거친 돌출부 정리 |
 | `/bp near pull <r>` / `gravity <r>` | `/bp near gravity 8` | 지형을 중심으로 당기기 / 떠 있는 블록 아래로 떨어뜨리기 |
 | `/bp near layer <상층> <r> [mid=] [base=]` | `/bp near layer grass_block 12 mid=dirt base=stone` | 표면에 최대 3층 지질 구조 덮기 |
-| `/bp near scatter <패턴> <r> <밀도>` / `splatter` | `/bp near scatter moss_block 8 0.25 at=aim` | 표면에 흩뿌리기 / 블록 사이에 무작위 칠하기 |
+| `/bp near scatter <패턴> <r> [밀도] [cells=] [edge=]` | `/bp near scatter moss_block 8 0.25 at=aim` | 땅 위에 흩뿌리기(밀도 기본 0.3). `cells=all`이면 모든 칸에 섞고 `edge=`로 가장자리를 옅게 |
 
 ---
 

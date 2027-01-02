@@ -250,15 +250,15 @@ final class BlockPatternCodec {
     private static boolean isAtomicSpecialPattern(String trimmed, String lower) {
         if (!splitTopLevelCommas(trimmed).isEmpty() && splitTopLevelCommas(trimmed).size() > 1) return false;
         if (trimmed.startsWith("#") || trimmed.startsWith("$")) return true;
-        return lower.equals("existing()") || lower.equals("hand()") || lower.equals("hotbar()")
+        return lower.equals("same()") || lower.equals("hand()") || lower.equals("hotbar()")
             || lower.equals("biomesurface()") || lower.equals("darken()") || lower.equals("lighten()")
             || lower.equals("anglecolor()")
             || lower.startsWith("clipboard(") || lower.startsWith("biome(") || lower.startsWith("color(")
             || lower.startsWith("desaturate(") || lower.startsWith("saturate(") || lower.startsWith("averagecolor(")
             || lower.startsWith("if(") || lower.startsWith("offset(") || lower.startsWith("relative(")
             || lower.startsWith("typeswap(") || lower.startsWith("spread(") || lower.startsWith("spaced(") || lower.startsWith("spaced2d(") || lower.startsWith("solidspread(")
-            || lower.startsWith("surfacespread(") || lower.startsWith("buffer(") || lower.startsWith("buffer2d(")
-            || lower.startsWith("noaxis(") || lower.startsWith("keep(") || lower.startsWith("anystate(");
+            || lower.startsWith("surfacespread(") || lower.startsWith("once(") || lower.startsWith("once2d(")
+            || lower.startsWith("ignore(") || lower.startsWith("keep(") || lower.startsWith("anystate(");
     }
 
     private static String stripOuterParens(String s) {

@@ -77,8 +77,8 @@
 /bp edit raise <높이> [edge=<n>] [mask=...] [box=...]   # 선택 영역 모든 기둥의 땅을 올림 (lower는 내림). edge=4면 경계 4칸에서 점점 약하게
 /bp edit flatten <y> [edge=<n>] [mask=...] [box=...]    # 모든 기둥의 땅을 높이 y에 맞춤(위는 깎고 아래는 맨 위 블록으로 채움)
 /bp edit erode [횟수] [edge=<n>] [mask=...] [box=...]    # 드러난 땅을 깎음(1~5회, 기본 1)
-/bp edit scatter <패턴> <밀도> [edge=<n>] ...            # 땅 위에 흩뿌림 (splatter는 블록 사이에 무작위로)
-/bp edit morph <깎을면> <깎기횟수> <채울면> <채우기횟수>  # 깎은 뒤 채움. dilate는 패인 곳을 한 번 채움
+/bp edit scatter <패턴> [밀도] [cells=ground|all] [edge=<n>] ...   # 땅 위에 흩뿌림(밀도 기본 0.3). cells=all이면 모든 칸에
+/bp edit morph <깎을면> <깎기횟수> <채울면> <채우기횟수>  # 깎은 뒤 채움. fillgaps는 패인 곳을 한 번 채움
 # 브러시와 같은 연산입니다. gravity 브러시의 선택 영역 형태는 /bp edit fall이고, pull은 선 자리를 기준으로 당겨 선택 영역 형태가 없습니다(옮기기는 /bp edit move).
 /bp edit set air [mask=...] [box=...]                 # 선택 영역을 즉시 공기로 채우기 (//air)
 ```
@@ -220,10 +220,10 @@
 
 # 월드 읽기: is('마스크', dx, dy, dz)
 #   지금 정하는 블록에서 (dx, dy, dz)만큼 떨어진 블록이 마스크에 맞으면 1, 아니면 0. 오프셋을 빼면 그 블록 자신
-#   따옴표 안은 마스크 문법 그대로(블록, 상태 [age=7], 태그, existing(), surface() ...)
+#   따옴표 안은 마스크 문법 그대로(블록, 상태 [age=7], 태그, notair(), surface() ...)
 #   마스크(=...), GUI 스크립트 브러시, edit generate에서만 됨. edit deform과 sys calc는 거절
 /bp mask set =is('grass_block',0,-1,0) && is('air')                        # 잔디 바로 위 빈칸만
-/bp edit generate oak_leaves "is('air') && is('existing()',0,-1,0) && simplex(x/4,y/4,z/4) > 0.6"
+/bp edit generate oak_leaves "is('air') && is('notair()',0,-1,0) && simplex(x/4,y/4,z/4) > 0.6"
 ```
 
 스크립트 브러시는 한 번 칠할 때 놓을 칸을 모두 먼저 정하고 나서 놓습니다. 그래서 `is()`는 칠하기 전의 월드를 읽고, 같은 획에서 방금 놓은 블록은 보지 않습니다.
@@ -277,12 +277,12 @@
 # expr(y>64 && x<10)       → 식 마스크 (식이 참인 칸)
 # true, false              → 전부, 아무것도
 # 함수는 이름(인자), 인자가 없어도 () 필수, 범위는 a..b:
-#   existing() solid() fullcube() air() surface() wall() underground() region() natural()
+#   notair() solid() fullcube() air() surface() wall() underground() region() natural()
 #   ores() logs() leaves() liquid() hotbar()
 #   above(stone) below(stone) offset(0,-1,0,stone) axis(y)
 #   touching(stone) touching(stone,1..3) beside(stone,1..4)
 #   around(stone,14..26)는 모서리까지 26칸을 셈, near(water,3)은 3블록 안에 물이 있는 칸
-#   chance(0.5) biome(desert) angle(40..50) roc(..) extrema(..) surfaceangle(..)
+#   chance(0.5) biome(desert) angle(40..50) bend(0.5..2) peaks(1..) pits(1..) surfaceangle(..)
 #   noise(simplex,0.3..0.7,size=16) noise(perlin,0.5..) brightness(0..7) brightness(15..15,sky) radius(2..3)
 # 단위: 비율은 0..1, 각도는 도. 다른 단위는 percent(50) deg(30) rad(0.5) slope(1)
 # 이름 붙인 인자(size=16)는 맨 끝
@@ -704,16 +704,16 @@ execute store result score #changed build run bp edit replace dirt stone
 /bp near remove below <radius> [height] [at=] [mask=]  # 아래쪽 블록 제거
 /bp near remove block <mask> <radius> [at=] [mask=]   # 주변 마스크에 맞는 블록 제거
 /bp near replace <from> <to> <radius> [at=] [mask=]    # 주변 블록 치환
-/bp near replace existing() stone 5                    # 반경 5 안에서 공기가 아닌 블록만 돌로 치환
+/bp near replace notair() stone 5                    # 반경 5 안에서 공기가 아닌 블록만 돌로 치환
 /bp near fill <pattern> <r> [depth] [at=] [mask=]      # 구멍 채우기
 /bp near fill <pattern> <r> recursive [at=] [mask=]    # 구멍을 바닥까지 채우기 (depth 무시)
 
 # 브러시와 같은 지형 연산을 한 번, 내 둘레(또는 at=)에서. 모두 [at=] [mask=]를 받음
 /bp near raise 6 2                            # 반경 6 땅을 2칸 올리기 (lower는 내리기)
 /bp near flatten 8                            # 평평하게 (깊이 기본 8)
-/bp near erode 5                              # 깎아 닳게 (dilate는 키우기, gravity는 떨어뜨리기, pull은 당기기)
+/bp near erode 5                              # 깎아 닳게 (fillgaps는 패인 곳 메우기, gravity는 떨어뜨리기, pull은 당기기)
 /bp near morph 5 3 1 3 1                      # 깎은 뒤 키우기 (면 수, 횟수)
-/bp near scatter stone 6 0.2                   # 표면에 돌 20% 흩뿌리기 (splatter도 같은 모양)
+/bp near scatter stone 6 0.2                   # 땅 위에 돌 20% 흩뿌리기 (cells=all이면 모든 칸에)
 /bp near layer grass_block 8 mid=dirt base=stone at=aim # 바라보는 곳 둘레 표면에 층 깔기
 /bp near sculpt raise 8 5.0 cosine stone at=aim mask=dirt # 지형 조각 (각 단계마다 at=, mask= 지원)
 /bp near extinguish [radius] [at=] [mask=]    # 불 끄기 (기본 40)
@@ -1024,7 +1024,7 @@ Claude Desktop, Cursor 같은 외부 AI나 직접 만든 도구가 MCP로 연결
 ### 패턴 함수
 ```bash
 /bp edit set "clipboard()"                          # 클립보드 내용을 공간적 패턴으로
-/bp edit set "existing()"                           # 현재 블록 유지
+/bp edit set "same()"                           # 현재 블록 유지
 /bp edit set "hand()"                               # 손에 든 블록 (다른 손은 offhand())
 /bp edit set "pos1([facing=east])"                  # 첫 점의 블록을 상태와 데이터까지, 방향만 동쪽으로
 /bp edit replace #wool "keep(#terracotta)"          # 태그의 블록으로 바꾸되 있던 상태는 유지
@@ -1049,7 +1049,7 @@ Claude Desktop, Cursor 같은 외부 AI나 직접 만든 도구가 MCP로 연결
     "parameters": [
       {"name": "where", "type": "mask"},
       {"name": "paint", "type": "pattern"},
-      {"name": "otherwise", "type": "pattern", "fallback": "existing()"}
+      {"name": "otherwise", "type": "pattern", "fallback": "same()"}
     ],
     "body": "if($where,$paint,$otherwise)"
   }

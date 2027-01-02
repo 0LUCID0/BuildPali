@@ -79,7 +79,7 @@
 | 조각 | 프리셋(부드럽게·올리기·내리기·평평하게·침식) | 반경 | 반복 횟수 | 프리셋별 세부 값 |
 | 지형 | 프리셋(노이즈·높이맵·표면·눈·이미지) | 반경 | 높이·깊이 | 노이즈·이미지 설정, 식, 바닐라 지형 |
 | 칠하기 | 모드(칠하기·바꾸기·그리기) | 반경 | 적용할 블록(마스크) | 바꿀 블록, 최소 면 수 |
-| 흩뿌리기 | 모드(흩뿌리기·튀기기) | 반경 | 밀도 | 무작위 회전, 붙이기, 비율 |
+| 흩뿌리기 | 놓을 곳(땅 위·모든 칸) | 반경 | 밀도, 가장자리 옅게 | 무작위 회전, 붙이기, 비율 |
 | 바이옴 | 모드(바이옴·정화) | 바이옴 고르기 | 반경 | 정화의 밀도·다 자란 작물·큰 풀 |
 | 글자 | 세워서·바닥에 | 글자 입력 | 글자 크기 | 두께, 글꼴(5x7 도트·글꼴 폴더) |
 | 나무·지물 | 종류 고르기 | 방식(한 번 찍기·칠하기) | 반경(칠하기일 때) | 밀도, 나무 모양 |
@@ -253,7 +253,7 @@
 | 편집 | `/bp edit` | 직선, 현수선, 경로, 그라데이션, 스윕, 채우기/치환 섹션, 마스크 섹션 | `quick.tool.line` |
 | 도형 | `/bp generate` | 구, 돔, 원기둥, 직육면체, 토러스, 전체 선택기 | `quick.tool.shape` |
 | 조각·지형 | `/bp tool brush` | 부드럽게, 올리기, 내리기, 평평하게, 침식, 노이즈, 높이맵, 표면, 전체 선택기 | `quick.brush.sculpt`, `quick.brush.terrain` |
-| 칠하기 | `/bp tool brush` | 칠하기, 바꾸기, 흩뿌리기, 튀기기, 바이옴, 정화 | `quick.brush.paint`, `quick.brush.scatter`, `quick.tool.biome` |
+| 칠하기 | `/bp tool brush` | 칠하기, 바꾸기, 흩뿌리기, 바이옴, 정화 | `quick.brush.paint`, `quick.brush.scatter`, `quick.tool.biome` |
 | 생성 | `/bp generate` | 글자, 나무·지물, 구조물, 미로 | `quick.tool.text`, `quick.tool.feature`, `quick.tool.structure`, `quick.tool.maze` |
 
 긴 목록(브러시 37종, 도형, 나무·지물, 구조물, 바이옴)은 도크에서 길게 늘이지 않고 선택기 팝업(5절 `picker`)을 엽니다.
@@ -290,7 +290,7 @@
 | | `CLIPBOARD` | 클립보드 슬롯, 회전·반전 | `clipboard_history` | `keys.ctrl_c_ctrl_v` |
 | | `HISTORY` | 실행 취소 기록, 스냅샷 | | `keys.ctrl_z_undoes` |
 | 월드와 작업 | `WORLD` | 시간(시계), 게임 규칙, 능력, 단면 보기. 세부 화면: 침대·농장·몹·서버·플레이어 | | `world.*`, `capabilities.*` |
-| | `MONITORING` | 실행 중인 편집 작업, 시스템 상태 | `action_studio`, `job_monitor` | `jobs.monitor_live` |
+| | `MONITORING` | 실행 중인 편집 작업, 시스템 상태 | `action_studio`, `job_monitor` | `jobs.monitor_live`, `jobs.cancel_takes_back` |
 | AI | `AI` | AI 대화, 채널 대화(OmniChat), 추천 칩 | | `settings.ai_provider_key` |
 
 목표 배치(9절 2번, 12번): 살펴보기 = 바라보는 블록, 영역 정보, 엔티티. 라이브러리 = 스키매틱(`IO`), 클립보드, 기록(내 작업 + 월드 변경). 월드와 작업 = 월드, 작업. AI = AI. 건축 레시피는 없앱니다.
@@ -830,7 +830,7 @@
 | 조각 (`quick.brush.sculpt`) | 프리셋(`smooth`/`raise`/`lower`/`flatten`/`erode`/`deform`), 반경(`5`, `1–한도`), 반복(`1`, `1–64`) | 마스크(문법 입력+조립 모달), 변형 수식 입력·스튜디오 열기 | `ServerLimits.brushRadius()` |
 | 지형 (`quick.brush.terrain`) | 프리셋(`noise`/`heightmap`/`surface`/`snow`/`image`), 반경(`5`, `1–한도`), 깊이(`4`, `1–64`) | 높이맵/이미지 파일 경로·모드(`raise`/`erase`/`flatten`)·회전, 마스크, 대칭 | `ServerLimits.brushRadius()` |
 | 칠하기 (`quick.brush.paint`) | 모드(`paint`/`replace`/`draw`), 반경(`5`, `1–한도`), 기본 마스크 칩(고른 것만/빼고·현재 블록 추가) | 칠하기 깊이(`1–16`), 고급 마스크 문법·조립 모달, 대칭 | `ServerLimits.brushRadius()` |
-| 흩뿌리기 (`quick.brush.scatter`) | 모드(`scatter`/`splatter`), 반경(`5`, `1–한도`), 밀도(`30%`, `1–100`) | 흩뿌리기 스튜디오 열기, 마스크, 대칭 | `ServerLimits.brushRadius()` |
+| 흩뿌리기 (`quick.brush.scatter`) | 반경(`5`, `1–한도`), 밀도(`30%`, `1–100`), 놓을 곳(땅 위/모든 칸), 가장자리 옅게(`0`, `0–반경`) | 흩뿌리기 스튜디오 열기, 마스크, 대칭 | `ServerLimits.brushRadius()` |
 | 바이옴 (`quick.tool.biome`) | 모드(`biome`/`clentaminator`), 바이옴/정화 모드(`decorations`/`terrain`/`crops`/`clear`), 반경(`5`, `1–한도`) | 정화 밀도(`1–100`), 마스크, 대칭 | `ServerLimits.brushRadius()` |
 | 글자 (`quick.tool.text`) | 방향(세워서/바닥에), 글자 입력(최대 64자), 크기(`8`, `1–64`) | 두께(`1–16`), 글꼴 선택(내장 5x7 도트 또는 시스템/사용자 글꼴) | `ServerLimits.shapeRadius()` |
 | 나무·지물 (`quick.tool.feature`) | 지물 선택(서버 레지스트리), 방식(한 번 찍기/칠하기), 반경(`5`, `1–한도`) | 밀도(`1–100`), 마스크 | `ServerLimits.brushRadius()` |
@@ -843,7 +843,7 @@
 |---|---|---|
 | 선택 (`SELECTION`) | 선택 모드, 늘이기·줄이기, 다중 선택 | |
 | 뷰포트 선택 바 (섹션 아님) | 채우기·비우기·바꾸기·속 비우기·벽·잘라내기·복사·붙여넣기·해제 | 더 보기 팝업: 애니메이션 다시 짓기(속도 `1–200`, 순서 3종, 정지), 선택 영역 엔티티(모두 지우기·아이템 지우기) |
-| 마스크 (`MASK`) | 블록 칩 추가/제거 + `고른 것만`/`고른 것 빼고` 토글(복잡한 식은 읽기 전용 + `고급에서 편집`) | 전체 마스크 문법 입력(`!air&existing()` 등) + `mask_builder` 조건 조립 모달 |
+| 마스크 (`MASK`) | 블록 칩 추가/제거 + `고른 것만`/`고른 것 빼고` 토글(복잡한 식은 읽기 전용 + `고급에서 편집`) | 전체 마스크 문법 입력(`!air&notair()` 등) + `mask_builder` 조건 조립 모달 |
 | 채우기/그라데이션/필터 | 블록 재료(`CurrentMaterial`), 축(`y`/`-y`/`x`/`z`/`radial`), 색/속성 필터 | `deform_studio`, `scatter_studio`, `multi_gradient` 창 열기 |
 
 ### 11.3 우측 활동 패널 (4활동 · 9패널)

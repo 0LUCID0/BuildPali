@@ -132,14 +132,20 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 **효과:**
 - 가운데는 블록1, 바깥으로 갈수록 블록2로 부드럽게 전환
 
-### 스플래터 브러시 (Splatter)
+### 흩뿌리기 브러시 (Scatter)
 ```bash
-/bp tool brush splatter <블록> <반지름> [밀도]   # 서버 브러시 한도 이내(기본 64), 밀도 0..1 (기본 0.5)
+/bp tool brush scatter <패턴> <반지름> [밀도] [cells=ground|all] [edge=<블록 수>]   # 밀도 0..1, 기본 0.3
 
-# 예시
-/bp tool brush splatter grass_block 8 0.7
-/bp tool brush splatter stone 5 0.5
+# 땅 위에 꽃 심기: 기둥마다 맨 위 블록의 바로 위 빈칸에 놓습니다 (cells=ground가 기본)
+/bp tool brush scatter poppy 5 0.3
+
+# 벽이나 바닥을 낡게 만들기: 공 모양 안의 모든 칸에 섞고, 가장자리로 갈수록 옅게
+/bp tool brush scatter stone 5 0.5 cells=all edge=5
 ```
+
+- `cells=all`은 공기 칸도 칠합니다. 있는 블록만 바꾸려면 브러시 마스크를 `notair()`로 거세요.
+- `edge=5`는 바깥쪽 5블록에서 점점 옅어진다는 뜻입니다. 반지름과 같으면 가운데부터 옅어집니다.
+- 밀도 1은 옅어지는 가장자리를 빼고 모든 칸을 칠합니다.
 
 **효과:**
 - 가운데에서 멀어질수록 낮은 확률로 블록 배치
@@ -171,12 +177,12 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 - 공중에 떠있는 블록을 아래로 떨어뜨림
 - 자연 지형 정리
 
-### 버처 브러시 (Butcher)
+### 몹 지우기 브러시 (Remove mobs)
 ```bash
-/bp tool brush butcher [반지름]         # 서버 탐색 한도 이내(기본 128), 생략하면 5
+/bp tool brush removemobs [반지름]         # 서버 탐색 한도 이내(기본 128), 생략하면 5
 
 # 예시
-/bp tool brush butcher 10              # 반지름 내 적대적 몹 제거
+/bp tool brush removemobs 10              # 반지름 내 적대적 몹 제거
 ```
 
 **효과:**
@@ -305,7 +311,7 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 [전체적으로 우클릭]
 
 # 4. 잔디 추가
-/bp tool brush splatter grass_block 8 0.5
+/bp tool brush scatter short_grass 8 0.5
 [표면에 우클릭]
 ```
 

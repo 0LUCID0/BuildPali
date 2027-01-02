@@ -26,7 +26,6 @@ public final class QuickToolRegistry {
     private static String lastSculptBrush = "smooth";
     private static String lastTerrainBrush = "noise";
     private static String lastPaintBrush = "paint";
-    private static String lastScatterBrush = "scatter";
     private static String lastLineTool = "line";
     private static boolean lastClentMode = false;
     private static String lastFeatureId = "tree:oak";
@@ -85,7 +84,7 @@ public final class QuickToolRegistry {
             st -> armBrush(st, lastPaintBrush)),
         new QuickTool("quick.brush.scatter", "particle_spray", "gui.tools.brush.scatter",
             st -> "left_brush".equals(st.activeTool) && "scatter".equals(BrushToolLogic.familyOf(st.brushType)),
-            st -> armBrush(st, lastScatterBrush)),
+            st -> armBrush(st, "scatter")),
         new QuickTool("quick.tool.biome", "biome", "gui.tools.biome",
             st -> "biome_paint".equals(st.activeTool) || "clentaminator".equals(st.activeTool),
             st -> {
@@ -158,7 +157,6 @@ public final class QuickToolRegistry {
             case "sculpt" -> lastSculptBrush = brushType;
             case "terrain" -> lastTerrainBrush = brushType;
             case "paint" -> lastPaintBrush = brushType;
-            case "scatter" -> lastScatterBrush = brushType;
             default -> { }
         }
     }

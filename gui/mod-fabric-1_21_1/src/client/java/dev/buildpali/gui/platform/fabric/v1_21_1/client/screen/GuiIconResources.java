@@ -114,7 +114,7 @@ public final class GuiIconResources {
     public static final Identifier SWEEP = icon16("sweep");
     public static final Identifier WELD = icon16("weld");
     public static final Identifier BLEND = icon16("blend");
-    public static final Identifier DILATE = icon16("dilate");
+    public static final Identifier FILLGAPS = icon16("fillgaps");
     public static final Identifier EROSION = icon16("erosion");
     public static final Identifier MELT = icon16("melt");
 
@@ -145,7 +145,7 @@ public final class GuiIconResources {
     public static final Identifier REGEN = icon16("regen");
     public static final Identifier THAW = icon16("thaw");
     public static final Identifier LIGHT_BULB = icon16("light_bulb");
-    public static final Identifier BUTCHER = icon16("butcher");
+    public static final Identifier REMOVEMOBS = icon16("removemobs");
     public static final Identifier DRAIN = icon16("drain");
     public static final Identifier GROW = icon16("grow");
     public static final Identifier ORE = icon16("ore");

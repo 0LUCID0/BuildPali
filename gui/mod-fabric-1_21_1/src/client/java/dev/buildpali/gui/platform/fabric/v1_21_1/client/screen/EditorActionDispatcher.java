@@ -18,6 +18,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiToolse
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ControlDensity;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.BrushToolLogic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.QuickToolRegistry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
@@ -263,7 +264,15 @@ final class EditorActionDispatcher {
         }
         if (actionId.startsWith("jobs.item.toggle.")) {
             String num = actionId.substring("jobs.item.toggle.".length());
-            SystemCommandHelper.sendJobResumeCommand(num);
+            if (JobListStore.jobs().stream().anyMatch(j -> j.paused() && num.equals(String.valueOf(j.number())))) {
+                SystemCommandHelper.sendJobResumeCommand(num);
+            } else {
+                SystemCommandHelper.sendJobPauseCommand(num);
+            }
+            return true;
+        }
+        if (actionId.startsWith("jobs.item.cancel.")) {
+            SystemCommandHelper.sendJobCancelCommand(actionId.substring("jobs.item.cancel.".length()));
             return true;
         }
         return false;

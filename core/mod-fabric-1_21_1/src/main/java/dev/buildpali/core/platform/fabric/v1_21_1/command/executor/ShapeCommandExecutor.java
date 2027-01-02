@@ -48,6 +48,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistory
 import java.util.Random;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.LongSupplier;
 import java.util.regex.Pattern;
@@ -220,7 +221,7 @@ public final class ShapeCommandExecutor {
             try {
                 int sp = command.indexOf(' ');
                 String jobName = sp >= 0 ? command.substring(0, sp) : command;
-                EditJob job = EditJob.start(source, player, world, workQueue, slot::release, sessionId, null, jobName);
+                EditJob job = EditJob.start(source, player, world, workQueue, slot, sessionId, null, jobName);
                 FabricWorldAccess worldAccess = job.world;
                 BatchQueue batchQueue = job.queue;
                 Scheduler scheduler = job.scheduler;
@@ -310,8 +311,14 @@ public final class ShapeCommandExecutor {
                 } finally {
                     ExpressionBudget.end();
                 }
+                // of a job the player cancelled or stopped
+                Consumer<Boolean> endedEarly = kept -> {
+                    give(source, held, kept, kept ? placed.getAsLong() : 0);
+                    runQuietly(onComplete);
+                };
                 executionFuture
                     .thenAccept(result -> {
+                        if (job.endedEarly(endedEarly)) return;
                         LOGGER.debug("Command execution result: success=" + result.isSuccess() + ", message=" + result.getMessage());
 
                         if (result.hasSelectionUpdate() && sel != null) {
@@ -363,7 +370,7 @@ public final class ShapeCommandExecutor {
                                 totalBlocksRef.set((int) Math.max(0L, kept.lastChanged(playerId) - skipped));
                             }
                             ShapeProgressCoordinator.handleSuccess(source, player, workQueue, slot::release, sessionId,
-                                isRunning, isCancelled, speedFutureRef, scheduler, jobName,
+                                isRunning, speedFutureRef, scheduler, jobName,
                                 totalBlocksRef, startTime, skipped, commands.generatedSeedUsed(), null);
                             // a note on what the command did (an undo that left other players' blocks)
                             for (var note = result; note != null && note.getKey() != null && player != null; note = note.getAlso()) {
@@ -373,7 +380,7 @@ public final class ShapeCommandExecutor {
                             // a refusal (bad syntax, no selection, a route to no engine command) used to
                             // end like a success: "complete, 0 blocks", and never why
                             ShapeProgressCoordinator.handleFailure(source, player, workQueue, slot::release, sessionId,
-                                isRunning, isCancelled, speedFutureRef, scheduler,
+                                isRunning, speedFutureRef, scheduler,
                                 result.getKey() != null
                                     ? BuildPaliCoreFabricMod.getLocalizedString(result.getKey(), result.getArgs())
                                     : String.valueOf(result.getMessage()));
@@ -383,9 +390,10 @@ public final class ShapeCommandExecutor {
                         runQuietly(onComplete);   // the job has ended: nothing here may end it again
                     })
                     .exceptionally(ex -> {
+                        if (job.endedEarly(endedEarly)) return null;
                         LOGGER.error("Command execution exception", ex);
                         ShapeProgressCoordinator.handleError(source, player, workQueue, slot::release, sessionId, isRunning,
-                            isCancelled, speedFutureRef, scheduler, ex);
+                            speedFutureRef, scheduler, ex);
 
                         give(source, held, false, 0);
                         runQuietly(onComplete);
@@ -395,7 +403,7 @@ public final class ShapeCommandExecutor {
             } catch (Throwable e) {   // an Error too: a job that never released its slot froze the queue
                 LOGGER.error("Error executing command (outer)", e);
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
-                workQueue.unregisterCancellationFlag(sessionId);
+                workQueue.unregister(sessionId);
                 source.getServer().execute(() -> workQueue.removeJob(sessionId));
                 slot.release();
                 give(source, held, false, 0);

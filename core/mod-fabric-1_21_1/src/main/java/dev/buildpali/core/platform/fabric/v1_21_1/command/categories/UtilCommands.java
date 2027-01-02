@@ -251,12 +251,12 @@ public final class UtilCommands {
             "armorstands", CommandOptions.Kind.BOOLEAN,
             "at", CommandOptions.Kind.WHOLE);
         remove.then(CommandManager.literal("mobs")
-            .executes(ctx -> UtilCommandExecutor.executeButcher(ctx, EditLimits.of(ctx.getSource()).maxSearchRadius(), ""))
+            .executes(ctx -> UtilCommandExecutor.executeRemoveMobs(ctx, EditLimits.of(ctx.getSource()).maxSearchRadius(), ""))
             .then(OptionsArgument.attach(CommandManager.argument("radius", NumberArguments.searchRadius()),
-                mobsOpts, (ctx, o) -> UtilCommandExecutor.executeButcher(ctx,
+                mobsOpts, (ctx, o) -> UtilCommandExecutor.executeRemoveMobs(ctx,
                     NumberArguments.searchRadius(ctx, "radius"), o)))
             .then(OptionsArgument.slot(mobsOpts,
-                (ctx, o) -> UtilCommandExecutor.executeButcher(ctx, EditLimits.of(ctx.getSource()).maxSearchRadius(), o))));
+                (ctx, o) -> UtilCommandExecutor.executeRemoveMobs(ctx, EditLimits.of(ctx.getSource()).maxSearchRadius(), o))));
 
         remove.then(CommandManager.literal("entity")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "remove entity"))

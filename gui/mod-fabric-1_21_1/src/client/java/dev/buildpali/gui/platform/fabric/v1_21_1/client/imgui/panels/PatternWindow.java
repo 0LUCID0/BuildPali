@@ -41,7 +41,7 @@ public final class PatternWindow {
     private static final String ENTRY_PAYLOAD = "BP_PATTERN_ENTRY";
     /** Materials that are not a block: what is there already, what is held, the copied blocks. */
     private static final String[][] SPECIALS = {
-        {"existing()", "gui.pattern.special.keep"},
+        {"same()", "gui.pattern.special.keep"},
         {"hand()", "gui.pattern.special.hand"},
         {"hotbar()", "gui.pattern.special.hotbar"},
         {"biomesurface()", "gui.pattern.special.biome"},

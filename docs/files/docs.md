@@ -60,7 +60,6 @@
 - `ruler.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
 - `scatter.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
 - `sphere.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
-- `splatter.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
 - `surface.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
 - `sweep.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
 - `sword.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.

@@ -86,7 +86,7 @@ final class HarnessRegistry {
         "schem.browser_thumbnail", "schem.rich_thumbnail", "tool.paste_place_click", "clip.history_modal",
         "settings.ai_provider_key", "settings.pages_apply", "creative.hotbar_history", "tools.click_replace",
         "tools.sculpt_mode", "tools.sculpt_keeps_states", "settings.survives_resize", "ui.modals_follow_resize", "ui.responsive_and_viewport_bar", "ui.palette_fits_small_screen", "ui.statusbar_fits_small_screen",
-        "brush.stroke_follows_ground", "gizmo.ring_rotate", "viewport.cursor_ray_on_cursor", "jobs.monitor_live"
+        "brush.stroke_follows_ground", "gizmo.ring_rotate", "viewport.cursor_ray_on_cursor", "jobs.monitor_live", "jobs.cancel_takes_back"
     };
 
     /** A case's level. */
@@ -113,7 +113,7 @@ final class HarnessRegistry {
         "selection.clone",
         "brush.flatten",
         "brush.paint",
-        "brush.scatter",
+        "brush.scatter", "brush.scatter_every_cell",
         "shape.hollow_sphere",
         "shape.torus",
         "sync.selection_s2c",
@@ -333,7 +333,7 @@ final class HarnessRegistry {
         "util.extinguish",
         "sel.toggleeditwand_report",
         "history.snap_select_restore",
-        "brush.dilate_fills_inside_corner",
+        "brush.fillgaps_fills_inside_corner",
         "brush.stroke_follows_ground",
         "ghost.matches_placed",
         "builder.ghosts_match",
@@ -395,7 +395,7 @@ final class HarnessRegistry {
 
         "viewport.cursor_ray_on_cursor",
         "util.pregen",
-        "jobs.monitor_live",
+        "jobs.monitor_live", "jobs.cancel_takes_back",
         "edit.busy_tick_budget",
         "edit.client_update_pacing",
     };

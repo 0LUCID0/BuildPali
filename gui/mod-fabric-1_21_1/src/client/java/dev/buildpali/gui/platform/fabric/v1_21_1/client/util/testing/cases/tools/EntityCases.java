@@ -897,7 +897,7 @@ public final class EntityCases {
                 buildWithEntities(410, idle);
                 MouseCases.step(4, () -> AliasArgCases.run("/bp clipboard copy -e"));
                 idle.run();
-                for (String brush : new String[]{"clipboard", "populateschematic 1 1 0"}) {
+                for (String brush : new String[]{"clipboard", "scatterclipboard 1 1 0"}) {
                     MouseCases.step(4, () -> {
                         AliasArgCases.run("/fill " + at(r.add(6, 1, 6)).replace(',', ' ') + " " + at(r.add(10, 1, 10)).replace(',', ' ') + " stone");
                         runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
@@ -945,7 +945,7 @@ public final class EntityCases {
             },
             () -> { },
             MouseCases::run,
-            () -> result("the clipboard and populate brushes paste the copied entities, and the gizmo's arrow takes them along"
+            () -> result("the clipboard and scatterclipboard brushes paste the copied entities, and the gizmo's arrow takes them along"
                 + " only with 'include entities' on, one undo each"), 0));
 
         cases.add(new Case("entities.unloaded_history", 433,
