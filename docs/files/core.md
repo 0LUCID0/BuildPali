@@ -722,8 +722,10 @@ Registers the built-in types that need core's languages (pattern, mask) or game 
 Provides supporting operations shared across this module.
 
 - `ExpressionEvaluator.java` — Utility evaluator for constant scalar math expressions (e.g.
+- `HeldInOrder.java` — Keeps what a player asks next waiting, in order, while the answer it may build on is still being worked out.
 - `InputDepth.java` — Refuses typed text nested so deep that reading it would run out of stack: the parsers call themselves for each level, and a stack overflow on the server thread stops the server, not only the command.
 - `Lz4BlockCodec.java` — Compresses internal runtime data (undo batches, clipboard swap) with a dependency-free LZ4, plus fast byte buffers.
+- `NewestOnly.java` — Work beside the server of which only the newest counts: for each key one runs at a time, a newer one tells it to stop and takes its place, and the ones between are never begun.
 - `ThumbnailRaytracer.java` — Renders the preview thumbnails of blueprints and voxel objects by tracing parallel rays through their block grid.
 - `ThumbnailShading.java` — Computes voxel ambient occlusion, face UVs, translucent boundary culling, and premultiplied ABGR blending for thumbnails.
 
@@ -1106,8 +1108,10 @@ Regression tests for core logic shape maze behavior.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/util
 
+- `HeldInOrderTest.java` — An edit sent right after a question about the selection is done with the answer, not before it.
 - `InputDepthTest.java` — Text nested thousands deep is refused with a message; it used to overflow the stack, which stops the server.
 - `Lz4BlockCodecTest.java` — Pins that the LZ4 frame codec round-trips overlapping matches, stores random data raw, and rejects corrupt or cut frames.
+- `NewestOnlyTest.java` — A player who asks ten times a second gets the last answer, and the server one piece of work at a time.
 - `ThumbnailRaytracerTest.java` — Pins the thumbnail raytracer's face shading, partial shapes, cutout and translucent layers, AO, and best-corner choice.
 
 ## core/logic/src/test/resources/object-scenes
@@ -1343,7 +1347,7 @@ Executes edit commands against player and world state.
 - `SelConnectedHandler.java` — Selects the blocks joined to the one a player looks at, for the command and for the editor's plain magic select.
 - `SelGeometryHandler.java` — 구형(Sphere), 원통(Cylinder), 타원체(Ellipsoid) 기하 선택 및 인터랙티브 완드 클릭 모드 전담 핸들러.
 - `SelLassoHandler.java` — 2D 다각형 올가미(Lasso), 3D 볼록 껍질(Convex-Hull) 올가미 및 스마트 페이스 탐지 전담 핸들러.
-- `SelMaskFilterHandler.java` — Handles mask-based selection filtering, boundary trimming, and freehand paint selection.
+- `SelMaskFilterHandler.java` — Trims a selection to the blocks that match a mask, and builds selections of blocks (freehand paint, lasso runs).
 - `SelStorageHandler.java` — 선택 영역 저장/조회/삭제 및 불리언(합집합, 교집합, 차집합) 연산 전담 핸들러.
 - `SelTransformHandler.java` — 선택 영역 변형(Expand, Contract, Shift, Inset, Outset, Grow, Fuzzy, Chunk) 전담 핸들러.
 - `SessionBrushContext.java` — BrushTool.BrushContext that routes writes through an AsyncEditSession (→ batch queue → HistoryAwareBatchQueue), so brush strokes triggered from the GUI are batched and undoable — unlike the legacy right-click path in...
@@ -1441,6 +1445,7 @@ Provides access to block data and lighting for edits.
 - `FabricWorldAccess.java` — Minimal WorldAccess adapter for Fabric server worlds with bulk placement and section-level history hooks.
 - `FullSectionShortSet.java` — Allocation-free singleton ShortSet representing all 4,096 packed local positions 0..4095 of one 16x16x16 chunk section for ChunkDeltaUpdateS2CPacket.
 - `LightChecks.java` — Per-chunk lighting check buffer for bulk placement: collects sky boxes, roof/open cells, block-light cells, and emptied sections without allocating per cell.
+- `LoadedGround.java` — The loaded part of a world, read by one thread beside the server: chunks are copied a few at a time as they are asked for, and one that is not loaded stays so and reads as air.
 - `PartialSectionFiller.java` — Fills partial sub-section boxes via uniform container swap, mixed lock-batched writes, or vanilla fallback.
 - `PlatformBlock.java` — Simple platform Block wrapper that carries a block id string and properties map into core logic, plus the block entity's data (chest contents, sign text, ...) exactly as Minecraft wrote it.
 - `SectionLightAnalysis.java` — Stateless section-level lighting predicates used by FabricBulkPlacementHelper to choose the minimal relight scope for uniform and mixed section writes.
@@ -1625,6 +1630,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.macro .
 Package dev.buildpali.core.platform.fabric.v1_21_1.service.selection .
 
 - `SelectionCombine.java` — The one way a selection is combined with another (new, union, subtract, intersect), for every tool: the box select (box or shape), the magic select, lasso and freehand (sets of blocks), and the set commands.
+- `SelectionFilter.java` — Turns a player's selection into just its blocks that match a mask, worked out beside the server: only their newest question counts, and its answer only while the selection is still the one that was asked about.
 - `SelectionHistoryService.java` — Manages selection history for undo/redo of selection changes.
 - `SelectionOperations.java` — SelectionOperations contains the mathematical and algorithmic logic for selection manipulation (expand, contract, shift, inset, outset, smart face, grow).
 - `SelectionPersistenceService.java` — Keeps players' selections across rejoins and restarts by restoring on join and autosaving to selections.json.
