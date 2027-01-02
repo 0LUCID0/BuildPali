@@ -65,6 +65,16 @@ public final class MaskBinding {
             }
 
             @Override
+            public int getBlockLight(BlockPos3i pos) {
+                return world == null ? -1 : world.getBlockLight(pos);
+            }
+
+            @Override
+            public int getSkyLight(BlockPos3i pos) {
+                return world == null ? -1 : world.getSkyLight(pos);
+            }
+
+            @Override
             public BlockPos3i selectionMin() {
                 return min;
             }

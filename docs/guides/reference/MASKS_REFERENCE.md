@@ -84,7 +84,7 @@
 | `angle(범위)` | `angle(40..90)` | 지형 경사각(도 단위) |
 | `surfaceangle(범위)` | `surfaceangle(0..30)` | 표면 법선 기준 경사각 |
 | `roc(범위)` / `extrema(범위)` | `roc(..)` / `extrema(..)` | 지형 곡률 변화율 / 극값(봉우리·골짜기) |
-| `brightness(범위[,sky])` | `brightness(0..7)`, `brightness(15..15,sky)` | 블록 빛 또는 하늘 빛 밝기(`0..15`) |
+| `brightness(범위[,sky])` | `brightness(0..7)`, `brightness(15..15,sky)` | 블록 빛 또는 하늘 빛 밝기(`0..15`), 편집하기 전의 값 |
 | `chance(비율)` | `chance(0.5)`, `chance(percent(25))` | 좌표·시드 기반 결정적 확률 통과 |
 | `noise(종류,범위,size=n)` | `noise(simplex,0.3..0.7,size=16)` | 3D 노이즈(`simplex`, `perlin`, `ridged`, `voronoi`) 값이 범위에 드는 칸 |
 | `expr(수식)` | `expr(y>64 && x<10)` | 수학식이 참(0이 아님)인 칸 |

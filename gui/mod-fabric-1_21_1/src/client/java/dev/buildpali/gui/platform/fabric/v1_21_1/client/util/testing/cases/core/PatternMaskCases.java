@@ -10,6 +10,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorl
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.LightType;
 import net.minecraft.world.biome.BiomeKeys;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -86,6 +87,22 @@ public final class PatternMaskCases {
         runCommand("edit replace chance(percent(50)) glass seed=7");
     }
 
+    /** mask.brightness_rooms: the block light of one cell, as the server has it. */
+    private static int roomLight(int x, int y, int z) {
+        return onServer(server -> server.getOverworld().getLightLevel(LightType.BLOCK, regionMin(470).add(x, y, z)), -1);
+    }
+
+    /** mask.brightness_rooms: glowstone between two columns of the rooms. */
+    private static int lamps(int fromX, int toX) {
+        return onServer(server -> {
+            int n = 0;
+            for (BlockPos p : BlockPos.iterate(regionMin(470).add(fromX, 2, 2), regionMin(470).add(toX, 5, 6))) {
+                if (server.getOverworld().getBlockState(p).isOf(Blocks.GLOWSTONE)) n++;
+            }
+            return n;
+        }, -1);
+    }
+
     public static void add(List<Case> CASES) {
         // seed= — 같은 시드로 다시 하면 무작위 패턴(weight)과 chance 마스크가 같은 칸에 같은 블록을 낸다(위치 시드 결정성).
         //     8x8 바닥을 seed=7 로 칠하고 chance(percent(50)) 로 반을 유리로 바꾼 뒤, 비우고 똑같이 다시 해 칸마다 비교한다.
@@ -115,6 +132,32 @@ public final class PatternMaskCases {
                 return same && mixed
                     ? "PASS seed=7 twice: the same block in every one of 64 cells " + kinds
                     : "FAIL same=" + same + " mixed=" + mixed + " second run " + kinds;
+            }, 5));
+
+        // brightness(): two closed rooms, one with a lamp. Lamps go where it was dark before the edit, so the edit's own
+        // light must neither stop it halfway through the dark room nor let it into the lit one.
+        CASES.add(new Case("mask.brightness_rooms", 470,
+            () -> {
+                BlockPos r = regionMin(470);
+                runCommand("mask set none");
+                runCommand("edit set stone box=" + xyz(r.add(1, 1, 1)) + ".." + xyz(r.add(11, 6, 7)));
+                runCommand("edit set air box=" + xyz(r.add(2, 2, 2)) + ".." + xyz(r.add(5, 5, 6)));
+                runCommand("edit set air box=" + xyz(r.add(7, 2, 2)) + ".." + xyz(r.add(10, 5, 6)));
+                runCommand("edit set glowstone box=" + xyz(r.add(4, 2, 4)) + ".." + xyz(r.add(4, 2, 4)));
+            },
+            () -> {
+                BlockPos r = regionMin(470);
+                runCommand("selection pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(11, 6, 7)).replace(',', ' '));
+            },
+            () -> runCommand("edit replace air()&brightness(0..0) glowstone"),
+            // the light of the setup has arrived: the far corner of the lit room is lit, the other room is not
+            () -> roomLight(2, 5, 2) > 0 && roomLight(7, 2, 2) == 0,
+            () -> {
+                int lit = lamps(2, 5), dark = lamps(7, 10);
+                return lit == 1 && dark == 80
+                    ? "PASS 80 lamps in the dark room, only its own in the lit one"
+                    : "FAIL lamps: lit room " + lit + " (1), dark room " + dark + " (80)";
             }, 5));
 
         // WorldEdit 마스크 문법 — above(stone) 은 "돌 위의 블록". 예전엔 블록 이름 ">stone" 으로 읽혀

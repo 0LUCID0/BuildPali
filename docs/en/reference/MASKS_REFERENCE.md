@@ -83,7 +83,7 @@ BuildPali enforces **one symbol per operator**, evaluated in precedence order **
 |---|---|---|
 | `angle(range)` / `surfaceangle(range)` | `angle(40..90)` | Terrain slope / surface normal angle in degrees |
 | `roc(range)` / `extrema(range)` | `roc(..)` / `extrema(..)` | Rate of curvature / ridges & valleys |
-| `brightness(range[,sky])` | `brightness(0..7)`, `brightness(15..15,sky)` | Block light or sky light (`0..15`) |
+| `brightness(range[,sky])` | `brightness(0..7)`, `brightness(15..15,sky)` | Block light or sky light (`0..15`), as it was before the edit |
 | `chance(p)` | `chance(0.5)`, `chance(percent(25))` | Position/seed-deterministic probability |
 | `noise(type,range,size=n)` | `noise(simplex,0.3..0.7,size=16)` | 3D noise (`simplex`, `perlin`, `ridged`, `voronoi`) in range |
 | `expr(expression)` | `expr(y>64 && x<10)` | Math expression evaluates to true (non-zero) |

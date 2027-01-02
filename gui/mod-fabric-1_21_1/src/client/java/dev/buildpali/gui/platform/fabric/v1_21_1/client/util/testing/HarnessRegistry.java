@@ -210,6 +210,7 @@ final class HarnessRegistry {
         "biome.panel_picks_biome",
         "edit.replace_exact_and_type",
         "pattern.seed_repeats",
+        "mask.brightness_rooms",
         "selection.lasso_triangle",
         "selection.filter_mask",
         "history.timeline_jump",

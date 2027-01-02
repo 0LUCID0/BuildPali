@@ -16,10 +16,17 @@ public final class PreEditWorldView implements WorldAccess {
 
     private final WorldAccess world;
     private final PreEditValues before;
+    private final Runnable onLightRead;
 
     public PreEditWorldView(WorldAccess world, PreEditValues before) {
+        this(world, before, () -> {});
+    }
+
+    /** {@code onLightRead} runs at every light read: no old light is kept, so the edit must not have written yet. */
+    PreEditWorldView(WorldAccess world, PreEditValues before, Runnable onLightRead) {
         this.world = world;
         this.before = before;
+        this.onLightRead = onLightRead;
     }
 
     /** The real world behind the view. */
@@ -34,6 +41,8 @@ public final class PreEditWorldView implements WorldAccess {
     }
 
     @Override public String getBiome(BlockPos3i pos) { return world.getBiome(pos); }
+    @Override public int getBlockLight(BlockPos3i pos) { onLightRead.run(); return world.getBlockLight(pos); }
+    @Override public int getSkyLight(BlockPos3i pos) { onLightRead.run(); return world.getSkyLight(pos); }
     @Override public void setBlock(BlockPos3i pos, Block block) { world.setBlock(pos, block); }
     @Override public int fillBox(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, Block block) {
         return world.fillBox(minX, minY, minZ, maxX, maxY, maxZ, block);
