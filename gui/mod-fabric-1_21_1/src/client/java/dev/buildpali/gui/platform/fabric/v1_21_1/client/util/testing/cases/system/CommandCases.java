@@ -738,8 +738,7 @@ public final class CommandCases {
                 runCommand("system configuration tickTimeBudgetMs");
                 runCommand("system info");
                 runCommand("history clipboard list");
-                runCommand("system tips");
-                runCommand("system job cancel all");
+                runCommand("system tips");   // no "job cancel all" here: it would end the edit above before it said why it was refused
                 runCommand("mask set #");    // a parser refusal: shown in the player's language
             },
             () -> {

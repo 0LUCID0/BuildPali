@@ -337,29 +337,28 @@ public final class BlockEntityPolicyCases {
                     + "+$r*2," + y + "+$f*3," + (z + 7) + " dir=down hollow=false diameter=false scale=1 object=false mask=air()|#leaves"
                     + " seed=7 for=(f=1..2,r=1..$f+2,where=($f+$r)%2==0)"));
                 stepUntil(10, 400, () -> countOf(MC, 385, "minecraft:stone_bricks") + countOf(MC, 385, "minecraft:mossy_stone_bricks") >= 8);
-                // cancelled while it runs: the lines still waiting do not run, and what was placed is one undo step
+                // stopped while it runs: the lines still waiting do not run, and what was placed is one undo step (a cancel: jobs.cancel_takes_back)
                 int[] placed = new int[1], before = new int[1];
-                step(20, () -> runCommand("edit set clay at=" + x + "+$a," + y + "+$c," + z + "+$b for=(c=10..11,a=1..10,b=1..10,d=1..5)"));   // 1000 lines: the cancel comes in time
-                // once two cells are there: a cancel in the tick of the first line takes that line back, and nothing is left
+                step(20, () -> runCommand("edit set clay at=" + x + "+$a," + y + "+$c," + z + "+$b for=(c=10..11,a=1..10,b=1..10,d=1..5)"));   // 1000 lines: the stop comes in time
+                // once two cells are there: what those lines placed stays
                 stepUntil(1, 400, () -> countOf(MC, 385, "minecraft:clay") >= 2);
                 step(0, () -> {
                     before[0] = countOf(MC, 385, "minecraft:clay");
-                    runCommand("system job cancel");
+                    runCommand("system job stop");
                 });
                 // the server has dealt with it: a slow client runs thirty ticks at once, before the last cells reach it
                 stepUntil(2, 400, () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.bpJobs() == 0);
                 step(30, () -> {
                     placed[0] = countOf(MC, 385, "minecraft:clay");
-                    problemUnless(placed[0] >= before[0] - 1 && placed[0] < 200,
-                        "cancelled at " + before[0] + " cells of 200, left with " + placed[0]);   // the running line goes back, the ones before it stay
+                    problemUnless(placed[0] >= before[0] && placed[0] < 200, "stopped at " + before[0] + " cells of 200, left with " + placed[0]);
                 });
                 step(20, () -> {
-                    problemUnless(countOf(MC, 385, "minecraft:clay") == placed[0], "the cancelled line went on");
+                    problemUnless(countOf(MC, 385, "minecraft:clay") == placed[0], "the stopped line went on");
                     if (placed[0] > 0) runCommand("history undo block");
                 });
                 step(20, () -> {
-                    problemUnless(countOf(MC, 385, "minecraft:clay") == 0, "one undo left clay of the cancelled line");
-                    problemUnless(countOf(MC, 385, "minecraft:oak_sign") == 8, "the undo went further than the cancelled line");
+                    problemUnless(countOf(MC, 385, "minecraft:clay") == 0, "one undo left clay of the stopped line");
+                    problemUnless(countOf(MC, 385, "minecraft:oak_sign") == 8, "the undo went further than the stopped line");
                     runCommand("custom macro record harness_for");
                 });
                 long[] from = new long[1];
@@ -374,7 +373,7 @@ public final class BlockEntityPolicyCases {
                     String chat = ToolSweepCases.chatTail();
                     problemUnless(chat.matches("(?s).*harness_for.*\\D1( commands|개).*"), "the macro is not one line: " + chat);
                     runCommand("custom macro delete harness_for");
-                    seen.append(" cancelled after ").append(placed[0]);
+                    seen.append(" stopped after ").append(placed[0]);
                 });
                 step(10, () -> seen.append(" 100 lines in at most ").append(System.currentTimeMillis() - from[0]).append(" ms, done"));
             },
