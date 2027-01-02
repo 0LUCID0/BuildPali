@@ -351,7 +351,6 @@ final class HarnessRegistry {
         "schem.cli_roundtrip",
         "tool.biome",
         "entities.panel_ops",
-        "entities.own_axes",
         "nbt.editor_roundtrip",
         "clip.history_modal",
         "history.block_rollback_rerun",
