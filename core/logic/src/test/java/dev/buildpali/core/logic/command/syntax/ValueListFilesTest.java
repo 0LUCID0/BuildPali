@@ -69,7 +69,7 @@ class ValueListFilesTest {
         assertEquals(Arrays.asList("bp edit set stone", "bp edit set dirt", "bp edit set gold_block"), lines("bp edit set $b for=(b=list(blocks))"));
         assertEquals(Arrays.asList("bp edit set dirt", "bp edit set gold_block"), lines("bp edit set $b for=(b=list(blocks,2..9))"));
         assertEquals(Arrays.asList("bp edit set sign(oak_sign,'Kim','101')", "bp edit set sign(oak_sign,'Lee','102')",
-            "bp edit set sign(oak_sign,'Park''s $$1','103')"), lines("bp edit set sign(oak_sign,'$n.1','$n.2') for=(n=list(names))"));
+            "bp edit set sign(oak_sign,'Park''s $$1','103')"), lines("bp edit set sign(oak_sign,'$n[0]','$n[1]') for=(n=list(names))"));
     }
 
     @Test
@@ -80,7 +80,7 @@ class ValueListFilesTest {
 
     @Test
     void aSignForEachLine() {
-        Pattern signs = PatternParser.parse("cycle(sign(oak_sign,'$n.1',n=list(names)))", ValueListFilesTest::block);
+        Pattern signs = PatternParser.parse("cycle(sign(oak_sign,'$n[0]',n=list(names)))", ValueListFilesTest::block);
         String[] texts = {"Kim", "Lee", "$1"};   // a line is a text, not a template
         for (int x = 0; x < 3; x++) {
             String data = signs.apply(null, BlockPos3i.of(x, 0, 0), null).getDataKey();

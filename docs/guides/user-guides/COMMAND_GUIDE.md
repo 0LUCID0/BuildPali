@@ -103,8 +103,8 @@
 ```
 # config/buildpali/lists/names.txt        Kim,101
 #                                         Lee,102
-/bp edit set cycle(sign(oak_sign,'$n.1','$n.2호',n=list(names)))       # 목록 순서대로 표지판에. 쉼표 앞은 $n.1, 뒤는 $n.2
-/bp edit set sign(oak_sign,'$n.1') at=100+$i,64,0 for=(i=1..50,n=list(names,$i))   # i번째 줄은 i번째 자리에. 줄이 끝나면 멈춤
+/bp edit set cycle(sign(oak_sign,'$name[0]','$name[1]호',name=list(names)))       # 목록 순서대로 표지판에. 쉼표 앞은 $name[0], 뒤는 $name[1]
+/bp edit set sign(oak_sign,'$name[0]') at=100+$i,64,0 for=(i=1..50,name=list(names,$i))   # 줄 번호를 자리에도 쓸 때. 줄이 끝나면 멈춤
 ```
 
 - 파일은 UTF-8로 저장하고, 이름에는 글자·숫자·`_`·`-`만 씁니다. 고친 파일은 다음 명령부터 바로 쓰입니다.

@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * The list files behind {@code n=list(names)}: {@code names.txt} in one folder of the server, a value on each line.
+ * The list files behind {@code name=list(names)}: {@code names.txt} in one folder of the server, a value on each line.
  *
  * <p>A name has no dot and no separator, so nothing outside the folder can be named. Files are read when used: an edited
  * file counts from the next command on. Empty lines are left out.</p>

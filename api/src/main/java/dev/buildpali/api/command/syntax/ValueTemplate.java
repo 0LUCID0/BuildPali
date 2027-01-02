@@ -20,7 +20,8 @@ import java.util.regex.Pattern;
 /**
  * The template layer: puts named values into a text and repeats a text over a range, without ever calculating itself.
  *
- * <p>{@code $name} and {@code $(name)} are the value, {@code $name.2} a part of it, {@code $name?} an optional place,
+ * <p>{@code $name} and {@code $(name)} are the value, {@code $name[0]} an item
+ * of a list, {@code $name.opposite} a part of it, {@code $name?} an optional place,
  * {@code $...} the words left over (an alias), {@code $calc(formula)} a number from the formula layer, {@code $$} a plain {@code $}. A named value has its {@code $}
  * inside {@code $calc(...)} too: {@code $calc($r*2)}. Values go in as they are and are not read again, so a template
  * cannot recurse, loop or change a name. The text in {@code regex('...')} is left alone; the quoted template of
@@ -37,6 +38,9 @@ public final class ValueTemplate {
 
     private static final Pattern NAME = Pattern.compile("[a-z_][a-z0-9_]*");
     private static final Pattern WHOLE = Pattern.compile("[-+]?\\d{1,9}");
+    /** The part that counts the items of a list. */
+    private static final String LENGTH = "length";
+    private static final Pattern INDEX = Pattern.compile("\\d{1,9}");
     private static final Pattern NUMBER = Pattern.compile("[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?");
     /** A power after a place: {@code **}, or {@code ^} unless coordinates as seen ({@code ^ ^ ^5}) follow. */
     private static final Pattern RAISED = Pattern.compile("\\s*(\\*\\*|\\^(?!\\S*\\s+\\^))");
@@ -73,8 +77,21 @@ public final class ValueTemplate {
         /** The value of {@code name}, or null when there is none. */
         String value(String name);
 
-        /** The part {@code part} of the value of {@code name} (a list's item from 1, or a property), or null when it has none. */
+        /** The part {@code part} (a property) of the value of {@code name}, or null when it has none. */
         default String part(String name, String part) {
+            return null;
+        }
+
+        /** The properties {@link #part} gives of {@code name}, for the refusal of any other. */
+        default Collection<String> parts(String name) {
+            return Collections.emptyList();
+        }
+
+        /**
+         * The items of the value of {@code name}, which {@code $name[0]} starts to count: one for a single value, none for
+         * an empty one. Null where values have no items.
+         */
+        default List<String> items(String name) {
             return null;
         }
 
@@ -153,6 +170,16 @@ public final class ValueTemplate {
         }
 
         @Override
+        public Collection<String> parts(String name) {
+            return outer.parts(name);
+        }
+
+        @Override
+        public List<String> items(String name) {
+            return outer.items(name);
+        }
+
+        @Override
         public Collection<String> names() {
             return outer.names();
         }
@@ -190,6 +217,20 @@ public final class ValueTemplate {
         @Override
         public String part(String name, String part) {
             return declared.contains(name) ? null : quoted(outer.part(name, part));
+        }
+
+        @Override
+        public Collection<String> parts(String name) {
+            return outer.parts(name);
+        }
+
+        @Override
+        public List<String> items(String name) {
+            List<String> items = declared.contains(name) ? null : outer.items(name);
+            if (items == null) return null;
+            List<String> written = new ArrayList<>();
+            for (String item : items) written.add(quoted(item));
+            return written;
         }
 
         private String quoted(String value) {
@@ -320,22 +361,88 @@ public final class ValueTemplate {
             if (value != null) out.append(name).append('=').append(value);
             return end + 1;
         }
+        int itemEnd = itemEnd(text, end);
+        if (itemEnd > end) {
+            String item = item(name, text, end + 1, itemEnd, at, scope instanceof Numbers ? ((Numbers) scope).outer : scope, formula);
+            out.append(scope instanceof Numbers ? ((Numbers) scope).number(text.substring(at + 1, itemEnd + 1), item) : item);
+            return itemEnd + 1;
+        }
         int partEnd = charAt(text, end) == '.' ? partEnd(text, end + 1) : end + 1;
         if (partEnd > end + 1) {
             String part = text.substring(end + 1, partEnd);
             // only the part has to be a number: the whole may be a list
-            valueOf(name, at, scope instanceof Numbers ? ((Numbers) scope).outer : scope);
-            String value = scope.part(name, part);
+            Scope whole = scope instanceof Numbers ? ((Numbers) scope).outer : scope;
+            valueOf(name, at, whole);
+            if (isDeclared(whole, name)) {
+                out.append('$').append(name).append('.').append(part);   // for the function around the text to fill
+                return partEnd;
+            }
+            List<String> items = part.equals(LENGTH) ? whole.items(name) : null;
+            String value = items == null ? scope.part(name, part) : scope instanceof Numbers ? "(" + items.size() + ")" : String.valueOf(items.size());
             if (value == null) {
+                List<String> parts = new ArrayList<>(whole.parts(name));
+                if (whole.items(name) != null) parts.add(LENGTH);
+                String there = parts.isEmpty() ? "-" : "." + String.join(", .", parts);
                 throw new TemplateException(at, "msg.parse.template.no_part",
-                    "$" + name + " has no part ." + part + " (text right after a value: $(" + name + ")." + part + ")",
-                    "name", name, "part", part);
+                    "$" + name + " has no part ." + part + ", only " + there + " (text right after a value: $(" + name + ")." + part + ")",
+                    "name", name, "part", part, "parts", there);
             }
             out.append(value);
             return partEnd;
         }
         out.append(valueOf(name, at, scope));
         return end;
+    }
+
+    /**
+     * The item of a list that {@code $name[...]} is, counted from 0, its number at {@code from} to {@code to}. Of a name
+     * that the function around the text declares, the place itself, for that function to fill.
+     */
+    private static String item(String name, String text, int from, int to, int at, Scope scope, Formula formula) {
+        valueOf(name, at, scope);
+        String written = text.substring(from, to);
+        boolean variable = soleName(written) != null;
+        if (!variable && !INDEX.matcher(written).matches()) {
+            throw new TemplateException(at, "msg.parse.template.not_an_index",
+                "$" + name + "[" + written + "]: brackets take the number of one item, from 0, or a variable: $" + name + "[0], $" + name
+                    + "[$i]", "name", name, "written", written);
+        }
+        StringBuilder filled = new StringBuilder();
+        if (variable) fillPlace(text, from, scope, formula, filled);
+        String index = variable ? filled.toString().trim() : written;
+        if (isDeclared(scope, name)) return "$" + name + "[" + index + "]";
+        if (!INDEX.matcher(index).matches()) {
+            throw new TemplateException(at, "msg.parse.template.item_not_whole",
+                "$" + name + "[" + written + "]: " + index + " is not a whole number from 0", "name", name, "written", written,
+                "value", index);
+        }
+        List<String> items = scope.items(name);
+        if (items == null) {
+            throw new TemplateException(at, "msg.parse.template.no_items",
+                "$" + name + " has no items here (text right after a value: $(" + name + ")[" + written + "])",
+                "name", name, "written", written);
+        }
+        int n = Integer.parseInt(index);
+        if (n >= items.size()) {
+            throw new TemplateException(at, "msg.parse.template.no_item",
+                "$" + name + "[" + n + "]: the list has " + items.size() + " items, counted from 0", "name", name, "index", n,
+                "count", items.size());
+        }
+        return items.get(n);
+    }
+
+    private static boolean isDeclared(Scope scope, String name) {
+        return scope instanceof Outer && ((Outer) scope).declared.contains(name);
+    }
+
+    /**
+     * Where the item number in brackets at {@code open} closes, or -1: brackets with a {@code =} or nothing in them are a
+     * block state ({@code $wall[facing=north]}), and text goes on as it is.
+     */
+    private static int itemEnd(String text, int open) {
+        if (charAt(text, open) != '[') return -1;
+        int close = text.indexOf(']', open);
+        return close > open + 1 && text.substring(open, close).indexOf('=') < 0 ? close : -1;
     }
 
     /** The calculation with its values put in, when one of them is a name for a later filling; null when none is. */
@@ -505,9 +612,10 @@ public final class ValueTemplate {
         }
     }
 
-    /** The end of the {@code $name}, {@code $name.part} or {@code $(name)} at {@code at}. */
+    /** The end of the {@code $name}, {@code $name.part}, {@code $name[0]} or {@code $(name)} at {@code at}. */
     private static int placeEnd(String text, int at) {
         int end = charAt(text, at + 1) == '(' ? closing(text, at + 1) + 1 : nameEnd(text, at + 1);
+        if (charAt(text, at + 1) != '(' && itemEnd(text, end) > end) return itemEnd(text, end) + 1;
         return Math.max(charAt(text, end) == '.' ? partEnd(text, end + 1) : end, at + 1);
     }
 
@@ -566,7 +674,8 @@ public final class ValueTemplate {
 
     /**
      * One scope for each whole number of each range ({@code 1..20}, both ends included, in order), in which the range's
-     * name is that number, or for each line of a list ({@code list(names)}, {@code list(names,3..5)}). With several ranges every combination is given, the last one changing fastest; a range may
+     * name is that number, for each line of a list ({@code list(names)}, {@code list(names,3..5)}), or for each item of a
+     * value ({@code $wall}: always its items as they are, also when one reads like a range). With several ranges every combination is given, the last one changing fastest; a range may
      * use the names before it ({@code r=1..$f}). The names must be free to declare ({@link #requireFree}).
      *
      * @param where a formula over the names that keeps a combination when it is not 0, or null to keep all
@@ -578,15 +687,18 @@ public final class ValueTemplate {
             boolean fixed = r.getValue().indexOf('$') < 0;
             Matcher list = LIST.matcher(r.getValue().trim());
             List<String> lines = list.matches() ? lists.lines(list.group(1).trim()) : null;
+            String listed = soleName(r.getValue().trim());
             List<Scope> deeper = new ArrayList<>();
             for (Scope outer : scopes) {
-                int[] ends = lines == null ? ends(r.getValue(), outer, formula, !fixed) : lineEnds(list.group(2), lines.size(), outer, formula);
+                List<String> items = listed == null ? null : itemsOf(listed, outer);
+                int[] ends = items != null ? new int[]{1, items.size()} : lines == null ? ends(r.getValue(), outer, formula, !fixed) : lineEnds(list.group(2), lines.size(), outer, formula);
                 if (deeper.size() + (long) ends[1] - ends[0] + 1 > MAX_EXPANSIONS) {
                     String shown = ranges.size() == 1 ? r.getValue() : shown(ranges);
                     throw new InputException("msg.parse.template.range_too_long",
                         "The range " + shown + " gives more than " + MAX_EXPANSIONS + " texts", "range", shown, "max", MAX_EXPANSIONS);
                 }
-                for (int i = ends[0]; i <= ends[1]; i++) deeper.add(inside(outer, r.getKey(), lines == null ? String.valueOf(i) : lines.get(i - 1)));
+                for (int i = ends[0]; i <= ends[1]; i++) deeper.add(inside(outer, r.getKey(), items != null ? items.get(i - 1)
+                    : lines == null ? String.valueOf(i) : lines.get(i - 1)));
             }
             scopes = deeper;
         }
@@ -599,6 +711,13 @@ public final class ValueTemplate {
             throw new InputException("msg.parse.template.nothing_left", "Nothing is left of " + shown, "ranges", shown);
         }
         return kept;
+    }
+
+    private static List<String> itemsOf(String name, Scope scope) {
+        valueOf(name, 0, scope);
+        List<String> items = scope.items(name);
+        if (items != null) return items;
+        throw new InputException("msg.parse.template.no_items", "$" + name + " has no items here", "name", name, "written", "0");
     }
 
     private static boolean holds(String where, Scope scope, Formula formula) {
@@ -669,12 +788,22 @@ public final class ValueTemplate {
 
             @Override
             public String part(String asked, String part) {
-                if (!asked.equals(name)) return outer.part(asked, part);
-                // a line of a list may hold several values: Kim,101
-                if (value.indexOf(',') < 0 || !part.matches("[1-9]\\d{0,3}")) return null;
-                String[] parts = value.split(",", -1);
-                int n = Integer.parseInt(part);
-                return n <= parts.length ? parts[n - 1].trim() : null;
+                return asked.equals(name) ? null : outer.part(asked, part);
+            }
+
+            @Override
+            public Collection<String> parts(String asked) {
+                return asked.equals(name) ? Collections.<String>emptyList() : outer.parts(asked);
+            }
+
+            /** A line of a list may hold several values: {@code Kim,101}. */
+            @Override
+            public List<String> items(String asked) {
+                if (!asked.equals(name)) return outer.items(asked);
+                List<String> items = new ArrayList<>();
+                if (value.trim().isEmpty()) return items;
+                for (String each : value.split(",", -1)) items.add(each.trim());
+                return items;
             }
 
             @Override

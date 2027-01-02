@@ -402,12 +402,29 @@ public final class BlockEntityPolicyCases {
                         problems.add("list file: " + e);
                     }
                 });
-                step(2, () -> runCommand("edit set sign(oak_sign,'$n.1 $n.2') at=" + r.getX() + "+$i," + r.getY() + "," + r.getZ()
-                    + " for=(i=1..10,n=list(harness_names,$i))"));
+                step(2, () -> runCommand("edit set sign(oak_sign,'$name[0] $name[1]') at=" + r.getX() + "+$i," + r.getY() + "," + r.getZ()
+                    + " for=(i=1..10,name=list(harness_names,$i))"));
                 stepUntil(10, 400, () -> countOf(MC, 387, "minecraft:oak_sign") == 3);
                 step(4, () -> {
                     String read = signLines(r.add(1, 0, 0), r.add(10, 0, 0));
                     problemUnless(read.equals("|Kim 101|Lee 102|박 103|"), "signs " + read);
+                });
+                // a list in a variable: each item at the place of its number, then the items one after another
+                step(2, () -> {
+                    runCommand("custom arguments add harness_wall weight(3,gold_block),iron_block,emerald_block");
+                    runCommand("edit set $harness_wall[$i] at=" + r.getX() + "+$i," + (r.getY() + 2) + "," + r.getZ()
+                        + " for=(i=0..$harness_wall.length-1)");
+                });
+                step(20, () -> {
+                    String[] wall = {"gold_block", "iron_block", "emerald_block"};
+                    for (int i = 0; i < wall.length; i++) {
+                        problemUnless(isBlock(r.add(i, 2, 0), "minecraft:" + wall[i]), "item " + i + " is not " + wall[i]);
+                    }
+                    runCommand("edit replace $block air for=(block=$harness_wall) box=" + corner(r, 0, 2, 0) + ".." + corner(r, 9, 2, 9));
+                });
+                step(20, () -> {
+                    for (int i = 0; i < 3; i++) problemUnless(isBlock(r.add(i, 2, 0), "minecraft:air"), "item " + i + " was not replaced");
+                    runCommand("custom arguments delete harness_wall");
                 });
                 step(2, () -> runCommand("edit set stone box=" + corner(r, 0, 4, 0) + ".." + corner(r, 10, 4, 10)));
                 step(20, () -> runCommand("edit set gold_block at=" + corner(r, 5, 4, 5)));
@@ -429,8 +446,8 @@ public final class BlockEntityPolicyCases {
             () -> {
                 if (MouseCases.seen.toString().contains("threw")) problems.add("a step threw:" + MouseCases.seen);
                 if (!seen.toString().contains(" done")) problems.add("the checks did not all run");
-                return (problems.isEmpty() ? "PASS 3 signs from a file, 28 cells near gold" : "FAIL " + problems) + " ||" + seen;
-            }, 4));
+                return (problems.isEmpty() ? "PASS 3 signs from a file, 3 items of a variable, 28 cells near gold" : "FAIL " + problems) + " ||" + seen;
+            }, 6));
 
         // spaced() keeps its distance in a real edit, spaced2d() puts flowers on the ground, a bayer gradient is half and half
         CASES.add(new Case("pattern.spaced_and_dither", 386,
