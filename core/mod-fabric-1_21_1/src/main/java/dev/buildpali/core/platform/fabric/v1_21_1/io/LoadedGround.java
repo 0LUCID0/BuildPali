@@ -11,6 +11,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.LightType;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.source.BiomeAccess;
 import net.minecraft.world.chunk.ChunkSection;
@@ -143,6 +144,22 @@ public final class LoadedGround implements WorldAccess {
     @Override
     public String getBiome(BlockPos3i pos) {
         return biomes.getBiome(new BlockPos(pos.getX(), pos.getY(), pos.getZ())).getKey().map(k -> k.getValue().toString()).orElse(null);
+    }
+
+    @Override
+    public int lowestY() {
+        return world.getBottomY();
+    }
+
+    /** The light of now, not of the copy: the game answers it on any thread, and 0 where no chunk is loaded. */
+    @Override
+    public int getBlockLight(BlockPos3i pos) {
+        return world.getLightLevel(LightType.BLOCK, new BlockPos(pos.getX(), pos.getY(), pos.getZ()));
+    }
+
+    @Override
+    public int getSkyLight(BlockPos3i pos) {
+        return world.getLightLevel(LightType.SKY, new BlockPos(pos.getX(), pos.getY(), pos.getZ()));
     }
 
     @Override

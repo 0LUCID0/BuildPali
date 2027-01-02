@@ -539,7 +539,7 @@ public final class SelectionViewportCases {
         // it picks in the world itself, across chunk borders and from deep below to above the ground
         for (String[] one : new String[][]{{"block", "grass_block|stone"}, {"neighbour", "above(stone)&!stone"},
             {"surface", "surface()"}, {"far", "near(dirt,3)&!dirt"}, {"state", "grass_block[snowy=false]"},
-            {"biome", "biome(" + "%s" + ")&solid()"}, {"expression", "expr(y%3==0 && is('air',0,1,0))"}}) {
+            {"biome", "biome(" + "%s" + ")&solid()"}, {"expression", "expr(y%3==0 && is('air',0,1,0))"}, {"light", "brightness(15..15,sky)"}}) {
             CASES.add(new Case("selection.filter_as_in_the_world_" + one[0], 94,
                 () -> {},
                 () -> {

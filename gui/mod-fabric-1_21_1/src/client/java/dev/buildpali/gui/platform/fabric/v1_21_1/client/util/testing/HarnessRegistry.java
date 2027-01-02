@@ -222,6 +222,7 @@ final class HarnessRegistry {
         "selection.filter_as_in_the_world_state",
         "selection.filter_as_in_the_world_biome",
         "selection.filter_as_in_the_world_expression",
+        "selection.filter_as_in_the_world_light",
         "history.timeline_jump",
         "annotations.pin_and_draw",
         "palette.pick_block",
