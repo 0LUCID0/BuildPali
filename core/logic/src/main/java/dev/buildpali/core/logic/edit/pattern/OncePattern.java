@@ -10,11 +10,11 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * FastAsyncWorldEdit's {@code #buffer[pattern]} and {@code #buffer2d[pattern]}: each block (each
+ * {@code once(pattern)} and {@code once2d(pattern)}, FAWE's {@code #buffer} and {@code #buffer2d}: each block (each
  * column, for 2d) is set once per stroke, so a brush dragged over the same spot doesn't keep
  * re-rolling it. A stroke ends when the pattern goes unused for two seconds.
  */
-public class BufferedPattern implements Pattern {
+public class OncePattern implements Pattern {
 
     private static final long STROKE_GAP_MS = 2000;
 
@@ -23,14 +23,14 @@ public class BufferedPattern implements Pattern {
     private final Set<Long> done = ConcurrentHashMap.newKeySet();
     private volatile long last;
 
-    public BufferedPattern(Pattern inner, boolean columns) {
+    public OncePattern(Pattern inner, boolean columns) {
         this.inner = inner;
         this.columns = columns;
     }
 
     @Override
     public String getId() {
-        return "buffer";
+        return "once";
     }
 
     @Override
@@ -56,6 +56,6 @@ public class BufferedPattern implements Pattern {
 
     @Override
     public String toString() {
-        return "#buffer" + (columns ? "2d" : "") + "[" + inner + "]";
+        return "once" + (columns ? "2d" : "") + "(" + inner + ")";
     }
 }

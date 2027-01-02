@@ -137,12 +137,12 @@ final class HelpFlowRegistry {
         flow("generate torus").related("generate sphere", "generate cylinder");
         flow("generate text").next("history undo");
         // the terrain edits around you: each undone like an edit, the opposites linked
-        for (String n : new String[]{"dilate", "erode", "fill", "flatten", "gravity", "layer", "lower", "morph", "pull",
-                "raise", "scatter", "splatter", "sign", "state"}) flow("near " + n).next("history undo");
+        for (String n : new String[]{"fillgaps", "erode", "fill", "flatten", "gravity", "layer", "lower", "morph", "pull",
+                "raise", "scatter", "sign", "state"}) flow("near " + n).next("history undo");
         flow("near raise").related("near lower");
         flow("near lower").related("near raise");
-        flow("near erode").related("near dilate", "edit smooth");
-        flow("near dilate").related("near erode");
+        flow("near erode").related("near fillgaps", "edit smooth");
+        flow("near fillgaps").related("near erode");
         String[] dress = {"terrain", "decorations", "crops", "clear"};
         for (String d : dress) {
             flow("near dress " + d).next("history undo").related(java.util.Arrays.stream(dress).filter(o -> !o.equals(d))
@@ -224,9 +224,9 @@ final class HelpFlowRegistry {
 
         // ---- brush: bound to the item in hand, then used; its size, mask and the rest under tool
         for (String g : new String[]{"tool brush shape", "tool brush terrain", "tool brush path", "tool brush utility"}) flow(g).next("tool manage", "history undo");
-        for (String b : new String[]{"sphere", "cylinder", "stencil", "pull", "populateschematic", "surface", "command", "scattercommand",
-                "structure", "recursive", "heightmap", "deform", "dilate", "morph", "snowsmooth", "feature", "extinguish", "line", "fill",
-                "gradient", "splatter", "noise", "layer", "texture", "scatter", "erode"}) {
+        for (String b : new String[]{"sphere", "cylinder", "stencil", "pull", "scatterclipboard", "surface", "command", "scattercommand",
+                "structure", "recursive", "heightmap", "deform", "fillgaps", "morph", "snowsmooth", "feature", "extinguish", "line", "fill",
+                "gradient", "noise", "layer", "texture", "scatter", "erode"}) {
             flow("tool brush " + b).next("tool manage", "history undo");
         }
         flow("tool manage").prev("tool brush shape", "tool brush terrain", "tool brush path", "tool brush utility");
@@ -243,7 +243,7 @@ final class HelpFlowRegistry {
         flow("tool brush image").related("tool brush heightmap", "generate image");
         flow("tool brush spline").related("tool brush surfacespline", "tool brush catenary", "generate path");
         flow("tool brush extinguish").related("near extinguish");
-        flow("tool brush butcher").related("near remove mobs");
+        flow("tool brush removemobs").related("near remove mobs");
         flow("tool brush set").related("edit set");
         flow("tool brush line").related("edit line");
         flow("tool brush snow").related("edit snow");
@@ -275,7 +275,7 @@ final class HelpFlowRegistry {
         flow("near remove below").related("near remove above");
         flow("near remove block").related("near replace");
         flow("near replace").related("edit replace");
-        flow("near remove mobs").related("near remove entity", "tool brush butcher");
+        flow("near remove mobs").related("near remove entity", "tool brush removemobs");
         flow("near remove entity").related("near remove mobs");
         flow("edit biome set").prev("selection").next("history undo").related("world biome list", "world biome info", "near biome");
         flow("world biome list").next("edit biome set");

@@ -111,9 +111,9 @@ class FawePatternSyntaxTest {
     void offsetNoAxisAndRelativeEvaluateElsewhere() {
         MapWorld w = new MapWorld().put(0, -1, 0, "gold_block");
         PatternContext c = ctx(w);
-        assertEquals("gold_block", at(parse("offset(0,-1,0,existing())"), c, 0, 0, 0), "copies the block below up");
-        assertEquals("air", at(parse("offset(0,-1,0,existing())"), c, 5, 0, 5), "air below: air");
-        Pattern flat = parse("noaxis(x,cycle2d(stone,dirt))");
+        assertEquals("gold_block", at(parse("offset(0,-1,0,same())"), c, 0, 0, 0), "copies the block below up");
+        assertEquals("air", at(parse("offset(0,-1,0,same())"), c, 5, 0, 5), "air below: air");
+        Pattern flat = parse("ignore(x,cycle2d(stone,dirt))");
         assertEquals(at(flat, c, 0, 0, 0), at(flat, c, 5, 0, 0), "the same all along x");
         assertNotEquals(at(flat, c, 0, 0, 0), at(flat, c, 0, 0, 1), "but not along z");
         Pattern rel = parse("relative(cycle3d(stone,dirt))");
@@ -125,8 +125,8 @@ class FawePatternSyntaxTest {
     @Test
     void spreadTakesFromNearbyAndSolidSpreadOnlySolidBlocks() {
         MapWorld w = new MapWorld().put(0, 0, 0, "stone");
-        Pattern spread = parse("spread(1,1,1,existing())");
-        Pattern solid = parse("solidspread(1,1,1,existing())");
+        Pattern spread = parse("spread(1,1,1,same())");
+        Pattern solid = parse("solidspread(1,1,1,same())");
         int stone = 0, air = 0;
         for (int i = 0; i < 400; i++) {
             // one cell gives one answer per seed: the spread is sampled across seeds
@@ -161,11 +161,11 @@ class FawePatternSyntaxTest {
     @Test
     void bufferSetsEachBlockOncePerStroke() {
         PatternContext c = ctx(new MapWorld());
-        Pattern b = parse("buffer(cycle(stone,dirt))");
+        Pattern b = parse("once(cycle(stone,dirt))");
         assertEquals("stone", at(b, c, 0, 0, 0));
         assertNull(at(b, c, 0, 0, 0), "the same block again this stroke: keep");
         assertEquals("dirt", at(b, c, 1, 0, 0));
-        Pattern b2 = parse("buffer2d(stone)");
+        Pattern b2 = parse("once2d(stone)");
         assertEquals("stone", at(b2, c, 0, 0, 0));
         assertNull(at(b2, c, 0, 9, 0), "same column");
     }
@@ -300,14 +300,14 @@ class FawePatternSyntaxTest {
         assertEquals("cycle3d(stone,dirt)", WorldEditPatterns.convert("#l3d[stone,dirt]"));
         assertEquals("if(above(grass_block|dirt),poppy)", WorldEditPatterns.convert("#mask[>grass_block,dirt][poppy]"));
         assertEquals("if(stone,(gold_block,diamond_block))", WorldEditPatterns.convert("#mask[stone][gold_block,diamond_block]"));
-        assertEquals("offset(0,-1,0,existing())", WorldEditPatterns.convert("#offset[#existing][0][-1][0]"));
-        assertEquals("noaxis(x,cycle2d(stone,dirt))", WorldEditPatterns.convert("#!x[#linear2d[stone,dirt]]"));
+        assertEquals("offset(0,-1,0,same())", WorldEditPatterns.convert("#offset[#existing][0][-1][0]"));
+        assertEquals("ignore(x,cycle2d(stone,dirt))", WorldEditPatterns.convert("#!x[#linear2d[stone,dirt]]"));
         assertEquals("relative(cycle3d(stone,dirt))", WorldEditPatterns.convert("#relative[#linear3d[stone,dirt]]"));
-        assertEquals("spread(1,1,1,existing())", WorldEditPatterns.convert("#spread[#existing][1]"));
-        assertEquals("solidspread(1,1,1,existing())", WorldEditPatterns.convert("#solidspread[#existing][1]"));
+        assertEquals("spread(1,1,1,same())", WorldEditPatterns.convert("#spread[#existing][1]"));
+        assertEquals("solidspread(1,1,1,same())", WorldEditPatterns.convert("#solidspread[#existing][1]"));
         assertEquals("typeswap(oak,spruce)", WorldEditPatterns.convert("#typeswap[oak][spruce]"));
-        assertEquals("buffer(cycle(stone,dirt))", WorldEditPatterns.convert("#buffer[#linear[stone,dirt]]"));
-        assertEquals("buffer2d(stone)", WorldEditPatterns.convert("#buffer2d[stone]"));
+        assertEquals("once(cycle(stone,dirt))", WorldEditPatterns.convert("#buffer[#linear[stone,dirt]]"));
+        assertEquals("once2d(stone)", WorldEditPatterns.convert("#buffer2d[stone]"));
         assertEquals("noise(simplex,weight(90,stone),weight(10,dirt),size=10)", WorldEditPatterns.convert("#simplex[10][90%stone,10%dirt]"));
         assertEquals("noise(ridged,stone,dirt,size=10)", WorldEditPatterns.convert("#rmf[10][stone,dirt]"));
         assertEquals("noise(perlin,stone,dirt,size=20)", WorldEditPatterns.convert("#perlin[0.05](stone,dirt)"));

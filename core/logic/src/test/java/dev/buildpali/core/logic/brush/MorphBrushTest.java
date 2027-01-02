@@ -10,7 +10,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Morph, erode and dilate on a cube of stone in a small fake world. */
+/** Morph, erode and fillgaps on a cube of stone in a small fake world. */
 class MorphBrushTest {
 
     private final Map<BlockPos3i, Block> world = new HashMap<BlockPos3i, Block>();
@@ -46,20 +46,20 @@ class MorphBrushTest {
     }
 
     @Test
-    void dilateFillsTheInsideCornerAndLeavesFlatFacesFlat() {
+    void fillGapsFillsTheInsideCornerAndLeavesFlatFacesFlat() {
         // a floor (y 0) and a wall standing on it (x 0): the air along their inside edges
         // touches two solid faces
         for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) world.put(BlockPos3i.of(x, 0, z), new SimpleBlock("minecraft:stone"));
         for (int y = 1; y <= 3; y++) for (int z = -3; z <= 3; z++) world.put(BlockPos3i.of(0, y, z), new SimpleBlock("minecraft:stone"));
-        MorphBrush.dilate(6).apply(at(BlockPos3i.of(0, 1, 0)));
+        MorphBrush.fillGaps(6).apply(at(BlockPos3i.of(0, 1, 0)));
         assertTrue(stone(1, 1, 0) && stone(-1, 1, 0), "both inside edges filled");
         assertFalse(stone(2, 1, 0), "one pass: only the cells touching both");
         assertFalse(stone(1, 4, 0), "the wall's flat side stays flat");
 
-        // on a convex cube no air cell touches two faces: dilate leaves it as it is
+        // on a convex cube no air cell touches two faces: fillgaps leaves it as it is
         world.clear();
         cube(-2, 2);
-        MorphBrush.dilate(6).apply(at(BlockPos3i.of(0, 0, 0)));
+        MorphBrush.fillGaps(6).apply(at(BlockPos3i.of(0, 0, 0)));
         assertEquals(125, world.size());
     }
 

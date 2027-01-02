@@ -80,7 +80,7 @@ BP의 인자 변수(`/bp custom arguments add`, `$name`)는 이름 붙인 값을
 | 출처 | `hotbar()` | 핫바 블록 중 하나 | `#hotbar` | ✓ (BP 추가) |
 | 출처 | `clipboard()`, `clipboard(x,y,z)` | 클립보드 블록 | `#clipboard@[x,y,z]`, `#copy` | ✓ |
 | 출처 | `fullcopy(...)` | 스키매틱·폴더·주소의 블록 | FAWE `#fullcopy` | ✗ |
-| 유지 | `existing()` | 있던 블록 그대로 | `##`, `#existing` | ✓ |
+| 유지 | `same()` | 있던 블록 그대로 | `##`, `#existing` | ✓ |
 | 바꾸기 | `keep(stairs)`, `keep([waterlogged=false])` | 종류나 상태만 바꾸고 나머지 유지 | `^acacia_stairs`, `^[..]` | ✓ |
 | 바꾸기 | `typeswap(a, b)` | 이름의 일부를 바꿔 같은 계열로 | FAWE `#typeswap`, `#ts` | ✓ |
 | 무작위 | `anystate(oak_log)`, `anystate(#logs)` | 아무 상태 | `*oak_log`, `##*logs` | ✓ |
@@ -96,7 +96,7 @@ BP의 인자 변수(`/bp custom arguments add`, `$name`)는 이름 붙인 값을
 | 펼치기 | `spread(dx,dy,dz, p)`, `solidspread(...)`, `surfacespread(거리, p)` | 무작위로 흩뜨려 고르기 | `#spread`, `#solidspread`, `#surfacespread` | ✓ |
 | 위치 | `offset(이동량,p)`, `offset(x,y,z,p)`, `randomoffset(x,y,z, p)`, `relative(p)` | 떨어진 곳의 값 / 클릭 기준 | `#offset`, `#randomoffset`, `#relative`, `#rel` | ✓ |
 | 위치 | `cycle(p)`, `cycle2d(p, ...)`, `cycle3d(p, ...)` | 좌표로 돌아가며(`cycle`은 x+y+z 순서, 처리 순서와 무관) | `#linear`, `#l2d`, `#l3d` | ✓ |
-| 위치 | `buffer(p)`, `buffer2d(p)`, `noaxis(x|y|z, p)` | 같은 칸 반복 막기 / 축 무시 | `#buffer`, `#buffer2d`, `#!x` | ✓ |
+| 위치 | `once(p)`, `once2d(p)`, `ignore(x|y|z, p)` | 같은 칸 반복 막기 / 축 무시 | `#buffer`, `#buffer2d`, `#!x` | ✓ |
 | 조건 | `if(마스크, 참일 때, 거짓일 때)` | 마스크로 갈라 놓기 | FAWE `#mask` | ✓ |
 | 바이옴 | `biome(plains)` | 바이옴 칠하기(블록 유지) | `$plains`, `#biome[plains]` | ✓ |
 | 바이옴 | `biomesurface()` | 그 바이옴에 맞는 표면 블록 | BP `#biome`(인자 없음) | ✓ (BP 추가, 이름이 FAWE `#biome[..]`와 겹침) |
@@ -117,12 +117,12 @@ BP의 인자 변수(`/bp custom arguments add`, `$name`)는 이름 붙인 값을
 | 높이 | `y(65..)`, `y(..127)`, `y(64..128)` | 높이, 양 끝 포함 | |
 | 식 | `expr(y<64 && x<0)` | 식이 참인 곳 | `=y<64&&x<0` |
 | 상수 | `true`, `false` | 전부 / 없음 | `all`, `any` / `none` |
-| 이름 | `existing()`, `solid()`, `fullcube()`, `air()`, `surface()`, `wall()`, `underground()`, `region()`, `natural()`, `ores()`, `logs()`, `leaves()`, `liquid()`, `hotbar()` | 이름 붙은 마스크. 인자가 없어도 `()` 필수 | `#existing`, `#solid`, `#surface`·`exposed`, `#region`·`#sel` 등 |
+| 이름 | `notair()`, `solid()`, `fullcube()`, `air()`, `surface()`, `wall()`, `underground()`, `region()`, `natural()`, `ores()`, `logs()`, `leaves()`, `liquid()`, `hotbar()` | 이름 붙은 마스크. 인자가 없어도 `()` 필수 | `#existing`, `#solid`, `#surface`·`exposed`, `#region`·`#sel` 등 |
 | 위치 | `above(m)`, `below(m)`, `offset(이동량,m)`, `offset(x,y,z,m)`, `within(중심,반경)`, `axis(x|y|z)` | 아래·위·떨어진 곳이 m, 축 | `>m`, `<m`, `#offset[..]`, `#xaxis` |
 | 이웃 | `touching(m)`, `touching(m,1..3)`, `beside(m,1..4)` | 이웃 수가 범위 안(위아래 포함 / 옆만). 기본 `1..6`, `1..4` | `~m`, `~[m][1][3]`, `#adjacent[..]`, `#beside` |
 | 이웃 | `around(m,14..26)`, `near(m,거리)` | 모서리까지 26칸 중 개수 / 거리(블록) 안에 m이 있음 | 없음 (BP 추가) |
 | 무작위 | `chance(0.5)`, `noise(simplex|perlin|ridged|voronoi, 0.3..0.7, size=16)` | 확률 / 노이즈 값의 구간(0..1), 무늬 크기(블록) | `%50` → `chance(percent(50))`, `#simplex[s][a][b]` → `noise(simplex,percent(a..b),size=s)` |
-| 지형 | `angle(40..50)`, `roc(..)`, `extrema(..)`, `surfaceangle(..)`, `radius(2..3)`, `brightness(0..7[,sky])` | 경사·곡률·거리·밝기 | `/[0.5][1]` → `angle(slope(0.5..1))`, `/[30d][45d]` → `angle(30..45)`, `#roc`, `#extrema`, `{[..]`, `#brightness` |
+| 지형 | `angle(40..50)`, `bend(..)`, `peaks(..)`, `pits(..)`, `surfaceangle(..)`, `radius(2..3)`, `brightness(0..7[,sky])` | 경사·곡률·거리·밝기 | `/[0.5][1]` → `angle(slope(0.5..1))`, `/[30d][45d]` → `angle(30..45)`, `#roc`, `#extrema`, `{[..]`, `#brightness` |
 | 바이옴 | `biome(desert)` | 바이옴 | `$desert` |
 | 데이터 | (없음) | 같은 종류 / 같은 상태 | FAWE `#id`, `#data` |
 

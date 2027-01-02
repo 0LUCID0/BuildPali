@@ -14,7 +14,7 @@
 
     {"id": "replace-01", "category": "replace", "intent": "Replace all the dirt in my selection with grass blocks.", "accept": ["bp edit replace : dirt grass_block", "bp edit set : grass_block mask=dirt"]},
     {"id": "replace-02", "category": "replace", "intent": "Swap the stone for andesite in the selected area.", "accept": ["bp edit replace : stone andesite", "bp edit set : andesite mask=stone", "bp edit swap : stone andesite"]},
-    {"id": "replace-03", "category": "replace", "intent": "Change every block that isn't air in the selection into glass.", "accept": ["bp edit replace : !air glass", "bp edit replace : existing() glass", "bp edit set : glass mask=!air", "bp edit set : glass mask=existing()", "bp edit replace : glass", "bp edit replace : * glass"]},
+    {"id": "replace-03", "category": "replace", "intent": "Change every block that isn't air in the selection into glass.", "accept": ["bp edit replace : !air glass", "bp edit replace : notair() glass", "bp edit set : glass mask=!air", "bp edit set : glass mask=notair()", "bp edit replace : glass", "bp edit replace : * glass"]},
     {"id": "replace-04", "category": "replace", "intent": "Replace the cobblestone with a mix of stone bricks and cracked stone bricks.", "accept": ["bp edit replace : cobblestone ~cracked_stone_bricks", "bp edit set : ~cracked_stone_bricks mask=cobblestone"]},
     {"id": "replace-05", "category": "replace", "intent": "Turn all the water in the selection into air.", "accept": ["bp edit replace : water air", "bp edit set : air mask=water"]},
     {"id": "replace-06", "category": "replace", "intent": "Exchange oak logs and spruce logs with each other.", "accept": ["bp edit swap : oak_log spruce_log", "bp edit swap : spruce_log oak_log"]},
@@ -66,7 +66,7 @@
 
     {"id": "mask-01", "category": "mask", "intent": "From now on, only let my edits change grass blocks.", "accept": ["bp mask set : grass_block"]},
     {"id": "mask-02", "category": "mask", "intent": "Turn off my edit mask.", "accept": ["bp mask set : none"]},
-    {"id": "mask-03", "category": "mask", "intent": "Fill the selection with stone but don't touch any air blocks.", "accept": ["bp edit set : stone mask=!air", "bp edit set : stone mask=existing()", "bp edit replace : !air stone", "bp edit replace : existing() stone", "bp edit replace : stone", "bp edit replace : * stone"]},
+    {"id": "mask-03", "category": "mask", "intent": "Fill the selection with stone but don't touch any air blocks.", "accept": ["bp edit set : stone mask=!air", "bp edit set : stone mask=notair()", "bp edit replace : !air stone", "bp edit replace : notair() stone", "bp edit replace : stone", "bp edit replace : * stone"]},
     {"id": "mask-04", "category": "mask", "intent": "Change only the top block of each column in the selection to moss.", "accept": ["bp edit surface : moss_block"]},
     {"id": "mask-05", "category": "mask", "intent": "Lay one layer of gravel on top of the exposed surface in the selection.", "accept": ["bp edit overlay : gravel"]},
     {"id": "mask-06", "category": "mask", "intent": "Set the selection to sand, but only where there is currently dirt.", "accept": ["bp edit replace : dirt sand", "bp edit set : sand mask=dirt"]},

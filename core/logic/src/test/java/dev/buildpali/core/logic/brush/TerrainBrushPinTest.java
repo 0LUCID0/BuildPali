@@ -83,14 +83,14 @@ class TerrainBrushPinTest {
             stroke(() -> new FlattenBrush(5, 8), 1, 60, 0),
             stroke(() -> new GravityBrush(4), 0, 64, 0),
             stroke(() -> new MorphBrush(4, 3, 2, 3, 1), 0, 60, 1),
-            stroke(() -> MorphBrush.dilate(4), -1, 61, 0),
+            stroke(() -> MorphBrush.fillGaps(4), -1, 61, 0),
             stroke(() -> new ScatterBrush(5, b("poppy"), 0.4).withRandom(new Random(12)), 0, 60, 0),
-            stroke(() -> new SplatterBrush(4, b("moss_block"), 0.8).withRandom(new Random(13)), 0, 60, 0),
+            stroke(() -> new ScatterBrush(4, b("moss_block"), 0.8, dev.buildpali.core.logic.edit.terrain.TerrainScatter.Cells.ALL, 4).withRandom(new Random(13)), 0, 60, 0),
             stroke(() -> new LayerBrush(4, b("sand")), 0, 60, 0),
             stroke(() -> new LayerBrush(4, b("grass_block"), b("dirt"), b("stone")), 1, 61, 1),
         };
-        // taken after brush footprints moved onto the shared block rule, radius + 0.5 (2026-12-20)
+        // taken after brush footprints moved onto the shared block rule, radius + 0.5 (2026-12-20); the scatter over every cell 2027-01-02, without the old per-cell jitter
         assertEquals("9ce3cdb08efd6657 aa882cc44fa1cc50 22fc7fa600eafcd1 8252bf9246a78a10 698fc2350124a520 "
-            + "95c0e09cfd8fbbe4 5fa8562fc97b9c6a 2716ca35fed03de9 40aa812949a49a89", String.join(" ", got));
+            + "95c0e09cfd8fbbe4 f1d45082dfbe57d8 2716ca35fed03de9 40aa812949a49a89", String.join(" ", got));
     }
 }

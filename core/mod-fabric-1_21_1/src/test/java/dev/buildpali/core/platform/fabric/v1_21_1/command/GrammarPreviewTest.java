@@ -77,7 +77,7 @@ class GrammarPreviewTest {
             new Kind("several", "{0},{1},{2}", Map.of()),
             new Kind("weight", "weight({n},{0}),{1}", Map.of("n", List.of("1", "2", "3", "4", "5", "6", "7", "8", "9"))),
             new Kind("alternate", "{shape}", Map.of("shape", List.of("cycle({0},{2})", "cycle({0},{1},{2})",
-                "noaxis(z,cycle2d({0},{2},x=2))", "cycle2d({0},{2},x=3,z=3)"))),
+                "ignore(z,cycle2d({0},{2},x=2))", "cycle2d({0},{2},x=3,z=3)"))),
             new Kind("gradient", "gradient({axis},{0},{1},{2},dither={dither})", options(
                 "axis", List.of("y", "x"), "dither", List.of("none", "blue", "bayer"))),
             new Kind("noise", "noise({type},{0},{1},{2},size={size})", options(

@@ -1,5 +1,8 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
+import dev.buildpali.core.logic.edit.terrain.TerrainScatter;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -173,14 +176,14 @@ public final class ProceduralBrushHandler {
         } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e)); return 0; }
     }
 
-    public static int executeBrushButcher(CommandContext<ServerCommandSource> ctx, int radius) {
+    public static int executeBrushRemoveMobs(CommandContext<ServerCommandSource> ctx, int radius) {
         ServerCommandSource source = ctx.getSource();
         try {
             BrushCommandExecutor.PlayerBindingContext binding = BrushCommandExecutor.resolveBindingContext(source);
             if (binding == null) return 0;
-            ButcherBrush brush = new ButcherBrush(radius);
+            RemoveMobsBrush brush = new RemoveMobsBrush(radius);
             if (BrushCommandExecutor.bindAndRecord(binding.playerId(), binding.itemId(), brush)) {
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.butcher_bound",
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.removemobs_bound",
                     "radius", String.valueOf(radius), "item", binding.itemId()), false);
                 return Command.SINGLE_SUCCESS;
             }
@@ -239,24 +242,6 @@ public final class ProceduralBrushHandler {
         } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e)); return 0; }
     }
 
-    public static int executeBrushSplatter(CommandContext<ServerCommandSource> ctx, double intensity) throws CommandSyntaxException {
-        String block = PatternArgumentType.getPattern(ctx, "pattern");
-        int radius = NumberArguments.brushRadius(ctx, "radius");
-        ServerCommandSource source = ctx.getSource();
-        try {
-            BrushCommandExecutor.PlayerBindingContext binding = BrushCommandExecutor.resolveBindingContext(source);
-            if (binding == null) return 0;
-            SplatterBrush brush = new SplatterBrush(radius, new FabricBlockImpl(block), intensity);
-            if (BrushCommandExecutor.bindAndRecord(binding.playerId(), binding.itemId(), brush)) {
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.splatter_bound",
-                    "block", block, "radius", String.valueOf(radius),
-                    "intensity", String.format("%.1f", intensity), "item", binding.itemId()), false);
-                return Command.SINGLE_SUCCESS;
-            }
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;
-        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e)); return 0; }
-    }
-
     public static int executeBrushNoise(CommandContext<ServerCommandSource> ctx, String type, int radius, double scale) {
         ServerCommandSource source = ctx.getSource();
         if (dev.buildpali.core.logic.edit.NoiseKind.of(type) == null) {
@@ -309,14 +294,20 @@ public final class ProceduralBrushHandler {
         } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e)); return 0; }
     }
 
-    public static int executeBrushScatter(CommandContext<ServerCommandSource> ctx, String blockId, int radius, double density) {
+    public static int executeBrushScatter(CommandContext<ServerCommandSource> ctx, CommandOptions options, double density) throws CommandSyntaxException {
+        String blockId = PatternArgumentType.getPattern(ctx, "pattern");
+        int radius = NumberArguments.brushRadius(ctx, "radius");
+        String cells = OptionsArgument.choice(ctx, options, "cells", "ground", TerrainScatter.Cells.words());
+        if (cells == null) return 0;
+        int edge = OptionsArgument.whole(ctx, options, "edge", 0, 0, radius);
+        if (edge < 0) return 0;
         ServerCommandSource source = ctx.getSource();
         try {
             BrushCommandExecutor.PlayerBindingContext binding = BrushCommandExecutor.resolveBindingContext(source);
             if (binding == null) return 0;
-            ScatterBrush brush = new ScatterBrush(radius, new FabricBlockImpl(blockId), density);
+            ScatterBrush brush = new ScatterBrush(radius, new FabricBlockImpl(blockId), density, TerrainScatter.Cells.of(cells), edge);
             if (BrushCommandExecutor.bindAndRecord(binding.playerId(), binding.itemId(), brush)) {
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.info", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.brush.scatter.bound", "radius", radius, "block", blockId, "density", String.format("%.0f%%", density*100), "item", binding.itemId())), false);
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.info", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.brush.scatter.bound", "radius", radius, "block", blockId, "density", String.format("%.0f%%", density*100), "cells", cells, "edge", edge, "item", binding.itemId())), false);
                 return Command.SINGLE_SUCCESS;
             }
             source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;

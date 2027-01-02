@@ -146,7 +146,9 @@ WorldEdit과 다른 점:
 |---|---|
 | `/brush sphere stone 5`, `/br s …` | `/bp tool brush sphere stone 5` |
 | `/brush cylinder …`, `/br cyl …` | `/bp tool brush cylinder …` |
-| `/brush smooth` `raise` `lower` `gravity` `paint` `set` `clipboard` `forest` `butcher` `extinguish` `splatter` `erode` `dilate` `morph`, `/brush apply` | `/bp tool brush <같은 이름>`, `/bp tool apply` |
+| `/brush smooth` `raise` `lower` `gravity` `paint` `set` `clipboard` `forest` `extinguish` `erode` `morph`, `/brush apply` | `/bp tool brush <같은 이름>`, `/bp tool apply` |
+| `/brush splatter stone 5` | `/bp tool brush scatter stone 5 0.5 cells=all edge=5` |
+| `/brush butcher`, `/brush dilate`, FAWE `populateschematic` | `/bp tool brush removemobs`, `… fillgaps`, `… scatterclipboard` |
 | FAWE `scatter` `spline` `catenary` `surfacespline` `heightmap` `image` `shatter` `line` `sweep` `stencil` `cliff` | `/bp tool brush <같은 이름>` |
 | `/size` `/mask` `/material`, FAWE `/transform` | `/bp tool size`, `tool mask`, `tool transform` |
 | `/none` | `/bp tool unbind` |

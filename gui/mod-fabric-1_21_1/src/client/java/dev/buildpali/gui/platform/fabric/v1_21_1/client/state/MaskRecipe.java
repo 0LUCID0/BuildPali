@@ -62,7 +62,7 @@ public final class MaskRecipe {
             switch (k) {
                 case BIOME: return "plains";
                 case TOUCHING: case BESIDE: return "solid()";
-                case TEXT: return "existing()";
+                case TEXT: return "notair()";
                 default: return "stone";
             }
         }

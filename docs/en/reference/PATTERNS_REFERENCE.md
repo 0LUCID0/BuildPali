@@ -60,7 +60,7 @@ A **Pattern** defines *what blocks to place* across every block-placing category
 | `surfacelayer` | `surfacelayer(2,grass_block)` | Applies only within `n` blocks below air-exposed surfaces |
 | `biomesurface` | `biomesurface()` | Natural surface block for the local biome |
 | `clipboard` | `clipboard()` | Tiles your active clipboard across 3D space |
-| `existing` | `existing()` | Leaves the existing block unchanged (useful in `if` false branches) |
+| `same` | `same()` | Leaves the existing block unchanged (useful in `if` false branches) |
 | `hand` / `offhand` | `hand()`, `offhand()` | Block held in main hand / off-hand |
 | `pos1` | `pos1([facing=east])` | Copies the block (including block entity) at `pos1` with optional state overrides |
 
@@ -74,7 +74,7 @@ To place blocks in turn, repeating the list in order, use `cycle`. For a gradual
 |---|---|---|
 | Checkerboard | `/bp edit set cycle(white_wool,black_wool)` | With two blocks, neighbouring cells always differ |
 | Diagonal stripes | `/bp edit set cycle(white_wool,gray_wool,black_wool)` | Three or more blocks run diagonally |
-| Straight stripes | `/bp edit set noaxis(z,cycle2d(white_wool,black_wool,x=2))` | `x=2` is the width of a stripe; `noaxis(z,…)` keeps it the same along z |
+| Straight stripes | `/bp edit set ignore(z,cycle2d(white_wool,black_wool,x=2))` | `x=2` is the width of a stripe; `ignore(z,…)` keeps it the same along z |
 | Large checkerboard | `/bp edit set cycle2d(white_wool,black_wool,x=3,z=3)` | Tiles 3 by 3. To alternate by height as well: `cycle3d(…,x=3,y=3,z=3)` |
 
 The coordinates decide the layout, not the order of placing. `cycle` picks by `x+y+z`, so the first block need not be at the corner of your selection. To shift the layout by one, move the first block to the end of the list.

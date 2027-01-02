@@ -59,7 +59,7 @@ public final class PatternFunctions {
     public static final Map<String, String> USAGE;
     static {
         Map<String, String> u = new LinkedHashMap<>();
-        u.put("existing", "existing()");
+        u.put("same", "same()");
         u.put("hand", "hand([state])");
         u.put("offhand", "offhand([state])");
         u.put("pos1", "pos1([state])");
@@ -89,9 +89,9 @@ public final class PatternFunctions {
         u.put("cycle", "cycle(pattern...)");
         u.put("cycle2d", "cycle2d(pattern...,x=1,z=1)");
         u.put("cycle3d", "cycle3d(pattern...,x=1,y=1,z=1)");
-        u.put("buffer", "buffer(pattern)");
-        u.put("buffer2d", "buffer2d(pattern)");
-        u.put("noaxis", "noaxis(x|y|z,pattern)");
+        u.put("once", "once(pattern)");
+        u.put("once2d", "once2d(pattern)");
+        u.put("ignore", "ignore(x|y|z,pattern)");
         u.put("if", "if(mask,then[,else])");
         u.put("height", "height(min..max,pattern,...)");
         u.put("biome", "biome(name)");
@@ -154,9 +154,9 @@ public final class PatternFunctions {
         }
 
         switch (fn) {
-            case "existing":
+            case "same":
                 requireCount(fn, a, 0, 0, token);
-                return existingPattern();
+                return samePattern();
             case "hand":
             case "offhand":
             case "pos1": {
@@ -298,13 +298,13 @@ public final class PatternFunctions {
                 int z = opt.containsKey("z") ? MaskFunctions.intArg(opt.get("z"), token) : 1;
                 return new CyclePattern(parseList(a, r), CyclePattern.Mode.SPACE, x, y, z);
             }
-            case "buffer":
+            case "once":
                 requireCount(fn, a, 1, 1, token);
-                return new BufferedPattern(cellByCell(PatternParser.parse(a.get(0), r), fn), false);
-            case "buffer2d":
+                return new OncePattern(cellByCell(PatternParser.parse(a.get(0), r), fn), false);
+            case "once2d":
                 requireCount(fn, a, 1, 1, token);
-                return new BufferedPattern(cellByCell(PatternParser.parse(a.get(0), r), fn), true);
-            case "noaxis": {
+                return new OncePattern(cellByCell(PatternParser.parse(a.get(0), r), fn), true);
+            case "ignore": {
                 requireCount(fn, a, 2, 2, token);
                 String ax = a.get(0).toLowerCase(Locale.ROOT);
                 ShiftedPattern.Mode mode = "x".equals(ax) ? ShiftedPattern.Mode.NO_X
@@ -412,15 +412,15 @@ public final class PatternFunctions {
         return new WeightedPattern.WeightedEntry(PatternParser.parse(item, r), 1.0);
     }
 
-    /** Keeps existing block unchanged; identity pattern returned by {@code existing()}. */
-    static Pattern existingPattern() {
+    /** Keeps the block that is there; the identity pattern returned by {@code same()}. */
+    static Pattern samePattern() {
         return new Pattern() {
-            @Override public String getId() { return "existing"; }
+            @Override public String getId() { return "same"; }
             @Override public boolean readsCurrentBlock() { return true; }
             @Override public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
                 return currentBlock;
             }
-            @Override public String toString() { return "existing()"; }
+            @Override public String toString() { return "same()"; }
         };
     }
 

@@ -30,7 +30,7 @@ import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine;
 
 /**
- * Runs the /bp utility commands (masks, count, drain, fixes, near-player removal, biomes, butcher, calc) for a player.
+ * Runs the /bp utility commands (masks, count, drain, fixes, near-player removal, biomes, mob removal, calc) for a player.
  */
 public final class UtilCommandExecutor {
     private UtilCommandExecutor() {}
@@ -226,15 +226,15 @@ public final class UtilCommandExecutor {
         return UtilBiomeHandler.executeBiomeInfo(ctx);
     }
 
-    public static int executeButcher(CommandContext<ServerCommandSource> ctx, int radius, String flags) {
-        return UtilEntityCleanupHandler.executeButcher(ctx, radius, flags);
+    public static int executeRemoveMobs(CommandContext<ServerCommandSource> ctx, int radius, String flags) {
+        return UtilEntityCleanupHandler.executeRemoveMobs(ctx, radius, flags);
     }
 
-    public static int executeButcher(CommandContext<ServerCommandSource> ctx, int radius, CommandOptions options) {
+    public static int executeRemoveMobs(CommandContext<ServerCommandSource> ctx, int radius, CommandOptions options) {
         int[] at = OptionsArgument.at(ctx, options);
         if (at == OptionsArgument.INVALID_POS) return 0;
         BlockPos3i center = at == null ? null : BlockPos3i.of(at[0], at[1], at[2]);
-        return UtilEntityCleanupHandler.executeButcher(ctx, radius, options.flag("armorstands") ? "-r" : "", center);
+        return UtilEntityCleanupHandler.executeRemoveMobs(ctx, radius, options.flag("armorstands") ? "-r" : "", center);
     }
 
     public static int executeRemove(CommandContext<ServerCommandSource> ctx) {

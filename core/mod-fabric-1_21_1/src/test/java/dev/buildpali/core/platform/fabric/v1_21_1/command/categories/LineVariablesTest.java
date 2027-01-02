@@ -32,7 +32,7 @@ class LineVariablesTest {
     void placesAreNotRed() {
         for (String line : new String[]{
                 "/bp generate sphere stone $r", "bp generate sphere $wall $calc($r*2+1)", "bp edit stack $n $d",
-                "bp edit rotate $angle $axis", "bp tool brush sphere $wall $r", "bp tool brush splatter stone $r $s",
+                "bp edit rotate $angle $axis", "bp tool brush sphere $wall $r", "bp tool brush scatter stone $r $s",
                 "bp navigate jumpto $p", "bp navigate jumpto $x $y $z", "bp navigate jumpto $x 64 $z",
                 "bp near scatter stone $r $density", "bp edit flora $calc($d/100)", "bp edit noise $kind $scale", "bp edit shatter $n $c"}) {
             ParseResults<ServerCommandSource> parsed = read(line);
@@ -44,7 +44,7 @@ class LineVariablesTest {
 
     @Test
     void wrongWordsStayRed() {
-        for (String line : new String[]{"bp generate sphere stone abc", "bp generate sphere $wall abc", "bp edit bogus $r", "bp tool brush scatter stone 3 30"}) {
+        for (String line : new String[]{"bp generate sphere stone abc", "bp generate sphere $wall abc", "bp edit bogus $r", "bp tool brush texture stone dirt 3 30"}) {
             assertTrue(read(line).getReader().canRead(), line);
         }
         assertTrue(dispatcher.parse("bp edit shatter 2 $c", null).getReader().canRead(), "running a line takes no place");

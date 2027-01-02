@@ -47,7 +47,6 @@ Applies editing tools over a region around a target.
 - `BrushManager.java` — Manages brush bindings and brush tool instances for players.
 - `BrushTool.java` — Interface for brush tools that can be applied to the world.
 - `BrushTransform.java` — FastAsyncWorldEdit's transforms (/transform for a brush, //gtransform for every edit): where a block an edit writes really goes.
-- `ButcherBrush.java` — Butcher brush - kills hostile mobs in radius
 - `CatenaryBrush.java` — FastAsyncWorldEdit's catenary brush: a rope hanging between two clicks.
 - `ClipboardBrush.java` — Clipboard brush - pastes the player's clipboard at the target location.
 - `CylinderBrush.java` — Cylinder brush - fills blocks in a cylindrical shape.
@@ -66,15 +65,16 @@ Applies editing tools over a region around a target.
 - `LayerBrush.java` — Layer brush — paints the terrain surface with depth-based block layers.
 - `LineBrush.java` — Line brush — draws a straight line between two application points.
 - `MeltBrush.java` — Melt brush (Axiom's; WorldEdit's "melt" erosion preset): the sphere's exposed blocks wear away — any solid block with #ERODE_FACES or more faces open to air goes — and then any air left almost enclosed (#FILL_FACES so...
-- `MorphBrush.java` — WorldEdit's morph brush, and its erode and dilate presets: erodeIterations passes in which every solid block of the sphere with at least erodeFaces faces open to air goes, then dilateIterations passes in which every a...
+- `MorphBrush.java` — WorldEdit's morph brush, and its erode and fillgaps presets: erodeIterations passes in which every solid block of the sphere with at least erodeFaces faces open to air goes, then growIterations passes in which every a...
 - `NoiseBrush.java` — Brush that raises and lowers the ground in a disc by a 2D noise field (NoiseKind: the same kinds and fields as edit noise).
 - `PaintBrush.java` — Paint brush — recolours only the exposed surface inside the radius.
 - `RaiseBrush.java` — Raise/Lower brush - raises or lowers terrain height in a circle around the click, through TerrainRaise (the same operation edit raise|lower runs).
 - `RayTraceResult.java` — Result of a ray trace operation.
 - `RayTraceUtils.java` — Server-side ray tracing utilities for brush operations.
 - `RecursiveBrush.java` — FastAsyncWorldEdit's recursive brush: every block connected to the clicked one (through faces) that is the same block, within the brush's radius, becomes the pattern — a whole wall, floor or vein at once, and nothing...
+- `RemoveMobsBrush.java` — Removes the hostile mobs within the radius of the click; BrushApplyExecutor does it, no block changes.
 - `RoughenBrush.java` — Roughen brush (Axiom's): breaks up a smooth surface.
-- `ScatterBrush.java` — Scatter brush — randomly places a block on exposed surfaces within the radius.
+- `ScatterBrush.java` — Places a block at random within the radius: on the ground (flowers, pebbles) or over every cell (weathering a wall), thinning out over the last edge blocks.
 - `ScriptBrush.java` — Script brush (Axiom's): places the pattern wherever an expression of x, y, z — the offset from the clicked block — is true, inside a cube of the brush radius.
 - `SculptSnapshot.java` — The blocks in a brush's sphere (plus a one-block margin) as they were before the dab, so passes read a fixed picture instead of their own writes.
 - `ShatterBrush.java` — FastAsyncWorldEdit's shatter brush: the ground in the sphere breaks into pieces fragments, with the pattern (air by default) along the cracks between them.
@@ -82,7 +82,6 @@ Applies editing tools over a region around a target.
 - `SnowBrush.java` — Snow brush — places a snow layer (minecraft:snow) on top of exposed surfaces within the brush radius.
 - `SnowSmoothBrush.java` — WorldEdit's snowsmooth brush: SnowSmoother over the disc under the brush, the brush's radius up and down from the clicked block.
 - `SphereBrush.java` — Sphere brush - fills blocks within a spherical radius or places a single block when radius is 0.
-- `SplatterBrush.java` — Splatter brush - randomly places blocks with decreasing probability from center.
 - `SplineBrush.java` — FastAsyncWorldEdit's spline brush: joins shapes along a curve.
 - `StencilBrush.java` — FastAsyncWorldEdit's stencil brush: a grey image laid over the disc under the brush decides where the pattern paints the ground's top block — with the chance of the pixel's brightness, or (onlyWhite) wherever it is at...
 - `SurfaceBrush.java` — FastAsyncWorldEdit's surface brush: the pattern paints the sphere's surface blocks — the solid ones with a face open to air — and nothing inside the ground or in the air.
@@ -159,6 +158,7 @@ Resolves command aliases and their arguments.
 - `AliasTemplate.java` — An alias as it is written and stored: the command with $name places, and the types declared beside it.
 - `CommandAliasRegistry.java` — Command alias system for BuildPali.
 - `PresetAliasLoader.java` — Generic data-driven loader for command alias presets.
+- `WorldEditBrushes.java` — WorldEdit's and FAWE's brush names, as /brush takes them, in the words of /bp tool brush.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/command/form
 
@@ -249,7 +249,7 @@ Package dev.buildpali.core.logic.command.worldedit.selection .
 - `SnowSelectionCommand.java` — Covers the exposed surface blocks in the selection with a snow layer.
 - `StackSelectionCommand.java` — Repeats the selection's blocks end to end a number of times in a direction, optionally moving the selection.
 - `SwapSelectionCommand.java` — Swap command - exchanges two block types in the selection.
-- `TerrainSelectionCommand.java` — The terrain brushes' operations over the selection (edit raise|lower|flatten|erode|scatter|splatter|layer| morph|dilate): the same operations the brushes run, on the selection's columns at full height (COMMAND_STRUCTU...
+- `TerrainSelectionCommand.java` — The terrain brushes' operations over the selection (edit raise|lower|flatten|erode|scatter|layer| morph|fillgaps): the same operations the brushes run, on the selection's columns at full height (COMMAND_STRUCTURE_DESI...
 - `ThawSelectionCommand.java` — Thaw selection command (melts snow and ice).
 - `WallsSelectionCommand.java` — Walls command - creates walls around selection boundaries.
 
@@ -405,7 +405,6 @@ Selects which block an edit places at a position.
 
 - `BiomeApplyPattern.java` — FastAsyncWorldEdit's biome pattern, $desert or #biome[desert]: sets the biome where it is applied and leaves the block.
 - `BiomePattern.java` — A pattern that returns the typical surface block for the current biome.
-- `BufferedPattern.java` — FastAsyncWorldEdit's #buffer[pattern] and #buffer2d[pattern]: each block (each column, for 2d) is set once per stroke, so a brush dragged over the same spot doesn't keep re-rolling it.
 - `ClipboardPattern.java` — A spatially-aware pattern that reads blocks from the player's active clipboard.
 - `ColorPattern.java` — FastAsyncWorldEdit's #color pattern: the block nearest a colour — #color:ff0000, #color:255,0,0, #color:red (a dye's colour), or with brackets, #color[ff0000].
 - `CyclePattern.java` — A list's patterns in turn by position instead of at random.
@@ -418,6 +417,7 @@ Selects which block an edit places at a position.
 - `MaskedPattern.java` — FastAsyncWorldEdit's #mask[mask][pattern][else]: where the block matches the mask, the first pattern; elsewhere the second (left out: the block stays as it is).
 - `NbtFunctions.java` — Reads the pattern functions that put blocks with data: nbt(block,'SNBT',i=1..20) and sign(block,'text',...).
 - `NoisePickPattern.java` — noise(kind,pattern,...): a weighted list picked by noise instead of at random, so the picks come in smooth patches (cells for voronoi) about size blocks across.
+- `OncePattern.java` — once(pattern) and once2d(pattern), FAWE's #buffer and #buffer2d: each block (each column, for 2d) is set once per stroke, so a brush dragged over the same spot doesn't keep re-rolling it.
 - `PatternCompletion.java` — Finds where pattern Tab completion is typing and what canonical text to offer for a number, so completion only suggests forms the pattern parser accepts (weight(60,stone), never the refused 60%stone).
 - `PatternFunctions.java` — Built-in pattern functions (name(args)), providing one canonical spelling for every BuildPali pattern beyond plain blocks, block tags, and random comma lists.
 - `PatternParser.java` — Parser for BuildPali's native pattern syntax.
@@ -461,19 +461,18 @@ Terrain operations written once over an area (which columns, how strongly): a br
 - `SmoothTop.java` — The block that ends one column of a sloping surface: a full block, a bottom slab or stairs, whichever lies closest to the height wanted in the column's four quarters.
 - `SmoothingField.java` — The numbers behind surface smoothing, kept apart from the block rules in SurfaceSmoothing: a signed distance field from occupancy, a Taubin low-pass that leaves planes and broad curves alone, and the cut level that ke...
 - `SurfaceSmoothing.java` — Smooths a surface's small defects (a lone raised or missing block, uneven terrace steps) without shrinking it, keeping edges and materials: the one rule behind the smooth brush and edit smooth (SMOOTH_BRUSH_DESIGN).
-- `TerrainArea.java` — Which columns or cells a terrain operation works on and how strongly in each: a brush's circle, square or sphere (weakening toward its rim by a falloff), or a selection's box (even, fading over edge border columns).
+- `TerrainArea.java` — Which columns or cells a terrain operation works on and how strongly in each: a brush's circle, square or sphere (weakening toward its rim by a falloff or over its last edge blocks), or a selection's box (even, fading...
 - `TerrainCells.java` — The blocks a terrain operation reads and writes: a brush's context or an edit session over the world.
 - `TerrainErosion.java` — Wears the ground away: each pass, a column's top block may be cleared, more likely the more of its faces are open and the stronger the column.
 - `TerrainFaces.java` — What the terrain operations and sculpt brushes count as air and as solid, and the face counts built on it, so every shaping tool agrees on which blocks are open ground.
 - `TerrainFlatten.java` — Brings each column's ground to one height: above it is cleared, below it is filled with the column's top block.
 - `TerrainGravity.java` — Lets blocks fall: in each column, every block that isn't air drops to the lowest free cell, keeping its order.
 - `TerrainLayer.java` — Repaints the ground from its top down: the top block, then midDepth blocks of the middle material, then the base material, to depth blocks in all; air in between is left alone.
-- `TerrainMorph.java` — Erodes then grows the cells: an erode pass clears solid blocks with at least erodeFaces open faces, a dilate pass fills air with at least dilateFaces solid neighbours with the commonest of them.
+- `TerrainMorph.java` — Erodes then grows the cells: an erode pass clears solid blocks with at least erodeFaces open faces, a fillgaps pass fills air with at least growFaces solid neighbours with the commonest of them.
 - `TerrainPaint.java` — Puts a terrain operation's material at a position: a brush's one block, or an edit command's pattern.
 - `TerrainRaise.java` — Raises or lowers the ground: each column's top block is copied amount blocks upward, or that many blocks are cleared from the top, scaled by the column's strength.
-- `TerrainScatter.java` — Scatters a material on the ground: each column, with chance density times its strength, gets the material on the free cell above its top block.
+- `TerrainScatter.java` — Scatters a material at random: on the ground (the free cell above each column's top block) or over every cell, each with chance density times its strength.
 - `TerrainSlope.java` — Makes a slope between two points: fills the ground that lies below it and cuts what stands above, with banks beside it, and covers it with the ground's own layers or a given surface.
-- `TerrainSplatter.java` — Splatters a material through the cells: each cell gets it with chance intensity times its strength, jittered by half either way.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/expression
 
@@ -790,7 +789,7 @@ Regression tests for core logic brush behavior.
 - `GravityBrushTest.java` — The gravity brush used to only say it ran; its blocks now fall.
 - `HeightmapBrushTest.java` — The heightmap brush on a grass-over-dirt floor in a small fake world.
 - `ImageBrushTest.java` — FastAsyncWorldEdit's image brush: a picture painted onto the ground.
-- `MorphBrushTest.java` — Morph, erode and dilate on a cube of stone in a small fake world.
+- `MorphBrushTest.java` — Morph, erode and fillgaps on a cube of stone in a small fake world.
 - `RaiseBrushTest.java` — Pins what the raise and lower brushes do to uneven ground, so moving them onto the shared terrain operation (COMMAND_STRUCTURE_DESIGN 2.9) cannot change a brush stroke.
 - `ScriptBrushWorldTest.java` — Proves the script brush's is() reads the world around the clicked block, and reads it as it was before the stroke (a block the stroke places does not change what the rest of the stroke sees).
 - `ShatterBrushTest.java` — FastAsyncWorldEdit's shatter brush: cracks between fragments.
@@ -1335,9 +1334,9 @@ Executes edit commands against player and world state.
 - `NavSafetyHelper.java` — 네비게이션 텔레포트 시 안전 착지 위치 및 충돌체 검사 전담 유틸리티.
 - `NavThruHandler.java` — 벽 관통(Thru) 광선 추적 및 안전 에어 포켓 탐색 전담 핸들러.
 - `NavVerticalHandler.java` — 수직 이동(Ascend, Descend, Up, Ceil) 및 층/천장 탐색 전담 핸들러.
-- `PopulateBrush.java` — FastAsyncWorldEdit's populateschematic brush: each dab pastes your clipboard, air left out, on points random ground blocks under the brush at least spacing apart — rocks, bushes or ruins scattered over terrain.
 - `ProceduralBrushHandler.java` — Handles creation and binding of advanced/procedural terrain brushes (erosion, gravity, gradient, noise, layer, texture, scatter, etc.).
 - `PullBrush.java` — FastAsyncWorldEdit's pull brush: each dab pulls what is under the brush one block toward you — every block of the sphere takes the block one step further away along the line from your eyes — so terrain can be dragged...
+- `ScatterClipboardBrush.java` — FastAsyncWorldEdit's populateschematic brush: each dab pastes your clipboard, air left out, on points random ground blocks under the brush at least spacing apart — rocks, bushes or ruins scattered over terrain.
 - `SelChunkOperationsHandler.java` — Handles chunk selection, chunk expansion, and chunk inspection commands.
 - `SelCommandExecutor.java` — 영역 선택(Selection) 관련 명령어 실행기.
 - `SelConnectedHandler.java` — Selects the blocks joined to the one a player looks at, for the command and for the editor's plain magic select.
@@ -1354,7 +1353,7 @@ Executes edit commands against player and world state.
 - `ShapeProgressCoordinator.java` — Coordinates asynchronous job progress, rate-limiting adaptation, actionbar updates, and completion/cancellation lifecycle.
 - `StructureBrush.java` — FastAsyncWorldEdit's structure brush: each dab places a vanilla structure (an igloo, a ruined portal, a village ...) as it would start in the clicked block's chunk, through the brush's session and mask — undone like a...
 - `SweepBrush.java` — FastAsyncWorldEdit's sweep brush: your clipboard swept along a curve.
-- `UtilCommandExecutor.java` — Runs the /bp utility commands (masks, count, drain, fixes, near-player removal, biomes, butcher, calc) for a player.
+- `UtilCommandExecutor.java` — Runs the /bp utility commands (masks, count, drain, fixes, near-player removal, biomes, mob removal, calc) for a player.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/executor/alias
 
@@ -1372,7 +1371,7 @@ Runs world analysis and maintenance commands.
 - `SelectionCheckHandler.java` — Runs the build physics checks (/bp selection check) on the box around the player's selection and reports them.
 - `UtilAnalysisHandler.java` — Handles count and distribution analysis within selections.
 - `UtilBiomeHandler.java` — Handles biome related utility commands.
-- `UtilEntityCleanupHandler.java` — Handles butcher and entity cleanup commands.
+- `UtilEntityCleanupHandler.java` — Handles mob and entity cleanup commands.
 - `UtilPlayerConfigHandler.java` — Manages player-specific building configuration (fast mode, block limits, movement speed).
 - `UtilPregenHandler.java` — /bp world pregenerate: the chunks of a box (the selection, or a radius around the player) generated ahead of the building, so an edit out there doesn't stop to generate them (which it does at a few hundred chunks a se...
 - `UtilSearchItemHandler.java` — /bp system searchitem [page] handler (WorldEdit /searchitem equivalent).

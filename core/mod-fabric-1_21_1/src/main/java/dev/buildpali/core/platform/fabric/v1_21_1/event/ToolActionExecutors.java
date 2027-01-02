@@ -310,7 +310,7 @@ final class ToolActionExecutors {
         if (parts.length > 0) {
             try { range = Math.clamp(Integer.parseInt(parts[0]), 1, EditLimits.of(player).maxWorkloadRadius()); } catch (NumberFormatException ignored) {}
         }
-        String maskExpr = parts.length > 1 ? parts[1] : "!existing()";
+        String maskExpr = parts.length > 1 ? parts[1] : "air()";
         Mask mask;
         try {
             mask = MaskParser.parse(maskExpr);
