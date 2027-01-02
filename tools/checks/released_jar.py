@@ -4,6 +4,7 @@ Parts:
 - Client: the installed launcher's game files started offline with our own game folder, and keys sent to its window only
 - single: the mods in a single-player world
 - both, client_only, server_only: client and server with and without the mods
+- two: two clients at once, each in the editor, with edits over each other's
 - vanilla: the unmodified game on a server with the mods: what it is sent, words the game does not know, completion
 """
 import argparse
@@ -25,7 +26,7 @@ from wire_tap import OWN_TYPES_FROM, SCORE_HOLDER, WireTap  # noqa: E402
 
 bench = base.bench
 USER32 = ctypes.WinDLL("user32")
-KEYS = {"t": (0x54, 0x14), "enter": (0x0D, 0x1C), "esc": (0x1B, 0x01), "f2": (0x71, 0x3C), "tab": (0x09, 0x0F), "rshift": (0x10, 0x36)}   # virtual key, scan code
+KEYS = {"t": (0x54, 0x14), "enter": (0x0D, 0x1C), "esc": (0x1B, 0x01), "f2": (0x71, 0x3C), "tab": (0x09, 0x0F), "rshift": (0x10, 0x36), "g": (0x47, 0x22), "x": (0x58, 0x2D)}   # virtual key, scan code
 OPTIONS = {
     "soundCategory_master": "0.0", "pauseOnLostFocus": "false", "onboardAccessibility": "false", "tutorialStep": "none",
     "skipMultiplayerWarning": "true", "joinedFirstServer": "true", "narrator": "0", "lang": "en_us", "fullscreen": "false",
@@ -83,7 +84,9 @@ def class_path(launcher, loader_libraries, fabric):
 
 
 class Client:
-    def __init__(self, folder, launcher, loader_libraries, mods, fabric=True, lang="en_us"):
+    def __init__(self, folder, launcher, loader_libraries, mods, fabric=True, lang="en_us", name="Tester"):
+        self.made_with = (launcher, loader_libraries, mods, fabric, lang)
+        self.name = name
         shutil.rmtree(folder, ignore_errors=True)
         os.makedirs(os.path.join(folder, "mods"))
         for jar in mods:
@@ -95,12 +98,17 @@ class Client:
         self.main = "net.fabricmc.loader.impl.launch.knot.KnotClient" if fabric else "net.minecraft.client.main.Main"
         self.proc = self.out = None
 
+    def another(self, name):
+        """A second game beside this one, of another player."""
+        return Client(f"{self.folder}_{name}", *self.made_with, name=name)
+
     def start(self, *quick_play):
+        player = "00000000-0000-3000-8000-" + self.name.encode().hex()[:12].zfill(12)
         self.out = open(os.path.join(self.folder, "console.log"), "w", encoding="utf-8", errors="replace")
         self.proc = subprocess.Popen([
             bench.resolve_java21(""), "-Xmx3g", "-Dstdout.encoding=UTF-8", "-Dsun.stdout.encoding=UTF-8", "-cp", os.pathsep.join(self.paths), self.main,
-            "--username", "Tester", "--version", "1.21.1", "--gameDir", self.folder, "--assetsDir", os.path.join(self.launcher, "assets"),
-            "--assetIndex", "17", "--uuid", "00000000000030008000000000000001", "--accessToken", "0", "--userType", "legacy", *quick_play,
+            "--username", self.name, "--version", "1.21.1", "--gameDir", self.folder, "--assetsDir", os.path.join(self.launcher, "assets"),
+            "--assetIndex", "17", "--uuid", player.replace("-", ""), "--accessToken", "0", "--userType", "legacy", *quick_play,
         ], cwd=self.folder, stdout=self.out, stderr=subprocess.STDOUT)
 
     def text(self):
@@ -136,6 +144,11 @@ class Client:
         time.sleep(0.1)
         USER32.PostMessageW(hwnd, 0x0101, code, ctypes.c_long(1 | scan << 16 | 0xC0000000 - 0x100000000).value)
         time.sleep(0.4)
+
+    def point(self, x, y):
+        """The mouse over this pixel of the window, as the game is told it; the real pointer stays where it is."""
+        USER32.PostMessageW(self.window(), 0x0200, 0, y << 16 | x)
+        time.sleep(0.2)
 
     def shot(self, name):
         """A picture of the game's window, kept beside the client's folder as {@code name}."""
@@ -212,15 +225,15 @@ def join(c, s, tap=None):
     s.rc.cmd("defaultgamemode creative")
     s.rc.cmd("fill 0 100 0 9 100 9 stone")
     c.start("--quickPlayMultiplayer", f"127.0.0.1:{tap.port if tap else bench.SERVER_PORT}")
-    there = s.wait(240, lambda: "Tester" in s.rc.cmd("list"))
+    there = s.wait(240, lambda: c.name in s.rc.cmd("list"))
     time.sleep(8)
-    s.rc.cmd("execute in overworld run tp Tester 5 101 5 0 90")   # looking at the block it stands on
+    s.rc.cmd(f"execute in overworld run tp {c.name} 5 101 5 0 90")   # looking at the block it stands on
     time.sleep(1)
     return there
 
 
-def op(s):
-    print("     " + s.rc.cmd("op Tester").strip() + " " + s.rc.cmd("gamemode creative Tester").strip(), flush=True)
+def op(s, name="Tester"):
+    print("     " + s.rc.cmd(f"op {name}").strip() + " " + s.rc.cmd(f"gamemode creative {name}").strip(), flush=True)
     time.sleep(2)
 
 
@@ -346,6 +359,70 @@ def korean(c, s):
     leave(c, s, "korean")
 
 
+def two(c, s):
+    """Two people in the editor at once: each one's edit, undo and gizmo touch only what is theirs."""
+    d = c.another("Second")
+    try:
+        check("two.both_join", join(c, s) and join(d, s))
+        op(s)
+        op(s, d.name)
+        for who, x in ((c, 0), (d, 20)):
+            s.rc.cmd(f"fill {x} 100 0 {x + 9} 100 9 stone")
+            s.rc.cmd(f"execute in overworld run tp {who.name} {x + 5} 101 0 0 10")
+            who.chat(f"/bp selection pos1 {x} 100 0")
+            who.chat(f"/bp selection pos2 {x + 9} 100 9")
+        said = [who.chat(f"/bp edit set {block}", 0.1) for who, block in ((c, "gold_block"), (d, "diamond_block"))]
+        time.sleep(4)
+        check("two.edits_at_once", s.has((9, 100, 9), "gold_block") and s.has((29, 100, 9), "diamond_block"), told("".join(said)))
+        c.chat("/bp history undo", 4)
+        check("two.undo_is_ones_own", s.has((9, 100, 9), "stone") and s.has((29, 100, 9), "diamond_block"))
+        d.chat("/bp history undo", 4)
+
+        # the second one fills half of what the first one has filled: CMD-HISTORY-03
+        c.chat("/bp edit set gold_block", 4)
+        d.chat("/bp selection pos1 5 100 0")
+        d.chat("/bp selection pos2 9 100 9")
+        d.chat("/bp edit set diamond_block", 4)
+        c.chat("/bp history undo", 4)
+        check("two.undo_leaves_the_later_edit_of_another", s.has((2, 100, 2), "stone") and s.has((7, 100, 7), "diamond_block"))
+        d.chat("/bp history undo", 4)
+        check("two.then_the_block_before_both_comes_back", s.has((7, 100, 7), "stone"))
+
+        for who, x, block in ((c, 0, "gold_block"), (d, 20, "diamond_block")):
+            s.rc.cmd(f"fill {x + 4} 101 6 {x + 6} 103 8 {block}")
+            who.chat(f"/bp selection pos1 {x + 4} 101 6")
+            who.chat(f"/bp selection pos2 {x + 6} 103 8")
+        for who in (c, d):
+            who.key("rshift")
+        time.sleep(3)
+        for who in (c, d):
+            who.point(640, 360)
+            who.key("g")
+            who.key("x")
+        for who in (c, d):   # both hold their blocks now
+            for x in range(660, 801, 20):
+                who.point(x, 360)
+        for who in (c, d):
+            who.shot("two_editor_" + who.name)
+            who.key("enter")
+        time.sleep(4)
+        row = lambda x, block: [i for i in range(-4, 14) if s.has((x + i, 102, 7), block)]
+        gone = [row(0, "gold_block"), row(20, "diamond_block")]
+        check("two.both_gizmos_move_their_own_blocks",
+              all(len(r) == 3 and r[2] - r[0] == 2 and r != [4, 5, 6] for r in gone), gone)
+
+        log = d.text()
+        check("two.one_leaves_from_the_editor", d.stop() == 0 and not bad_lines(log), bad_lines(log))
+        c.key("rshift")
+        time.sleep(1)
+        undone = c.chat("/bp history undo", 4)
+        check("two.the_other_goes_on", row(0, "gold_block") == [4, 5, 6] and row(20, "diamond_block") == gone[1], told(undone))
+        leave(c, s, "two")
+    finally:
+        if d.proc is not None and d.proc.poll() is None:
+            d.proc.kill()
+
+
 def our_keys():
     """Every language key of ours with a dot in it."""
     keys = set()
@@ -375,7 +452,7 @@ def main():
     p.add_argument("--work-dir", default=os.path.join(home, "dev-out", "bp-released-jar"))
     p.add_argument("--ready-server", default=os.path.join(home, "dev-out", "bp-bench-ab", "fabric"))
     p.add_argument("--launcher", default=os.path.join(home, "AppData", "Roaming", "PrismLauncher"))
-    p.add_argument("--only", default="both,korean,server_only,vanilla,client_only,single")
+    p.add_argument("--only", default="both,two,korean,server_only,vanilla,client_only,single")
     p.add_argument("--accept-eula", action="store_true")
     args = p.parse_args()
     if not args.accept_eula:
