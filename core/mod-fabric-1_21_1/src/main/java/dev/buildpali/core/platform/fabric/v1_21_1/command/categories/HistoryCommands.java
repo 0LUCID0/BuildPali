@@ -91,7 +91,7 @@ public final class HistoryCommands {
         }
         Predicate<BlockPos3i> where = area == null ? p -> true : area.apply(caller);
         if (where == null) return 0;   // no selection: the caller was told
-        return HistoryRollback.apply(caller, id.toString(), name, minutes, where, rerun) > 0 ? 1 : 0;
+        return HistoryRollback.apply(caller, id.toString(), name, minutes, where, rerun);
     }
 
     /** rollback / rerun <player> [minutes] [radius [at=x,y,z] | inselection=true]. */
@@ -237,8 +237,10 @@ public final class HistoryCommands {
             .then(CommandManager.literal("use")
                 .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "history", "branch use"))
                 .then(CommandManager.argument("index", IntegerArgumentType.integer(0, 99))
-                    .executes(ctx -> HistoryBranchHandler.executeSwitchBranch(ctx,
-                            IntegerArgumentType.getInteger(ctx, "index"))))));
+                    .executes(ctx -> {
+                        int index = IntegerArgumentType.getInteger(ctx, "index");
+                        return inTurn(ctx, c -> HistoryBranchHandler.executeSwitchBranch(c, index));
+                    }))));
 
         // /bp history distribution — FastAsyncWorldEdit's //history distribution: what your last edit placed and removed, by block
         history.then(CommandManager.literal("distribution")
@@ -279,14 +281,14 @@ public final class HistoryCommands {
             .executes(ctx -> {
                 ServerPlayerEntity player = ctx.getSource().getPlayer();
                 if (player == null) return 0;
-                return HistoryRollback.rollbackJob(player, null) > 0 ? 1 : 0;
+                return HistoryRollback.rollbackJob(player, null);
             })
             .then(CommandManager.argument("tag", StringArgumentType.greedyString())
                 .executes(ctx -> {
                     ServerPlayerEntity player = ctx.getSource().getPlayer();
                     if (player == null) return 0;
                     String tag = StringArgumentType.getString(ctx, "tag");
-                    return HistoryRollback.rollbackJob(player, tag) > 0 ? 1 : 0;
+                    return HistoryRollback.rollbackJob(player, tag);
                 })));
         history.then(rollbackNode);
 

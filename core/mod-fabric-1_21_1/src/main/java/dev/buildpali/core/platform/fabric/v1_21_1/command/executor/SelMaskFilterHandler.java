@@ -28,7 +28,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Handles mask-based selection filtering, boundary trimming, and freehand paint selection.
+ * Trims a selection to the blocks that match a mask, and builds selections of blocks (freehand paint, lasso runs).
  */
 public final class SelMaskFilterHandler {
 
@@ -41,7 +41,7 @@ public final class SelMaskFilterHandler {
         SelCommandExecutor.SelectionContext selection = SelCommandExecutor.requireSelection(ctx, true);
         if (selection == null) return 0;
         ServerPlayerEntity player = selection.player();
-        String expr = maskExpr == null || maskExpr.isBlank() ? "existing()" : maskExpr.trim();
+        String expr = maskExpr == null || maskExpr.isBlank() ? "notair()" : maskExpr.trim();
         Mask mask;
         try {
             mask = MaskParser.parse(expr);
@@ -88,57 +88,6 @@ public final class SelMaskFilterHandler {
                 "size", (x1 - x0 + 1) + "×" + (y1 - y0 + 1) + "×" + (z1 - z0 + 1), "mask", expr), false);
             return null;
         });
-        return 1;
-    }
-
-    public static int filterSelection(ServerPlayerEntity player, String maskExpr, int maxBlocks) {
-        String playerId = player.getUuidAsString();
-        var selection = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
-        if (selection == null || !selection.isComplete()) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.no_selection")), false);
-            return 0;
-        }
-        Mask mask;
-        try {
-            mask = MaskParser.parse(maskExpr == null ? "" : maskExpr.trim());
-        } catch (RuntimeException e) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_mask", "detail", e)), false);
-            return 0;
-        }
-        BlockPos3i min = selection.getMin(), max = selection.getMax();
-        MaskBinding.bind(mask,
-            new FabricWorldAccess((ServerWorld) player.getWorld(), false),
-            min, max, min, player.getUuidAsString());
-        long volume = (long) (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1);
-        if (volume > 8_000_000L) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.sel.filter.too_big_volume", "volume", volume, "max", 8_000_000)), false);
-            return 0;
-        }
-        ServerWorld world = player.getServerWorld();
-        List<BlockPos3i> kept = new ArrayList<>();
-        BlockPos.Mutable bp = new BlockPos.Mutable();
-        for (int x = min.getX(); x <= max.getX(); x++) {
-            for (int y = min.getY(); y <= max.getY(); y++) {
-                for (int z = min.getZ(); z <= max.getZ(); z++) {
-                    BlockPos3i pos = BlockPos3i.of(x, y, z);
-                    if (!selection.containsPos(pos)) continue;
-                    bp.set(x, y, z);
-                    String id = Registries.BLOCK.getId(world.getBlockState(bp).getBlock()).toString();
-                    if (!mask.test(pos, id)) continue;
-                    kept.add(pos);
-                    if (kept.size() > maxBlocks) {
-                        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.sel.filter.too_many", "max", maxBlocks)), false);
-                        return 0;
-                    }
-                }
-            }
-        }
-        if (kept.isEmpty()) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.sel.filter.none", "mask", maskExpr)), false);
-            return 0;
-        }
-        SelLassoHandler.selectRegion(player, new BlockSetRegion(kept));
-        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.filter.done", "count", kept.size(), "mask", maskExpr), true);
         return 1;
     }
 

@@ -34,6 +34,12 @@ public final class GroundColumn {
         return game.isSolid(b.getId()) && game.collisionHeight(b.getId()) > 0;
     }
 
+    /** Whether {@code b} is part of a tree: leaves or an upright trunk. */
+    static boolean isTree(Block b) {
+        String name = SurfaceSmoothing.name(b);
+        return name.endsWith("leaves") || isTimber(name) && isUpright(b);
+    }
+
     /** The y of the highest ground at or below {@code fromY}, or {@link #NONE} when there is none down to {@code lowestY}. */
     public static int below(Blocks world, int x, int fromY, int z, int lowestY) {
         for (int y = fromY; y >= lowestY; y--) if (isGround(world.at(x, y, z))) return y;

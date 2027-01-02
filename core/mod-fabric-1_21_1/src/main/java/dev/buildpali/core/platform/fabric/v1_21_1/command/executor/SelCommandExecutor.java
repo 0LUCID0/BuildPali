@@ -5,7 +5,6 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionHistoryService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService;
 import net.minecraft.item.ItemStack;
@@ -58,11 +57,7 @@ public final class SelCommandExecutor {
     }
 
     public static void recordSelectionHistory(String playerId) {
-        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
-        if (sel != null) {
-            SelectionHistoryService.recordSelection(playerId, sel.getPos1(), sel.getPos2(), sel.getWorld());
-            UnifiedHistoryService.recordSelectionChange(playerId, sel.getPos1(), sel.getPos2());
-        }
+        if (BuildPaliCoreFabricMod.getPlayerSelection(playerId) != null) UnifiedHistoryService.recordSelectionChange(playerId);
     }
 
     public static boolean setPosIfChanged(ServerPlayerEntity player, String playerId, boolean isPos1, BlockPos3i newPos) {
@@ -235,9 +230,9 @@ public final class SelCommandExecutor {
         BlockPos pos = PointArgumentType.resolve(ctx.getSource(), point);
         if (pos == null) return 0;
         String playerId = player.getUuidAsString();
-        recordSelectionHistory(playerId);
         BlockPos3i bp = new BlockPos3i(pos.getX(), pos.getY(), pos.getZ());
         if (!setPosIfChanged(player, playerId, first, bp)) return 0;
+        recordSelectionHistory(playerId);
         boolean changed = first ? BuildPaliCoreFabricMod.setPlayerPos1(playerId, bp) : BuildPaliCoreFabricMod.setPlayerPos2(playerId, bp);
         if (changed) CompassService.sendPosSet(player, first, pos.getX(), pos.getY(), pos.getZ(), true);
         return 1;

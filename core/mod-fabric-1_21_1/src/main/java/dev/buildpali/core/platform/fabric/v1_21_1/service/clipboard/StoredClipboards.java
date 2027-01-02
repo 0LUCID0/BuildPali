@@ -6,9 +6,9 @@ import dev.buildpali.core.logic.clipboard.ClipboardHistory;
 import dev.buildpali.core.logic.clipboard.ReceivedClipboards;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.ShareClipboardHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.ModClients;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads.ClipHistoryPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.network.ServerPlayerEntity;
 
 import java.time.Instant;
@@ -27,7 +27,7 @@ public final class StoredClipboards {
 
     /** Sends both lists and which entry is the clipboard now; nothing to a client without the editor. */
     public static void send(ServerPlayerEntity player) {
-        if (player == null || !ServerPlayNetworking.canSend(player, SelectionCustomPayloads.CLIP_HISTORY_ID)) return;
+        if (player == null || !ModClients.takes(player, SelectionCustomPayloads.CLIP_HISTORY_ID)) return;
         String id = player.getUuidAsString();
         Clipboard now = BuildPaliCoreFabricMod.getPlayerClipboard(id);
         List<Clipboard> own = ClipboardHistory.list(id);
@@ -43,7 +43,7 @@ public final class StoredClipboards {
             if (e.clipboard() == now) receivedNow = received.size();
             received.add(row(e.receivedAtMs(), e.clipboard()) + "\t" + e.senderName());
         }
-        ServerPlayNetworking.send(player, new ClipHistoryPayload(rows, ownIsNow ? cursor : -1, received, receivedNow));
+        ModClients.send(player, new ClipHistoryPayload(rows, ownIsNow ? cursor : -1, received, receivedNow));
     }
 
     private static String row(Long at, Clipboard clipboard) {

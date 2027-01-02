@@ -342,7 +342,7 @@ The editor's Dear ImGui panels: toolset launcher, tool options, right dock, over
 - `ImGuiMaskBuilderModal.java` — Renders the visual mask builder modal for composing grouped brush or global mask recipes.
 - `ImGuiMaterialStudios.java` — Renders the Scatter Studio and Multi-Gradient Builder material studio windows.
 - `ImGuiMcChatView.java` — Renders Minecraft chat transcripts with player skin-head avatars, matching AI badge avatars, and the whisper/group room lobby.
-- `ImGuiMonitoringPanel.java` — Renders the Right Dock Monitoring panel displaying server TPS and active edit job progress with pause/resume controls.
+- `ImGuiMonitoringPanel.java` — Renders the Right Dock Monitoring panel displaying server TPS and active edit job progress with pause/resume and cancel controls.
 - `ImGuiNbtEditorPanel.java` — Renders the Entity NBT and Block Entity (sign lines + pretty-printed SNBT) editor windows.
 - `ImGuiNumberInputs.java` — Provides directly typeable integer, float, 3-axis vector boxes, and labeled stepper sliders with limit clamping.
 - `ImGuiOnboardingModal.java` — Renders the first-run control-scheme onboarding card and confirmation decision modal.
@@ -836,6 +836,7 @@ Core edit, selection, history, pattern/mask, lighting, and block face-table regr
 - `LightPlacementCases.java` — Editor harness case for light placement against the game's real light: no dark floor cell left, light as vanilla's.
 - `MultiPlayerCases.java` — Editor harness cases: an edit while its player goes to another dimension, and the undo asked for from there.
 - `PatternMaskCases.java` — Editor harness cases: Pattern and mask syntax, FAWE extensions included.
+- `SameBlockCases.java` — Editor harness case: cells written again with the block another builder had put there stay when that one undoes, by every route an edit is written.
 - `SelectionCases.java` — Editor harness cases: selection commands (set, walls, stack, move, expand, clone) and gizmo rotate, flip, extrude, drag.
 - `SelectionViewportCases.java` — Editor harness cases: viewport reach and cursor ray, editor camera, magic/lasso/freehand selection, ring rotate, builder ghosts.
 - `VanillaParityCases.java` — Editor harness case: a row of edits against the game's own /fill, cell by cell, and their undo and redo.
@@ -878,6 +879,7 @@ Brush, tool, tool-sweep, generator/maze, schematic, clipboard, and format regres
 - `GenMazeCases.java` — Editor harness cases: maze generation in shapes, levels and masks, a preview that is the real maze, solution paths and materials.
 - `LastToolEditCases.java` — Editor harness cases: a changed tool value applied to the last edit, and when that is refused or not offered.
 - `ObjectCases.java` — Editor harness cases: what an object command must leave alone, in another dimension and where the world changed.
+- `PathCases.java` — Editor harness cases: the flat path, on the ground, smoothed and with a gradient along it.
 - `SchemCases.java` — Editor harness cases: schematics and their browser, WorldEdit interop, block entities, NBT, objects and display entities.
 - `SlopeCases.java` — Editor harness cases: the slope between two points, by its command and with the mouse.
 - `ToolCases.java` — Editor harness cases: Bound tools, far clicks, wand and the tool panel.
@@ -1032,7 +1034,6 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 - `block_to_block.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `blocks.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `brush.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
-- `butcher.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `camera.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `catenary.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `cave.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
@@ -1063,7 +1064,6 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 - `cylinder.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `deform.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `deselect.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
-- `dilate.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `disconnect.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `display.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `distort.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
@@ -1085,6 +1085,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 - `fall.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `fill.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `fill_box.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
+- `fillgaps.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `filter.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `filter_color.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `flatten.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
@@ -1165,6 +1166,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 - `refresh.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `regen.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `region.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
+- `removemobs.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `replace.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `replace_one.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `roller.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
@@ -1196,7 +1198,6 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 - `speed_block.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `sphere.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `spiral.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
-- `splatter.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `spline.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `spray.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `stack.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
@@ -1336,6 +1337,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 
 - `BasicMaskChipCodecTest.java` — Checks that simple include/exclude block masks become chips and back, while complex mask syntax is left to advanced mode.
 - `ClientPermissionStoreTest.java` — Checks client permission state: allow-all before the server summary, strict map after, required nodes, snapshot and restore.
+- `ClientProtectionStoreTest.java` — A selection the server has not answered for is never taken for free land, and is asked for again soon.
 - `ClipboardGhostStoreTest.java` — Checks the clipboard ghost preview store: defensive copies, clipboard kept apart from drag previews, null input and clearing.
 - `ClipboardHistoryStoreTest.java` — Checks that the server's clipboard history rows show newest first with their slots and that bad rows are skipped.
 - `ControlDensityTest.java` — Checks the three display densities, the command a tooltip names, and the key shown after a tool's or action's name.

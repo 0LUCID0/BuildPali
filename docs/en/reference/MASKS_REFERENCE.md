@@ -2,6 +2,8 @@
 
 A **Mask** is a boolean filter that controls *which blocks may be modified* across edit options (`mask=`), brushes (`/bp tool mask`), and session-wide filters (`/bp mask set`).
 
+<div class="bp-preview" data-grammar="mask"></div>
+
 ---
 
 ## 1. Operators & Precedence
@@ -16,7 +18,7 @@ BuildPali enforces **one symbol per operator**, evaluated in precedence order **
 | `\|` | OR | 4 (lowest) | `stone\|dirt\|gravel` | Matches any listed block |
 
 - `true` matches everything; `false` matches nothing.
-- Function calls always require parentheses even with zero arguments (`surface()`, `existing()`).
+- Function calls always require parentheses even with zero arguments (`surface()`, `notair()`).
 - Ranges are inclusive (`a..b`, `65..`, `..127`), and named arguments (`size=16`) go last.
 - Default units are ratios `0..1` and degrees; explicit unit helpers are `percent(50)`, `deg(30)`, `rad(0.5)`, and `slope(1)`.
 
@@ -40,26 +42,26 @@ BuildPali enforces **one symbol per operator**, evaluated in precedence order **
 
 | Function | Matches |
 |---|---|
-| `existing()` | Any non-air block (`air`, `cave_air`, `void_air` excluded) |
+| `notair()` | Any non-air block (`air`, `cave_air`, `void_air` excluded) |
 | `air()` | Air blocks only |
 | `solid()` | Solid blocks |
 | `fullcube()` | Full 1×1×1 solid cubes (excludes slabs, stairs, fences) |
 | `liquid()` | Water, lava, and fluids |
-| `natural()` | Natural terrain blocks (dirt, grass, stone, logs, leaves, etc.) |
+| `natural()` | Natural terrain blocks (stone, dirt, grass, sand, gravel, etc.; not logs or leaves) |
 | `ores()` | Ore blocks |
 | `logs()` / `leaves()` | Log / leaf blocks |
 | `hotbar()` | Any block type currently on your hotbar |
-| `region()` | Positions inside your active selection |
+| `region()` | Positions inside your active selection (without one the edit is refused) |
 
 ### 3.2 Position, Surface & Biome
 
 | Function | Example | Matches |
 |---|---|---|
-| `surface()` | `surface()` | Exposed blocks touching air on at least one face |
-| `wall()` | `wall()` | Blocks with a horizontal face exposed to air |
-| `underground()` | `underground()` | Blocks without sky access |
+| `surface()` | `surface()` | Exposed blocks touching air on at least one face; below the lowest layer of the world does not count as air |
+| `wall()` | `wall()` | Blocks with at least one side touching air (the top may be open too) |
+| `underground()` | `underground()` | Blocks, not air, with no face touching air (cave walls are left out) |
 | `y(range)` | `y(64..128)`, `y(65..)`, `y(..0)` | Inclusive Y-height interval |
-| `axis(a)` | `axis(y)` | Axis-aligned condition |
+| `axis(a)` | `axis(y)` | The one layer through the edit's starting point, across that axis |
 | `biome(id)` | `biome(desert)`, `biome(cherry_grove)` | Biome at the block column |
 | `radius(range)` | `radius(2..5)` | Distance range from anchor |
 
@@ -80,8 +82,10 @@ BuildPali enforces **one symbol per operator**, evaluated in precedence order **
 | Function | Example | Matches |
 |---|---|---|
 | `angle(range)` / `surfaceangle(range)` | `angle(40..90)` | Terrain slope / surface normal angle in degrees |
-| `roc(range)` / `extrema(range)` | `roc(..)` / `extrema(..)` | Rate of curvature / ridges & valleys |
-| `brightness(range[,sky])` | `brightness(0..7)`, `brightness(15..15,sky)` | Block light or sky light (`0..15`) |
+| `bend(range)` | `bend(0.5..2)`, `bend(-2..-0.5)` | How sharply the slope bends: above 0 where a rise begins, below 0 where the ground turns down |
+| `peaks(range)` | `peaks(1..)` | Peaks and ridges, lower on both sides. The number is how many blocks the neighbours are lower on average (larger is sharper) |
+| `pits(range)` | `pits(1..)` | Pits and gullies, higher on both sides. The number is how many blocks the neighbours are higher on average (larger is deeper) |
+| `brightness(range[,sky])` | `brightness(0..7)`, `brightness(15..15,sky)` | Block light or sky light (`0..15`), as it was before the edit |
 | `chance(p)` | `chance(0.5)`, `chance(percent(25))` | Position/seed-deterministic probability |
 | `noise(type,range,size=n)` | `noise(simplex,0.3..0.7,size=16)` | 3D noise (`simplex`, `perlin`, `ridged`, `voronoi`) in range |
 | `expr(expression)` | `expr(y>64 && x<10)` | Math expression evaluates to true (non-zero) |
@@ -106,7 +110,7 @@ BuildPali enforces **one symbol per operator**, evaluated in precedence order **
 | `stone,dirt` | `stone\|dirt` |
 | `stone !air` | `stone&!air` |
 | `>stone` / `<stone` | `above(stone)` / `below(stone)` |
-| `#solid` / `#existing` / `#surface` | `solid()` / `existing()` / `surface()` |
+| `#solid` / `#existing` / `#surface` | `solid()` / `notair()` / `surface()` |
 | `%50` | `chance(0.5)` or `chance(percent(50))` |
 | `~stone` | `touching(stone)` |
 | `^[facing=north]` | `[facing=north]` |

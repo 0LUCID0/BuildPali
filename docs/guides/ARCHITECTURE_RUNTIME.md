@@ -68,7 +68,9 @@
 
 - 한 플레이어의 작업은 하나씩, 내린 순서대로 실행됩니다(`MAX_CONCURRENT_JOBS_PER_PLAYER = 1`).
 - 여러 플레이어의 작업은 **범위가 겹치면 순서대로, 겹치지 않으면 동시에** 돕니다. 결과가 실행 순서에 따라 달라지지 않게 하려는 것입니다.
-- 범위는 `JobFootprint`가 정합니다. 선택 상자 안에만 쓰는 명령(set, replace, walls, faces, outline, hollow, naturalize, smooth, center, overlay)만 상자 +1칸을 범위로 갖습니다. 나머지(브러시, 붙여넣기 등)는 `UNKNOWN`이고, 모든 작업과 겹치는 것으로 칩니다.
+- 범위는 `JobFootprint`가 정합니다. 선택 상자 안에만 쓰는 명령(set, replace, walls, faces, outline, hollow, naturalize, smooth, center, overlay)만 상자 +1칸을 범위로 갖습니다. 나머지(브러시, 붙여넣기, 되돌리기 등)는 `UNKNOWN`이고, 모든 작업과 겹치는 것으로 칩니다.
+- 알려진 한계: 되돌리기는 자기 단계의 상자를 알지만 대기열에 알리지 않아, 도는 동안 다른 사람의 떨어진 편집도 기다립니다. 상자를 알리려면 차례가 왔을 때 정해야 하고(기다리는 동안 되돌릴 단계가 바뀔 수 있음), 엔티티·바이옴·여러 월드가 든 단계와 다른 사람의 단계를 고쳐 쓰는 몫은 `UNKNOWN`으로 남겨야 합니다. 상자를 작게 잡으면 두 작업이 섞여 결과가 순서에 따라 달라집니다.
+- 되돌리기와 다시 하기는 자기 기록의 잠금을 끝까지 쥡니다(겹친 400만 칸에서 몇 초). 서버 스레드는 그 잠금을 기다리면 안 되므로 `HistoryServiceImpl`의 읽기는 시작 전 목록을 받고, 그사이의 기록은 줄에 섰다가 끝에 들어갑니다. 기다려도 되는 일(`history rollback`, `branch use`, 외부 프로그램의 되돌리기)은 대기열로 보냅니다.
 - 매 틱 쓰기 몫은 대기열들이 돌아가며 나눠 씁니다(`FabricWorldAccess.drain`).
 - 남은 시간은 `JobEta`가 계산해 `/bp system job list`와 GUI 작업 목록에 보여 줍니다.
 - 클립보드 붙여넣기, 도구, 브러시처럼 `SessionEditRunner`로 가는 편집도 `SessionEditRunner.inOrder`로 같은 대기열을 탑니다.
@@ -94,6 +96,7 @@
 - **하늘빛 표면(`ChunkSkyLight`):** 청크 열 또는 청크마다 한 번 다시 계산한 뒤 빛 검사를 넘깁니다.
 - **빛 검사:**
   - **바닐라 빛 엔진:** 청크마다 빛 엔진 작업 하나에 몰아 넣습니다. 이때 "섹션이 비었다"는 알림은 그 묶음의 빛 검사와 같은 주기에 보내야 합니다. 한 주기 먼저 보내면 없앤 광원의 빛이 이웃 청크에 남습니다(아래 [개발자 함정](DEVELOPER_PITFALLS.md#빛) 참고). `FabricBulkPlacementHelper`의 `LightChecks`가 하늘 빛과 블록 빛 큐를 분리해, 대상 섹션과 6면 인접 섹션 모두 블록 빛이 0이고 발광 블록 변화가 없으면 블록 빛 `checkBlock`을 건너뜁니다. 또한 순수 바닐라 하늘빛 월드에서 `VanillaBulkRelighter`가 균일 불투명 섹션과 하늘에 열린 빈 섹션을 편집 끝 틱까지 모았다가 빛 스레드에서 한 번에 처리합니다. 새 지붕 아래는 `SkyShadowPrezero`가 지붕 청크(섹션 경계에 맞지 않는 부분 섹션에 지붕이 놓인 청크 포함)의 표면 아래 하늘빛을 배열 한 번으로 0으로 만들고 영역 경계에서만 바닐라 감소를 걸며, 되돌리기로 다시 열린 하늘은 `SkyOpenFill`이 표면부터 위로 15를 채우고 바닐라가 하는 자리에만 증가를 겁니다. 그 뒤 남은 외부 면 경계 셀(`collectOutsideFaces`) 과 부분 섹션 지붕의 면 셀 중 결과를 바꿀 수 있는 칸만 `checkBlock`을 받습니다(지붕·돌출부 아래는 `SHELL_ONLY` 폴백).
+  - **넓은 편집의 빛 검사 나눠 넘기기(`LightPortions`):** 편집 전체를 봐야 하는 계산(섹션 상태, 외부 면, 열 끝)은 한 번에 하고, 빛 검사만 어두워질 칸 수를 어림해 묶음으로 넘깁니다. 앞 묶음이 끝나야 다음 묶음을 넘깁니다. 한 묶음에 드는 편집은 한 주기에 끝납니다. 묶음이 남아 있는 동안에는 `hasPending`이 참이고, 청크는 티켓으로 붙잡아 두며, 서버는 남은 빛을 끝낸 뒤 꺼집니다(60초 동안 한 묶음도 끝나지 않으면 경고를 남기고 포기).
   - **Starlight 계열(ScalableLux · Moonrise):** `StarlightChunkRelighter`가 `FabricBulkPlacementHelper`의 셀 단위 `checkBlock`·섹션 비움 알림을 건너뛰고 수정된 청크를 모았다가 쓰기 종료 뒤 1청크 테두리와 함께 두 모드의 공개 메서드(`relightChunks` 또는 `starlight$serverRelightChunks`)로 일괄 재조명합니다. ScalableLux에서는 작업 하나가 잠그는 5×5청크를 넘지 않게 겹치지 않는 타일(`TILE_EDGE`)로 나누고, 끝날 때까지 청크 티켓으로 붙잡아 둔 채 ScalableLux의 작업 스레드에서 재조명합니다. 엔진은 있는데 메서드가 없으면 경고를 한 번 남기고 블록 단위 검사로 돌아갑니다.
 - **클라이언트 전송 분할 (`FabricChunkUpdatePacer` · `ChunkUpdatePacer`):** 빠른 대량 편집의 블록·섹션 갱신 알림은 바로 전부 보내지 않고 대기열에 모아 두었다가(`markSectionRangeFull`로 열 단위 연속 전체 섹션을 한 번에 등록), 매 월드 틱 시작 시 조명 엔진(`DeferredLighting`·`StarlightChunkRelighter`·`VanillaBulkRelighter` 포함)에 그 청크의 조명 작업이 남아 있지 않으면(최대 6틱 대기, 청크마다 따로 판단) 감시 플레이어와 가까운 청크부터 가장 느린 클라이언트가 바닐라 청크 묶음에 알린 속도(16청크 이상, `maxClientChunksPerTick` 기본 64 이하, 바이트는 `maxClientBytesPerTick` 기본 1 MiB를 같은 비율로; Moonrise처럼 바닐라 청크 묶음을 쓰지 않아 응답한 클라이언트가 없으면 상한)만큼 나눠 보냅니다([ADM-CFG-05](../spec/USER_OPERATIONS.md#저장-파일-config)). 한 청크에서 2개 이상 전체 섹션(또는 다중 섹션 합계 4,096칸 이상)이 바뀌면 섹션별 델타 패킷 N개 대신 단일 `ChunkDataS2CPacket`으로 묶어 보냅니다.
 - 빠른 편집의 빛이 일반 배치와 똑같다는 것을 하네스(`light.fast_matches_vanilla`, `edit.section_fill`)가 셀 단위로 확인합니다.

@@ -48,6 +48,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -522,6 +523,32 @@ public class McpToolServerTest {
         assertEquals("LIMIT_EXCEEDED", refusal(() -> server.callTool("edit.propose", block(0), fullCaller)));
         server.callTool("edit.discard", args, fullCaller);
         server.callTool("edit.propose", block(0), fullCaller);
+    }
+
+    @Test
+    public void whatWaitsForEditsDoesNotHoldTheWorldsThread() {
+        boolean[] held = {false};
+        List<Boolean> undoHeld = new ArrayList<>();
+        McpToolServer waiting = new McpToolServer(services, new InMemoryMcpWorldAccess() {
+            @Override
+            public <T> T onWorldThread(Supplier<T> work) {
+                held[0] = true;
+                try {
+                    return work.get();
+                } finally {
+                    held[0] = false;
+                }
+            }
+
+            @Override
+            public List<ChangeSet> undo(McpCallerContext caller, int times, HistoryService history) {
+                undoHeld.add(held[0]);
+                return super.undo(caller, times, history);
+            }
+        }, config);
+        waiting.callTool("history.undo", new JsonObject(), alone);
+        // the undo's own job needs that thread: held, the whole server stood still until the wait gave up
+        assertEquals(Collections.singletonList(false), undoHeld);
     }
 
     @Test

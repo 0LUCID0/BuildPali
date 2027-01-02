@@ -124,7 +124,10 @@ final class BoxReplaceHelper {
                     int changedHere = 0;
                     LongArrayList deferredBe = null;
 
-                    boolean canSwapUnsafe = !sectionProtected && !poiTarget && fromDefaultNoBe && fromDefaultNoPoi
+                    // blocks of the kind asked for that are the new one already: only a kind replaced by itself has any
+                    boolean keep = toSt.getBlock() == mcFromBlock && changes != null
+                        && changes.wantsKept(cxLo, syLo, czLo, cxHi, syHi, czHi);
+                    boolean canSwapUnsafe = !keep && !sectionProtected && !poiTarget && fromDefaultNoBe && fromDefaultNoPoi
                         && fromDefault != toSt && section.getBlockStateContainer() instanceof PalettedContainer<?>;
                     if (canSwapUnsafe) {
                         PalettedContainer<BlockState> pc = section.getBlockStateContainer();
@@ -290,7 +293,12 @@ final class BoxReplaceHelper {
                                         if (sectionProtected && !h.protectionGuard.canModifyAndCount(x, y, z)) continue;
                                         int lx = x & 15;
                                         BlockState old = section.getBlockState(lx, ly, lz);
-                                        if (old.getBlock() != mcFromBlock || old == toSt) continue;
+                                        if (old.getBlock() != mcFromBlock) continue;
+                                        if (old == toSt) {
+                                            if (keep) changes.kept(PackedPos.pack(x, y, z),
+                                                FabricWorldAccess.BLOCK_OF_STATE.computeIfAbsent(toSt, FabricWorldAccess::blockOf));
+                                            continue;
+                                        }
                                         if (old.hasBlockEntity()) {
                                             if (deferredBe == null) deferredBe = new LongArrayList(8);
                                             deferredBe.add(PackedPos.pack(x, y, z));

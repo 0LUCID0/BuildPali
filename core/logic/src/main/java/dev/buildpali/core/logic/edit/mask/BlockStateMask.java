@@ -51,6 +51,11 @@ public final class BlockStateMask implements WorldAwareMask {
     }
 
     @Override
+    public boolean needsOnlyTheBlockId() {
+        return wanted.isEmpty();   // the state is read from the world
+    }
+
+    @Override
     public boolean isPositionIndependent() {
         return true;
     }

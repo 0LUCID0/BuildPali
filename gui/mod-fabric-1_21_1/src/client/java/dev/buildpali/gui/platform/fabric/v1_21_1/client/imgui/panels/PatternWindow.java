@@ -41,7 +41,7 @@ public final class PatternWindow {
     private static final String ENTRY_PAYLOAD = "BP_PATTERN_ENTRY";
     /** Materials that are not a block: what is there already, what is held, the copied blocks. */
     private static final String[][] SPECIALS = {
-        {"existing()", "gui.pattern.special.keep"},
+        {"same()", "gui.pattern.special.keep"},
         {"hand()", "gui.pattern.special.hand"},
         {"hotbar()", "gui.pattern.special.hotbar"},
         {"biomesurface()", "gui.pattern.special.biome"},
@@ -353,21 +353,21 @@ public final class PatternWindow {
                     commit();
                 }
             }
-            case LINEAR -> {
+            case CYCLE -> {
                 String[] dims = {"1D", "2D", "3D"};
                 for (int d = 1; d <= 3; d++) {
                     if (d > 1) ImGui.sameLine(0, 2f);
-                    if (pill(dims[d - 1], "##ld_" + d, model.getLinearDims() == d)) {
-                        model.setLinearDims(d);
+                    if (pill(dims[d - 1], "##ld_" + d, model.getCycleDims() == d)) {
+                        model.setCycleDims(d);
                         commit();
                     }
                 }
-                if (model.getLinearDims() > 1) {
+                if (model.getCycleDims() > 1) {
                     ImGui.sameLine(0, 8f);
-                    ImInt lsc = new ImInt(model.getLinearScale());
+                    ImInt lsc = new ImInt(model.getCycleScale());
                     ImGui.setNextItemWidth(Math.max(46f, paneW - 110f));
                     if (ImGui.dragInt("##pat_lscale", lsc.getData(), 0.15f, 1, 16, "%d")) {
-                        model.setLinearScale(lsc.get());
+                        model.setCycleScale(lsc.get());
                         commit();
                     }
                 }

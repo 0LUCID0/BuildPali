@@ -13,7 +13,7 @@
 
 ### 서버 스레드에서 청크 생성 Future를 `join()`하지 않는다
 - **생긴 일:** `/bp edit regenerate`이 새 월드에서 서버를 멈췄습니다. 작업 스레드의 `populateNoise`가 주변 구조물 청크를 `World.getChunk`로 요청하는데, 그 요청이 서버 스레드로 돌아옵니다. 그런데 서버 스레드는 `join()`에서 기다리고 있었습니다.
-- **지금:** `RegenEngine.await`이 기다리는 동안 `ServerChunkManager.executeQueuedTasks()`를 돌립니다. 바닐라의 메인 스레드 `getChunk`와 같은 방식입니다.
+- **지금:** `RegenEngine`은 작업 대기열에서 서버 스레드 밖에 있는 동안만 `join()`합니다. 서버 스레드가 비어 있어 그 요청에 답합니다. 월드를 한 칸씩 읽는 표면 만들기만 청크 하나씩 서버 스레드에 맡깁니다.
 - **증상:** 하네스에 "server query failed: TimeoutException"이 연달아 나오고, jstack에서 Server thread가 `join()`에 멈춰 있습니다.
 
 ### `getChunkFutureSyncOnMainThread`를 서버 스레드에서 부르지 않는다
@@ -84,6 +84,13 @@
 - **생긴 일:** 그 사이에 비었다고 표시된 섹션은 빛 데이터를 잃었습니다. 그래서 없앤 발광석의 빛이 이웃 청크에 남아 청크와 함께 저장됐습니다("유령 빛").
 - **지금:** "비었다"는 묶음의 빛 검사 바로 앞에 보냅니다(아직 비어 있을 때만). "비어 있지 않게 됐다"는 바로 보냅니다. `DeferredLighting`도 같습니다.
 - **테스트:** 빛 기록이 있는 청크에서만 드러납니다. 새 레인에서 한 번 통과한 것은 아무것도 증명하지 않습니다. `-PeditorTestLane=N`으로 같은 레인에서 두 번 돌립니다.
+
+### 빛 검사를 한 번에 너무 많이 넘기지 않는다
+- **이유:** 바닐라는 한 주기에 넘겨받은 검사를 모두 대기열에 펼친 뒤에야 처리합니다. 얇은 판 아래의 밝은 칸이 전부 대기열에 들어가, 칸마다 16바이트와 배열을 늘릴 때의 사본이 듭니다.
+- **생긴 일:** 1300×1249칸 판에서 대기열이 `long` 1억 개를 넘어 4 GB 서버의 메모리가 모자랐습니다.
+- **바닐라의 동작(고치지 않음):** 빛 작업이 메모리 부족이나 예외로 죽으면 바닐라의 `ServerLightingProvider`는 "도는 중" 표시를 되돌리지 않아 빛 주기를 다시 시작하지 않습니다. 그 뒤 새 청크를 기다리는 서버 스레드는 끝없이 기다립니다. 다른 모드 때문에 죽어도 같습니다.
+- **지금:** `LightPortions`가 묶음의 크기를 정합니다. 새 경로도 `VanillaBulkRelighter`를 거쳐 넘깁니다.
+- **테스트:** `tools/checks/light_portions.py`. 땅에 마을이 있으면 편집이 없어도 빛이 바뀌므로 넓은 땅은 구조물 없이 만듭니다.
 
 ### 빛 엔진이 바뀌어 있을 수 있다
 - `getChunkSkyLight()`는 null일 수 있습니다(ScalableLux, Moonrise).
@@ -174,7 +181,8 @@
 - **상태가 있는 블록을 씁니다.** 예: `oak_stairs[facing=east,half=top]`. 상태 없는 블록만 쓴 케이스들은 모든 쓰기가 속성을 잃는 버그를 숨겼습니다.
 - **케이스를 추가할 때:**
   - 영역 `*Cases.java`(`client/util/testing/cases/<core|tools|ui|system>/`)에 정의합니다.
-  - `HarnessRegistry.RUN_ORDER`에 이름을 넣습니다.
+  - `HarnessRegistry.RUN_ORDER`에 이름을 넣습니다. 빠지거나 겹치면 staticAudit 31번과 하네스 실행이 게임을 켜기 전에 실패합니다.
+  - 이름으로 지정한 케이스가 돌지 않으면 실행이 실패로 끝납니다(`specVerify`).
   - 필요하면 레벨 목록에도 넣습니다.
 - **고친 영역의 묶음만 돌립니다:** `-PeditorTestOnly=a.*,b.c` 또는 도메인 스위트 `-PeditorTestSuite=contract,ai-mcp`. 전체 실행은 넓은 변경에만 합니다.
 - **전체 392+ 케이스를 단일 클라이언트로 1시간 이상 연속 실행하지 않습니다.** 장시간 단일 세션에서는 MC 1.21.1 `BitmapFont$BitmapFontGlyph$1.upload`가 `IllegalStateException: Image is not allocated.`로 크래시할 수 있습니다(단독 실행 시 정상 통과). 전체 회귀는 `-PeditorTestShard=k/N`과 `-PeditorTestLane=(k-1)%8`, 또는 `tools/scripts/run-editor-tests-sharded.ps1 -Shards 4`로 새 JVM과 독립 레인으로 분할 실행합니다.

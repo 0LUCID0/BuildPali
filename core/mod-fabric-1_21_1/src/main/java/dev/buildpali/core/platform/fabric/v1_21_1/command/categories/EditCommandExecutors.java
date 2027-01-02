@@ -495,7 +495,7 @@ final class EditCommandExecutors {
         ServerCommandSource source = ctx.getSource();
         try {
             var player = source.getPlayerOrThrow();
-            int n = RegenEngine.regenerate(player, box);
+            int n = RegenEngine.regenerate(source, player, box);
             if (n == RegenEngine.ERR_NO_SELECTION) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
                 return 0;
@@ -505,8 +505,6 @@ final class EditCommandExecutors {
                 return 0;
             }
             if (n == RegenEngine.REFUSED) return 0;
-            final int count = n;
-            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.count.result", "count", String.valueOf(count)), false);
             return 1;
         } catch (Exception e) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));

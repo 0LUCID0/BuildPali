@@ -111,10 +111,10 @@
 | CMD-EDIT-05 | `edit naturalize`는 각 기둥의 맨 위를 잔디, 그 아래 2칸을 흙으로 바꾼다 | 수동 | `NaturalizeSelectionCommand`, `EditCommandExecutors` |
 | CMD-EDIT-06 | `edit surface <패턴> [depth=<n>]`은 각 기둥에서 땅의 맨 위부터 n칸(기본 1, 1..32)을 패턴으로 바꾸고, 사이의 공기는 그대로 둔다. layer 브러시와 같은 연산이다 | `fawe.lay_and_recursive`, `TerrainOperationsTest`, `OptionsSiblingOrderingTest` | `TerrainLayer`, `TerrainSelectionCommand`, `EditCommands` |
 | CMD-EDIT-RAISE-01 | `edit raise`·`lower <높이 1~32> [edge=<0~32>] [mask=] [box=]`는 선택 영역의 모든 기둥에서 맨 위 블록을 그 높이만큼 위로 복사하거나 위에서 그만큼 지운다. 맨 위는 선택 영역 높이 전체에서 찾고, `edge=n`이면 경계에서 안쪽 n칸 동안 높이를 줄인다. 올리고 내리는 브러시와 같은 연산이고 브러시 결과는 옮기기 전과 같다 | `TerrainRaiseTest`, `RaiseBrushTest`, `OptionsSiblingOrderingTest` | `TerrainRaise`, `TerrainArea`, `TerrainSelectionCommand`, `RaiseBrush`, `EditCommands` |
-| CMD-EDIT-TERRAIN-01 | 지형 브러시의 연산은 한 곳에만 있고 브러시와 `edit` 명령이 같이 쓴다: `edit flatten`·`erode`·`scatter`·`splatter`·`surface`·`morph`·`dilate`는 선택 영역의 기둥을 높이 전체에서 찾고, `edge=`(flatten·erode·scatter·splatter)는 경계 쪽 세기를 줄인다. gravity 브러시는 `edit fall`과 같은 연산이다. 브러시 결과는 옮기기 전과 같다(고정 시드) | `TerrainBrushPinTest`, `TerrainOperationsTest`, `OptionsSiblingOrderingTest` | `TerrainArea`, `TerrainSelectionCommand`, `TerrainFlatten`, `TerrainErosion`, `TerrainScatter`, `TerrainSplatter`, `TerrainLayer`, `TerrainMorph`, `TerrainGravity`, `TerrainFaces`, `EditCommands` |
+| CMD-EDIT-TERRAIN-01 | 지형 브러시의 연산은 한 곳에만 있고 브러시와 `edit` 명령이 같이 쓴다: `edit flatten`·`erode`·`scatter`·`surface`·`morph`·`fillgaps`는 선택 영역의 기둥을 높이 전체에서 찾고, `edge=`(flatten·erode·scatter)는 경계 쪽 세기를 줄인다. gravity 브러시는 `edit fall`과 같은 연산이다. 브러시 결과는 옮기기 전과 같다(고정 시드) | `TerrainBrushPinTest`, `TerrainOperationsTest`, `OptionsSiblingOrderingTest` | `TerrainArea`, `TerrainSelectionCommand`, `TerrainFlatten`, `TerrainErosion`, `TerrainScatter`, `TerrainLayer`, `TerrainMorph`, `TerrainGravity`, `TerrainFaces`, `EditCommands` |
 | CMD-EDIT-SET-AT-01 | `edit set <패턴> at=x,y,z`는 선택 영역 대신 그 한 칸에만 놓는다(좌표 낱말은 도형의 `at=`과 같음). `box=`와 함께 쓰면 거절한다 | `command.repeat_for` | `OptionsArgument`, `EditCommandExecutors` |
 | CMD-EDIT-07 | `edit set air`는 대상 영역을 공기로 비운다 | 수동 | `EditCommands` |
-| CMD-SEED-01 | 무작위로 고르는 패턴(섞기 목록, `anystate`, `weight`, `scatter`, `spread` 무리, `hotbar()`)은 칸의 위치와 명령의 시드로 고른다. 같은 시드면 새로 읽은 패턴도 같은 칸에 같은 블록 상태를 내고, 여러 스레드로 나눠 처리하거나 처리 순서를 섞어도 결과가 같다. `linear(...)`는 x+y+z 순서로 돌아간다 | `PatternDeterminismTest`, `FawePatternSyntaxTest`, `MaskPatternSyntaxTest`, `SectionHaloEditTest` | `PositionRandom`, `RandomPattern`, `WeightedPattern`, `ScatterPattern`, `SpreadPattern`, `HotbarPattern`, `LinearPattern`, `SessionPatternContext`, `SectionHaloExecutor` |
+| CMD-SEED-01 | 무작위로 고르는 패턴(섞기 목록, `anystate`, `weight`, `scatter`, `spread` 무리, `hotbar()`)은 칸의 위치와 명령의 시드로 고른다. 같은 시드면 새로 읽은 패턴도 같은 칸에 같은 블록 상태를 내고, 여러 스레드로 나눠 처리하거나 처리 순서를 섞어도 결과가 같다. `cycle(...)`는 x+y+z 순서로 돌아간다 | `PatternDeterminismTest`, `FawePatternSyntaxTest`, `MaskPatternSyntaxTest`, `SectionHaloEditTest` | `PositionRandom`, `RandomPattern`, `WeightedPattern`, `ScatterPattern`, `SpreadPattern`, `HotbarPattern`, `CyclePattern`, `SessionPatternContext`, `SectionHaloExecutor` |
 | CMD-SEED-02 | 편집·도형 명령은 `seed=<정수>`를 받아 무작위 패턴에 그 시드를 준다. 같은 시드로 다시 실행하면 같은 결과가 나온다. 주지 않으면 명령마다 새 시드를 뽑아 붙은 두 명령이 같은 무늬를 되풀이하지 않고, 쓴 시드는 `WorldEditCommands`의 `seed()`로 남는다. 정수가 아니면 거절한다 | `CommandSeedTest` | `WorldEditCommands`, `CommandExecutionHelper`, `OptionsArgument`, `ShapeCommandExecutor` |
 | CMD-SEED-03 | 패턴·마스크 패키지는 공유되거나 시드 없는 난수(`ThreadLocalRandom`, `Math.random`, 인자 없는 `new Random()`)를 쓰지 않는다 | `staticAudit` | `gradle/conventions/static-audit.gradle.kts` |
 | CMD-SEED-04 | 확률 마스크 `chance(...)`(`PercentMask`)는 칸의 위치와 편집의 시드로 칸을 고른다. 같은 `seed=`면 같은 칸을 고르고, 같은 편집 안의 무작위 패턴과 같은 시드를 쓴다 | `NeighbourReadOrderTest`, `pattern.seed_repeats` | `PercentMask`, `MaskBinding`, `WorldEditCommands`, `ReplaceSelectionCommand`, `MaskedPattern` |
@@ -170,7 +170,7 @@
 | CMD-EDIT-LIGHT-PLACE-03 | `preview=true`는 월드를 바꾸지 않고 광원 수·하한·밝힐 수 없는 칸만 보여 준다. 빛을 내지 않는 블록, `mount=on`에 빛을 막는 블록, `mount=flush`에 꽉 찬 불투명 블록이 아닌 블록은 거절한다 | 수동 | `LightPlacement`, `EditCommandExecutors` |
 | CMD-EDIT-LIGHT-PLACE-04 | 광원 배치는 한 번의 편집으로 기록되어 되돌릴 수 있고, 빛은 다른 편집과 같은 경로로 갱신되어 바닐라로 같은 블록을 놓은 결과와 빛이 같다 | `light.place_meets_target` | `LightPlacement`, `SessionEditRunner` |
 | CMD-EDIT-LIGHT-DARK-01 | `edit light dark [side=] [target=] [cells=] [box=]`은 지금 게임의 블록 빛으로 목표보다 어두운 칸을 세고 표시한다 | 수동 | `LightPlacement`, `EditCommandExecutors` |
-| CMD-EDIT-25 | `edit regenerate`은 선택 영역을 월드 시드로 처음 지형으로 되돌린다 | `edit.regen_restores_terrain` | `EditCommandExecutors`, `EditCommands` |
+| CMD-EDIT-25 | `edit regenerate`은 선택 영역을 월드 시드로 처음 지형으로 되돌린다. 작업 대기열에서 청크 하나씩 만들며(최대 64청크), 그동안 서버는 멈추지 않는다. 바꾼 칸 수는 끝났을 때 알린다 | `edit.regen_restores_terrain`, 수동 | `RegenEngine`, `EditCommandExecutors`, `EditCommands` |
 
 #### 7. 변형 및 교환 (Deform / Swap / Remap)
 
@@ -191,8 +191,8 @@
 | CMD-NEAR-04 | `near extinguish` `[반경, 기본 40] [at=x,y,z] [mask=]`는 주변 불을 끈다 | `util.extinguish` | `UtilSubcommandExecutors`, `UtilCommands` |
 | CMD-NEAR-05 | `near remove mobs [반경] [armorstands=true] [at=x,y,z]`는 적대적 몹(`armorstands=true`면 갑옷 거치대까지)을 없애고, `near remove entity <종류> [반경] [at=x,y,z]`는 지정 엔티티를 없앤다. 반경 생략 시 서버 `maxSearchRadius`를 쓴다. 전리품은 나오지 않고 `/bp history undo` 한 번으로 돌아온다 | `entities.remove_undo` | `UtilEntityCleanupHandler`, `UtilCommandExecutor`, `EntityHistory` |
 | CMD-NEAR-07 | `near flora/forest/pumpkins`는 중심 위치(생략 시 플레이어, `at=x,y,z`·`mask=` 지원) 주변 작업량 반경 안에 식물·나무·호박을 밀도만큼 놓는다 | `gen.pumpkins` | `UtilCommands`, `FeatureScatter`, `ShapeCommandExecutor` |
-| CMD-NEAR-08 | `near replace`에서 `existing()`과 `!air()`는 모든 공기 변종을 제외한다. 원본 필터 또는 대안 목록에 단독 `*`가 있으면 치환 전에 거절하고 `existing()`을 안내한다 | `UtilEditEngineTest` | `UtilEditEngine`, `UtilCommandExecutor` |
-| CMD-NEAR-09 | 브러시로만 있던 지형 연산(`erode` `raise` `lower` `flatten` `dilate` `gravity` `pull` `morph` `scatter` `splatter` `layer`)은 `near <연산> <반경> … [at=] [mask=]`으로도 부를 수 있고(`layer`는 `mid=`/`base=` 포함), 같은 브러시를 그 점(생략 시 선 자리)에서 한 번 실행한다. `near sculpt`·`near dress`·`near biome`도 브러시 반경 한도를 쓰며, 반경이 서버의 브러시 한도보다 크면 한도를 적어 거절한다 | `OptionsSiblingOrderingTest` | `NearBrushCommands`, `BrushApplyExecutor`, `NearSculptCommandHandler`, `Clentaminator`, `EditLimits` |
+| CMD-NEAR-08 | `near replace`에서 `notair()`와 `!air()`는 모든 공기 변종을 제외한다. 원본 필터 또는 대안 목록에 단독 `*`가 있으면 치환 전에 거절하고 `notair()`를 안내한다 | `UtilEditEngineTest` | `UtilEditEngine`, `UtilCommandExecutor` |
+| CMD-NEAR-09 | 브러시로만 있던 지형 연산(`erode` `raise` `lower` `flatten` `fillgaps` `gravity` `pull` `morph` `scatter` `layer`)은 `near <연산> <반경> … [at=] [mask=]`으로도 부를 수 있고(`layer`는 `mid=`/`base=` 포함), 같은 브러시를 그 점(생략 시 선 자리)에서 한 번 실행한다. `near sculpt`·`near dress`·`near biome`도 브러시 반경 한도를 쓰며, 반경이 서버의 브러시 한도보다 크면 한도를 적어 거절한다 | `OptionsSiblingOrderingTest` | `NearBrushCommands`, `BrushApplyExecutor`, `NearSculptCommandHandler`, `Clentaminator`, `EditLimits` |
 
 #### 월드 (`world`)
 
@@ -219,7 +219,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-PAT-03 | 패턴은 `clipboard()`(오프셋 인자 가능), `existing()`(지금 블록 유지), `hand()`, `offhand()`, `pos1()`(명령을 내린 때의 첫 점의 블록, 상태와 데이터까지), `biomesurface()`, `surfacelayer(겹,패턴)`, `noise(종류,목록,size=,seed=)` 등 함수 문법을 받는다. `hand([facing=east])`처럼 상태를 덧씌울 수 있고, 들거나 정한 블록이 없으면 있던 블록을 그대로 둔다. `keep(#태그)`는 태그의 블록으로 바꾸되 있던 상태를 지킨다 | `MaskPatternSyntaxTest`, `pattern.fawe_shade_biome_radius`, `pattern.offhand_and_pos1` | `PatternParser`, `PatternFunctions`, `HandPattern`, `PatternBindings` |
+| CMD-PAT-03 | 패턴은 `clipboard()`(오프셋 인자 가능), `same()`(지금 블록 유지), `hand()`, `offhand()`, `pos1()`(명령을 내린 때의 첫 점의 블록, 상태와 데이터까지), `biomesurface()`, `surfacelayer(겹,패턴)`, `noise(종류,목록,size=,seed=)` 등 함수 문법을 받는다. `hand([facing=east])`처럼 상태를 덧씌울 수 있고, 들거나 정한 블록이 없으면 있던 블록을 그대로 둔다. `keep(#태그)`는 태그의 블록으로 바꾸되 있던 상태를 지킨다 | `MaskPatternSyntaxTest`, `pattern.fawe_shade_biome_radius`, `pattern.offhand_and_pos1` | `PatternParser`, `PatternFunctions`, `HandPattern`, `PatternBindings` |
 | CMD-PAT-04 | 사용자 함수는 `mask`, `pattern`, `number`, `position`, `offset`을 인자와 반환 타입으로 사용하고 뒤쪽 선택 인자에는 기본값을 적용한다. 중복 이름, 내장 이름 재정의, 잘못된 인자 수·타입과 재귀 호출은 거절한다 | `UserFunctionsTest` | `UserFunctions`, `FunctionValues`, `PatternParser`, `MaskParser` |
 | CMD-PAT-05 | 숫자 식은 사칙연산과 괄호, 오프셋은 합·차·부호 반전·정수 배율을 지원한다. x/y/z는 위치·오프셋의 성분을 숫자로 돌려준다. 숫자 자리에는 수식과 같은 상수·함수(`pi`, `sqrt(16)`, `max(2,3)`)를 쓸 수 있다(수식 엔진이 읽음). 정의되지 않은 타입 조합, 0 나누기, 유한 범위를 벗어난 결과, 위치·우연·월드를 읽는 이름(`x`, `rand`, 노이즈, `is`)과 산술에 없는 연산자(`^` 등)는 거절한다 | `UserFunctionsTest` | `ValueArithmetic`, `FunctionValues`, `ExpressionParser`, `MaskFunctions` |
 | CMD-PAT-06 | WorldEdit/FAWE 패턴 표기(`50%stone`, `#simplex[...]`, `$desert` 등)는 `/bp`에서 바꿔 쓴 표기를 보여 주며 거절되고, `we_compat`의 `wepattern` 인자만 그 표기를 변환한다. 바꿀 때 뜻이 달라지는 표기는 바꾸지 않고 거절한다(목록과 이유: [WorldEdit에서 오신 분께](../guides/user-guides/FROM_WORLDEDIT.md) 1.3) | `WorldEditNotationTest`, `FawePatternSyntaxTest`, `AliasArgsTest` | `WorldEditPatterns`, `PatternParser`, `AliasArgs` |
@@ -231,9 +231,11 @@
 | CMD-PAT-12 | `surfacepaint`가 놓는 블록은 그 자리에서 살아남는다: 아래가 빈 모래·자갈·콘크리트 가루는 사암·조약돌·콘크리트로, 위가 막히거나 물인 잔디·균사체·회백토는 흙으로, 물에 닿은 콘크리트 가루는 콘크리트로 바뀌고, 잎은 `persistent=true`로 놓인다 | `SurfacePaintTest` | `PaintPhysics`, `SurfacePaint` |
 | CMD-PAT-13 | `pick(패턴,...)`은 목록에서 하나를 비율(`weight`)에 따라 골라 편집 전체에 쓴다. 같은 시드면 같은 것을 고른다 | `PickPatternTest` | `PickPattern`, `PatternFunctions` |
 | CMD-PAT-24 | 패턴으로 놓는 잎은 시들지 않는다(`persistent=true`). `[persistent=false]`를 직접 쓰면 그대로 놓는다. 상태를 유지하며 종류만 바꾸는 패턴과 복사·이동·되돌리기는 원래 잎의 값을 지키고, 나무 생성 도구는 자연 잎을 놓는다 | `PlacedLeavesTest` | `PatternParser`, `PaintPhysics`, `HandPattern`, `HotbarPattern` |
+| CMD-PAT-25 | `surfacelayer(겹,패턴)`은 바닥(굴 바닥 포함)의 맨 위 블록부터 아래로 `겹`칸에만 패턴을 놓는다. 공기 칸과 더 깊은 블록은 그대로다 | `PatternCellsTest` | `SurfaceLayerPattern` |
+| CMD-PAT-26 | `cycle(a,b,…)`은 목록을 `x+y+z` 순서로 번갈아 놓는다. `cycle2d(…,x=,z=)`와 `cycle3d(…,x=,y=,z=)`는 준 크기의 타일마다 번갈아 놓는다. 놓는 순서와 상관없이 좌표로 정한다. WorldEdit 표기 `#linear`, `#l2d`, `#l3d`는 같은 블록을 놓는다 | `FawePatternSyntaxTest`, `PatternCellsTest` | `CyclePattern`, `PatternFunctions`, `WorldEditPatterns` |
 | CMD-PAT-14 | `exact(패턴,...)`은 목록의 각 항목에 비율(`weight`)대로 정확한 칸 수를 준다. 마스크와 선택 모양까지 거친, 실제로 쓰는 칸만 센다. 나누어떨어지지 않으면 최대 잔여법이다(1:1:1에 10칸이면 4, 3, 3). 어느 칸이 무엇을 받는지는 칸의 위치와 시드로만 정해져 처리 순서와 무관하다. 다른 패턴 안에 있으면 자기에게 온 칸만 센다 | `ExactPatternTest`, `pattern.exact_numbered_signs` | `ExactCells`, `ExactPattern`, `WholeAreaCells`, `AsyncEditSession` |
-| CMD-PAT-15 | `exact(...)`의 개수를 지킬 수 없는 곳은 이유를 알리며 거절한다: 브러시처럼 칸마다 따로 정하는 도구, `spread` 무리·`buffer`·`noaxis`와 다른 `exact` 안, `mask transform`이 켜진 편집, 200만 칸이 넘는 편집. 거절된 편집은 아무것도 쓰지 않는다 | `ExactPatternTest` | `PatternFunctions`, `PatternParser`, `WholeAreaException` |
-| CMD-PAT-16 | `nbt(블록,'SNBT 틀',i=1..20)`은 데이터가 든 블록이다. 틀은 다른 틀과 같은 규칙으로 채우고(`$i`, `$(i)`, `$calc($i*3)`, `$$`, 따옴표는 두 번) 범위의 수마다 원소 하나가 되어(범위가 여럿이면 모든 조합, 뒤의 범위가 먼저 돈다. 뒤의 범위는 앞의 이름을 쓸 수 있다: `r=1..$f`). `where=식`을 두면 식이 0이 아닌 조합만 남는다(`where=$r!=3`, 식은 `$calc`와 같음), 놓는 방식은 둘러싼 패턴이 정한다(목록은 칸마다 무작위, `linear`는 차례로, `exact`는 하나씩). 틀 밖의 변수도 틀 안에 들어가고, 틀이 선언한 이름이 먼저다. 쓰는 데이터는 블록 엔티티 정책(CMD-PERM-02)을 거친다 | `NbtFunctionsTest`, `ValueTemplateTest`, `CommandVariablesTest`, `pattern.exact_numbered_signs` | `NbtFunctions`, `ValueTemplate`, `QuotedLiteral`, `BlockEntityPolicy` |
+| CMD-PAT-15 | `exact(...)`의 개수를 지킬 수 없는 곳은 이유를 알리며 거절한다: 브러시처럼 칸마다 따로 정하는 도구, `spread` 무리·`once`·`ignore`와 다른 `exact` 안, `mask transform`이 켜진 편집, 200만 칸이 넘는 편집. 거절된 편집은 아무것도 쓰지 않는다 | `ExactPatternTest` | `PatternFunctions`, `PatternParser`, `WholeAreaException` |
+| CMD-PAT-16 | `nbt(블록,'SNBT 틀',i=1..20)`은 데이터가 든 블록이다. 틀은 다른 틀과 같은 규칙으로 채우고(`$i`, `$(i)`, `$calc($i*3)`, `$$`, 따옴표는 두 번) 범위의 수마다 원소 하나가 되어(범위가 여럿이면 모든 조합, 뒤의 범위가 먼저 돈다. 뒤의 범위는 앞의 이름을 쓸 수 있다: `r=1..$f`). `where=식`을 두면 식이 0이 아닌 조합만 남는다(`where=$r!=3`, 식은 `$calc`와 같음), 놓는 방식은 둘러싼 패턴이 정한다(목록은 칸마다 무작위, `cycle`은 차례로, `exact`는 하나씩). 틀 밖의 변수도 틀 안에 들어가고, 틀이 선언한 이름이 먼저다. 쓰는 데이터는 블록 엔티티 정책(CMD-PERM-02)을 거친다 | `NbtFunctionsTest`, `ValueTemplateTest`, `CommandVariablesTest`, `pattern.exact_numbered_signs` | `NbtFunctions`, `ValueTemplate`, `QuotedLiteral`, `BlockEntityPolicy` |
 | CMD-PAT-17 | `nbt`는 놓기 전에 거절한다: 따옴표 없는 데이터(고친 형태를 보여 줌), 모르는 이름, 모두 합쳐 4096개가 넘는 범위, 두 번 쓴 범위 이름, 남는 조합이 없는 `where`, 범위 없는 `where`, 데이터가 없는 블록, 그 블록에 없는 데이터 이름(가까운 이름을 제안). 종류를 모르는 모드 블록의 데이터 이름은 검사하지 않는다 | `NbtFunctionsTest`, `pattern.exact_numbered_signs` | `NbtFunctions`, `FabricBlockInfo`, `BlockEntityPolicy` |
 | CMD-PAT-18 | `sign(표지판,'첫 줄',...,'넷째 줄',i=1..20)`은 앞면 글이 든 표지판이다. 줄은 그냥 글이고 `nbt`와 같은 틀이다. 따옴표 안의 공백과 대문자는 어느 편집·도형 명령에서도 그대로다 | `NbtFunctionsTest`, `CommandCaseTest`, `pattern.exact_numbered_signs` | `NbtFunctions`, `CommandWords` |
 | CMD-PAT-19 | `spaced(거리,패턴)`은 고른 칸끼리 `거리`(블록, 1~1000, 소수 가능)보다 가깝지 않게 흩뿌리고 나머지 칸은 그대로 둔다. `spaced2d`는 가로(x·z) 거리만 재어 기둥째 고르므로 땅 위에 놓는 것에 쓴다. 어느 칸인지는 위치와 명령 시드로만 정해져 순서와 스레드에 상관없이 같다 | `SpacedPatternTest`, `PatternDeterminismTest` | `SpacedPattern`, `PatternFunctions`, `PositionRandom` |
@@ -254,6 +256,10 @@
 | CMD-MASK-06 | `regex('…')`는 네임스페이스를 포함한 블록 ID 전체를 Java 정규식으로 검사한다. 식 속 연산자는 정규식 뜻으로 읽고 잘못된 식은 거절한다. FAWE의 블록 ID 정규식 마스크는 호환 입력에서 표준 함수로 변환한다 | `MaskTest`, `AliasArgsTest` | `BlockIdRegexMask`, `MaskFunctions`, `WorldEditMasks` |
 | CMD-MASK-07 | 이웃을 세는 마스크는 `beside`(옆 4칸), `touching`(면이 닿는 6칸), `around`(모서리와 꼭짓점까지 26칸)이고 뒤에 개수 범위를 붙인다(생략하면 하나 이상). `near(마스크,거리)`는 맞는 블록이 거리(1~10블록, 직선) 안에 있는 칸이며 맞는 칸 자신도 든다. 편집이 쓰기 전의 블록으로 판단한다 | `MaskTest`, `NeighbourReadOrderTest`, `command.list_file` | `AdjacentMask`, `NearMask`, `MaskFunctions` |
 | CMD-MASK-08 | 화면과 기록에 보이는 마스크 글은 문법의 표준형이다: 그대로 다시 읽으면 같은 마스크가 된다(`above(stone)`, `y(60..70)`, `offset(1,-2,3,stone)`) | `MaskTest` | `Mask`, `CompositeMask`, `MaskParser` |
+| CMD-MASK-09 | `brightness(범위[,sky])`는 편집하기 전의 블록 빛이나 하늘 빛(`sky`)으로 칸을 고른다: 편집이 놓는 빛은 자기 마스크를 바꾸지 않는다. 밝기를 알 수 없는 칸은 고르지 않는다. 옛 밝기는 기억하지 않으므로 200만 칸이 넘게 바꾸는 편집은 아무것도 쓰지 않고 거절한다 | `BrightnessEditTest`, `MaskCellsTest`, `mask.brightness_rooms` | `BrightnessMask`, `PreEditWorldView`, `AsyncEditSession`, `FabricWorldAccess` |
+| CMD-MASK-10 | `region()`은 내 선택 영역 안의 칸이다. 선택이 없으면 `!region()`을 포함해 그 마스크를 쓰는 명령, 붓질, 도구 클릭이 쓰기 전에 거절되고 선택이 없다고 알린다. 플레이어 없이 실행되면 아무 칸도 고르지 않는다. 패턴 안의 마스크도 같은 선택을 읽는다 | `MaskCellsTest`, `PatternCellsTest` | `SelectionRegionMask`, `MaskBinding`, `MaskedPattern`, `SessionEditRunner`, `BrushApplyExecutor`, `ToolTrace` |
+| CMD-MASK-11 | 이웃을 보는 마스크(`surface`, `wall`, `underground`, `beside`, `touching`, `around`, `near`, `above`, `below`, `angle`, `surfaceangle` 등)에게 월드 맨 아래층 밑은 공기가 아니고, 맨 위층 위는 공기다. 불러오지 않은 청크는 불러와서 읽는다 | `MaskCellsTest`, `MaskCombinationTest` | `MaskBinding`, `WorldAccess`, `SurfaceMask`, `AdjacentMask` |
+| CMD-MASK-12 | `bend(범위)`는 경사가 꺾이는 정도로 칸을 고른다(오르막이 시작되면 0보다 크고, 꺾여 내려가면 0보다 작다). `peaks(범위)`는 양쪽이 모두 낮은 봉우리, `pits(범위)`는 양쪽이 모두 높은 구덩이이고, 둘 다 수는 0 이상이며 끝을 생략할 수 있다(`peaks(1..)`). 평평한 땅은 어느 쪽도 아니다. FAWE의 `#extrema[a][b]`는 부호와 끝 값의 뜻을 그대로 지킨다 | `FaweMaskSyntaxTest`, `MaskCellsTest` | `SlopeMask`, `MaskFunctions`, `WorldEditMasks` |
 
 ### 도형과 지형 생성
 
@@ -349,7 +355,7 @@
 |----|------|------|-----------|
 | CMD-GEN-09 | `generate image <파일> [폭 1~256] [wall=true] [dither=] [palette=] [map=] [at=]`은 그림을 콘크리트·양털·테라코타(`//gtexture`로 좁힌 것만)로 보는 방향 앞에 눕히거나(기본) 세운다. 폭을 생략하면 픽셀마다 한 칸이고, 줄일 때는 칸에 드는 픽셀의 평균색을 쓴다. 절반 넘게 투명한 칸은 비운다. `at=`은 왼쪽 아래 칸이 놓일 자리다 | `BlockPictureTest`, `gen.image_in_blocks` | `ImageBlocks`, `BlockPicture`, `ImagePalette` |
 | CMD-GEN-10 | 그림의 `dither=`는 블록에 없는 색을 만드는 방식이다: `none`(기본, 가장 가까운 블록 하나), `blue`(고르게 흩음), `bayer`(규칙 무늬), `diffuse`(모자란 색을 옆 칸으로 넘김). `tool brush image`도 같은 값을 받으며, 같은 그림·크기·설정이면 결과가 같다 | `BlockPictureTest`, `gen.image_dithered` | `BlockPicture`, `ImageBlocks`, `ImageBrush` |
-| CMD-GEN-11 | 그림의 `palette=<마스크>`는 쓸 블록을 고른다: 꽉 찬 건축 블록 중 마스크에 맞는 것을 모두 쓰고(기본 세 블록군 밖도 된다), 하나도 없으면 아무것도 놓지 않고 알린다. `tool brush image`도 같다 | `ImageBrushTest`, `gen.image_for_a_map` | `ImagePalette`, `ImageBlocks`, `ImageBrush` |
+| CMD-GEN-11 | 그림의 `palette=<마스크>`는 쓸 블록을 고른다: 꽉 찬 건축 블록 중 마스크에 맞는 것을 모두 쓰고(기본 세 블록군 밖도 된다), 하나도 없으면 아무것도 놓지 않고 알린다. 위치, 상태, 선택 영역, 플레이어를 보는 마스크는 다른 마스크와 묶거나 부정해도 놓기 전에 거절한다. `tool brush image`와 `mask texture`도 같다 | `ImageBrushTest`, `PaletteMaskTest`, `gen.image_for_a_map`, `mask.tags_in_edit_and_palette` | `ImagePalette`, `Mask`, `ImageBlocks`, `ImageBrush` |
 | CMD-GEN-12 | `generate image … map=flat`은 지도에 보이는 색으로 고르고 그림 위쪽을 북쪽으로 눕힌다. `map=steps`는 북쪽 칸보다 높으면 밝고 낮으면 어두운 지도의 명암까지 높낮이로 만들며, 가장 낮은 높이로 쌓는다. 둘 다 첫 줄의 명암을 맞출 기준 줄을 북쪽에 하나 더 놓고, `at=`은 그 줄 바로 남쪽의 북서쪽 칸이다. `wall=true`와 함께 쓸 수 없고, 월드 높이를 넘으면 거절한다 | `MapArtTest`, `gen.image_for_a_map` | `MapArt`, `ImageBlocks`, `PlatformBlockInfo` |
 | CMD-GEN-08 | `near biome <바이옴> <반경 0~64> [at=]`은 플레이어(또는 `at=`의 점) 둘레 원 안의 바이옴을 바꾼다. 선택 영역 전체는 `edit biome set`이다 | 수동 | `ShapeCommandExecutor`, `GenTerrainCommandHandler`, `GenExecutionHelper` |
 
@@ -357,7 +363,10 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-GEN-CURVE-01 | `generate path point [점]`은 플레이어별 점을 더하고(`list`·`clear`), `generate path line <패턴> [장력 0~1] [두께]`는 점들을 잇는 곡선을, `generate path surface <smart·flat·bezier·catmull> <패턴> [두께]`는 점들을 지나는 면을 만든다. 둘 다 `points=x,y,z;...`(32개까지)로 저장된 점 대신 준 점을 쓰며, GUI 경로·면 도구는 자기 점을 이렇게 넘긴다 | `GenPathPointsTest`, `EditorOpCommandTest` | `CurveCommandHandler`, `GenPathCommandHandler`, `EditorOpActionDispatcher` |
+| CMD-GEN-CURVE-01 | `generate path point [점]`은 플레이어별 점을 더하고(`list`·`clear`), `generate path line <패턴> [장력 0~1] [두께]`는 점들을 잇는 곡선을, `generate path surface <smart·flat·bezier·catmull> <패턴> [두께]`는 점들을 지나는 면을 만든다. 둘 다 `points=x,y,z;...`(32개까지)로 저장된 점 대신 준 점을 쓰며, GUI 경로·면 도구는 자기 점을 이렇게 넘긴다. 한 번에 바꿀 수 있는 수를 넘는 면은 만들지 않고 그 수를 알린다 | `CurveLimitTest`, `GenPathPointsTest`, `row.path`, `tool.modelling_surfaces` | `CurveCommandHandler`, `GenPathCommandHandler`, `PathLineBuilder` |
+| CMD-GEN-CURVE-02 | `generate path line`에 `width=5`(1~128)를 주면 납작한 길이 되고, `width=7..3`은 처음 7칸에서 끝 3칸으로 고르게 바뀐다. 이때 두께는 표면에서 아래로 내려가는 깊이다(0과 1은 한 겹). `ground=true`는 점에서 가장 가까운 땅에서 시작해 땅을 따라가며 맨 위 블록을 바꾸고 그 위의 식물을 치운다. 점에서 64칸 안에 땅이 없는 곳은 비워 둔다. `smooth=true`는 같은 재료의 반 블록과 계단이 있을 때 높이 차이를 그것으로 잇는다. 둘만 쓰고 너비가 없으면 3칸이다. `mask=`와 플레이어의 마스크를 지키고, 한 번에 바꿀 수 있는 수를 넘으면 아무것도 바꾸지 않는다. 점 사이 거리만으로 넘을 것이 분명하면 계산하지 않고 바로 거절한다 | `PathSurfaceTest`, `PathRibbonTest`, `CurveLimitTest`, `GenPathPointsTest`, `gen.path_flat_on_ground`, `row.path_flat` | `PathSurface`, `PathRibbon`, `PathLineBuilder`, `SmoothTop`, `GroundColumn`, `PlannedEdit` |
+| CMD-GEN-CURVE-03 | `gradient(path,패턴,...)`은 길의 처음에서 끝으로 섞는다(`-path`는 반대로). `generate path line`에서만 쓸 수 있고 다른 곳에서는 그 이유를 알리며 거절한다 | `GradientPatternTest`, `PathSurfaceTest`, `gen.path_flat_on_ground` | `GradientPattern`, `PatternFunctions`, `PathLineBuilder` |
+| CMD-GEN-PLAN-01 | `generate path line`·`generate path surface`·`generate slope`는 플레이어의 작업 대기열에 들어가고 서버 스레드 밖에서 계산한다. 계산하는 동안 다른 명령이 기다리지 않고, 진행 상황이 보이며, `system job cancel`로 멈춘다. 놓기 전에 멈추면 아무것도 바뀌지 않는다 | `gen.path_cancelled` | `PlannedEdit`, `EditJob`, `FabricChunkAccessHelper` |
 | CMD-GEN-SLOPE-01 | `generate slope <너비> [패턴]`은 선택의 두 점(또는 `points=x,y,z;x,y,z`)의 땅을 잇는 비탈을 만든다. 표면보다 낮은 땅은 메우고 높은 땅은 깎으며, `fill=false`와 `cut=false`로 하나씩 끈다. 옆면은 높이 1칸마다 `sides=`칸(0~8, 기본 1, 0은 수직) 밖으로 나가다 원래 땅과 만나면 끝난다. 패턴이 없으면 그 땅의 층(잔디·흙·돌)을 그대로 쓰고, 패턴은 비탈의 표면에만 쓴다. `smooth=true`는 같은 재료의 반 블록과 계단이 있을 때 그것으로 표면을 다듬는다. 전체가 되돌리기 한 번이고, 한 번에 바꿀 수 있는 수를 넘으면 아무것도 바꾸지 않고 그 수를 알린다 | `TerrainSlopeTest`, `SmoothTopTest`, `gen.slope_fills_and_cuts` | `TerrainSlope`, `SlopePlane`, `SmoothTop`, `GenSlopeCommandHandler` |
 | CMD-GEN-SLOPE-02 | 땅을 찾을 때 식물, 나무, 물, 공기는 땅이 아니다. 이 기준은 한곳에 있고 땅을 따라가는 명령이 함께 쓴다 | `GroundColumnTest`, `TerrainSlopeTest` | `GroundColumn`, `TerrainSlope` |
 
@@ -443,16 +452,19 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-HISTORY-01 | `history undo`/`redo`는 마지막 작업(선택 영역 변경 또는 블록 편집)을 되돌리고, 편집이 아직 돌거나 대기 중이면 그 편집을 되돌린다 | `history.undo_big_chunk_edit`, `HistoryServiceImplTest` | `UnifiedHistoryHandler`, `HistoryCommands` |
+| CMD-HISTORY-01 | `history undo`/`redo`는 한 번에 한 단계씩, 블록 편집과 선택 영역 변경을 한 순서로 거슬러 간다. 편집 뒤에 선택 영역을 여러 번 바꿨어도 그 변경을 하나씩 되돌린 다음 그 편집을 되돌리고, `redo`는 같은 순서로 돌아온다. `undo 3`은 세 단계다. 편집이 아직 돌거나 대기 중이면 그 편집을 되돌린다 | `HistoryStepsTest`, `JobsAheadTest`, `history.undo_through_selection`, `history.undo_big_chunk_edit`, `HistoryServiceImplTest` | `UnifiedHistoryService`, `UnifiedHistoryHandler`, `HistorySteps`, `HistoryCommands` |
 | CMD-HISTORY-02 | `history undo [1~1000]` 또는 `history undo <auto/block/selection/clipboard/tool/all> [1~1000]`는 그 종류를 그 횟수만큼 되돌리고, 모르는 종류는 거절한다 | `edit.section_fill_undo`, `OptionsSiblingOrderingTest` | `UnifiedHistoryHandler`, `HistoryCommands` |
 | CMD-HISTORY-03 | 여러 사람이 같은 칸을 고쳤을 때 `undo`는 자기 편집만 없던 일로 한다: 뒤에 다른 사람이 바꾼 칸은 그대로 두고, 그 사람이 나중에 되돌리면 두 편집 전 블록이 돌아온다. `redo`는 지금 하는 새 편집처럼 그 칸을 덮어쓰고, 다시 `undo`하면 덮어쓴 칸이 다른 사람의 블록으로 돌아온다. 남겨 두거나 덮어쓴 칸이 있으면 그 수를 알린다 | `CrossSourceUndoTest` | `HistoryServiceImpl`, `HistoryCommandHandler`, `ShapeCommandExecutor` |
 | CMD-HISTORY-15 | 되돌릴 수 있는 편집 수(`historyMaxUndoCount`, 기본 20)를 넘으면 가장 오래된 편집 하나만 잊는다. 남은 편집은 디스크로 옮겨진 것도 모두 되돌릴 수 있고, 한도를 바꾸고 설정을 다시 읽으면 바로 적용된다 | `HistoryStorageModeTest` | `HistoryServiceImpl`, `BuildPaliCoreFabricMod` |
-| CMD-HISTORY-04 | `history rollback <플레이어>`는 그 플레이어의 편집만 없던 일로 한다: 그 뒤에 다른 사람이 바꾼 칸은 남기고 그 수를 알리며, 그 편집들 사이에 다른 사람이 바꾼 칸은 그 사람의 블록으로 돌린다 | `CrossSourceUndoTest`, `history.rollback_radius` | `HistoryServiceImpl`, `HistoryRollback` |
+| CMD-HISTORY-21 | 이미 같은 블록이 있던 칸에 다시 놓은 것도 그 사람의 편집이다(다른 사람의 되돌리기나 다시 하기가 닿을 수 있는 곳에서): CMD-HISTORY-03처럼 먼저 사람의 `undo`에 남고, 둘 다 되돌리면 두 편집 전 블록이 돌아온다. 쓰는 방법(설정, 바꾸기, 벽, 도형, 브러시, 붙여넣기, 스케매틱)과 크기, 서버 재시작과 무관하다. 지형 브러시(부드럽게, 섞기, 당기기)가 모양을 바꾸지 않고 둔 칸은 편집한 것으로 치지 않는다. 그런 칸만 있는 편집도 되돌리기 한 단계이고, 알리는 수는 바뀐 칸만 센다 | `SameBlockUndoTest`, `history.same_block_routes` | `KeptCells`, `OthersReach`, `HistoryServiceImpl`, `HistoryAwareBatchQueue` |
+| CMD-HISTORY-04 | `history rollback <플레이어>`는 그 플레이어의 편집만 없던 일로 한다: 그 뒤에 다른 사람이 바꾼 칸은 남기고 그 수를 알리며, 그 편집들 사이에 다른 사람이 바꾼 칸은 그 사람의 블록으로 돌린다. `rollback job`은 내 작업 하나만 그렇게 하고, 그 뒤에 나나 다른 사람이 바꾼 칸은 남긴다 | `CrossSourceUndoTest`, `RollbackPlanTest`, `history.rollback_radius` | `RollbackPlan`, `HistoryServiceImpl`, `HistoryRollback` |
 | CMD-HISTORY-16 | 편집은 한 차원에 속한다: 다른 차원에서 `undo`·`redo`해도 편집한 차원의 블록이 돌아오고 지금 차원은 그대로다. 같은 좌표라도 다른 차원에서 한 남의 편집은 겹친 것으로 보지 않는다. `history rollback`·`find`·`rerun`은 지금 차원의 편집만 다룬다 | `HistoryDimensionTest`, `history.other_dimension` | `ChangeSetImpl`, `HistoryServiceImpl`, `FabricWorldAccess`, `HistoryRollback` |
 | CMD-HISTORY-17 | 편집 중에 차원을 옮기면 편집은 시작한 차원에서 끝까지 간다. 편집 중에 나가면 편집은 끝까지 가고, 서버가 켜져 있는 동안 다시 들어오면 되돌릴 수 있다. 조형 붓질은 나가거나 차원을 옮기는 순간 거기까지가 한 번의 편집이 된다 | `history.other_dimension` | `ShapeCommandExecutor`, `HistoryAwareBatchQueue`, `ServerSculptHandler` |
 | CMD-HISTORY-18 | 디스크의 되돌리기 기록이 깨졌으면(파일마다 검사합이 있음) 그 편집은 바꾸지 않은 채 건너뛰고 설명과 파일 이름을 알린다. 다음 `undo`·`redo`는 그 앞뒤 편집으로 이어지고, 그 앞 편집은 칸마다 지금 블록을 비교해 건너뛴 편집의 블록을 덮지 않는다. 다른 사람의 깨진 기록은 내 되돌리기를 막지 않는다 | `KeptHistoryTest`, `HistoryDimensionTest`, `수동` | `HistoryServiceImpl`, `SealedFile`, `DiskBackedChangeSet`, `HistoryCommandHandler` |
 | CMD-HISTORY-19 | 서버를 다시 켜기 전에 만든 단계를 되돌리거나 다시 하거나 롤백하면 칸마다 지금 블록을 먼저 비교해, 그 편집이 남긴 블록이 그대로인 칸만 바꾸고 그 뒤에 바뀐 칸은 둔다. 알리는 블록 수는 실제로 바꾼 칸이고, 남겨 둔 칸 수도 따로 알린다. 게임이 스스로 바꾸는 상태(울타리 연결, 전원, 불빛)는 바뀐 것으로 치지 않고, 상자는 내용이 달라졌으면 바뀐 것으로 친다. 엔티티·생물 군계·빛 편집도 함께 남는다 | `KeptHistoryTest`, `수동` | `CheckedSteps`, `ShapeCommandExecutor`, `LiveBlocks`, `KeptSteps`, `HistoryServiceImpl`, `HistoryRollback`, `EntityHistory`, `BiomeEdits`, `LightEdits` |
 | CMD-HISTORY-20 | 서버가 갑자기 꺼져 월드가 기록보다 오래됐거나 일부 구역만 저장됐어도, 끝까지 되돌리면 편집 전 상태가 되고 편집이 닿지 않은 칸은 바뀌지 않는다 | `KeptHistoryTest`, `수동` | `CheckedSteps`, `HistoryStore` |
+| CMD-HISTORY-22 | 큰 되돌리기나 다시 하기가 도는 동안 그 사람의 기록을 읽거나(`history list`·`distribution`·`branch list`, `query history`) 새 편집을 기록해도 서버는 기다리지 않는다: 목록은 되돌리기 전 상태이고, 그사이의 편집은 되돌리기 뒤에 순서대로 들어간다. `rollback`과 `branch use`, 외부 프로그램의 되돌리기는 앞선 작업이 끝난 뒤 실행한다. 서버를 끄면 도는 되돌리기를 기다려 모두 저장한다 | `HistoryDuringUndoTest` | `HistoryServiceImpl`, `HistoryPersistence`, `HistoryCommands`, `FabricMcpWorldAccess` |
+| CMD-HISTORY-23 | `history rollback`·`rerun`·`rollback job`은 되돌리기처럼 내 다음 작업으로 돈다: 계산하는 동안 서버는 멈추지 않고, 진행과 취소, 땅 보호가 되돌리기와 같다. 먼저 낸 편집이 모두 끝난 뒤 계산하고, 다 쓸 때까지 다른 편집은 기다리므로 그사이에 낸 편집은 그 위에 남는다. 서버 메모리에 비해 너무 많은 블록이면 아무것도 바꾸지 않고 반경이나 분을 줄이라고 알린다 | `RollbackPlanTest`, `history.rollback_radius`, `수동` | `ShapeCommandExecutor`, `RollbackPlan`, `HistoryRollback` |
 
 #### 스냅샷
 
@@ -503,7 +515,7 @@
 | CMD-SYS-ALIAS-05 | 별칭은 재시작 후에도 남는다 | `AliasStoreTest` | `CommandAliasRegistry`, `AliasCommands` |
 | CMD-SYS-PRESET-01 | `config/buildpali/presets/`의 팩 JSON은 별칭으로 읽히고 `custom preset list`에 나온다. 목록·정보는 권한 없이도 된다 | `CommandAliasRegistryTest`, `PresetCommandsTest` | `PresetPackCodec`, `PresetCommands`, `CommandAliasRegistry` |
 | CMD-SYS-PRESET-02 | 묶음을 끄면 그 묶음의 루트 명령(`/set`, `//set`)이 바로 없어지고, 켜면 돌아온다. 가져오기와 지우기도 같다 | `commands.we_compat_built_in` | `RootAliasCommands`, `PresetCommands`, `DynamicRootCommandManager` |
-| CMD-SYS-PRESET-03 | `we_compat`의 명령은 WorldEdit·FAWE에서 자주 쓰는 줄(`//set 50%stone,50%dirt`, `//stack 3 north -ae`, `//paste -a`)을 받아 정식 명령으로 실행하고, 실행한 정식 명령을 `output.alias_expand`에 따라 한 줄로 보여 준다 | `PresetPackManagerTest`, `commands.we_compat_built_in` | `core/logic/src/main/resources/presets/we_compat.json`, `AliasArgs`, `PlayerOutput` |
+| CMD-SYS-PRESET-03 | `we_compat`의 명령은 WorldEdit·FAWE에서 자주 쓰는 줄(`//set 50%stone,50%dirt`, `//stack 3 north -ae`, `//paste -a`)을 받아 정식 명령으로 실행하고, `/brush`의 브러시 이름이 다르면 우리 이름으로 바꾸고(`butcher`→`removemobs`, `dilate`→`fillgaps`, `populateschematic`→`scatterclipboard`, `splatter`→`scatter … cells=all edge=<반지름>`), 실행한 정식 명령을 `output.alias_expand`에 따라 한 줄로 보여 준다 | `PresetPackManagerTest`, `commands.we_compat_built_in` | `core/logic/src/main/resources/presets/we_compat.json`, `AliasArgs`, `PlayerOutput` |
 | CMD-SYS-PRESET-04 | 묶음의 이름은 플레이어 별칭에는 막힌 이름(`set` `copy` `undo`)도 루트 명령이 된다. `/bp` 뒤의 탭 완성에는 루트 명령으로 쓰는 묶음 이름이 나오지 않아 분류가 묻히지 않는다(실행은 된다) | `commands.we_compat_built_in` | `DynamicRootCommandManager`, `AliasCommands` |
 
 #### 사용자 정의 매개변수 (`$변수`)
@@ -536,7 +548,10 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-SYS-JOB-01 | `system job status`/`list`는 내 작업 대기열과 활성 작업을 보여 준다 | `cmd.refusals_and_sys_answers` | `JobControlCommands`, `PlayerJobControlManager` |
-| CMD-SYS-JOB-02 | `pause`/`resume`/`stop`/`cancel [id/all]`: stop은 바뀐 블록을 남기고 cancel은 되돌린다. 없는 id에는 그렇다고 답한다 | `jobs.monitor_live`, `cmd.refusals_and_sys_answers` | `PlayerJobControlManager`, `JobControlCommands` |
+| CMD-SYS-JOB-02 | `pause`/`resume`/`stop`/`cancel [id/all]`는 내 작업을 멈추거나 끝낸다. `stop`은 지금까지 놓은 블록을 남기고 그 수를 알리며, 남은 것은 되돌리기 한 단계다. 없는 id에는 그렇다고 답한다 | `EndedEditTest`, `jobs.monitor_live`, `cmd.refusals_and_sys_answers` | `PlayerJobControlManager`, `PlayerWorkQueue`, `JobControlCommands` |
+| CMD-SYS-JOB-03 | 작업을 취소하면 막 시작했든, 계산 중이든, 놓는 중이든 더 쓰지 않고, 놓은 칸을 모두 되돌린 뒤 몇 칸이었는지 알린다. 되돌리기 단계는 남지 않는다. 명령, 붙여넣기, 도구, 롤백, 재생성, 편집기의 작업 모니터가 모두 같다. 되돌리는 동안 서버는 멈추지 않고, 같은 곳의 다음 편집은 그 뒤에 쓰므로 남는다 | `EndedEditTest`, `CancelBeforeItBeganTest`, `jobs.cancel_takes_back`, 수동 | `HistoryAwareBatchQueue`, `PlayerWorkQueue`, `SessionEditRunner`, `EditJob` |
+| CMD-SYS-JOB-04 | 반복 줄이나 엔티티가 든 붙여넣기처럼 작업 여럿이 편집 하나인 것을 취소하면 앞서 끝난 작업이 바꾼 것도 되돌리고, 그사이 다른 사람이 바꾼 칸은 남긴다 | `EndedEditTest`, `jobs.cancel_takes_back` | `PlayerWorkQueue`, `HistoryServiceImpl` |
+| CMD-SYS-JOB-05 | 되돌리기와 다시 실행은 중간에 취소하거나 중지할 수 없다. 그렇다고 알리고 끝까지 간다 | `CancelBeforeItBeganTest`, `jobs.cancel_takes_back` | `PlayerWorkQueue`, `ShapeCommandExecutor` |
 
 #### 성능
 
@@ -746,7 +761,7 @@
 | CLG-PASTE-02 | `-a`를 붙이면 클립보드의 공기 칸은 건너뛰어 그 자리의 기존 블록이 남는다 | 수동 | `ClipboardEngine`, `BasicClipboardActionHandler` |
 | CLG-PASTE-03 | 지원되는 옵션으로 실행한 붙여넣기는 편집 기록에 남아 `/bp history undo` 한 번으로 블록과 엔티티를 함께 되돌릴 수 있다 | `entities.clipboard_follows_blocks` | `ClipboardEngine`, `SessionEditRunner`, `BasicClipboardActionHandler` |
 | CLG-PASTE-04 | 클립보드가 비어 있으면 붙여넣기는 아무것도 바꾸지 않고 비어 있다고 알린다 | 수동 | `ClipboardEngine`, `BasicClipboardActionHandler` |
-| CLG-PASTE-05 | 클립보드 브러시와 `populateschematic` 브러시, `schematic paste`도 클립보드에 든 엔티티를 함께 놓고, 붙여넣기마다 되돌리기 한 번으로 돌아온다. 한 번에 놓는 엔티티가 4096개(탄 것 포함)를 넘으면 블록만 놓고 알린다 | `entities.brush_and_gizmo`, `entities.files_keep_entities`, 수동(4096개) | `ClipboardEngine`, `BrushApplyExecutor`, `PopulateBrush` |
+| CLG-PASTE-05 | 클립보드 브러시와 `scatterclipboard` 브러시, `schematic paste`도 클립보드에 든 엔티티를 함께 놓고, 붙여넣기마다 되돌리기 한 번으로 돌아온다. 한 번에 놓는 엔티티가 4096개(탄 것 포함)를 넘으면 블록만 놓고 알린다 | `entities.brush_and_gizmo`, `entities.files_keep_entities`, 수동(4096개) | `ClipboardEngine`, `BrushApplyExecutor`, `ScatterClipboardBrush` |
 
 ### 크기 바꾸기 (Scale)
 
@@ -824,10 +839,10 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
 | BRG-GRAD-01 | 그래디언트 브러시는 가운데에 블록1, 가장자리로 갈수록 블록2를 놓는다 | 수동 | `GradientBrush`, `ProceduralBrushHandler` |
-| BRG-SPLAT-01 | 스플래터 브러시는 가운데에서 멀수록 낮은 확률로, 강도(0.1~1.0)에 비례해 블록을 흩뿌린다 | 수동 | `SplatterBrush`, `ProceduralBrushHandler` |
+| BRG-SCAT-01 | `scatter`(edit·near·브러시)는 땅 위 빈칸에 밀도(기본 0.3)의 확률로 놓고, `cells=all`이면 모든 칸에 놓는다. `edge=`는 바깥쪽 그 블록 수에서 옅어지고(반지름과 같으면 가운데부터), 밀도 1은 그 안쪽을 빠짐없이 칠한다 | `TerrainOperationsTest`, `OptionsSiblingOrderingTest`, `brush.scatter`, `brush.scatter_every_cell` | `TerrainScatter`, `TerrainArea`, `ScatterBrush`, `NearBrushCommands` |
 | BRG-ERO-01 | 침식 브러시(기본 3, 서버 브러시 한도 이내)는 반지름 안 지형을 깎아 낮춘다 | 수동 | `ErosionBrush`, `ProceduralBrushHandler` |
 | BRG-GRAV-01 | 중력 브러시는 반지름 안에서 떠 있는 블록을 순서를 지켜 아래 바닥까지 떨어뜨리고, 이미 바닥에 닿은 기둥은 그대로 둔다 | `GravityBrushTest` | `GravityBrush`, `ProceduralBrushHandler`, `BrushApplyExecutor` |
-| BRG-BUTCH-01 | 버처 브러시는 클릭한 곳에서 반지름 안의 적대적 몹만 없애고 블록은 바꾸지 않는다 | 수동 | `BrushApplyExecutor`, `ButcherBrush` |
+| BRG-BUTCH-01 | 몹 지우기 브러시(`tool brush removemobs`)는 클릭한 곳에서 반지름 안의 적대적 몹만 없애고 블록은 바꾸지 않는다 | 수동 | `BrushApplyExecutor`, `RemoveMobsBrush` |
 | BRG-EXT-01 | 소화 브러시는 반지름 안의 불과 영혼 불만 없앤다 | 수동 | `ExtinguishBrush`, `ProceduralBrushHandler` |
 | BRG-FILL-01 | 채우기 브러시는 반지름 안 각 열에서 표면 아래로 깊이만큼의 빈 칸을 재료로 채운다 | 수동 | `FillBrush`, `ProceduralBrushHandler` |
 | BRG-LINE-01 | 직선 브러시는 첫 클릭에서 아무것도 놓지 않고 시작점을 기억하며, 다음 클릭에서 두 점 사이에 직선을 놓는다 | 수동 | `LineBrush`, `ProceduralBrushHandler` |
@@ -914,6 +929,9 @@
 | ADM-MOD-01 | WorldEdit과 함께 설치하면 WorldEdit이 이미 가진 명령 이름의 BuildPali 별칭은 루트 명령으로 등록하지 않고 `/bp <이름>`으로만 실행된다 | 수동 | `DynamicRootCommandManager` |
 | ADM-MOD-02 | Litematica가 저장한 `.litematic`을 3D I/O 모듈이 블록 상태와 상자 내용까지 읽는다 | `schem.reads_real_litematic` | `LitematicIO` |
 | ADM-MOD-03 | BuildPali가 저장한 `.nbt`는 게임의 구조물 코드가 블록 방향과 상자 내용을 유지해 놓는다 | `schem.vanilla_places_our_nbt` | `SchematicManagerState` |
+| ADM-MOD-04 | 모드가 없는 클라이언트에는 BuildPali 메시지를 보내지 않는다. 모드가 있는지는 그 클라이언트가 받을 수 있다고 알린 것으로만 판단한다 | `staticAudit`, 수동 | `ModClients` |
+| ADM-MOD-05 | 서버가 보내는 글은 모드가 없는 클라이언트에서 번역 키가 아니라 서버의 말로 보인다. AI 접속 안내는 `buildpali.ai` 권한이 있는 플레이어에게만 나온다 | `staticAudit`, 수동 | `LocalizationService`, `BuildPaliAiFabricMod` |
+| ADM-MOD-06 | 결과를 에디터로만 볼 수 있는 명령(`/bp system gui`, `/bp schematic verify`)은 모드가 없는 플레이어에게 모드가 필요하다고 답하고 아무것도 하지 않는다 | 수동 | `ModClients`, `SysCommands`, `SchematicCommands` |
 
 ### 로그
 

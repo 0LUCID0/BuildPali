@@ -5,6 +5,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.EditorBrushActionDispa
 import dev.buildpali.core.platform.fabric.v1_21_1.network.*;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.*;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.ServerSculptHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionFilter;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionSyncService;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerConfigurationNetworking;
@@ -71,8 +72,7 @@ final class BuildPaliNetworking {
      */
     private static void registerFromClients(Logger logger) {
         ClientPackets.register(VisualizerHandshakePayload.ID, VisualizerHandshakePayload.CODEC,
-            ClientPackets.Access.own("mark as a player with the mod"), 4, 0.5, (player, payload) -> {
-                VisualizerNetworkHandler.markPlayerAsMod(player.getUuid());
+            ClientPackets.Access.own("ask for what the player may do"), 4, 0.5, (player, payload) -> {
                 PermissionSyncService.sendTo(player, true);
                 logger.debug("Visualizer handshake from {} (v{}, ts={}, flags={})",
                     player.getName().getString(), payload.version(), payload.timestamp(), payload.flags());
@@ -121,6 +121,7 @@ final class BuildPaliNetworking {
             CompassService.forget(handler.getPlayer().getUuid());
             EditorBrushActionDispatcher.forget(handler.getPlayer().getUuid());
             LastToolEdit.forget(handler.getPlayer().getUuid());
+            SelectionFilter.forget(handler.getPlayer().getUuid());
             ServerSculptHandler.flushPlayerStroke(handler.getPlayer().getUuid());   // to undo when they are back
         });
     }

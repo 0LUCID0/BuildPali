@@ -85,8 +85,9 @@ def said(p, line, seconds=1.0):
 
 
 def refused(answers):
-    """The game hides a command its player may not use: it is unknown to them, in survival with the reason."""
-    return any("command.unknown" in a or "buildpali.survival" in a or "Unknown or incomplete command" in a for a in answers)
+    """The game hides a command its player may not use: it is unknown to them, in survival with the reason. Somebody else's
+    alias is no alias to a player without the right over it."""
+    return any("command.unknown" in a or "buildpali.survival" in a or "No alias named" in a or "Unknown or incomplete command" in a for a in answers)
 
 
 def lp(s, line):
@@ -102,6 +103,7 @@ def luckperms(s):
         if theirs:
             said(ann, "custom alias add anns edit set stone")
         lp(s, f"user Nora permission set buildpali.custom {str(node in INSIDE_CUSTOM).lower()}")
+        time.sleep(2.2)
         if not refused(said(p, line)):
             wrong.append(f"{node} open to anyone: {texts(p)[-3:]}")
         lp(s, f"user Nora permission set {node} true")
@@ -418,6 +420,15 @@ def cost(s, name, claim=None):
             answer = [size for name_, size in bea.mod_messages[before:] if name_.endswith("protection_preview")]
             print(f"     {name}: look at {side} cubed: longest wait {worst} ms, answer {answer} bytes", flush=True)
             time.sleep(0.3)
+    time.sleep(1)
+    before = len(bea.mod_messages)
+    for _ in range(40):   # a changed client: the largest box, forty times in two seconds
+        bea.payload(base.WIRE + "editor_action", b"".join(map(pack_string, ("protection", "query", "", "64,64,64")))
+                    + struct.pack(">ii", 3, 3) + packed(0, 130, 0) + pack_string(""))
+        time.sleep(0.05)
+    time.sleep(1)
+    answers = [size for name_, size in bea.mod_messages[before:] if name_.endswith("protection_preview")]
+    check(f"{name}.a_flood_of_looks_is_held", 2 <= len(answers) <= 11 and max(answers) <= 48 ** 3 // 8 + 20, answers)
     bea.close()
     time.sleep(1)
 
@@ -465,6 +476,111 @@ def biomes(s, name, claim, unclaim):
     unclaim(ann)
     ann.close()
     bea.close()
+    time.sleep(1)
+
+
+def cost_opac(s):   # Ann's land is one chunk inside the edit and the look
+    cost(s, "cost_opac", lambda ann: stand_and(s, ann, "/oclaims claim"))
+
+
+def editor_asks(p, tool, action, block):
+    """One editor action without a place (EditorActionPayload)."""
+    p.payload(base.WIRE + "editor_action", b"".join(map(pack_string, (tool, action, "sphere", block)))
+              + struct.pack(">ii", 1, 1) + packed(0, 0, 0) + pack_string(""))
+
+
+def cost_drag(s):
+    """The preview of a dragged selection that is mostly empty: how long it holds the server, and whether it makes land."""
+    s.rc.cmd("gamerule doMobSpawning false")
+    s.rc.cmd("gamerule randomTickSpeed 0")
+    s.rc.sock.settimeout(600)   # a preview may hold the server for minutes
+    for x in range(0, 720, 240):
+        for z in range(0, 720, 240):
+            s.rc.cmd(f"forceload add {x} {z} {min(x + 239, 719)} {min(z + 239, 719)}")
+    s.wait(300, lambda: all("passed" in s.rc.cmd(f"execute if loaded {x} 100 {z}").lower()
+                            for x in range(8, 720, 120) for z in range(8, 720, 120)))
+    bea = s.player("Bea", op=True)
+    time.sleep(3)
+    print(f"     drag: resting: longest wait {longest_wait(s, lambda: False, 5)} ms", flush=True)
+    s.rc.cmd("fill 190 210 190 195 215 195 gold_block")   # 216 blocks far from the lowest corner
+    s.rc.cmd("fill 690 210 690 695 215 695 gold_block")
+    for name, lo, hi, want in (("4M", (0, 120, 0), (199, 219, 199), 216),
+                               ("100M", (0, 120, 0), (706, 319, 706), 432),
+                               ("4M_not_loaded", (8000, 120, 0), (8199, 219, 199), 0),
+                               ("100M_not_loaded", (4096, 120, 0), (4802, 319, 706), 0)):
+        select(bea, lo, hi)
+        for look in range(1 if want == 0 else 3):
+            before = len(bea.mod_messages)
+            editor_asks(bea, "builder", "snapshot", "stone")
+            worst = longest_wait(s, lambda: any(n.endswith("visualizer_ghost") for n, _ in bea.mod_messages[before:]), 120)
+            got = [(size - 5) // 12 for n, size in bea.mod_messages[before:] if n.endswith("visualizer_ghost")]
+            print(f"     drag: {name}: longest wait {worst} ms, blocks shown {got}", flush=True)
+            time.sleep(1)
+        check(f"drag.{name}_shows_its_blocks", got == [want], got)
+        check(f"drag.{name}_holds_the_server_under_a_tick", worst < 50, worst)
+    s.rc.cmd("save-all flush")
+    time.sleep(3)
+    region = os.path.join(s.folder, "bench", "region")
+    made = [f for f in os.listdir(region) if re.match(r"r\.(8|9|15|16)\.", f)]
+    check("drag.makes_no_land", not made, made)
+    bea.close()
+    time.sleep(1)
+
+
+def cost_filter(s):
+    """The editor's filter of an 8 million selection by a mask: asked once, and ten times a second by two players."""
+    s.rc.cmd("gamerule doMobSpawning false")
+    s.rc.cmd("gamerule randomTickSpeed 0")
+    s.rc.sock.settimeout(600)
+    lo, hi = (0, 120, 0), (199, 319, 199)
+    s.rc.cmd("forceload add 0 0 215 215")
+    s.wait(300, lambda: all("passed" in s.rc.cmd(f"execute if loaded {x} 100 {z}").lower() for x in (0, 100, 199) for z in (0, 100, 199)))
+    players = [s.player(name, op=True) for name in ("Ann", "Bea")]
+    time.sleep(3)
+    for y in range(0, 20, 4):   # 20 layers of stone: 400,000 cells' worth when gold is asked for with them
+        s.rc.cmd(f"fill 0 {200 + y} 0 99 {202 + y} 99 stone")
+    s.rc.cmd("fill 190 210 190 195 215 195 gold_block")
+    time.sleep(3)
+    idle = longest_wait(s, lambda: False, 5)
+    print(f"     filter: resting: longest wait {idle} ms", flush=True)
+    ann, bea = players
+    answers = lambda p, since: [m for m in texts(p)[since:] if "filter" in m.lower() or "match" in m.lower()]
+    for mask, want in (("gold_block", "216"), ("stone", "150000"), ("above(stone)&!stone", "50000"), ("diamond_block", "No selected")):
+        select(bea, lo, hi)
+        since, start, told = len(texts(bea)), time.time(), []
+        editor_asks(bea, "op", "sel_filter", mask)
+        def answered():
+            if answers(bea, since) and not told:
+                told.append(round(time.time() - start, 2))
+            return False
+        worst = longest_wait(s, answered, 5)
+        said = answers(bea, since)
+        check(f"filter.once_{mask}", len(said) == 1 and want in said[0].replace(",", "") and worst < 50, f"longest wait {worst} ms, answered after {told} s: {said}")
+        for p in players:
+            select(p, lo, hi)
+        since = [len(texts(p)) for p in players]
+        asked, start = [0], time.time()
+        def asks():
+            while asked[0] < 100 and time.time() - start >= asked[0] / 10:
+                for p in players:
+                    editor_asks(p, "op", "sel_filter", mask)
+                asked[0] += 1
+            return False
+        worst = longest_wait(s, asks, 10)
+        after = longest_wait(s, lambda: False, 5)
+        said = [answers(p, n) for p, n in zip(players, since)]
+        check(f"filter.ten_a_second_{mask}", worst < 50 and after < 50 and all(a and want in a[-1].replace(",", "") for a in said),
+              f"asked {asked[0]} times each, longest wait {worst} ms, after it {after} ms; {[len(a) for a in said]} answers, the last {[a[-1:] for a in said]}")
+    select(bea, (8000, 120, 0), (8199, 319, 199))
+    since = len(texts(bea))
+    editor_asks(bea, "op", "sel_filter", "air")
+    worst = longest_wait(s, lambda: False, 5)
+    s.rc.cmd("save-all flush")
+    time.sleep(3)
+    made = [f for f in os.listdir(os.path.join(s.folder, "bench", "region")) if re.match(r"r\.(15|16)\.", f)]
+    check("filter.what_is_not_loaded_stays_so", not made and worst < 50, f"longest wait {worst} ms {made} {texts(bea)[since:][-2:]}")
+    for p in players:
+        p.close()
     time.sleep(1)
 
 
@@ -655,7 +771,7 @@ def main():
     s = base.Server(args.work_dir, base.bench.resolve_java21(""))
     for part in args.only.split(","):
         mods = {"together": list(JARS), "flan": ["flan", "ai"], "opac": ["opac", "ai"], "cost_without": [],
-                "cost_flan": ["flan"], "cost_flan_inside": ["flan"], "without": [], "program": ["luckperms", "ai"], "every_edit": ["luckperms"]}.get(part, [part])
+                "cost_flan": ["flan"], "cost_flan_inside": ["flan"], "cost_opac": ["opac"], "cost_drag": [], "cost_filter": [], "without": [], "program": ["luckperms", "ai"], "every_edit": ["luckperms"]}.get(part, [part])
         put_mods(args.work_dir, args.mods_from, mods)
         config = os.path.join(args.work_dir, "config", "buildpali-core.json")
         os.makedirs(os.path.dirname(config), exist_ok=True)
@@ -684,7 +800,7 @@ def main():
 
 
 PARTS = {"luckperms": luckperms, "every_edit": every_edit, "program": program, "flan": flan, "together": together, "opac": opac, "without": without,
-         "cost_without": cost_without, "cost_flan": cost_flan, "cost_flan_inside": cost_flan_inside}
+         "cost_without": cost_without, "cost_flan": cost_flan, "cost_flan_inside": cost_flan_inside, "cost_opac": cost_opac, "cost_drag": cost_drag, "cost_filter": cost_filter}
 
 if __name__ == "__main__":
     main()

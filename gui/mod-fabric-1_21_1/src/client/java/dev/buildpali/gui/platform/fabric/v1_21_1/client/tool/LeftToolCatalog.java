@@ -122,7 +122,6 @@ public final class LeftToolCatalog {
         new ToolItem("brush:paint", ItemKind.BRUSH_TYPE, "paint", "gui.brush.paint", "Paint", Category.PAINT, "/bp tool brush paint", ToolIcons.brush("paint")),
         new ToolItem("brush:replace", ItemKind.BRUSH_TYPE, "replace", "gui.panel.edit.replace", "Replace", Category.PAINT, "/bp tool bind replace", ToolIcons.brush("replace")),
         new ToolItem("brush:scatter", ItemKind.BRUSH_TYPE, "scatter", "gui.brush.scatter", "Scatter", Category.PAINT, "/bp tool brush scatter", ToolIcons.brush("scatter")),
-        new ToolItem("brush:splatter", ItemKind.BRUSH_TYPE, "splatter", "gui.brush.splatter", "Splatter", Category.PAINT, "/bp tool brush splatter", ToolIcons.brush("splatter")),
         new ToolItem("quick.tool.biome", ItemKind.QUICK_TOOL, "quick.tool.biome", "gui.tools.biome", "Biome", Category.PAINT, "/bp near biome", "biome"),
         new ToolItem("panel.world.mode.clent", ItemKind.TOOL_ACTION, "panel.world.mode.clent", "gui.tools.clent", "Clent", Category.PAINT, "/bp near dress", "flower"),
 

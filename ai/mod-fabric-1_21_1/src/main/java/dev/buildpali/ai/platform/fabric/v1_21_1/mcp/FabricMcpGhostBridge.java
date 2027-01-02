@@ -80,7 +80,7 @@ public class FabricMcpGhostBridge {
         server.execute(() -> {
             ServerPlayerEntity owner = server.getPlayerManager().getPlayer(UUID.fromString(ownerId));
             // clipboard=false renders at world coordinates in ClipboardGhostStore.getDragBlocks()
-            if (owner != null) VisualizerNetworkHandler.sendGhostBlockMap(owner, ghostMap, false);
+            if (owner != null) VisualizerNetworkHandler.sendGhostBlockMap(owner, ghostMap, false, true);
         });
         return true;
     }

@@ -21,7 +21,7 @@ import net.minecraft.text.Text;
  */
 public final class MaskArgumentType implements ArgumentType<String> {
 
-    private static final Collection<String> EXAMPLES = Arrays.asList("stone", "#solid&!stone", "above(grass_block)", "existing()");
+    private static final Collection<String> EXAMPLES = Arrays.asList("stone", "#solid&!stone", "above(grass_block)", "notair()");
 
     private MaskArgumentType() {
     }

@@ -93,8 +93,8 @@ public class GenerateSelectionCommand implements SelectionCommand {
             }
         }
         } catch (ExpressionBudget.TimeoutException e) {
-            context.getSession().cancel();
-            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.generate_timeout", "detail", e));
+            return context.getSession().cancel()
+                .thenApply(blocks -> CommandResult.refused("msg.engine.generate_timeout", "detail", e));
         }
 
         final int count = placed;

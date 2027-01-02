@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import dev.buildpali.ai.logic.pipeline.BuildContext;
 import dev.buildpali.ai.logic.pipeline.BuildModule;
 import dev.buildpali.ai.logic.pipeline.BuildPipeline;
@@ -35,7 +36,7 @@ public final class ModulePipelineExecutor {
                                            int maxCycles) {
         ServerPlayerEntity player = src.getPlayer();
         if (player == null) {
-            src.sendError(Text.translatable("ai.common.players_only"));
+            src.sendError(LocalizationService.translated("ai.common.players_only"));
             return;
         }
         final String playerId = player.getUuidAsString();
@@ -80,23 +81,23 @@ public final class ModulePipelineExecutor {
             }
         };
 
-        String cycleSuffix = maxCycles > 1 ? Text.translatable("ai.pipeline.max_cycles_suffix", maxCycles).getString() : "";
-        src.sendFeedback(() -> Text.translatable("ai.pipeline.run_start", label, modules.size(), cycleSuffix), false);
+        String cycleSuffix = maxCycles > 1 ? LocalizationService.translated("ai.pipeline.max_cycles_suffix", maxCycles).getString() : "";
+        src.sendFeedback(() -> LocalizationService.translated("ai.pipeline.run_start", label, modules.size(), cycleSuffix), false);
 
         CompletableFuture.runAsync(() -> {
             BuildPipeline pipeline = new BuildPipeline(modules, chat)
-                    .onModuleStart(m -> sendOnMain(src, Text.translatable("ai.pipeline.module_start", m.id(), m.displayName())))
+                    .onModuleStart(m -> sendOnMain(src, LocalizationService.translated("ai.pipeline.module_start", m.id(), m.displayName())))
                     .onModuleEnd(result -> {
                         String noteSuffix = result.notes().isEmpty() ? "" : " | " + String.join(" ", result.notes());
-                        sendOnMain(src, Text.translatable("ai.pipeline.module_step_done", result.moduleId(), result.commands().size(), noteSuffix));
+                        sendOnMain(src, LocalizationService.translated("ai.pipeline.module_step_done", result.moduleId(), result.commands().size(), noteSuffix));
                     })
-                    .onError(msg -> sendOnMain(src, Text.translatable("ai.pipeline.error", msg)));
+                    .onError(msg -> sendOnMain(src, LocalizationService.translated("ai.pipeline.error", msg)));
 
             if (maxCycles <= 1) {
                 BuildPipeline.Run run = pipeline.execute(initial);
 
-                String cancelSuffix = run.cancelled ? Text.translatable("ai.pipeline.run_canceled_suffix", run.failureReason).getString() : "";
-                sendOnMain(src, Text.translatable("ai.pipeline.run_finish", label, run.commands.size(), cancelSuffix));
+                String cancelSuffix = run.cancelled ? LocalizationService.translated("ai.pipeline.run_canceled_suffix", run.failureReason).getString() : "";
+                sendOnMain(src, LocalizationService.translated("ai.pipeline.run_finish", label, run.commands.size(), cancelSuffix));
 
                 if (!run.commands.isEmpty()) {
                     src.getServer().execute(() -> {
@@ -111,9 +112,9 @@ public final class ModulePipelineExecutor {
                     (latestCtx, cycleRun, iterationIndex) -> isGoalReached(cycleRun));
 
             String goalSuffix = recursive.goalReached
-                    ? Text.translatable("ai.pipeline.goal_reached_suffix").getString()
-                    : Text.translatable("ai.pipeline.stop_reason_suffix", recursive.stopReason).getString();
-            sendOnMain(src, Text.translatable("ai.pipeline.recursive_finish", label, recursive.iterations, recursive.commands.size(), goalSuffix));
+                    ? LocalizationService.translated("ai.pipeline.goal_reached_suffix").getString()
+                    : LocalizationService.translated("ai.pipeline.stop_reason_suffix", recursive.stopReason).getString();
+            sendOnMain(src, LocalizationService.translated("ai.pipeline.recursive_finish", label, recursive.iterations, recursive.commands.size(), goalSuffix));
 
             if (!recursive.commands.isEmpty()) {
                 src.getServer().execute(() -> {

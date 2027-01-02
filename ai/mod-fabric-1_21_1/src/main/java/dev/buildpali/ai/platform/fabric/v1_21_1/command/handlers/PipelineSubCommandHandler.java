@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -9,7 +10,6 @@ import dev.buildpali.ai.logic.pipeline.BuildModule;
 import dev.buildpali.ai.logic.pipeline.PipelinePresets;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.text.Text;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -63,18 +63,18 @@ public final class PipelineSubCommandHandler {
     }
 
     public static void sendPipelineHelp(ServerCommandSource src) {
-        src.sendFeedback(() -> Text.translatable("ai.pipeline.usage.header"), false);
-        src.sendFeedback(() -> Text.translatable("ai.pipeline.usage.list"), false);
-        src.sendFeedback(() -> Text.translatable("ai.pipeline.usage.run"), false);
-        src.sendFeedback(() -> Text.translatable("ai.pipeline.usage.run_until"), false);
-        src.sendFeedback(() -> Text.translatable("ai.pipeline.usage.define"), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.pipeline.usage.header"), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.pipeline.usage.list"), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.pipeline.usage.run"), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.pipeline.usage.run_until"), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.pipeline.usage.define"), false);
     }
 
     public static int executePipelineList(CommandContext<ServerCommandSource> ctx) {
         ServerCommandSource src = ctx.getSource();
-        src.sendFeedback(() -> Text.translatable("ai.pipeline.list_header", PipelinePresets.names().size()), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.pipeline.list_header", PipelinePresets.names().size()), false);
         for (String name : PipelinePresets.names()) {
-            src.sendFeedback(() -> Text.translatable("ai.pipeline.list_entry", name, PipelinePresets.get(name)), false);
+            src.sendFeedback(() -> LocalizationService.translated("ai.pipeline.list_entry", name, PipelinePresets.get(name)), false);
         }
         return Command.SINGLE_SUCCESS;
     }
@@ -83,7 +83,7 @@ public final class PipelineSubCommandHandler {
         ServerCommandSource src = ctx.getSource();
         List<BuildModule> modules = PipelinePresets.resolve(preset);
         if (modules.isEmpty()) {
-            src.sendError(Text.translatable("ai.pipeline.unknown_preset", preset));
+            src.sendError(LocalizationService.translated("ai.pipeline.unknown_preset", preset));
             return 0;
         }
         ModulePipelineExecutor.executePipelineCore(src, modules, goal, "pipeline:" + preset, 1);
@@ -97,7 +97,7 @@ public final class PipelineSubCommandHandler {
         ServerCommandSource src = ctx.getSource();
         List<BuildModule> modules = PipelinePresets.resolve(preset);
         if (modules.isEmpty()) {
-            src.sendError(Text.translatable("ai.pipeline.unknown_preset", preset));
+            src.sendError(LocalizationService.translated("ai.pipeline.unknown_preset", preset));
             return 0;
         }
         ModulePipelineExecutor.executePipelineCore(src, modules, goal,
@@ -112,7 +112,7 @@ public final class PipelineSubCommandHandler {
             if (!trimmed.isEmpty()) ids.add(trimmed);
         }
         PipelinePresets.define(name, ids);
-        ctx.getSource().sendFeedback(() -> Text.translatable("ai.pipeline.registered", name, ids), false);
+        ctx.getSource().sendFeedback(() -> LocalizationService.translated("ai.pipeline.registered", name, ids), false);
         return Command.SINGLE_SUCCESS;
     }
 }

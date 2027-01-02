@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.state;
 
+import dev.buildpali.core.logic.network.ProtectionPreviewLimit;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostSemanticOverlay;
 import net.minecraft.util.math.BlockPos;
@@ -7,12 +8,16 @@ import net.minecraft.util.math.BlockPos;
 /**
  * Client-side cache for the current selection/preview box's protected-block bitset received from
  * {@code protection_preview} S2C packets. Drives {@link GhostSemanticOverlay} so blocked blocks render
- * as gray hatched skip cells (§7 / §9.5).
+ * as gray hatched skip cells (§7 / §9.5), and tells when a part of the selection has no answer: that part is not free.
  */
 public final class ClientProtectionStore {
 
-    private static final int MAX_DIM = 48;
-    private static final long QUERY_INTERVAL_MS = 250L;
+    /** The look at a box, which the server answers with {@link #set}. */
+    interface Asker {
+        void ask(BlockPos origin, int sizeX, int sizeY, int sizeZ);
+    }
+
+    static Asker asker = GuiEditorPackets::queryProtection;
 
     private static volatile BlockPos origin = BlockPos.ORIGIN;
     private static volatile int sizeX = 0;
@@ -21,7 +26,9 @@ public final class ClientProtectionStore {
     private static volatile byte[] blockedBits = new byte[0];
 
     private static String lastQueryKey = "";
-    private static long lastQueryMs = 0L;
+    static long lastQueryMs = 0L;
+    /** The box of the last answer, as {@link #key} writes it. */
+    private static volatile String answeredKey = "";
 
     private ClientProtectionStore() {}
 
@@ -31,6 +38,7 @@ public final class ClientProtectionStore {
         sizeY = Math.max(0, sy);
         sizeZ = Math.max(0, sz);
         blockedBits = bits != null ? bits : new byte[0];
+        answeredKey = key(origin, sizeX, sizeY, sizeZ);
         if (blockedBits.length == 0 || sizeX == 0 || sizeY == 0 || sizeZ == 0) {
             GhostSemanticOverlay.setProtectedSkipPredicate(null);
         } else {
@@ -44,6 +52,7 @@ public final class ClientProtectionStore {
         sizeZ = 0;
         blockedBits = new byte[0];
         lastQueryKey = "";
+        answeredKey = "";
         GhostSemanticOverlay.setProtectedSkipPredicate(null);
     }
 
@@ -65,27 +74,40 @@ public final class ClientProtectionStore {
         return ((bits[byteIdx] >>> (idx & 7)) & 1) != 0;
     }
 
+    private static String key(BlockPos min, int sx, int sy, int sz) {
+        return min.getX() + "," + min.getY() + "," + min.getZ() + ":" + sx + "," + sy + "," + sz;
+    }
+
+    /**
+     * Whether a part of the box between {@code p1} and {@code p2} has no answer: it is asked at this moment, the server
+     * dropped the question, or the box is larger than one look. Nothing may call that part free.
+     */
+    public static boolean unchecked(BlockPos p1, BlockPos p2) {
+        if (!ClientPermissionStore.isLandProtectionActive() || p1 == null || p2 == null) return false;
+        BlockPos min = BlockPos.min(p1, p2), max = BlockPos.max(p1, p2), from = origin;
+        return answeredKey.isEmpty() || min.getX() < from.getX() || min.getY() < from.getY() || min.getZ() < from.getZ()
+            || max.getX() >= from.getX() + sizeX || max.getY() >= from.getY() + sizeY || max.getZ() >= from.getZ() + sizeZ;
+    }
+
     public static void maybeQuery(BlockPos p1, BlockPos p2) {
+        maybeQuery(p1, p2, System.currentTimeMillis());
+    }
+
+    static void maybeQuery(BlockPos p1, BlockPos p2, long now) {
         if (!ClientPermissionStore.isLandProtectionActive() || p1 == null || p2 == null) {
-            if (blockedBits.length > 0 || !lastQueryKey.isEmpty()) clear();
+            if (!answeredKey.isEmpty() || !lastQueryKey.isEmpty()) clear();
             return;
         }
-        int minX = Math.min(p1.getX(), p2.getX());
-        int minY = Math.min(p1.getY(), p2.getY());
-        int minZ = Math.min(p1.getZ(), p2.getZ());
-        int sx = Math.min(MAX_DIM, Math.abs(p1.getX() - p2.getX()) + 1);
-        int sy = Math.min(MAX_DIM, Math.abs(p1.getY() - p2.getY()) + 1);
-        int sz = Math.min(MAX_DIM, Math.abs(p1.getZ() - p2.getZ()) + 1);
-        String key = minX + "," + minY + "," + minZ + ":" + sx + "," + sy + "," + sz;
-        long now = System.currentTimeMillis();
-        if (key.equals(lastQueryKey) && (now - lastQueryMs) < QUERY_INTERVAL_MS * 4L) {
-            return;
-        }
-        if ((now - lastQueryMs) < QUERY_INTERVAL_MS) {
-            return;
-        }
+        BlockPos min = BlockPos.min(p1, p2), max = BlockPos.max(p1, p2);
+        int sx = ProtectionPreviewLimit.side(max.getX() - min.getX() + 1);
+        int sy = ProtectionPreviewLimit.side(max.getY() - min.getY() + 1);
+        int sz = ProtectionPreviewLimit.side(max.getZ() - min.getZ() + 1);
+        String key = key(min, sx, sy, sz);
+        // the same box again now and then, as claims change; at once when the question went unanswered
+        boolean known = key.equals(lastQueryKey) && key.equals(answeredKey);
+        if (now - lastQueryMs < ProtectionPreviewLimit.INTERVAL_MS * (known ? 4L : 1L)) return;
         lastQueryKey = key;
         lastQueryMs = now;
-        GuiEditorPackets.queryProtection(new BlockPos(minX, minY, minZ), sx, sy, sz);
+        asker.ask(min, sx, sy, sz);
     }
 }

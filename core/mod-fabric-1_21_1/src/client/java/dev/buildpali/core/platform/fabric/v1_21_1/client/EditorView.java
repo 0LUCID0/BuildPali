@@ -20,7 +20,7 @@ public interface EditorView {
     void serverVersion(int wire, String mod);
 
     /** {@code clipboard}: the paste preview; otherwise a move or clone drag's snapshot, which must not replace it. */
-    void ghostBlocks(Map<BlockPos, Integer> blocks, boolean clipboard);
+    void ghostBlocks(Map<BlockPos, Integer> blocks, boolean clipboard, boolean whole);
 
     void selection(BlockPos pos1, BlockPos pos2);
 

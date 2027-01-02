@@ -33,8 +33,8 @@ public final class ToolIcons {
             case "feature" -> "tree";
             case "structure" -> "house";
             case "sphere", "catenary", "recursive", "script", "raise", "lower", "flatten",
-                 "dilate", "melt", "roughen", "blend", "weld", "deform", "gravity",
-                 "shatter", "heightmap", "image", "surface", "scatter", "splatter", "sweep" -> type;
+                 "fillgaps", "melt", "roughen", "blend", "weld", "deform", "gravity",
+                 "shatter", "heightmap", "image", "surface", "scatter", "sweep" -> type;
             default -> "brush";
         };
     }

@@ -63,7 +63,7 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
         // Doing it again here would result in duplicate registration warnings.
 
         toEditor(VersionPayload.ID, (editor, p) -> editor.serverVersion(p.wire(), p.mod()));
-        toEditor(SelectionCustomPayloads.GHOST_ID, (editor, p) -> editor.ghostBlocks(p.blocks(), p.clipboard()));
+        toEditor(SelectionCustomPayloads.GHOST_ID, (editor, p) -> editor.ghostBlocks(p.blocks(), p.clipboard(), p.whole()));
         register(SelectionCustomPayloads.SELECTION_ID, (p, context) -> {
             VisualizerClientInit.STATE.updateSelection(p.pos1(), p.pos2());   // the core's own box
             withEditor(editor -> editor.selection(p.pos1(), p.pos2()));

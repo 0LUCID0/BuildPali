@@ -43,7 +43,7 @@ public final class MaskFunctions {
     public static final Map<String, String> USAGE;
     static {
         Map<String, String> u = new LinkedHashMap<>();
-        for (String n : new String[]{"existing", "solid", "fullcube", "air", "surface", "wall", "underground", "region",
+        for (String n : new String[]{"notair", "solid", "fullcube", "air", "surface", "wall", "underground", "region",
                                      "natural", "ores", "logs", "leaves", "liquid", "hotbar"}) {
             u.put(n, n + "()");
         }
@@ -60,8 +60,9 @@ public final class MaskFunctions {
         u.put("chance", "chance(0..1)");
         u.put("biome", "biome(name)");
         u.put("angle", "angle(min..max[,exposed])");
-        u.put("roc", "roc(min..max[,exposed])");
-        u.put("extrema", "extrema(min..max[,exposed])");
+        u.put("bend", "bend(min..max[,exposed])");
+        u.put("peaks", "peaks(min..max[,exposed])");
+        u.put("pits", "pits(min..max[,exposed])");
         u.put("surfaceangle", "surfaceangle(min..max[,size])");
         u.put("noise", "noise(simplex|perlin|ridged|voronoi,min..max[,size=blocks,seed=0])");
         u.put("brightness", "brightness(min..max[,sky])");
@@ -180,14 +181,21 @@ public final class MaskFunctions {
                 return new BiomeMask(biome);
             }
             case "angle":
-            case "roc":
-            case "extrema": {
+            case "bend":
+            case "peaks":
+            case "pits": {
                 requireCount(fn, a, 1, 2, token);
                 boolean exposed = a.size() > 1;
                 if (exposed && !a.get(1).equalsIgnoreCase("exposed")) throw usage(fn, token);
-                // angle() is a slope in degrees; roc() and extrema() how much the slope changes, a plain number
+                // angle() is a slope in degrees; bend() how much the slope changes, peaks() and pits() how far
+                // the ground falls or rises to both sides: plain numbers, and for those two never below 0
                 boolean angle = fn.equals("angle");
                 double[] r = numRange(a.get(0), angle ? Quantity.ANGLE : Quantity.PLAIN, token);
+                if (fn.equals("peaks") || fn.equals("pits")) {
+                    if (Double.isNaN(r[0])) r[0] = 0;
+                    if (Double.isNaN(r[1])) r[1] = Double.POSITIVE_INFINITY;
+                    if (r[0] < 0) throw usage(fn, token);
+                }
                 if (Double.isNaN(r[0]) || Double.isNaN(r[1])) throw usage(fn, token);
                 double lo = angle ? Math.tan(Math.toRadians(r[0])) : r[0];
                 double hi = angle ? Math.tan(Math.toRadians(r[1])) : r[1];
@@ -238,13 +246,14 @@ public final class MaskFunctions {
     /** The masks named without arguments, or null when {@code fn} is not one. */
     private static Mask named(String fn) {
         switch (fn) {
-            case "existing": return Mask.NON_AIR;
+            case "notair": return Mask.NON_AIR;
             case "air": return Mask.AIR_ONLY;
             case "solid":
                 return new Mask() {
                     @Override public boolean test(BlockPos3i pos, String blockId) {
                         return blockId != null && PlatformBlockInfo.get().isSolid(PlatformBlockInfo.namespaced(blockId));
                     }
+                    @Override public boolean needsOnlyTheBlockId() { return true; }
                     @Override public String toString() { return "solid()"; }
                 };
             case "fullcube":
@@ -252,11 +261,12 @@ public final class MaskFunctions {
                     @Override public boolean test(BlockPos3i pos, String blockId) {
                         return blockId != null && PlatformBlockInfo.get().isFullCube(PlatformBlockInfo.namespaced(blockId));
                     }
+                    @Override public boolean needsOnlyTheBlockId() { return true; }
                     @Override public String toString() { return "fullcube()"; }
                 };
-            case "surface": return new SurfaceMask(false);
-            case "wall": return new SurfaceMask(true);
-            case "underground": return new SurfaceMask(false).negate();
+            case "surface": return new SurfaceMask(SurfaceMask.Exposure.ANY);
+            case "wall": return new SurfaceMask(SurfaceMask.Exposure.SIDE);
+            case "underground": return new SurfaceMask(SurfaceMask.Exposure.NONE);
             case "region": return new SelectionRegionMask();
             case "hotbar": return new HotbarMask();
             case "liquid": return new BlockMask("water", "lava", "flowing_water", "flowing_lava") {

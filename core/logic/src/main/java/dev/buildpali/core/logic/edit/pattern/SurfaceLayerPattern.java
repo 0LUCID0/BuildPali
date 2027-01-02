@@ -10,25 +10,8 @@ import java.util.Collections;
 import java.util.Map;
 
 /**
- * A surface-layer pattern that places blocks only at the top-most non-air
- * position in each XZ column — up to {@code depth} layers deep.
- *
- * <p>Equivalent to WorldEdit's {@code %<n>%<pattern>} syntax.
- * Example: {@code %2%grass_block} places grass_block on the top 2 layers of
- * any surface.</p>
- *
- * <p>This pattern requires world access via {@link PatternContext#getWorld()}.
- * When world access is unavailable it falls back to returning the inner
- * pattern unconditionally (safe but less precise).</p>
- *
- * <h3>Syntax</h3>
- * <pre>
- * /bp edit set %1%grass_block     // replace only the top surface layer
- * /bp edit set %3%snow            // replace top 3 layers
- * </pre>
- *
- * @author BuildPali
- * @since 0.5.0
+ * surfacelayer(depth,pattern): the pattern on the top {@code depth} blocks of every floor, a cave's too. Everything else
+ * stays, the air above included. Without a world to look at, the inner pattern applies everywhere.
  */
 public class SurfaceLayerPattern implements Pattern {
 
@@ -48,7 +31,7 @@ public class SurfaceLayerPattern implements Pattern {
     public String getId() { return "surface-layer"; }
 
     @Override
-    public boolean readsCurrentBlock() { return inner.readsCurrentBlock(); }
+    public boolean readsCurrentBlock() { return true; }
 
     @Override
     public boolean needsAllCells() {
@@ -67,23 +50,20 @@ public class SurfaceLayerPattern implements Pattern {
             return inner.apply(ctx, pos, currentBlock);
         }
 
+        Block here = currentBlock != null ? currentBlock : ctx.getWorld().getBlock(pos);
+        if (here == null || Block.isAirId(here.getId())) return currentBlock;   // air is no surface
         // Check if any of the <depth> blocks above is air
         for (int dy = 1; dy <= depth; dy++) {
             BlockPos3i above = pos.add(0, dy, 0);
             Block aboveBlock = ctx.getWorld().getBlock(above);
             String aboveId = aboveBlock != null ? aboveBlock.getId() : null;
-            if (isAir(aboveId)) {
+            if (aboveId == null || Block.isAirId(aboveId)) {
                 return inner.apply(ctx, pos, currentBlock);
             }
         }
 
         // Buried — leave unchanged
         return currentBlock;
-    }
-
-    private static boolean isAir(String id) {
-        return id == null || id.equals("air") || id.equals("minecraft:air")
-            || id.endsWith(":air");
     }
 
     @Override

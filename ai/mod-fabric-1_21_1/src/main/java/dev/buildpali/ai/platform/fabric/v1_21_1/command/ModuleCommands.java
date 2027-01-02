@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -12,7 +13,6 @@ import dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.PipelineSubComm
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.PromptsSubCommandHandler;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.text.Text;
 
 import java.util.Collections;
 import java.util.List;
@@ -95,18 +95,18 @@ public final class ModuleCommands {
     // ------------------------------------------------------------------
 
     public static void sendModuleHelp(ServerCommandSource src) {
-        src.sendFeedback(() -> Text.translatable("ai.module.usage.header"), false);
-        src.sendFeedback(() -> Text.translatable("ai.module.usage.list"), false);
-        src.sendFeedback(() -> Text.translatable("ai.module.usage.info"), false);
-        src.sendFeedback(() -> Text.translatable("ai.module.usage.run"), false);
-        src.sendFeedback(() -> Text.translatable("ai.module.usage.run_until"), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.module.usage.header"), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.module.usage.list"), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.module.usage.info"), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.module.usage.run"), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.module.usage.run_until"), false);
     }
 
     public static int executeModuleList(CommandContext<ServerCommandSource> ctx) {
         ServerCommandSource src = ctx.getSource();
-        src.sendFeedback(() -> Text.translatable("ai.module.list_header", ModuleRegistry.all().size()), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.module.list_header", ModuleRegistry.all().size()), false);
         for (BuildModule m : ModuleRegistry.all()) {
-            src.sendFeedback(() -> Text.translatable("ai.module.list_entry", m.id(), m.displayName(), m.description()), false);
+            src.sendFeedback(() -> LocalizationService.translated("ai.module.list_entry", m.id(), m.displayName(), m.description()), false);
         }
         return Command.SINGLE_SUCCESS;
     }
@@ -115,15 +115,15 @@ public final class ModuleCommands {
         ServerCommandSource src = ctx.getSource();
         BuildModule m = ModuleRegistry.get(id);
         if (m == null) {
-            src.sendError(Text.translatable("ai.prompts.unknown_module", id));
+            src.sendError(LocalizationService.translated("ai.prompts.unknown_module", id));
             return 0;
         }
-        src.sendFeedback(() -> Text.translatable("ai.module.detail_header", m.id(), m.displayName()), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.module.detail_header", m.id(), m.displayName()), false);
         if (!m.description().isEmpty()) {
-            src.sendFeedback(() -> Text.translatable("ai.module.detail_desc", m.description()), false);
+            src.sendFeedback(() -> LocalizationService.translated("ai.module.detail_desc", m.description()), false);
         }
-        src.sendFeedback(() -> Text.translatable("ai.module.detail_inputs", m.requiredArtifacts()), false);
-        src.sendFeedback(() -> Text.translatable("ai.module.detail_outputs", m.producedArtifacts()), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.module.detail_inputs", m.requiredArtifacts()), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.module.detail_outputs", m.producedArtifacts()), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -131,7 +131,7 @@ public final class ModuleCommands {
         ServerCommandSource src = ctx.getSource();
         BuildModule m = ModuleRegistry.get(id);
         if (m == null) {
-            src.sendError(Text.translatable("ai.prompts.unknown_module", id));
+            src.sendError(LocalizationService.translated("ai.prompts.unknown_module", id));
             return 0;
         }
         ModulePipelineExecutor.executePipelineCore(src, Collections.singletonList(m), goal, "module:" + id, 1);
@@ -145,7 +145,7 @@ public final class ModuleCommands {
         ServerCommandSource src = ctx.getSource();
         BuildModule m = ModuleRegistry.get(id);
         if (m == null) {
-            src.sendError(Text.translatable("ai.prompts.unknown_module", id));
+            src.sendError(LocalizationService.translated("ai.prompts.unknown_module", id));
             return 0;
         }
         ModulePipelineExecutor.executePipelineCore(src, Collections.singletonList(m), goal,

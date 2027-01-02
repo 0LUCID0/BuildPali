@@ -97,6 +97,7 @@ final class SectionRunWriter {
         int lastHmId = -1;
         boolean lastAllCounts = false;
 
+        boolean keep = changes != null && changes.wantsKept(bx, by, bz, bx + 15, by + 15, bz + 15);
         section.lock();
         try {
             for (int k = runStart; k < runEnd; k++) {
@@ -111,6 +112,7 @@ final class SectionRunWriter {
                 BlockState old = section.setBlockState(lx, ly, lz, st, false);
                 if (old == st) {
                     wrote++;
+                    if (keep) changes.kept(p, FabricWorldAccess.BLOCK_OF_STATE.computeIfAbsent(st, FabricWorldAccess::blockOf));
                     continue;
                 }
                 if (id != lastHmId) {
@@ -244,6 +246,10 @@ final class SectionRunWriter {
         Block lastOldBlock = null;
         int changed = 0, wrote = 0;
         int firstX = 0, firstY = 0, firstZ = 0;
+        int ax = runStart < runEnd ? PackedPos.unpackX(positions[runStart]) & ~15 : 0;
+        int ay = runStart < runEnd ? PackedPos.unpackY(positions[runStart]) & ~15 : 0;
+        int az = runStart < runEnd ? PackedPos.unpackZ(positions[runStart]) & ~15 : 0;
+        boolean keep = changes != null && changes.wantsKept(ax, ay, az, ax + 15, ay + 15, az + 15);
         for (int k = runStart; k < runEnd; k++) {
             long p = positions[k];
             int id = ids[k];
@@ -261,6 +267,7 @@ final class SectionRunWriter {
             BlockState old = section.getBlockState(lx, ly, lz);
             if (old == st) {
                 wrote++;
+                if (keep) changes.kept(p, FabricWorldAccess.BLOCK_OF_STATE.computeIfAbsent(st, FabricWorldAccess::blockOf));
                 continue;
             }
             if (old.hasBlockEntity() || st.hasBlockEntity()) {

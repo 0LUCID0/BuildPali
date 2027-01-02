@@ -2,6 +2,7 @@ package dev.buildpali.core.logic.edit.pattern;
 
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.PlayerEditState;
@@ -31,6 +32,22 @@ class GradientPatternTest {
 
     private static Pattern parse(String s) {
         return PatternParser.parse(s, RESOLVER);
+    }
+
+    @Test
+    void alongAPathOnlyWhereThereIsOne() {
+        PatternParser.PathResolver path = new PatternParser.PathResolver() {
+            @Override public Block resolve(String name) { return RESOLVER.resolve(name); }
+            @Override public double along(BlockPos3i pos) { return pos.getZ() == 0 ? pos.getX() / 10.0 : Double.NaN; }
+        };
+        Pattern p = PatternParser.parse("gradient(path,stone,dirt)", path);
+        assertEquals("stone", at(p, 2, 0, 0));
+        assertEquals("dirt", at(p, 8, 0, 0));
+        assertNull(at(p, 8, 0, 5), "off the path");
+        assertEquals("dirt", at(PatternParser.parse("gradient(-path,stone,dirt)", path), 2, 0, 0));
+        assertEquals("gradient(path,", p.toString().substring(0, 14));
+        InputException e = assertThrows(InputException.class, () -> parse("gradient(path,stone,dirt)"));
+        assertEquals("msg.parse.pattern.gradient_path_only", e.getKey());
     }
 
     private String at(Pattern p, int x, int y, int z) {
@@ -116,7 +133,7 @@ class GradientPatternTest {
     @Test
     void entriesCanBePatterns() {
         box(0, 0, 0, 0, 9, 0);
-        Pattern p = parse("gradient(y,linear(stone,cobblestone),dirt)");
+        Pattern p = parse("gradient(y,cycle(stone,cobblestone),dirt)");
         assertTrue(new HashSet<>(Arrays.asList("stone", "cobblestone")).contains(at(p, 0, 0, 0)));
         assertEquals("dirt", at(p, 0, 9, 0));
     }

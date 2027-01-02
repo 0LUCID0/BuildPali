@@ -10,6 +10,7 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.*;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.slf4j.Logger;
@@ -53,6 +54,8 @@ public class AsyncEditSession {
     // > 0 while a mask or pattern of this edit reads neighbouring cells: writes are held until commit
     private volatile int readDistance;
     private int heldWritesLimit = DEFAULT_HELD_WRITES_LIMIT;
+    // a mask of this edit read light: only blocks are remembered past the hold limit, so the edit is refused there
+    private volatile boolean readsLight;
     // whether this edit already handed changes to the queue (a later neighbour read could no longer be pre-edit)
     private boolean flushedAny;
     // past the hold limit with a world to read: changes go to the queue, each cell's old block remembered first, and
@@ -266,7 +269,7 @@ public class AsyncEditSession {
      */
     private void afterAdd(boolean whole) {
         if (readDistance > 0 && !spilling) {
-            if (buffer.size() > heldWritesLimit && preEditWorld != null) {
+            if (buffer.size() > heldWritesLimit && preEditWorld != null && !readsLight) {
                 spilling = true;
                 LOGGER.debug("Edit {} holds more than {} changes; writing on, reads take remembered old blocks", sourceId, heldWritesLimit);
             } else if (buffer.size() > heldWritesLimit) {
@@ -290,8 +293,8 @@ public class AsyncEditSession {
      * ({@link dev.buildpali.core.logic.edit.mask.ReadDistance}). Such reads must see the world as it was before
      * the edit, whatever order cells are processed in, so from then on the session holds every change until
      * {@link #commit} instead of handing full buffers to the queue. Past the limit it goes on writing when a
-     * {@link #preEditView} was made (reads through it take the cells' remembered old blocks), and otherwise refuses the
-     * edit ({@link HeldWritesLimitException}). Distance 0 changes nothing.
+     * {@link #preEditView} was made (reads through it take the cells' remembered old blocks), and otherwise, or when
+     * light was read (old light is not remembered), refuses the edit ({@link HeldWritesLimitException}). Distance 0 changes nothing.
      */
     public void declareReads(int distance) {
         if (distance <= readDistance) return;   // the common case, per cell: no lock
@@ -312,7 +315,7 @@ public class AsyncEditSession {
         if (world == null) return null;
         if (world instanceof PreEditWorldView) world = ((PreEditWorldView) world).world();
         preEditWorld = world;
-        return new PreEditWorldView(world, preEdit);
+        return new PreEditWorldView(world, preEdit, () -> readsLight = true);
     }
 
     /** Whether this edit holds its changes until commit because something in it reads neighbouring cells. */
@@ -490,7 +493,8 @@ public class AsyncEditSession {
     /**
      * Waits for all batches to complete processing.
      *
-     * @return future that completes when all batches finish
+     * @return future that completes when all batches finish; of an edit that was cancelled, with a
+     *         {@link CancellationException} once its blocks are as before
      */
     public CompletableFuture<EditResult> commit() {
         LOGGER.trace("AsyncEditSession.commit() called - pending batches: " + pendingBatches.size());
@@ -512,6 +516,7 @@ public class AsyncEditSession {
             spilling = false;
             preEdit.clear();
             preEditWorld = null;
+            readsLight = false;
         }
         return flushed.thenCompose(v -> {
             LOGGER.trace("AsyncEditSession flush complete, waiting for " + pendingBatches.size() + " batches");
@@ -534,7 +539,7 @@ public class AsyncEditSession {
 
             if (batchCount == 0) {
                 LOGGER.debug("AsyncEditSession.commit() - no batches");
-                return CompletableFuture.completedFuture(new EditResult(0, 0, 0));
+                return unlessCancelled(new EditResult(0, 0, 0));
             }
 
             CompletableFuture<?>[] futures = batchesCopy.toArray(new CompletableFuture<?>[0]);
@@ -547,22 +552,34 @@ public class AsyncEditSession {
                 .exceptionally(ex -> {
                     LOGGER.error("Exception in AsyncEditSession.commit", ex);
                     return EditSessionBatchCollector.collectResults(batchesCopy);
-                });
+                })
+                .thenCompose(this::unlessCancelled);
+        });
+    }
+
+    /** {@code result}; of a cancelled edit a {@link CancellationException}, once what it had written is taken back. */
+    private CompletableFuture<EditResult> unlessCancelled(EditResult result) {
+        CompletableFuture<Integer> takenBack = batchQueue.takenBack();
+        if (takenBack == null) return CompletableFuture.completedFuture(result);
+        return takenBack.handle((blocks, e) -> {
+            throw new CancellationException();
         });
     }
 
     /**
-     * Cancels all pending batches for this session.
+     * Gives the edit up: nothing more is written, and what it has written is taken back.
      *
-     * @return number of batches cancelled
+     * @return done once it is, with how many blocks that were
      */
-    public int cancel() {
+    public CompletableFuture<Integer> cancel() {
         synchronized (buffer) {
             buffer.clear();
             kept.clear();
             wholeArea = null;
         }
-        return batchQueue.cancelAllForSource(sourceId);
+        batchQueue.cancel();
+        CompletableFuture<Integer> takenBack = batchQueue.takenBack();
+        return takenBack != null ? takenBack : CompletableFuture.completedFuture(0);
     }
 
     /**

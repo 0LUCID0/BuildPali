@@ -69,6 +69,14 @@ public interface Mask {
     }
 
     /**
+     * Whether {@link #test} can be answered from the block id alone, with no cell, world, selection or player: what a
+     * list of blocks ({@code palette=}) needs. False unless a mask says so, so a new one is refused there, not guessed.
+     */
+    default boolean needsOnlyTheBlockId() {
+        return false;
+    }
+
+    /**
      * Creates a mask that passes if BOTH this mask AND the other mask pass.
      *
      * @param other the other mask
@@ -102,6 +110,7 @@ public interface Mask {
      */
     Mask ALLOW_ALL = new Mask() {
         @Override public boolean test(BlockPos3i pos, String blockId) { return true; }
+        @Override public boolean needsOnlyTheBlockId() { return true; }
         @Override public String toString() { return "true"; }
     };
 
@@ -110,6 +119,7 @@ public interface Mask {
      */
     Mask DENY_ALL = new Mask() {
         @Override public boolean test(BlockPos3i pos, String blockId) { return false; }
+        @Override public boolean needsOnlyTheBlockId() { return true; }
         @Override public String toString() { return "false"; }
     };
 
@@ -118,6 +128,7 @@ public interface Mask {
      */
     Mask AIR_ONLY = new Mask() {
         @Override public boolean test(BlockPos3i pos, String blockId) { return isAir(blockId); }
+        @Override public boolean needsOnlyTheBlockId() { return true; }
         @Override public String toString() { return "air()"; }
     };
 
@@ -126,7 +137,8 @@ public interface Mask {
      */
     Mask NON_AIR = new Mask() {
         @Override public boolean test(BlockPos3i pos, String blockId) { return !isAir(blockId); }
-        @Override public String toString() { return "existing()"; }
+        @Override public boolean needsOnlyTheBlockId() { return true; }
+        @Override public String toString() { return "notair()"; }
     };
 
     /**

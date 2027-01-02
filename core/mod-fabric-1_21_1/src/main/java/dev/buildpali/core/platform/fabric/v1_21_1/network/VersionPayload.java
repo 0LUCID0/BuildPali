@@ -1,7 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.network;
 
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.codec.PacketCodec;
@@ -40,8 +39,8 @@ public record VersionPayload(int wire, String mod) implements CustomPayload {
 
     /** Tells {@code player}'s client, when it has the mod. */
     public static void sendTo(ServerPlayerEntity player) {
-        if (ServerPlayNetworking.canSend(player, ID)) {
-            ServerPlayNetworking.send(player, new VersionPayload(WireFormat.NUMBER, installed()));
+        if (ModClients.takes(player, ID)) {
+            ModClients.send(player, new VersionPayload(WireFormat.NUMBER, installed()));
         }
     }
 

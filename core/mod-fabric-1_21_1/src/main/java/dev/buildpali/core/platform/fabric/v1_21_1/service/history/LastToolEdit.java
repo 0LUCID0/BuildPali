@@ -13,7 +13,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.EditorActionPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.ServerEditorActionHandler;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.ModClients;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
 import org.slf4j.Logger;
@@ -191,7 +191,7 @@ public final class LastToolEdit {
         LastToolEdit p = PLAYERS.get(player.getUuid());
         Edit e = p == null || p.running || !p.canChange(player) ? null : p.last;
         List<String> lines = e == null ? List.of() : List.of(String.valueOf(e.number), String.valueOf(e.changes));
-        if (!player.isDisconnected()) ServerPlayNetworking.send(player, new SelectionCustomPayloads.RegistryIdsPayload(ANSWER, lines));
+        if (!player.isDisconnected()) ModClients.send(player, new SelectionCustomPayloads.RegistryIdsPayload(ANSWER, lines));
     }
 
     private boolean canChange(ServerPlayerEntity player) {

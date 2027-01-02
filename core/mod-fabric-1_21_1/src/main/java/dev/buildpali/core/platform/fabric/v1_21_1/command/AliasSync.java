@@ -3,7 +3,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command;
 import dev.buildpali.core.logic.command.alias.AliasArgs;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.ModClients;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 
@@ -25,7 +25,7 @@ public final class AliasSync {
 
     public static void sendTo(ServerPlayerEntity player) {
         var registry = BuildPaliCoreFabricMod.getAliasRegistry();
-        if (registry == null || player == null || !ServerPlayNetworking.canSend(player, SelectionCustomPayloads.ALIAS_LIST_ID)) return;
+        if (registry == null || player == null || !ModClients.takes(player, SelectionCustomPayloads.ALIAS_LIST_ID)) return;
         String pid = player.getUuidAsString();
         boolean admin = BuildPaliCoreFabricMod.hasPermission(player.getCommandSource(), "buildpali.alias.admin", 2);
         List<String> rows = new ArrayList<>();
@@ -35,7 +35,7 @@ public final class AliasSync {
             rows.add(a.aliasName + "\t" + AliasArgs.usage("/bp " + a.aliasName, a.command) + "\t" + registry.getOwnerName(a.ownerId));
         }
         try {
-            ServerPlayNetworking.send(player, new SelectionCustomPayloads.AliasListPayload(rows));
+            ModClients.send(player, new SelectionCustomPayloads.AliasListPayload(rows));
         } catch (Exception e) {
             LOG.debug("Could not send the alias list to {}", player.getName().getString(), e);
         }

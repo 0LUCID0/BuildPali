@@ -143,12 +143,30 @@
 # 2. 점들을 잇는 스플라인 곡선 생성 (장력 0..1, 두께 1..)
 /bp generate path line stone_bricks 0.5 2
 
+# 너비 5칸의 납작한 길을 땅을 따라 깔고, 높이 차이는 반 블록과 계단으로 잇기
+/bp generate path line stone_bricks width=5 ground=true smooth=true
+
+# 7칸에서 3칸으로 좁아지며 조약돌에서 이끼 낀 조약돌로 바뀌는 길
+/bp generate path line gradient(path,cobblestone,mossy_cobblestone,dither=blue) width=7..3 ground=true
+
 # 3. 점들을 지나는 3D 곡면 생성 (smart, flat, bezier, catmull)
 /bp generate path surface smart oak_planks 1
 
 # 4. 경유점 비우기
 /bp generate path clear
 ```
+
+`path line`의 옵션:
+
+| 옵션 | 값 | 뜻 |
+|------|----|----|
+| `width=` | `1`~`128` 또는 `7..3` | 납작한 길의 너비. `7..3`은 처음 7칸, 끝 3칸. 두께는 표면에서 아래로 내려가는 깊이가 됨 |
+| `ground=true` | | 점의 높이 대신 땅을 따라감. 식물, 나무, 물은 땅이 아님 |
+| `smooth=true` | | 같은 재료의 반 블록과 계단이 있으면 높이 차이를 이음 |
+| `points=` | `x,y,z;x,y,z;...` | 찍어 둔 점 대신 쓸 점(32개까지) |
+| `mask=` | 마스크 | 바꿀 블록을 제한 |
+
+`ground=`나 `smooth=`만 쓰면 너비는 3칸입니다. 에디터에서는 경로 도구의 **납작한 길**을 켜면 같은 설정이 나옵니다.
 
 ### 4.1 비탈 (`generate slope`)
 
@@ -189,7 +207,7 @@
 /bp generate image sunset 128 wall=true dither=diffuse
 
 # 양털·판자 팔레트로만 픽셀아트 생성
-/bp generate image portrait 64 palette=#wool,#planks dither=bayer
+/bp generate image portrait 64 palette=#wool|#planks dither=bayer
 
 # 128×128 지도 한 장에 꼭 맞는 계단 명암 지도 아트 (북서쪽 모서리를 at=으로 지정)
 /bp generate image sunset 128 map=steps dither=diffuse at=-64,70,-64
@@ -200,7 +218,7 @@
 | `폭` | `1..256`칸 (생략 시 이미지 픽셀 1:1) |
 | `wall=true` | 바닥에 눕히지 않고 수직 벽면으로 세움 |
 | `dither=` | `none`(픽셀아트), `bayer`(규칙 패턴), `blue`(자연 블루 노이즈), `diffuse`(사진·그라디언트 오차 확산) |
-| `palette=` | 사용할 블록 마스크 (생략 시 콘크리트·양털·테라코타) |
+| `palette=` | 사용할 블록 마스크 (생략 시 콘크리트·양털·테라코타). 블록만 보는 마스크를 받습니다 |
 | `map=` | `flat`(평평한 지도 색), `steps`(높낮이 단차로 지도 명암 3단계까지 구현) |
 
 ### 5.2 높이맵 지형 (`/bp generate heightmap`)

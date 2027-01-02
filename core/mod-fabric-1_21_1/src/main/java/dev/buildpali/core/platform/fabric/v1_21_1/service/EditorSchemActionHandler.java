@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.network.ModClients;
 import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.core.logic.clipboard.EntityFilter;
 import java.util.function.Supplier;
@@ -52,7 +53,7 @@ final class EditorSchemActionHandler {
                     LOGGER.warn("schematic list failed", e);
                 }
                 try {
-                    net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                    ModClients.send(player,
                         new SelectionCustomPayloads.SchemListPayload(entries));
                 } catch (Exception e) {
                     LOGGER.warn("schematic list send failed", e);
@@ -72,7 +73,7 @@ final class EditorSchemActionHandler {
                     int[] pixels = previewComplete
                         ? BlueprintThumbnail.render(clipboard, thumbSize)
                         : BlueprintThumbnail.renderEnhanced(clipboard, thumbSize, player.getUuidAsString());
-                    net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                    ModClients.send(player,
                         new SelectionCustomPayloads.SchemThumbPayload(name, thumbSize, pixels, previewComplete));
                 } catch (Exception e) {
                     LOGGER.warn("schematic load failed: " + name, e);

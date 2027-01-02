@@ -1,7 +1,10 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.network.ModClients;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.network.ProtectionPreviewLimit;
+import dev.buildpali.core.logic.network.RateLimiter;
 import dev.buildpali.core.logic.command.EditorOpLine;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.LastToolEdit;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
@@ -33,13 +36,17 @@ import net.minecraft.util.math.ChunkPos;
 public final class ServerEditorActionHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-editor-actions");
-    private static final java.util.Map<java.util.UUID, Long> LAST_PROTECTION_QUERY_MS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final RateLimiter PROTECTION_LOOKS = ProtectionPreviewLimit.limiter();
+    /** The editor asks once as a drag begins: nobody begins four a second for long. */
+    private static final RateLimiter DRAG_LOOKS = new RateLimiter(2, 4);
 
     private ServerEditorActionHandler() {}
 
-    /** Clears per-player protection query timestamp on disconnect. */
+    /** Forgets how many looks at protected land and dragged selections a player who left has taken. */
     public static void forgetPlayer(java.util.UUID id) {
-        if (id != null) LAST_PROTECTION_QUERY_MS.remove(id);
+        if (id == null) return;
+        PROTECTION_LOOKS.forget(id);
+        DRAG_LOOKS.forget(id);
     }
 
     /** How much of the sender's packet limit {@code p} takes: what reads many blocks or files at once takes more. */
@@ -96,17 +103,16 @@ public final class ServerEditorActionHandler {
                         && !PermissionService.hasPermission(player.getCommandSource(), "buildpali.selection", 2)) {
                     return;
                 }
-                long now = System.currentTimeMillis();
-                Long prev = LAST_PROTECTION_QUERY_MS.put(player.getUuid(), now);
-                if (prev != null && (now - prev) < 80L) return;
+                // no answer: the editor says the selection is not checked, and asks again
+                if (!PROTECTION_LOOKS.take(player.getUuid(), 1, System.nanoTime() / 1_000_000L)) return;
                 String raw = p.block() == null ? "" : p.block().trim();
                 String[] parts = raw.split(",");
                 int sx = 1, sy = 1, sz = 1;
                 if (parts.length == 3) {
                     try {
-                        sx = Math.clamp(Integer.parseInt(parts[0].trim()), 1, 64);
-                        sy = Math.clamp(Integer.parseInt(parts[1].trim()), 1, 64);
-                        sz = Math.clamp(Integer.parseInt(parts[2].trim()), 1, 64);
+                        sx = ProtectionPreviewLimit.side(Integer.parseInt(parts[0].trim()));
+                        sy = ProtectionPreviewLimit.side(Integer.parseInt(parts[1].trim()));
+                        sz = ProtectionPreviewLimit.side(Integer.parseInt(parts[2].trim()));
                     } catch (NumberFormatException ignored) {
                         return;
                     }
@@ -114,7 +120,7 @@ public final class ServerEditorActionHandler {
                 BlockPos origin = p.center() != null ? p.center() : BlockPos.ORIGIN;
                 byte[] bits = dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService
                     .sampleBlockedBitset(player.getServerWorld(), player, origin, sx, sy, sz);
-                net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                ModClients.send(player,
                     new SelectionCustomPayloads.ProtectionPreviewPayload(origin, sx, sy, sz, bits));
                 return;
             }
@@ -123,6 +129,8 @@ public final class ServerEditorActionHandler {
                 return;
             }
             if ("builder".equals(p.tool()) && "snapshot".equals(p.action())) {
+                // no answer: the editor drags the selection's box without its blocks
+                if (!DRAG_LOOKS.take(player.getUuid(), 1, System.nanoTime() / 1_000_000L)) return;
                 if (!PermissionService.hasPermission(player.getCommandSource(), "buildpali.edit", 2)) return;
                 try {
                     var sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
@@ -152,7 +160,7 @@ public final class ServerEditorActionHandler {
                 }
                 if ("limits".equals(kind)) {
                     // the editor's sliders and Ctrl+wheel stop where this server does (EditLimits)
-                    net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                    ModClients.send(player,
                         new SelectionCustomPayloads.RegistryIdsPayload(kind, EditLimits.lines(player)));
                     return;
                 }
@@ -164,7 +172,7 @@ public final class ServerEditorActionHandler {
                     // the mask builder opens on the mask in force, whoever set it: the builder, a command or a macro
                     var sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
                     String mask = sel == null ? null : sel.getGlobalMaskExpression();
-                    net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                    ModClients.send(player,
                         new SelectionCustomPayloads.RegistryIdsPayload(kind, mask == null || mask.isBlank() ? List.of() : List.of(mask)));
                     return;
                 }
@@ -173,7 +181,7 @@ public final class ServerEditorActionHandler {
                     // the structure tool's preview box: the size its pieces take, laid out (not placed) at the player
                     String size = VanillaGeneration.structureSize(player.getServerWorld(),
                         Identifier.tryParse(kind.substring("structure_size:".length())), player.getBlockPos());
-                    net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                    ModClients.send(player,
                         new SelectionCustomPayloads.RegistryIdsPayload(kind, size == null ? List.of() : List.of(size)));
                     return;
                 }
@@ -185,7 +193,7 @@ public final class ServerEditorActionHandler {
                 List<String> ids = new ArrayList<>();
                 for (var id : reg) ids.add(id.toString());
                 Collections.sort(ids);
-                net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                ModClients.send(player,
                     new SelectionCustomPayloads.RegistryIdsPayload(kind, ids));
                 return;
             }

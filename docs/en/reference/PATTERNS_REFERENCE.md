@@ -2,6 +2,8 @@
 
 A **Pattern** defines *what blocks to place* across every block-placing category (`edit`, `generate`, `near`, `tool brush`) and inside the Editor GUI **Material / Pattern Editor**.
 
+<div class="bp-preview" data-grammar="pattern"></div>
+
 <figure class="bp-scroll-frame" markdown>
 <div class="bp-scroll-frame-bar">
   <span>Editor GUI Pattern Editor ↔ CLI Pattern Grammar (1:1 Sync)</span>
@@ -48,7 +50,8 @@ A **Pattern** defines *what blocks to place* across every block-placing category
 | Function | Signature & Example | Behavior |
 |---|---|---|
 | `noise` | `noise(perlin,stone,andesite,cobblestone,size=8)` | 3D procedural noise (`perlin`, `simplex`, `ridged`, `voronoi`) clusters |
-| `gradient` | `gradient(y,deepslate_bricks,stone_bricks,andesite,calcite,dither=blue)` | Axis gradient (`x`, `y`, `z`) with `dither=blue` (organic blue noise), `dither=bayer` (ordered), and `blend=0..1` |
+| `gradient` | `gradient(y,deepslate_bricks,stone_bricks,andesite,calcite,dither=blue)` | Axis gradient (`x`, `y`, `z`; `path` along the path in `generate path line`) with `dither=blue` (organic blue noise), `dither=bayer` (ordered), and `blend=0..1` |
+| `cycle` | `cycle(white_wool,black_wool)` | Places blocks in turn: checkerboards and stripes ([see below](#alternate)) |
 | `height` | `height(-60..0,deepslate,1..64,stone,65..120,calcite)` | World Y-coordinate bands |
 | `if` | `if(surface(),grass_block,stone)` | Conditional branch evaluated against any [Mask](MASKS_REFERENCE.md) |
 | `keep` | `keep(#terracotta)` | Swaps block type while preserving existing block-state properties |
@@ -57,23 +60,38 @@ A **Pattern** defines *what blocks to place* across every block-placing category
 | `surfacelayer` | `surfacelayer(2,grass_block)` | Applies only within `n` blocks below air-exposed surfaces |
 | `biomesurface` | `biomesurface()` | Natural surface block for the local biome |
 | `clipboard` | `clipboard()` | Tiles your active clipboard across 3D space |
-| `existing` | `existing()` | Leaves the existing block unchanged (useful in `if` false branches) |
+| `same` | `same()` | Leaves the existing block unchanged (useful in `if` false branches) |
 | `hand` / `offhand` | `hand()`, `offhand()` | Block held in main hand / off-hand |
 | `pos1` | `pos1([facing=east])` | Copies the block (including block entity) at `pos1` with optional state overrides |
 
+### Alternating Blocks: Stripes and Checkerboards (`cycle`) { #alternate }
+
+To place blocks in turn, repeating the list in order, use `cycle`. For a gradual change use `gradient`.
+
+<div class="bp-preview" data-grammar="pattern" data-kind="alternate"></div>
+
+| Layout | Command | Rule |
+|---|---|---|
+| Checkerboard | `/bp edit set cycle(white_wool,black_wool)` | With two blocks, neighbouring cells always differ |
+| Diagonal stripes | `/bp edit set cycle(white_wool,gray_wool,black_wool)` | Three or more blocks run diagonally |
+| Straight stripes | `/bp edit set ignore(z,cycle2d(white_wool,black_wool,x=2))` | `x=2` is the width of a stripe; `ignore(z,…)` keeps it the same along z |
+| Large checkerboard | `/bp edit set cycle2d(white_wool,black_wool,x=3,z=3)` | Tiles 3 by 3. To alternate by height as well: `cycle3d(…,x=3,y=3,z=3)` |
+
+The coordinates decide the layout, not the order of placing. `cycle` picks by `x+y+z`, so the first block need not be at the corner of your selection. To shift the layout by one, move the first block to the end of the list.
+
 ---
 
-## 4. Signs, SNBT Block Entities, `pick()` & `linear()`
+## 4. Signs, SNBT Block Entities, `pick()` & `cycle()`
 
 ```bash
 # Numbered signs (wrapping in exact() places each number once)
 /bp edit set "exact(sign(oak_sign,'No. $i',i=1..20))"
 
 # Two-level floor/room grid placed sequentially (inner variable r increments first)
-/bp edit set "linear(sign(oak_sign,'Floor $f Room $r',f=1..4,r=1..5))"
+/bp edit set "cycle(sign(oak_sign,'Floor $f Room $r',f=1..4,r=1..5))"
 
 # Filtered stepped combinations
-/bp edit set "linear(sign(oak_sign,'$f-$r',f=1..4,r=1..$f,where=$r!=3))"
+/bp edit set "cycle(sign(oak_sign,'$f-$r',f=1..4,r=1..$f,where=$r!=3))"
 
 # Vanilla SNBT with per-cell random pick()
 /bp edit set "nbt(chest,'{Lock:\"$k\"}',k=pick(red,blue,gold))"

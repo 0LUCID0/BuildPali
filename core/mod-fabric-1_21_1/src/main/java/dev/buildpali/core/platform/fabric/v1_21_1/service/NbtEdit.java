@@ -8,7 +8,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.io.BlockEntityWriteGate;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.NbtEditPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.NbtViewPayload;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.ModClients;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
@@ -129,7 +129,7 @@ public final class NbtEdit {
 
     private static void reply(ServerPlayerEntity player, String target, String snbt) {
         try {
-            ServerPlayNetworking.send(player, new NbtViewPayload(target, snbt));
+            ModClients.send(player, new NbtViewPayload(target, snbt));
         } catch (Exception failure) {
             LOG.debug("Could not send the NBT view", failure);
         }

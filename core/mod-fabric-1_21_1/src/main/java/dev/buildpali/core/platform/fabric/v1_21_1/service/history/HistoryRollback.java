@@ -1,31 +1,27 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.history;
 
-import dev.buildpali.core.logic.history.HistoryServiceImpl;
-import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.history.ChangeSet;
-import dev.buildpali.api.world.Block;
+import dev.buildpali.api.msg.InputException;
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.command.worldedit.CommandResult;
 import dev.buildpali.core.logic.history.ChangeSetImpl;
 import dev.buildpali.core.logic.history.CompoundChangeSet;
 import dev.buildpali.core.logic.history.DiskBackedChangeSet;
-import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.logic.history.HistoryServiceImpl;
+import dev.buildpali.core.logic.history.RollbackPlan;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
-import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
-import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeCommandExecutor;
 import java.util.ArrayDeque;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 
 /**
  * FastAsyncWorldEdit's //history rollback: another player's recent edits, taken back. Each of
@@ -62,186 +58,102 @@ public final class HistoryRollback {
     private static final Map<String, Long> LAST_ROLLBACK = new ConcurrentHashMap<>();
 
     /**
-     * @param radius blocks from the caller, or negative for everywhere
-     * @return the entries rolled back (0: nothing matched, and the caller was told)
-     */
-    public static int rollback(ServerPlayerEntity caller, String targetId, String targetName, int minutes, int radius) {
-        BlockPos3i at = BlockPos3i.of(caller.getBlockX(), caller.getBlockY(), caller.getBlockZ());
-        return apply(caller, targetId, targetName, minutes, p -> near(p, at, radius), false, at, radius);
-    }
-
-    /**
      * Rollback ({@code rerun} false): {@code targetId}'s entries of the last {@code minutes}, their
      * blocks that {@code where} takes put back as they were before them (the oldest entry's
      * "before" wins). Rerun (FastAsyncWorldEdit's //history rerun): the same blocks as those edits
      * left them (the newest "after" wins) - the undoing of a rollback, place by place.
+     *
+     * <p>It is the caller's next job and holds every other edit back until it is written, so nothing it goes by changes
+     * between working it out and writing it.
      */
     public static int apply(ServerPlayerEntity caller, String targetId, String targetName, int minutes,
                             Predicate<BlockPos3i> where, boolean rerun) {
-        return apply(caller, targetId, targetName, minutes, where, rerun, null, -1);
-    }
-
-    private static int apply(ServerPlayerEntity caller, String targetId, String targetName, int minutes,
-                             Predicate<BlockPos3i> where, boolean rerun, BlockPos3i center, int radius) {
-        var history = CommandServices.getHistoryService();
-        if (history == null) return 0;
-        long now = System.currentTimeMillis();
-        long since = now - minutes * 60_000L;
-        String key = caller.getUuidAsString() + ":" + targetId;
-        long until = rerun ? LAST_ROLLBACK.getOrDefault(key, Long.MAX_VALUE) : Long.MAX_VALUE;
-        Block air = new FabricBlockImpl("minecraft:air");
-
-        Map<BlockPos3i, Block> put = new LinkedHashMap<>();
-        Map<BlockPos3i, Block> left = new HashMap<>();   // what edits from before a restart left where they are taken back
-        int entries = 0, kept = 0;
-        if (!rerun && history instanceof HistoryServiceImpl) {
-            // taken back as if never made: cells other players changed after them stay theirs
-            HistoryServiceImpl.RollbackPlan plan = ((HistoryServiceImpl) history).rollbackPlan(
-                caller.getServerWorld().getRegistryKey().getValue().toString(), targetId, since, until, where,
-                center == null ? null : cs -> !(cs instanceof DiskBackedChangeSet)
-                    || ((DiskBackedChangeSet) cs).intersectsSphere(center.getX(), center.getY(), center.getZ(), radius));
-            put.putAll(plan.writes);
-            left.putAll(plan.left);
-            entries = plan.entries;
-            kept = plan.kept;
-        } else {
-            List<ChangeSet> list = history.undoList(targetId, 100_000);   // newest first
-            for (ChangeSet cs : list) {
-                long t = cs.getTimestampMillis();
-                if (t < since) break;
-                if (t >= until) continue;
-                if (center != null && cs instanceof DiskBackedChangeSet disk
-                        && !disk.intersectsSphere(center.getX(), center.getY(), center.getZ(), radius)) {
-                    continue;
-                }
-                boolean[] touched = {false};
-                forEachChange(caller.getServerWorld(), cs, (p, change) -> {
-                    if (!where.test(p)) return;
-                    if (rerun) {
-                        Block after = change.getAfter();
-                        put.putIfAbsent(p, after != null ? after : air);   // the newest "after" wins
-                        if (isFromBefore(cs)) left.put(p, change.getBefore());
-                        else left.remove(p);
-                    } else {
-                        Block before = change.getBefore();
-                        put.put(p, before != null ? before : air);   // an older entry's "before" wins
-                    }
-                    touched[0] = true;
-                });
-                if (touched[0]) entries++;
-            }
-        }
         String kind = rerun ? "rerun" : "rollback";
-        if (kept > 0) {
-            caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.rollback.kept_others",
-                "player", targetName, "count", String.valueOf(kept)), false);
-        }
-        int changed = dropChangedSince(caller, put, left);
-        if (put.isEmpty() && kept + changed > 0) return 0;
-        if (put.isEmpty()) {
-            caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history." + kind + ".none",
-                "player", targetName, "minutes", String.valueOf(minutes)), false);
-            return 0;
-        }
-        if (!rerun) LAST_ROLLBACK.put(key, now);
-        SessionEditRunner.putBack(caller, session -> put.forEach(session::setBlock));
-        int blocks = put.size(), count = entries;
-        caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history." + kind + ".done",
-            "player", targetName, "entries", String.valueOf(count), "blocks", String.valueOf(blocks)), false);
-        return count;
-    }
-
-    private static boolean isFromBefore(ChangeSet cs) {
-        return cs instanceof DiskBackedChangeSet disk && disk.isFromBefore();
-    }
-
-    /** Leaves the cells that changed since an edit from before a restart, and tells the caller how many. */
-    private static int dropChangedSince(ServerPlayerEntity caller, Map<BlockPos3i, Block> put, Map<BlockPos3i, Block> left) {
-        if (left.isEmpty()) return 0;
-        FabricWorldAccess world = new FabricWorldAccess(caller.getServerWorld());
-        int changed = HistoryServiceImpl.dropChangedSince(put, left, world::getBlock);
-        if (changed > 0) caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.changed_since", "count", changed), false);
-        return changed;
+        return start(caller, kind, (history, world, cancelled) -> {
+            long now = System.currentTimeMillis();
+            String key = caller.getUuidAsString() + ":" + targetId;
+            long until = rerun ? LAST_ROLLBACK.getOrDefault(key, Long.MAX_VALUE) : Long.MAX_VALUE;
+            RollbackPlan plan = history.rollbackPlan(world, targetId, now - minutes * 60_000L, until, rerun, where, cancelled);
+            if (plan.entries() == 0) {
+                return new Made(null, CommandResult.refused("msg.history." + kind + ".none",
+                    "player", targetName, "minutes", String.valueOf(minutes)));
+            }
+            CommandResult done = CommandResult.noted(kind, "msg.history." + kind + ".done",
+                "player", targetName, "entries", plan.entries(), "blocks", plan.cells());
+            CommandResult kept = plan.kept() == 0 ? null
+                : CommandResult.noted(kind, "msg.history.rollback.kept_others", "player", targetName, "count", plan.kept());
+            return new Made(plan, plan.cells() == 0 ? kept : done.and(kept), () -> {
+                if (!rerun) LAST_ROLLBACK.put(key, now);
+            });
+        });
     }
 
     /**
-     * Selectively rolls back a specific Job/CompoundChangeSet (such as an AI build job)
-     * for the caller without rolling back any newer human edits that occurred afterwards.
-     * Interleaved human edits at the same coordinates are preserved.
+     * Takes back one job (such as an AI build) of the caller's own without the edits made after it: cells changed since
+     * stay as they are.
      *
-     * @param caller the player performing the rollback
-     * @param targetJobTag specific tag/jobId in description, or null/"latest" for latest AI job
-     * @return number of blocks restored (or 0 if not found / empty)
+     * @param tag in the job's description; null or "latest" for the latest AI job
      */
-    public static int rollbackJob(ServerPlayerEntity caller, String targetJobTag) {
-        var history = CommandServices.getHistoryService();
-        if (history == null || caller == null) return 0;
-        String playerId = caller.getUuidAsString();
-        List<ChangeSet> list = history.undoList(playerId, 100_000);   // newest first
-        if (list.isEmpty()) {
-            caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.rollback.job.none"), false);
-            return 0;
-        }
-
-        ChangeSet targetCs = null;
-        Set<BlockPos3i> newerPositions = new HashSet<>();
-
-        for (ChangeSet cs : list) {
-            String desc = cs.getDescription();
-            boolean matches = false;
-            if (targetJobTag == null || targetJobTag.isBlank() || "latest".equalsIgnoreCase(targetJobTag)) {
-                if (desc != null && (desc.startsWith("AI") || desc.contains("ai_job:") || desc.contains("AI Build") || desc.contains("AI Plan") || desc.contains("job_"))) {
-                    matches = true;
-                }
-            } else {
-                if (desc != null && desc.contains(targetJobTag)) {
-                    matches = true;
-                }
+    public static int rollbackJob(ServerPlayerEntity caller, String tag) {
+        boolean latest = tag == null || tag.isBlank() || "latest".equalsIgnoreCase(tag);
+        return start(caller, "rollback", (history, world, cancelled) -> {
+            String id = caller.getUuidAsString();
+            if (history.undoList(id, 1).isEmpty()) return new Made(null, CommandResult.refused("msg.history.rollback.job.none"));
+            RollbackPlan plan = history.rollbackPlanOfOne(world, id, cs -> {
+                String made = cs.getDescription();
+                return made != null && (latest ? isAi(made) : made.contains(tag));
+            }, cancelled);
+            if (plan == null) {
+                return new Made(null, CommandResult.refused("msg.history.rollback.job.not_found", "tag", latest ? "AI" : tag));
             }
-
-            if (matches) {
-                targetCs = cs;
-                break;
-            } else {
-                // cs is newer than the target job -> human edit done after the AI job!
-                forEachChange(caller.getServerWorld(), cs, (p, change) -> newerPositions.add(p));
+            if (plan.cells() == 0) {
+                return new Made(null, CommandResult.refused("msg.history.rollback.job.overwritten", "preserved", plan.kept()));
             }
+            return new Made(plan, CommandResult.noted("rollback", "msg.history.rollback.job.done",
+                "blocks", plan.cells(), "preserved", plan.kept()));
+        });
+    }
+
+    private static boolean isAi(String made) {
+        return made.startsWith("AI") || made.contains("ai_job:") || made.contains("AI Build") || made.contains("AI Plan")
+            || made.contains("job_");
+    }
+
+    /** A plan, and what the player is told and {@code written} does once it is written; without a plan, why there is none. */
+    private record Made(RollbackPlan plan, CommandResult told, Runnable written) {
+        Made(RollbackPlan plan, CommandResult told) {
+            this(plan, told, () -> { });
         }
+    }
 
-        if (targetCs == null) {
-            caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.rollback.job.not_found",
-                "tag", targetJobTag != null ? targetJobTag : "AI"), false);
-            return 0;
-        }
+    private interface Planner {
+        Made plan(HistoryServiceImpl history, String world, BooleanSupplier cancelled);
+    }
 
-        Block air = new FabricBlockImpl("minecraft:air");
-        Map<BlockPos3i, Block> put = new LinkedHashMap<>();
-        int[] preserved = {0};
-        Map<BlockPos3i, Block> left = new HashMap<>();
-        boolean fromBefore = isFromBefore(targetCs);
-
-        forEachChange(caller.getServerWorld(), targetCs, (p, change) -> {
-            if (newerPositions.contains(p)) {
-                // Human edit touched this coordinate after the AI job: preserve human work!
-                preserved[0]++;
-            } else {
-                Block before = change.getBefore();
-                put.put(p, before != null ? before : air);
-                if (fromBefore) left.put(p, change.getAfter());
+    private static int start(ServerPlayerEntity caller, String name, Planner planner) {
+        if (!(CommandServices.getHistoryService() instanceof HistoryServiceImpl history)) return 0;
+        String worldName = caller.getServerWorld().getRegistryKey().getValue().toString();
+        return ShapeCommandExecutor.takeBack(caller.getCommandSource(), name, (session, world, cancelled, total) -> {
+            try {
+                Made made = planner.plan(history, worldName, cancelled);
+                RollbackPlan plan = made.plan();
+                if (plan == null) return CompletableFuture.completedFuture(made.told());
+                int changed = plan.leaveChangedSince(world::getBlock);
+                CommandResult since = changed == 0 ? null : CommandResult.noted(name, "msg.history.changed_since", "count", changed);
+                if (plan.cells() == 0) {
+                    return CompletableFuture.completedFuture(since != null ? since : made.told());
+                }
+                total.accept(plan.cells());
+                plan.write(session);
+                return session.commit().thenApply(done -> {   // not after a cancel: a rerun stops at the last rollback that was written
+                    made.written().run();
+                    return made.told().and(since);
+                });
+            } catch (CancellationException cancelledMeanwhile) {   // what was handed over already went with the job
+                return CompletableFuture.completedFuture(new CommandResult(true, "cancelled"));
+            } catch (InputException refused) {
+                return CompletableFuture.completedFuture(CommandResult.refused(refused.getKey(), refused.getArgs()));
             }
         });
-        if (dropChangedSince(caller, put, left) > 0 && put.isEmpty()) return 0;
-
-        if (put.isEmpty()) {
-            caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.rollback.job.overwritten",
-                "preserved", String.valueOf(preserved[0])), false);
-            return 0;
-        }
-
-        SessionEditRunner.putBack(caller, session -> put.forEach(session::setBlock));
-        int blocks = put.size();
-        caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.rollback.job.done",
-            "blocks", String.valueOf(blocks), "preserved", String.valueOf(preserved[0])), false);
-        return blocks;
     }
 }

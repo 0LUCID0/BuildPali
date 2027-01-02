@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.BlockPos3i;
@@ -9,15 +10,13 @@ import dev.buildpali.core.logic.edit.mask.Mask;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
-import dev.buildpali.core.logic.edit.operation.BlockLimitException;
-import dev.buildpali.core.logic.edit.operation.HeldWritesLimitException;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import dev.buildpali.core.logic.brush.ButcherBrush;
+import dev.buildpali.core.logic.brush.RemoveMobsBrush;
 import dev.buildpali.core.logic.brush.ClipboardBrush;
 import dev.buildpali.core.logic.edit.mask.MaskBinding;
 import dev.buildpali.core.logic.expression.ExpressionBudget;
@@ -45,15 +44,15 @@ public final class BrushApplyExecutor {
 
     private BrushApplyExecutor() {}
 
-    /** WorldEdit's butcher brush: the hostile mobs within {@code radius} of the dab. */
-    private static int butcher(ServerPlayerEntity player, BlockPos3i at, int radius) {
+    /** The removemobs brush: the hostile mobs within {@code radius} of the dab. */
+    private static int removeMobs(ServerPlayerEntity player, BlockPos3i at, int radius) {
         ServerWorld world = (ServerWorld) player.getWorld();
         Vec3d c = new Vec3d(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5);
         double r = Math.max(1, radius);
         var mobs = world.getEntitiesByClass(MobEntity.class, new Box(c, c).expand(r),
             e -> e instanceof HostileEntity && e.getPos().squaredDistanceTo(c) <= r * r);
-        int gone = EntityHistory.remove(player, mobs, "Butcher brush");
-        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.butcher.complete",
+        int gone = EntityHistory.remove(player, mobs, "Remove mobs brush");
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.removemobs.complete",
             "count", String.valueOf(gone)), true);
         return gone;
     }
@@ -101,7 +100,7 @@ public final class BrushApplyExecutor {
     public static int applyAt(ServerPlayerEntity player, BrushTool brush, BlockPos3i target, String maskExpr) {
         if (player == null || brush == null || target == null) return -1;
         // the two brushes whose work is the platform's: their apply() only said so, and a dab did nothing
-        if (brush instanceof ButcherBrush) return butcher(player, target, brush.getSize());
+        if (brush instanceof RemoveMobsBrush) return removeMobs(player, target, brush.getSize());
         if (brush instanceof ClipboardBrush) return pasteCentred(player, target);
         try {
             String playerId = player.getUuidAsString();
@@ -126,15 +125,15 @@ public final class BrushApplyExecutor {
             if (sourceExpr != null) {
                 try {
                     source = MaskParser.parse(sourceExpr);
+                    var sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+                    boolean hasSel = sel != null && sel.isComplete();
+                    MaskBinding.bind(source, worldAccess,
+                        hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null, target, playerId, seed);
                 } catch (Exception e) {
                     player.sendMessage(BuildPaliCoreFabricMod.msg(
                         "msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_mask", "detail", e)), true);
                     return -1;
                 }
-                var sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
-                boolean hasSel = sel != null && sel.isComplete();
-                MaskBinding.bind(source, worldAccess,
-                    hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null, target, playerId, seed);
             }
             final Mask sm = source;
             final var transform = BrushExtras.transform(brush, playerId);
@@ -161,15 +160,14 @@ public final class BrushApplyExecutor {
                     Placement.timeout(playerId));
                 try {
                     brush.apply(ctx);
-                } catch (HeldWritesLimitException | BlockLimitException e) {
+                } catch (InputException e) {
                     player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message",
                         BuildPaliCoreFabricMod.getLocalizedString(e.getKey(), e.getArgs())), true);
                     return null;
                 } catch (ExpressionBudget.TimeoutException e) {
-                    session.cancel();
                     player.sendMessage(BuildPaliCoreFabricMod.msg(
                         "msg.util.timeout.stopped", "ms", String.valueOf(e.millis)), true);
-                    return null;
+                    return session.cancel();
                 } finally {
                     ExpressionBudget.end();
                 }

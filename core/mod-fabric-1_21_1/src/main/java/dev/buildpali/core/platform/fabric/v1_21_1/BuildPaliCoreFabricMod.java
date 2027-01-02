@@ -20,7 +20,6 @@ import dev.buildpali.core.platform.fabric.v1_21_1.clipboard.ClipboardManager;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandExecutionHelper;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandRegistryState;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue.StopResult;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.ArgumentTypeRegistration;
 import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
 import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfigLoader;
@@ -147,12 +146,12 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
 
     // ========== Job Control Delegation ==========
 
-    public static StopResult stopAllJobs(String playerId) {
-        return JobControlService.stopAllJobs(playerId);
+    public static PlayerWorkQueue.Ended endAllJobs(String playerId, boolean keep) {
+        return JobControlService.endAllJobs(playerId, keep);
     }
 
-    public static StopResult stopCurrentJob(String playerId) {
-        return JobControlService.stopCurrentJob(playerId);
+    public static PlayerWorkQueue.Ended endCurrentJob(String playerId, boolean keep) {
+        return JobControlService.endCurrentJob(playerId, keep);
     }
 
     public static int resumeAllJobs(String playerId) {
@@ -169,14 +168,6 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
 
     public static int pauseCurrentJob(String playerId) {
         return JobControlService.pauseCurrentJob(playerId);
-    }
-
-    public static int cancelAllJobs(String playerId) {
-        return JobControlService.cancelAllJobs(playerId);
-    }
-
-    public static int cancelCurrentJob(String playerId) {
-        return JobControlService.cancelCurrentJob(playerId);
     }
 
     public static PlayerWorkQueue getOrCreatePlayerWorkQueue(String playerId) {
@@ -380,6 +371,12 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
             @Override
             protected void stepAdded(String sourceId) {
                 UnifiedHistoryService.recordBlockEdit(sourceId);
+            }
+
+            @Override
+            public void clearHistory(String sourceId) {
+                super.clearHistory(sourceId);
+                UnifiedHistoryService.clear(sourceId, UnifiedHistoryService.Type.BLOCK_EDIT);
             }
 
             @Override

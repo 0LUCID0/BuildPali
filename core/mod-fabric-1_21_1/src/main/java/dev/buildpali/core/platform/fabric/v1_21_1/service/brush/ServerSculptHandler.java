@@ -1,6 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.brush;
 
-import dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService;
 
 import dev.buildpali.api.world.BlockPos3i;
@@ -40,7 +40,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BiFunction;
 import net.minecraft.block.BlockState;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.text.Text;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.Heightmap;
 import net.minecraft.world.chunk.WorldChunk;
@@ -262,14 +261,13 @@ public final class ServerSculptHandler {
             HistoryService historyService = CommandServices.getHistoryService();
             if (historyService != null) {
                 historyService.record(session.playerId, session.changeSet);
-                UnifiedHistoryService.recordBlockEdit(session.playerId);
                 LOGGER.debug("Committed sculpt stroke for player {} ({} blocks)", session.playerId, session.changeSet.size());
 
                 if (session.server != null) {
                     ServerPlayerEntity sp = session.server.getPlayerManager().getPlayer(uuid);
                     if (sp != null) {
                         sp.sendMessage(
-                            Text.translatable("gui.sculpt.stroke_committed", session.changeSet.size()),
+                            LocalizationService.translated("gui.sculpt.stroke_committed", session.changeSet.size()),
                             true
                         );
                     }

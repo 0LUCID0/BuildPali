@@ -79,7 +79,7 @@
 | 조각 | 프리셋(부드럽게·올리기·내리기·평평하게·침식) | 반경 | 반복 횟수 | 프리셋별 세부 값 |
 | 지형 | 프리셋(노이즈·높이맵·표면·눈·이미지) | 반경 | 높이·깊이 | 노이즈·이미지 설정, 식, 바닐라 지형 |
 | 칠하기 | 모드(칠하기·바꾸기·그리기) | 반경 | 적용할 블록(마스크) | 바꿀 블록, 최소 면 수 |
-| 흩뿌리기 | 모드(흩뿌리기·튀기기) | 반경 | 밀도 | 무작위 회전, 붙이기, 비율 |
+| 흩뿌리기 | 놓을 곳(땅 위·모든 칸) | 반경 | 밀도, 가장자리 옅게 | 무작위 회전, 붙이기, 비율 |
 | 바이옴 | 모드(바이옴·정화) | 바이옴 고르기 | 반경 | 정화의 밀도·다 자란 작물·큰 풀 |
 | 글자 | 세워서·바닥에 | 글자 입력 | 글자 크기 | 두께, 글꼴(5x7 도트·글꼴 폴더) |
 | 나무·지물 | 종류 고르기 | 방식(한 번 찍기·칠하기) | 반경(칠하기일 때) | 밀도, 나무 모양 |
@@ -164,7 +164,7 @@
 | GS-TOOL-07 | 조각 모드의 한 획은 되돌리기 한 번이고, 있던 블록을 상태와 데이터까지 돌려놓는다. 재료는 `/bp near sculpt`와 같이 패턴이라 상태를 적을 수 있고, 모르는 블록이면 아무것도 바꾸지 않고 알린다. 경사 칠하기는 평평한 곳에 재료를, 가파른 곳에 재료에 맞는 바위를 칠한다 | `tools.sculpt_keeps_states`, `tools.sculpt_mode` | `ServerSculptHandler`, `MeshDeformEngine`, `MeshDeformCommandHandler`, `SculptModeHandler` |
 | GS-TOOL-08 | 상자를 끄는 동안 모서리는 아무리 빨리 움직여도 커서를 따라가고, 서버 응답이 상자를 앞 단계로 되돌리지 않는다. 놓으면 놓은 자리를 서버에 보내고, 그 뒤에는 서버의 선택을 따른다 | `CoreEditorViewTest`, `row.select.box` | `ActiveToolExecutionHandler`, `MouseInputRouter`, `CoreEditorView` |
 | GS-TOOL-09 | 브러시·도형·바이옴 획은 아무리 빨리 끝내도 버튼을 놓은 자리까지 칠한다. 끄는 동안 보내는 횟수는 그대로다 | `brush.stroke_ends_at_release`, `EditorApplyPaceTest` | `ActiveToolExecutionHandler`, `MouseInputRouter`, `EditorBrushActionDispatcher` |
-| GS-TOOL-10 | 도구로 편집한 뒤 그 도구의 값을 바꾸면 도구 옵션 맨 위의 '방금 것에 적용'이 켜진다. 누르면 방금 편집을 되돌리고 같은 자리에 지금 값으로 다시 해서, 되돌리기 한 번이면 전부 사라진다. 여러 번 눌러도 같다 | `tools.last_edit`, `tools.last_edit_one_at_a_time` | `LastToolEdit`, `ImGuiToolOptionsPanel` |
+| GS-TOOL-10 | 도구로 편집한 뒤 그 도구의 값을 바꾸면 도구 옵션 맨 위의 '방금 것에 적용'이 켜진다. 누르면 방금 편집을 되돌리고 같은 자리에 지금 값으로 다시 해서, 되돌리기 한 번이면 전부 사라진다. 여러 번 눌러도 같다 | `tools.last_edit`, `tools.last_edit_one_at_a_time`, `tools.last_edit_path_slope` | `LastToolEdit`, `ImGuiToolOptionsPanel` |
 | GS-TOOL-11 | 그 뒤에 다른 편집이나 되돌리기를 했거나 다른 차원에 있으면 '방금 것에 적용'은 꺼져 있고, 서버도 거절한다. 그 편집을 되돌려 다시 마지막이 되거나 돌아오면 켜진다 | `tools.last_edit`, `tools.last_edit_refused`, `tools.last_edit_dimension` | `LastToolEdit` |
 | GS-TOOL-12 | 새 값을 서버가 거절하거나 새 값으로 바뀌는 블록이 없으면 방금 편집이 그대로 남고 그렇다고 알린다. 되돌리기 기록은 방금 편집 하나이고, 편집의 크기와 상관없다 | `tools.last_edit_refused`, `tools.last_edit_nothing`, `HistoryServiceImplTest` | `LastToolEdit` |
 | GS-TOOL-13 | '방금 것에 적용'은 그 편집을 할 때의 선택 영역에 다시 하고, 그 뒤에 바꾼 선택은 그대로 둔다. 아직 진행 중인 편집이면 끝나기를 기다린다 | `tools.last_edit_selection`, `tools.last_edit_running` | `LastToolEdit` |
@@ -253,7 +253,7 @@
 | 편집 | `/bp edit` | 직선, 현수선, 경로, 그라데이션, 스윕, 채우기/치환 섹션, 마스크 섹션 | `quick.tool.line` |
 | 도형 | `/bp generate` | 구, 돔, 원기둥, 직육면체, 토러스, 전체 선택기 | `quick.tool.shape` |
 | 조각·지형 | `/bp tool brush` | 부드럽게, 올리기, 내리기, 평평하게, 침식, 노이즈, 높이맵, 표면, 전체 선택기 | `quick.brush.sculpt`, `quick.brush.terrain` |
-| 칠하기 | `/bp tool brush` | 칠하기, 바꾸기, 흩뿌리기, 튀기기, 바이옴, 정화 | `quick.brush.paint`, `quick.brush.scatter`, `quick.tool.biome` |
+| 칠하기 | `/bp tool brush` | 칠하기, 바꾸기, 흩뿌리기, 바이옴, 정화 | `quick.brush.paint`, `quick.brush.scatter`, `quick.tool.biome` |
 | 생성 | `/bp generate` | 글자, 나무·지물, 구조물, 미로 | `quick.tool.text`, `quick.tool.feature`, `quick.tool.structure`, `quick.tool.maze` |
 
 긴 목록(브러시 37종, 도형, 나무·지물, 구조물, 바이옴)은 도크에서 길게 늘이지 않고 선택기 팝업(5절 `picker`)을 엽니다.
@@ -290,7 +290,7 @@
 | | `CLIPBOARD` | 클립보드 슬롯, 회전·반전 | `clipboard_history` | `keys.ctrl_c_ctrl_v` |
 | | `HISTORY` | 실행 취소 기록, 스냅샷 | | `keys.ctrl_z_undoes` |
 | 월드와 작업 | `WORLD` | 시간(시계), 게임 규칙, 능력, 단면 보기. 세부 화면: 침대·농장·몹·서버·플레이어 | | `world.*`, `capabilities.*` |
-| | `MONITORING` | 실행 중인 편집 작업, 시스템 상태 | `action_studio`, `job_monitor` | `jobs.monitor_live` |
+| | `MONITORING` | 실행 중인 편집 작업, 시스템 상태 | `action_studio`, `job_monitor` | `jobs.monitor_live`, `jobs.cancel_takes_back` |
 | AI | `AI` | AI 대화, 채널 대화(OmniChat), 추천 칩 | | `settings.ai_provider_key` |
 
 목표 배치(9절 2번, 12번): 살펴보기 = 바라보는 블록, 영역 정보, 엔티티. 라이브러리 = 스키매틱(`IO`), 클립보드, 기록(내 작업 + 월드 변경). 월드와 작업 = 월드, 작업. AI = AI. 건축 레시피는 없앱니다.
@@ -399,6 +399,7 @@
 | GS-GHOST-09 | 블록 고스트와 색 고스트는 지형에 가려진다 | 수동 | `GhostMesh`, `GhostRemovals` |
 | GS-GHOST-10 | 고스트 칸 수가 한도(설정에서 바꿈)를 넘으면 블록 고스트를 바깥 표면의 단색과 테두리로 바꿔 그리고, 상태 색은 그대로 둔다 | 수동 | `GhostMesh`, `EditorSettingsState` |
 | GS-GHOST-11 | 큰 고스트를 바꿔 그리는 동안 상태바에 한 줄로 알린다 | 수동 | `GhostMesh`, `EditorHudRenderer` |
+| GS-GHOST-12 | 선택을 끌 때의 블록 미리보기는 이미 불러온 청크의 비지 않은 섹션만 읽고(최대 100만 칸, 블록 5,000개), 청크를 불러오거나 만들지 않는다. 빠진 블록이 있으면 선택의 상자를 함께 그리고 상태바에 알리며, 이동 자체는 선택 전체에 적용된다 | `LoadedCellsTest` | `LoadedCells`, `ShapeBiomeGhostHelper`, `SelectionBoxRenderer`, `ClipboardGhostStore` |
 
 ## 8. 단축키 (기본값)
 
@@ -573,6 +574,7 @@
     | GS-PROT-08 | 관리자 우회 권한 `buildpali.bypass.protection`(기본 OP 레벨 4)이 있으면 땅 보호를 건너뛰지 않는다 | `protection.on_by_itself` | `FabricLandProtectionService`, `PermissionSyncService` |
     | GS-PROT-09 | 땅 보호가 켜진 서버에서는 `buildpali.tutorial.apply` 없이도 튜토리얼이 실제로 쓰고, 쓰기는 평소 편집처럼 잘려 들어간다 | `EditorTutorialManagerTest` | `ClientPermissionStore`, `EditorTutorialManager` |
     | GS-PROT-10 | 미리보기에서 땅 보호로 건너뛸 블록과 편집할 수 있는 범위를 보여 준다(7절 고스트 규칙) | 수동 | `GhostSemanticOverlay`, `ClientProtectionStore`, `SelectionCustomPayloads` |
+    | GS-PROT-11 | 미리보기는 한 번에 한 변 48칸, 사람마다 1초에 평균 네 번까지만 묻는다. 답을 받지 못한 부분(묻는 중, 한도를 넘어 답이 없음, 48칸을 넘는 나머지)이 선택 안에 있으면 상태바가 "땅 보호 확인 안 됨"이라고 알린다 | `ProtectionPreviewLimitTest`, `ClientProtectionStoreTest` | `ProtectionPreviewLimit`, `ClientProtectionStore`, `ServerEditorActionHandler`, `ImGuiStatusBar` |
 
 6. **처음 쓰는 사람** (2026-12-01). 지금은 첫 실행 안내가 없고 상태바 마우스 안내, F1 단축키 표, 화면마다 제각각인 빈 상태 문구만 있습니다.
     - **[정함] 첫 실행은 조작 방식 하나만**: 에디터를 처음 열면 조작 방식(기본, Blender) 하나만 묻습니다. 고르지 않고 시작하면 기본입니다.
@@ -824,11 +826,11 @@
 |---|---|---|---|
 | 선택 (`quick.tool.select`) | 모드(`box`/`magic`/`free`/`lasso`/`ruler`), 합치기(`new`/`add`/`sub`/`intersect`), 해제 버튼 | 마술봉 범위(`faces`/`all`)·최대 블록(`50,000`, `1–500,000`)·닿는 거리·표면만, 다듬기, 자 초기화 | `maxSelectionVolume` |
 | 도형 (`quick.tool.shape`) | 모양(`sphere`/`dome`/`cylinder`/`cuboid`/`torus`, 기본 `sphere`), 반경(`5`, `1–한도`), 속 비우기(`false`) | 벽 두께(`1–16`), 높이(`5`, `1–한도`), 조준 위치(`target`/`player`) | `ServerLimits.shapeRadius()` |
-| 선 (`quick.tool.line`) | 모드(`line`/`catenary`/`gradient`/`sweep`/`path`/`slope`), 두께(`1`, `1–32`), 초기화 버튼 | 현수선 처짐(`0.0–5.0`), 경로 장력(`0.0–1.0`)·곡면 생성. 비탈: 너비(`1–128`), 옆면 기울기(`0–8`), 메우기·깎기·매끈하게·표면 재료 | `ServerLimits.shapeRadius()` |
+| 선 (`quick.tool.line`) | 모드(`line`/`catenary`/`gradient`/`sweep`/`path`/`slope`), 두께(`1`, `1–32`), 초기화 버튼 | 현수선 처짐(`0.0–5.0`), 경로 장력(`0.0–1.0`)·곡면 생성. 경로의 납작한 길: 시작·끝 너비(`1–128`), 땅 따라가기, 매끈하게. 비탈: 너비(`1–128`), 옆면 기울기(`0–8`), 메우기·깎기·매끈하게·표면 재료 | `ServerLimits.shapeRadius()` |
 | 조각 (`quick.brush.sculpt`) | 프리셋(`smooth`/`raise`/`lower`/`flatten`/`erode`/`deform`), 반경(`5`, `1–한도`), 반복(`1`, `1–64`) | 마스크(문법 입력+조립 모달), 변형 수식 입력·스튜디오 열기 | `ServerLimits.brushRadius()` |
 | 지형 (`quick.brush.terrain`) | 프리셋(`noise`/`heightmap`/`surface`/`snow`/`image`), 반경(`5`, `1–한도`), 깊이(`4`, `1–64`) | 높이맵/이미지 파일 경로·모드(`raise`/`erase`/`flatten`)·회전, 마스크, 대칭 | `ServerLimits.brushRadius()` |
 | 칠하기 (`quick.brush.paint`) | 모드(`paint`/`replace`/`draw`), 반경(`5`, `1–한도`), 기본 마스크 칩(고른 것만/빼고·현재 블록 추가) | 칠하기 깊이(`1–16`), 고급 마스크 문법·조립 모달, 대칭 | `ServerLimits.brushRadius()` |
-| 흩뿌리기 (`quick.brush.scatter`) | 모드(`scatter`/`splatter`), 반경(`5`, `1–한도`), 밀도(`30%`, `1–100`) | 흩뿌리기 스튜디오 열기, 마스크, 대칭 | `ServerLimits.brushRadius()` |
+| 흩뿌리기 (`quick.brush.scatter`) | 반경(`5`, `1–한도`), 밀도(`30%`, `1–100`), 놓을 곳(땅 위/모든 칸), 가장자리 옅게(`0`, `0–반경`) | 흩뿌리기 스튜디오 열기, 마스크, 대칭 | `ServerLimits.brushRadius()` |
 | 바이옴 (`quick.tool.biome`) | 모드(`biome`/`clentaminator`), 바이옴/정화 모드(`decorations`/`terrain`/`crops`/`clear`), 반경(`5`, `1–한도`) | 정화 밀도(`1–100`), 마스크, 대칭 | `ServerLimits.brushRadius()` |
 | 글자 (`quick.tool.text`) | 방향(세워서/바닥에), 글자 입력(최대 64자), 크기(`8`, `1–64`) | 두께(`1–16`), 글꼴 선택(내장 5x7 도트 또는 시스템/사용자 글꼴) | `ServerLimits.shapeRadius()` |
 | 나무·지물 (`quick.tool.feature`) | 지물 선택(서버 레지스트리), 방식(한 번 찍기/칠하기), 반경(`5`, `1–한도`) | 밀도(`1–100`), 마스크 | `ServerLimits.brushRadius()` |
@@ -841,7 +843,7 @@
 |---|---|---|
 | 선택 (`SELECTION`) | 선택 모드, 늘이기·줄이기, 다중 선택 | |
 | 뷰포트 선택 바 (섹션 아님) | 채우기·비우기·바꾸기·속 비우기·벽·잘라내기·복사·붙여넣기·해제 | 더 보기 팝업: 애니메이션 다시 짓기(속도 `1–200`, 순서 3종, 정지), 선택 영역 엔티티(모두 지우기·아이템 지우기) |
-| 마스크 (`MASK`) | 블록 칩 추가/제거 + `고른 것만`/`고른 것 빼고` 토글(복잡한 식은 읽기 전용 + `고급에서 편집`) | 전체 마스크 문법 입력(`!air&existing()` 등) + `mask_builder` 조건 조립 모달 |
+| 마스크 (`MASK`) | 블록 칩 추가/제거 + `고른 것만`/`고른 것 빼고` 토글(복잡한 식은 읽기 전용 + `고급에서 편집`) | 전체 마스크 문법 입력(`!air&notair()` 등) + `mask_builder` 조건 조립 모달 |
 | 채우기/그라데이션/필터 | 블록 재료(`CurrentMaterial`), 축(`y`/`-y`/`x`/`z`/`radial`), 색/속성 필터 | `deform_studio`, `scatter_studio`, `multi_gradient` 창 열기 |
 
 ### 11.3 우측 활동 패널 (4활동 · 9패널)

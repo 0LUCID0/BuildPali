@@ -181,8 +181,8 @@ public final class ShapeBlockResolver {
             if (id != null && Registries.BLOCK.containsId(id)) {
                 resolved = new FabricBlockImpl(id.toString());
             } else if (!spec.contains(":")) {
-                Identifier mcId = Identifier.of("minecraft", spec);
-                if (Registries.BLOCK.containsId(mcId)) {
+                Identifier mcId = Identifier.tryParse("minecraft", spec);   // null for what no name can be: @stone
+                if (mcId != null && Registries.BLOCK.containsId(mcId)) {
                     resolved = new FabricBlockImpl(mcId.toString());
                 }
             }

@@ -130,7 +130,7 @@ public final class SelCommands {
 
         // /bp selection trim [mask] — WorldEdit's //trim: the smallest box around the matching blocks
         sel.then(CommandManager.literal("trim")
-            .executes(ctx -> SelTransformHandler.executeTrim(ctx, "existing()"))
+            .executes(ctx -> SelTransformHandler.executeTrim(ctx, "notair()"))
             .then(CommandManager.argument("mask", MaskArgumentType.mask())
                 .executes(ctx -> SelTransformHandler.executeTrim(ctx, StringArgumentType.getString(ctx, "mask")))));
 

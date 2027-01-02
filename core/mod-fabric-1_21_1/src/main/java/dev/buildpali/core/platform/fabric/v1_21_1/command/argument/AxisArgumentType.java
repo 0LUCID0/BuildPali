@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.argument;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import com.mojang.brigadier.StringReader;
 import dev.buildpali.core.logic.command.syntax.CommandVariables;
 import com.mojang.brigadier.arguments.ArgumentType;
@@ -24,7 +25,7 @@ public final class AxisArgumentType implements ArgumentType<String> {
     private static final AxisArgumentType INSTANCE = new AxisArgumentType();
     private static final List<String> AXES = dev.buildpali.core.logic.type.Axis.SET.canonicalWords();
     private static final DynamicCommandExceptionType INVALID_AXIS =
-        new DynamicCommandExceptionType(v -> Text.translatable("msg.arg.invalid_axis", v));
+        new DynamicCommandExceptionType(v -> LocalizationService.translated("msg.arg.invalid_axis", v));
 
     private AxisArgumentType() {}
 

@@ -1,5 +1,7 @@
 # AI Agent, Local LLM & MCP Server Guide (`ai`)
 
+> The AI features are still in preparation. Commands and settings may change.
+
 With the optional **AI module (`buildpali-ai`)**, BuildPali connects natural-language build planning—powered by **local models (Ollama, LM Studio)** or cloud APIs (OpenAI)—directly to BuildPali's undoable command engine, and exposes a scoped **MCP server** for external tools like Claude Desktop and Cursor.
 
 ---

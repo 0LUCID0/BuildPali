@@ -1,11 +1,11 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.support;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import dev.buildpali.ai.logic.pipeline.schema.BuildingGenerationRequest;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.*;
@@ -50,13 +50,13 @@ public final class AiContextSupport {
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) return;
         if (raw == null || raw.isBlank()) {
-            player.sendMessage(Text.translatable("ai.chat.empty"), false);
+            player.sendMessage(LocalizationService.translated("ai.chat.empty"), false);
             return;
         }
         for (String line : NEWLINE_PATTERN.split(raw)) {
             String trimmed = line.trim();
             if (trimmed.isEmpty()) continue;
-            player.sendMessage(Text.translatable("ai.chat.line", trimmed), false);
+            player.sendMessage(LocalizationService.translated("ai.chat.line", trimmed), false);
         }
     }
 
@@ -69,19 +69,19 @@ public final class AiContextSupport {
         for (String cmd : commands) {
             String injected = AiSpatialAnchorHelper.applyOffsetCommand(cmd, playerId, declaresAt);
             if (injected == null || injected.isBlank()) {
-                source.sendFeedback(() -> Text.translatable("ai.cmd.skip_no_offset", cmd), false);
+                source.sendFeedback(() -> LocalizationService.translated("ai.cmd.skip_no_offset", cmd), false);
                 continue;
             }
             String withSlash = injected.startsWith("/") ? injected : "/" + injected;
             try {
                 String refused = AiCommandPolicy.refused(mgr.getDispatcher(), source, withSlash);
                 if (refused != null) {
-                    source.sendError(Text.translatable("ai.cmd.not_allowed", refused));
+                    source.sendError(LocalizationService.translated("ai.cmd.not_allowed", refused));
                     continue;
                 }
                 mgr.executeWithPrefix(source, withSlash);
             } catch (Exception e) {
-                source.sendError(Text.translatable("ai.cmd.run_failed", injected, AiErrorText.of(e)));
+                source.sendError(LocalizationService.translated("ai.cmd.run_failed", injected, AiErrorText.of(e)));
             }
         }
     }

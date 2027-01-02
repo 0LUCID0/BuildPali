@@ -34,8 +34,9 @@ public final class CoreEditorView implements EditorView {
     }
 
     @Override
-    public void ghostBlocks(Map<BlockPos, Integer> blocks, boolean clipboard) {
-        ClipboardGhostStore.setBlocks(blocks, clipboard);
+    public void ghostBlocks(Map<BlockPos, Integer> blocks, boolean clipboard, boolean whole) {
+        if (clipboard) ClipboardGhostStore.setBlocks(blocks, true);
+        else ClipboardGhostStore.setDragBlocks(blocks, whole);
     }
 
     @Override

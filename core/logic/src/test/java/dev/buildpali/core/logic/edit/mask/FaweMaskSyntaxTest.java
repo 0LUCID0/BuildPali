@@ -82,13 +82,51 @@ class FaweMaskSyntaxTest {
     }
 
     @Test
-    void rocAndExtremaFindTheRidge() {
+    void bendPeaksAndPitsFindTheRidgeAndTheGully() {
         Map<BlockPos3i, String> ridge = terrain((x, z) -> 5 - Math.abs(x - 5));   // a ridge along z at x=5
-        assertTrue(test("roc(-1.5..-0.5)", ridge, 5, 5, 5), "the ridge bends down both ways");
-        assertFalse(test("roc(0..1)", ridge, 5, 5, 5));
-        assertTrue(test("extrema(-1.5..-0.5)", ridge, 5, 5, 5), "a peak");
-        assertTrue(test("roc(-0.1..0.1)", ridge, 3, 3, 5), "the straight flank doesn't bend");
-        assertFalse(test("extrema(-1.5..-0.5)", ridge, 3, 3, 5), "the flank is no peak");
+        assertTrue(test("bend(-1.5..-0.5)", ridge, 5, 5, 5), "the ridge bends down both ways");
+        assertFalse(test("bend(0..1)", ridge, 5, 5, 5));
+        assertTrue(test("peaks(0.5..1.5)", ridge, 5, 5, 5), "a peak");
+        assertFalse(test("pits(0..)", ridge, 5, 5, 5), "a peak is no pit");
+        assertTrue(test("bend(-0.1..0.1)", ridge, 3, 3, 5), "the straight flank doesn't bend");
+        assertFalse(test("peaks(0..)", ridge, 3, 3, 5), "the flank is no peak");
+        Map<BlockPos3i, String> gully = terrain((x, z) -> 1 + Math.abs(x - 5));
+        assertTrue(test("pits(0.5..1.5)", gully, 5, 1, 5), "a pit");
+        assertFalse(test("peaks(0..)", gully, 5, 1, 5), "a pit is no peak");
+        Map<BlockPos3i, String> flat = terrain((x, z) -> 3);
+        assertFalse(test("peaks(0..)|pits(0..)", flat, 5, 3, 5), "flat ground is neither");
+        assertThrows(IllegalArgumentException.class, () -> MaskParser.parse("peaks(-2..-1)"), "a size is never below 0");
+    }
+
+    /** What FAWE's #extrema measures: the largest bend over the four axes whose two sides go the same way. */
+    private static double extrema(int[][] h, int x, int z) {
+        double best = 0;
+        for (int[] a : new int[][]{{1, 0}, {0, 1}, {1, 1}, {-1, 1}}) {
+            int up = h[x + a[0]][z + a[1]] - h[x][z], down = h[x - a[0]][z - a[1]] - h[x][z];
+            if (up * down <= 0) continue;
+            double v = (up + down) * (a[0] != 0 && a[1] != 0 ? 1 / Math.sqrt(8) : 0.5);
+            if (Math.abs(v) > Math.abs(best)) best = v;
+        }
+        return best;
+    }
+
+    @Test
+    void extremaKeepsItsBoundsAndSigns() {
+        java.util.Random random = new java.util.Random(5);
+        int[][] h = new int[11][11];
+        for (int[] row : h) for (int z = 0; z < row.length; z++) row[z] = 1 + random.nextInt(4);
+        Map<BlockPos3i, String> ground = terrain((x, z) -> h[Math.max(0, Math.min(10, x))][Math.max(0, Math.min(10, z))]);
+        double[][] bounds = {{-1.5, -0.5}, {-1, 1}, {-0.5, 2}, {0, 1}, {0.5, 2}, {-2, 0}, {-9, 9}, {1, 3}, {2, 1}};
+        for (double[] b : bounds) {
+            String mask = "#extrema[" + b[0] + "][" + b[1] + "]";
+            for (int x = 1; x < 10; x++) {
+                for (int z = 1; z < 10; z++) {
+                    double v = extrema(h, x, z);
+                    assertEquals(v > b[0] && v < b[1], test(WorldEditMasks.convert(mask), ground, x, h[x][z], z), mask + " at " + x + "," + z + " of " + v);
+                }
+            }
+        }
+        assertFalse(test(WorldEditMasks.convert("#extrema[-9][9]"), ground, 5, 9, 5), "air is never taken");
     }
 
     @Test

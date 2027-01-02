@@ -149,22 +149,22 @@ class BlockPatternModelShareTest {
         assertEquals(BlockPatternModel.PatternType.VORONOI, voronoi.getPatternType());
         assertEquals("noise(voronoi,weight(50,oak_planks),weight(50,spruce_planks),size=20)", voronoi.toPatternString());
 
-        BlockPatternModel lin1 = of("linear(stone,bricks,deepslate)");
-        assertEquals(BlockPatternModel.PatternType.LINEAR, lin1.getPatternType());
-        assertEquals(1, lin1.getLinearDims());
-        assertEquals("linear(stone,bricks,deepslate)", lin1.toPatternString());
+        BlockPatternModel lin1 = of("cycle(stone,bricks,deepslate)");
+        assertEquals(BlockPatternModel.PatternType.CYCLE, lin1.getPatternType());
+        assertEquals(1, lin1.getCycleDims());
+        assertEquals("cycle(stone,bricks,deepslate)", lin1.toPatternString());
 
-        BlockPatternModel lin2 = of("linear2d(stone,bricks,x=3,z=3)");
-        assertEquals(BlockPatternModel.PatternType.LINEAR, lin2.getPatternType());
-        assertEquals(2, lin2.getLinearDims());
-        assertEquals(3, lin2.getLinearScale());
-        assertEquals("linear2d(stone,bricks,x=3,z=3)", lin2.toPatternString());
+        BlockPatternModel lin2 = of("cycle2d(stone,bricks,x=3,z=3)");
+        assertEquals(BlockPatternModel.PatternType.CYCLE, lin2.getPatternType());
+        assertEquals(2, lin2.getCycleDims());
+        assertEquals(3, lin2.getCycleScale());
+        assertEquals("cycle2d(stone,bricks,x=3,z=3)", lin2.toPatternString());
 
-        BlockPatternModel lin3 = of("linear3d(stone,bricks,x=2,y=2,z=2)");
-        assertEquals(BlockPatternModel.PatternType.LINEAR, lin3.getPatternType());
-        assertEquals(3, lin3.getLinearDims());
-        assertEquals(2, lin3.getLinearScale());
-        assertEquals("linear3d(stone,bricks,x=2,y=2,z=2)", lin3.toPatternString());
+        BlockPatternModel lin3 = of("cycle3d(stone,bricks,x=2,y=2,z=2)");
+        assertEquals(BlockPatternModel.PatternType.CYCLE, lin3.getPatternType());
+        assertEquals(3, lin3.getCycleDims());
+        assertEquals(2, lin3.getCycleScale());
+        assertEquals("cycle3d(stone,bricks,x=2,y=2,z=2)", lin3.toPatternString());
 
         BlockPatternModel scatter = of("scatter(0.25,(weight(50,poppy),weight(50,dandelion)))");
         assertEquals(BlockPatternModel.PatternType.SCATTER, scatter.getPatternType());
@@ -205,9 +205,9 @@ class BlockPatternModelShareTest {
         m.addShare("granite");
         assertEquals("granite", m.toPatternString());
 
-        m.setSpecialPattern("existing()");
+        m.setSpecialPattern("same()");
         m.mixIn("granite");
-        assertEquals("weight(50,existing()),weight(50,granite)", m.toPatternString());
+        assertEquals("weight(50,same()),weight(50,granite)", m.toPatternString());
 
         m.setSingleBlock("cobblestone");
         assertEquals("cobblestone", m.toPatternString());

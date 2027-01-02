@@ -832,7 +832,9 @@ class FabricBulkPlacementHelper {
         BlockPos3i pos = new BlockPos3i(x, y, z);
         Block before = changes != null ? worldAccess.getBlock(pos) : null;
         worldAccess.setBlock(pos, block, actor);
-        if (changes != null) changes.changed(p, before, block);
+        if (changes == null) return;
+        if (!BulkBlockWriter.sameBlock(before, block)) changes.changed(p, before, block);
+        else if (changes.wantsKept(x, y, z, x, y, z)) changes.kept(p, before);
     }
 
     void rebuildHeightmaps(WorldChunk chunk) {

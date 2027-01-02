@@ -18,7 +18,7 @@ BuildPali supports mathematical shape generation and deformation, live world que
 /bp edit generate stone "x**2 + y**2 + z**2 < 100"
 /bp edit generate stone "y < tan(deg(30))*x"
 /bp edit generate stone "simplex(x/12,y/12,z/12) > 0.5"
-/bp edit generate oak_leaves "is('air') && is('existing()',0,-1,0) && simplex(x/4,y/4,z/4) > 0.6"
+/bp edit generate oak_leaves "is('air') && is('notair()',0,-1,0) && simplex(x/4,y/4,z/4) > 0.6"
 /bp edit deform "y -= 0.25 * sin(x * 3.14159)"
 ```
 
@@ -34,7 +34,7 @@ Append `for=(...)` to any `/bp` command to iterate up to **4,096** combinations 
 /bp generate cylinder stone 1 8 at=$i*6,64,0 for=(i=1..9,where=$i!=5)
 
 # Read rows from UTF-8 file config/buildpali/lists/names.txt (comma columns: $n.1, $n.2)
-/bp edit set "linear(sign(oak_sign,'$n.1','$n.2',n=list(names)))"
+/bp edit set "cycle(sign(oak_sign,'$n.1','$n.2',n=list(names)))"
 /bp edit set "sign(oak_sign,'$n.1')" at=100+$i,64,0 for=(i=1..50,n=list(names,$i))
 ```
 
@@ -52,7 +52,7 @@ Define reusable parameterized functions in `config/buildpali/functions.json` and
     "parameters": [
       {"name": "where", "type": "mask"},
       {"name": "paint", "type": "pattern"},
-      {"name": "otherwise", "type": "pattern", "fallback": "existing()"}
+      {"name": "otherwise", "type": "pattern", "fallback": "same()"}
     ],
     "body": "if($where,$paint,$otherwise)"
   },

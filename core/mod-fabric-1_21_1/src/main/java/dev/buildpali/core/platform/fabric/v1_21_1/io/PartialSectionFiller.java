@@ -40,7 +40,10 @@ final class PartialSectionFiller {
             && h.protectionGuard.mayProtectBox(cxLo, syLo, czLo, cxHi, syHi, czHi);
         BlockState first = section.getBlockState(0, 0, 0);
         boolean uniformOld = !section.hasAny(s -> s != first);
+        boolean keep = changes != null && changes.wantsKept(cxLo, syLo, czLo, cxHi, syHi, czHi);
+        Block there = keep ? FabricWorldAccess.BLOCK_OF_STATE.computeIfAbsent(st, FabricWorldAccess::blockOf) : null;
         if (uniformOld && first == st && !sectionProtected) {
+            if (keep) changes.keptBox(cxLo, syLo, czLo, cxHi, syHi, czHi, there);
             return subVolume;
         }
         boolean sectionHasBe = uniformOld ? first.hasBlockEntity() : section.hasAny(BlockState::hasBlockEntity);
@@ -55,10 +58,10 @@ final class PartialSectionFiller {
         }
         if (!sectionProtected && !sectionHasBe && !sectionHasPoi) {
             return fillPartialMixedFast(h, chunk, section, si, light, heightmaps, lightChecks, lighting,
-                block, st, counts, sy, cxLo, cxHi, syLo, syHi, czLo, czHi, changes, bp, bounds);
+                block, st, there, counts, sy, cxLo, cxHi, syLo, syHi, czLo, czHi, changes, bp, bounds);
         }
         return fillPartialFallback(h, chunk, section, si, light, heightmaps, lightChecks, lighting,
-            block, st, counts, sectionHasPoi, cxLo, cxHi, syLo, syHi, czLo, czHi, changes, actor, bp, bounds);
+            block, st, there, counts, sectionHasPoi, cxLo, cxHi, syLo, syHi, czLo, czHi, changes, actor, bp, bounds);
     }
 
     private static ChunkSection copyPartialSection(ChunkSection section, BlockState first, BlockState target,
@@ -207,7 +210,7 @@ final class PartialSectionFiller {
     private static long fillPartialMixedFast(FabricBulkPlacementHelper h, WorldChunk chunk, ChunkSection section, int si,
                                              LightingProvider light, Heightmap[] heightmaps,
                                              LightChecks lightChecks, SideEffects.State lighting, Block block, BlockState st,
-                                             boolean[] counts, int sy, int cxLo, int cxHi, int syLo, int syHi,
+                                             Block there, boolean[] counts, int sy, int cxLo, int cxHi, int syLo, int syHi,
                                              int czLo, int czHi, BulkBlockWriter.ChangeSink changes,
                                              BlockPos.Mutable bp, int[] bounds) {
         boolean wasEmpty = section.isEmpty();
@@ -234,7 +237,10 @@ final class PartialSectionFiller {
                         // Single PalettedContainer access instead of getBlockState() + setBlockState().
                         BlockState old = section.setBlockState(lx, ly, lz, st, false);
                         placed++;
-                        if (old == st) continue;
+                        if (old == st) {
+                            if (there != null) changes.kept(PackedPos.pack(x, y, z), there);
+                            continue;
+                        }
                         colMaxLy[colBase | lx] = (byte) ly;
                         if (lighting != SideEffects.State.OFF) {
                             boolean dirty;
@@ -309,7 +315,7 @@ final class PartialSectionFiller {
     private static long fillPartialFallback(FabricBulkPlacementHelper h, WorldChunk chunk, ChunkSection section, int si,
                                             LightingProvider light, Heightmap[] heightmaps,
                                             LightChecks lightChecks, SideEffects.State lighting, Block block, BlockState st,
-                                            boolean[] counts, boolean poiTarget, int cxLo, int cxHi, int syLo, int syHi,
+                                            Block there, boolean[] counts, boolean poiTarget, int cxLo, int cxHi, int syLo, int syHi,
                                             int czLo, int czHi, BulkBlockWriter.ChangeSink changes, BlockEntityActor actor,
                                             BlockPos.Mutable bp, int[] bounds) {
         boolean wasEmpty = section.isEmpty();
@@ -330,6 +336,7 @@ final class PartialSectionFiller {
                     BlockState old = section.getBlockState(lx, ly, lz);
                     if (old == st) {
                         placed++;
+                        if (there != null) changes.kept(PackedPos.pack(x, y, z), there);
                         continue;
                     }
                     if (old.hasBlockEntity()) {

@@ -24,7 +24,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgume
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.CommandBrush;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.PopulateBrush;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ScatterClipboardBrush;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.PullBrush;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.StructureBrush;
@@ -181,13 +181,13 @@ final class BrushAdvancedCommands {
                 .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
                     new PullBrush(NumberArguments.brushRadius(ctx, "radius"))))));
 
-        // /bp tool brush populateschematic <radius> <points> <spacing>
-        brush.then(CommandManager.literal("populateschematic")
+        // /bp tool brush scatterclipboard <radius> <points> <spacing>
+        brush.then(CommandManager.literal("scatterclipboard")
             .then(CommandManager.argument("radius", NumberArguments.brushRadius())
                 .then(CommandManager.argument("points", IntegerArgumentType.integer(1, 32))
                     .then(CommandManager.argument("spacing", IntegerArgumentType.integer(0, 64))
                         .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
-                            new PopulateBrush(NumberArguments.brushRadius(ctx, "radius"),
+                            new ScatterClipboardBrush(NumberArguments.brushRadius(ctx, "radius"),
                                 IntegerArgumentType.getInteger(ctx, "points"), IntegerArgumentType.getInteger(ctx, "spacing"))))))));
 
         // /bp tool brush surface <pattern> [radius]
@@ -271,25 +271,25 @@ final class BrushAdvancedCommands {
                         NumberArguments.brushRadius(ctx, "radius"),
                         ExpressionArgumentType.getExpression(ctx, "expression"))))));
 
-        // /bp tool brush dilate [radius], /bp tool brush morph <radius> <erode_faces> <erode_iterations> <dilate_faces> <dilate_iterations>
-        brush.then(CommandManager.literal("dilate")
+        // /bp tool brush fillgaps [radius], /bp tool brush morph <radius> <erode_faces> <erode_iterations> <grow_faces> <grow_iterations>
+        brush.then(CommandManager.literal("fillgaps")
             .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
-                MorphBrush.dilate(5)))
+                MorphBrush.fillGaps(5)))
             .then(CommandManager.argument("radius", NumberArguments.brushRadius())
                 .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
-                    MorphBrush.dilate(NumberArguments.brushRadius(ctx, "radius"))))));
+                    MorphBrush.fillGaps(NumberArguments.brushRadius(ctx, "radius"))))));
         brush.then(CommandManager.literal("morph")
             .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
                 new MorphBrush(5, 4, 1, 5, 1)))
             .then(CommandManager.argument("radius", NumberArguments.brushRadius())
                 .then(CommandManager.argument("erode_faces", IntegerArgumentType.integer(1, 6))
                     .then(CommandManager.argument("erode_iterations", IntegerArgumentType.integer(0, 10))
-                        .then(CommandManager.argument("dilate_faces", IntegerArgumentType.integer(1, 6))
-                            .then(CommandManager.argument("dilate_iterations", IntegerArgumentType.integer(0, 10))
+                        .then(CommandManager.argument("grow_faces", IntegerArgumentType.integer(1, 6))
+                            .then(CommandManager.argument("grow_iterations", IntegerArgumentType.integer(0, 10))
                                 .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
                                     new MorphBrush(NumberArguments.brushRadius(ctx, "radius"),
                                         IntegerArgumentType.getInteger(ctx, "erode_faces"), IntegerArgumentType.getInteger(ctx, "erode_iterations"),
-                                        IntegerArgumentType.getInteger(ctx, "dilate_faces"), IntegerArgumentType.getInteger(ctx, "dilate_iterations"))))))))));
+                                        IntegerArgumentType.getInteger(ctx, "grow_faces"), IntegerArgumentType.getInteger(ctx, "grow_iterations"))))))))));
 
         // /bp tool brush snowsmooth [radius] [iterations]
         brush.then(CommandManager.literal("snowsmooth")

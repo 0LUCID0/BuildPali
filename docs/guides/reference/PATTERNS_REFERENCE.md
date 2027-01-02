@@ -2,6 +2,8 @@
 
 **패턴(Pattern)**은 블록을 배치하는 모든 명령(`edit`, `generate`, `near`, `tool brush`)과 에디터 GUI의 **재료 칸**에서 *"무엇을 놓을 것인가"*를 표현하는 문법입니다.
 
+<div class="bp-preview" data-grammar="pattern"></div>
+
 <figure class="bp-scroll-frame" markdown>
 <div class="bp-scroll-frame-bar">
   <span>에디터 GUI 패턴 편집기 ↔ CLI 패턴 문법 1:1 대칭</span>
@@ -48,7 +50,8 @@
 | 함수 | 시그니처 및 예시 | 동작 |
 |---|---|---|
 | `noise` | `noise(perlin,stone,andesite,cobblestone,size=8)` | 3D 절차적 노이즈(`perlin`, `simplex`, `ridged`, `voronoi`) 기반의 자연스러운 덩어리 분포 (`seed=`로 변형 가능) |
-| `gradient` | `gradient(y,deepslate_bricks,stone_bricks,andesite,calcite,dither=blue)` | 축(`x`, `y`, `z`) 방향 그라디언트. `dither=blue`(자연 블루 노이즈) · `dither=bayer`(규칙 무늬), `blend=0..1` 지원 |
+| `gradient` | `gradient(y,deepslate_bricks,stone_bricks,andesite,calcite,dither=blue)` | 축(`x`, `y`, `z`) 방향 그라디언트. `generate path line`에서는 `path`로 길을 따라. `dither=blue`(자연 블루 노이즈) · `dither=bayer`(규칙 무늬), `blend=0..1` 지원 |
+| `cycle` | `cycle(white_wool,black_wool)` | 블록을 차례로 번갈아 배치: 체크무늬, 줄무늬 ([아래 설명](#alternate)) |
 | `height` | `height(-60..0,deepslate,1..64,stone,65..120,calcite)` | 월드 Y 좌표 구간별 다른 패턴 배치 |
 | `if` | `if(surface(),grass_block,stone)` | 첫째 인자 [마스크](MASKS_REFERENCE.md)가 참이면 둘째 패턴, 거짓이면 셋째 패턴 배치 |
 | `keep` | `keep(#terracotta)` | 기존 블록의 상태 속성(방향·물잠김 등)은 그대로 유지하고 블록 종류만 교체 |
@@ -57,23 +60,38 @@
 | `surfacelayer` | `surfacelayer(2,grass_block)` | 공기에 노출된 표면부터 아래 `n`칸까지만 패턴 적용 |
 | `biomesurface` | `biomesurface()` | 각 칸 바이옴의 자연 지표 블록 배치 |
 | `clipboard` | `clipboard()` | 현재 클립보드 내용을 3D 공간 반복 타일 패턴으로 사용 |
-| `existing` | `existing()` | 원래 있던 블록을 변경하지 않고 유지 (`if`의 거짓 분기 등에 활용) |
+| `same` | `same()` | 원래 있던 블록을 변경하지 않고 유지 (`if`의 거짓 분기 등에 활용) |
 | `hand` / `offhand` | `hand()`, `offhand()` | 주로 쓰는 손 / 왼손에 든 블록 |
 | `pos1` | `pos1([facing=east])` | `pos1` 위치 블록(상태·블록 엔티티 포함)을 가져오되 대괄호 안의 속성만 덮어씀 |
 
+### 번갈아 놓기: 줄무늬와 체크무늬 (`cycle`) { #alternate }
+
+블록을 차례로 번갈아, 순서대로 반복해 놓으려면 `cycle`을 씁니다. 서서히 바꾸려면 `gradient`를 씁니다.
+
+<div class="bp-preview" data-grammar="pattern" data-kind="alternate"></div>
+
+| 무늬 | 명령 | 규칙 |
+|---|---|---|
+| 체크무늬 | `/bp edit set cycle(white_wool,black_wool)` | 블록이 둘이면 이웃한 칸이 늘 다릅니다 |
+| 대각선 줄무늬 | `/bp edit set cycle(white_wool,gray_wool,black_wool)` | 셋부터는 대각선으로 이어집니다 |
+| 곧은 줄무늬 | `/bp edit set ignore(z,cycle2d(white_wool,black_wool,x=2))` | `x=2`는 줄의 너비. `ignore(z,…)`는 z 방향으로는 바뀌지 않게 합니다 |
+| 큰 체크무늬 | `/bp edit set cycle2d(white_wool,black_wool,x=3,z=3)` | 가로 3칸, 세로 3칸짜리 타일. 높이까지 나누려면 `cycle3d(…,x=3,y=3,z=3)` |
+
+무늬는 놓는 순서가 아니라 좌표로 정해집니다. `cycle`은 `x+y+z`로 고르므로 첫 블록이 선택 영역의 모서리에서 시작하지 않을 수 있습니다. 한 칸 밀고 싶으면 첫 블록을 목록 맨 뒤로 옮깁니다.
+
 ---
 
-## 4. 표지판 · SNBT 블록 엔티티 · `pick()` · `linear()`
+## 4. 표지판 · SNBT 블록 엔티티 · `pick()` · `cycle()`
 
 ```bash
 # 1. 번호가 붙은 표지판 (exact로 감싸면 번호마다 정확히 한 칸씩 배치)
 /bp edit set "exact(sign(oak_sign,'No. $i',i=1..20))"
 
-# 2. 2중 번호 조합을 순서대로 배치 (linear는 뒤쪽 변수 r이 먼저 증가)
-/bp edit set "linear(sign(oak_sign,'$f층 $r호',f=1..4,r=1..5))"
+# 2. 2중 번호 조합을 순서대로 배치 (cycle은 뒤쪽 변수 r이 먼저 증가)
+/bp edit set "cycle(sign(oak_sign,'$f층 $r호',f=1..4,r=1..5))"
 
 # 3. 계단형 범위와 조건 필터(where=)
-/bp edit set "linear(sign(oak_sign,'$f-$r',f=1..4,r=1..$f,where=$r!=3))"
+/bp edit set "cycle(sign(oak_sign,'$f-$r',f=1..4,r=1..$f,where=$r!=3))"
 
 # 4. 바닐라 SNBT를 넣는 nbt()와 칸마다 무작위로 하나를 뽑는 pick()
 /bp edit set "nbt(chest,'{Lock:\"$k\"}',k=pick(red,blue,gold))"

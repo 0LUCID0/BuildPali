@@ -123,6 +123,10 @@ Every generated maze guarantees a valid connected path between every room (inclu
 /bp generate path point
 /bp generate path point 110 72 200
 /bp generate path line stone_bricks 0.5 2
+# Flat path, 5 wide, on the ground, steps smoothed with slabs and stairs
+/bp generate path line stone_bricks width=5 ground=true smooth=true
+# 7 wide at its start and 3 at its end, blending from one block to another along it
+/bp generate path line gradient(path,cobblestone,mossy_cobblestone,dither=blue) width=7..3 ground=true
 /bp generate path surface smart oak_planks 1
 /bp generate path clear
 
@@ -135,7 +139,7 @@ Every generated maze guarantees a valid connected path between every room (inclu
 
 # Image & Map Art (files placed in buildpali/heightmaps/, PNG/JPG/BMP/GIF)
 /bp generate image sunset 128 wall=true dither=diffuse
-/bp generate image portrait 64 palette=#wool,#planks dither=bayer
+/bp generate image portrait 64 palette=#wool|#planks dither=bayer
 /bp generate image sunset 128 map=steps dither=diffuse at=-64,70,-64
 
 # Greyscale Heightmap Terrain

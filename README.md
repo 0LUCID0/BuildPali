@@ -1,85 +1,85 @@
+<p align="center">
+  <a href="README.md"><img src="docs/assets/images/lang-ko-on.svg" height="60" alt="한국어"></a>
+  &nbsp;
+  <a href="README.en.md"><img src="docs/assets/images/lang-en.svg" height="60" alt="English"></a>
+</p>
+
 # 빌드빨리 (BuildPali)
 
-> **명칭 안내**: 한글 공식 명칭은 **"빌드빨리"**이며, 영문 명칭 **`BuildPali`**는 발음 및 식별자 표기 편의를 위해 '빨리'를 `Pali`로 의역한 표기입니다.
+마인크래프트에서 크게, 빠르게 짓기 위한 건축 모드입니다. 화면을 보며 마우스로 짓는 에디터와 `/bp` 명령을 함께 제공하고, 어느 쪽으로 해도 결과가 같습니다.
 
-**Fabric 기반 Minecraft 건축·지형·객체·AI 통합 모드.**  
-모든 기능을 **`/bp <카테고리> <동작>`** 한 가지 문법으로 정리하고, `Right Shift` 에디터 GUI의 버튼·기즈모·브러시까지 똑같은 서버 권위 명령으로 통합합니다.
+**[5분 만에 시작하기](https://0lucid0.github.io/BuildPali/guides/user-guides/GETTING_STARTED/)** · [사용 설명서](https://0lucid0.github.io/BuildPali/) · [하고 싶은 일로 명령 찾기](https://0lucid0.github.io/BuildPali/spec/COMMANDS/)
 
-- **공식 사용자 문서 웹페이지 (GitHub Pages)**: [한국어](https://0lucid0.github.io/BuildPali/) · [English](https://0lucid0.github.io/BuildPali/en/)
-- **저장소 안 사용자 문서 홈**: [`docs/index.md`](docs/index.md) · [`docs/en/index.md`](docs/en/index.md)
-- **개발자·명세 전체 색인**: [`docs/README.md`](docs/README.md)
+![에디터 화면: 가운데에 선택한 건물과 화살표 손잡이, 왼쪽에 도구, 오른쪽에 월드 설정](docs/assets/images/shot-editor-hero.png)
 
-![빌드빨리 통합 에디터 GUI — 선택 상자, 3D 기즈모, 도구 작업 공간, 명령 팔레트](docs/assets/images/shot-editor-hero.png)
+> **아직 릴리즈 전입니다.** 내려받을 파일은 준비 중이고, 지금은 [직접 빌드](#직접-빌드하기)해서 써 볼 수 있습니다.
 
----
+## 이런 것을 할 수 있습니다
 
-## 빠른 시작 & 사용자 가이드 (카테고리 중심)
-
-처음 시작하는 사용자부터 WorldEdit·FAWE·Axiom 숙련자, 서버 관리자까지 바로 찾아볼 수 있도록 **카테고리별 가이드**를 제공합니다.
-
-| 시작하기 | 설명 |
+| | |
 |---|---|
-| [설치 및 5분 빠른 시작](docs/guides/user-guides/GETTING_STARTED.md) | 모듈 구성, 첫 선택·채우기·되돌리기, `/bp <카테고리>` 문법과 공통 옵션(`mask=`, `box=`, `at=`, `seed=`, `for=`) |
-| [에디터 GUI 가이드](docs/guides/user-guides/EDITOR_GUI_GUIDE.md) | `Right Shift` 통합 에디터, 5영역 도킹 화면, 3D 기즈모, 단면 보기, 명령 팔레트, 단축키 |
-| [WorldEdit·FAWE에서 오기](docs/guides/user-guides/FROM_WORLDEDIT.md) | 기본 탑재 `we_compat` 묶음으로 `//set`, `//copy`, `/br` 그대로 시작하기 |
-| [Axiom에서 오기](docs/guides/user-guides/FROM_AXIOM.md) | Axiom 기능 대응표와 GUI↔명령 1:1 연동 활용법 |
+| ![위로 갈수록 밝아지는 탑 두 개와 낡은 성벽](docs/assets/images/shot-edit-patterns.png)<br>**블록을 섞어 벽과 탑을 칠하기**<br>비율, 그라데이션, 노이즈로 섞습니다 | ![고리, 피라미드, 원뿔, 반구와 둥근 미로](docs/assets/images/shot-generate-shapes.png)<br>**도형과 미로 만들기**<br>크기와 재료만 정하면 됩니다 |
+| ![꽃과 나무를 심은 언덕](docs/assets/images/shot-near-sculpt.png)<br>**땅을 빚고 꾸미기**<br>언덕을 올리고 풀과 꽃, 나무를 심습니다 | ![복사한 건물을 돌려서 옆에 붙여넣은 모습](docs/assets/images/shot-clipboard-paste.png)<br>**복사해서 돌려 붙이기**<br>설계도 파일로 저장하고 불러올 수도 있습니다 |
 
-### BuildPali 카테고리 지도
+- **실수해도 괜찮습니다.** `Ctrl+Z`나 `/bp history undo`로 되돌립니다. 선택한 영역만 골라 되돌릴 수도 있습니다.
+- **명령을 외우지 않아도 됩니다.** 에디터에서 `Ctrl+P`로 찾거나, 채팅에서 `/bp`를 치고 `Tab`을 누르세요.
+- **WorldEdit에서 쓰던 `//set`, `//copy`도 그대로 됩니다.** [WorldEdit에서 오기](https://0lucid0.github.io/BuildPali/guides/user-guides/FROM_WORLDEDIT/)
 
-| 묶음 | 카테고리 | 가이드 |
+## 처음 해 보기
+
+크리에이티브 모드에서 합니다.
+
+**화면으로:** `오른쪽 Shift`로 에디터를 열고, 왼쪽의 선택 도구로 상자를 그린 뒤 재료를 고르고 아래쪽 막대에서 채우기를 누릅니다.
+
+**명령으로:** 나무 도끼로 두 모서리를 좌클릭, 우클릭한 뒤 채웁니다.
+
+```
+/bp tool give selection
+/bp edit set stone_bricks,mossy_stone_bricks
+/bp history undo
+```
+
+## 설치에 필요한 것
+
+- 마인크래프트 **1.21.1**, [Fabric Loader](https://fabricmc.net/use/)와 [Fabric API](https://modrinth.com/mod/fabric-api)
+- 빌드빨리의 `core` 파일. 에디터 화면까지 쓰려면 `gui`도 함께 넣습니다.
+
+| 파일 | 하는 일 | |
 |---|---|---|
-| **영역 · 편집** | `selection` · `edit` · `mask` · `near` | [선택](docs/guides/user-guides/SELECTION_GUIDE.md) · [편집·패턴·마스크](docs/guides/user-guides/EDIT_GUIDE.md) · [주변 즉시 편집](docs/guides/user-guides/NEAR_GUIDE.md) |
-| **생성 · 도구** | `generate` · `tool` | [도형·미로·이미지·경로](docs/guides/user-guides/GENERATE_GUIDE.md) · [브러시·도구·대칭](docs/guides/user-guides/BRUSH_GUIDE.md) |
-| **복사 · 설계도 · 객체 · 엔티티** | `clipboard` · `schematic` · `object` · `entity` | [클립보드](docs/guides/user-guides/CLIPBOARD_GUIDE.md) · [설계도·기록](docs/guides/user-guides/SCHEMATIC_AND_HISTORY_GUIDE.md) · [오브젝트·엔티티](docs/guides/user-guides/OBJECT_AND_ENTITY_GUIDE.md) |
-| **기록 · 자동화 · 월드 · 이동** | `history` · `custom` · `run` · `world` · `navigate` · `system` | [설계도·기록](docs/guides/user-guides/SCHEMATIC_AND_HISTORY_GUIDE.md) · [자동화·월드·이동·시스템](docs/guides/user-guides/AUTOMATION_AND_WORLD_GUIDE.md) |
-| **AI · MCP · 서버 운영** | `ai` · 서버 권한/제한 | [AI 에이전트](docs/guides/ai/AI_AGENT_GUIDE.md) · [로컬 LLM 설정](docs/guides/ai/LOCAL_LLM_GUIDE.md) · [서버 관리](docs/guides/user-guides/SERVER_ADMIN_GUIDE.md) |
-| **레퍼런스 · FAQ** | 패턴 · 마스크 · 수식 · 설정 · 명령표 | [패턴](docs/guides/reference/PATTERNS_REFERENCE.md) · [마스크](docs/guides/reference/MASKS_REFERENCE.md) · [수식·함수](docs/guides/reference/EXPRESSIONS_REFERENCE.md) · [서버 설정](docs/guides/reference/SERVER_CONFIG_REFERENCE.md) · [전체 명령표](docs/spec/COMMANDS.md) · [FAQ](docs/guides/reference/FAQ.md) |
-| **개발자 · 기여** | `:api` (MIT) · PR 규칙 | [개발자 API](docs/guides/reference/DEVELOPER_API_GUIDE.md) · [기여자 가이드라인](CONTRIBUTING.md) · [타 모드 기능 비교](docs/FEATURE_COMPARISON.md) · [벤치마크](docs/BENCHMARK.md) |
+| `core` | 선택, 편집, 도형, 브러시, 복사, 되돌리기 | 필수 |
+| `gui` | 에디터 화면 | 권장 |
+| `3dio` | `.schem`, `.schematic`, `.litematic` 설계도 | 선택 |
+| `terrain` | 지형 생성과 지형 브러시 | 선택 |
+| `ai` | 말로 시키는 건축 도우미 (준비 중) | 선택 |
 
----
+**서버에서는** `core`만 넣어도 모드가 없는 플레이어까지 명령을 쓸 수 있습니다. 에디터 화면은 각자 자기 게임에 `core`와 `gui`를 넣어야 열립니다. 권한과 제한은 [서버 관리 안내](https://0lucid0.github.io/BuildPali/guides/user-guides/SERVER_ADMIN_GUIDE/)에 있습니다.
 
-## 모듈 구조
+## 더 알아보기
 
-모든 모듈 간 공유 계약·모델·절차적 지형/노이즈/지오메트리 코드는 `:api`에 위치하며, 각 `*:logic` 서브프로젝트는 **오직 `:api`에만 의존**합니다.
+| 알고 싶은 것 | 안내 |
+|---|---|
+| 에디터 화면 사용법과 단축키 | [에디터 가이드](https://0lucid0.github.io/BuildPali/guides/user-guides/EDITOR_GUI_GUIDE/) |
+| 영역 선택하고 채우기 | [선택](https://0lucid0.github.io/BuildPali/guides/user-guides/SELECTION_GUIDE/) · [편집](https://0lucid0.github.io/BuildPali/guides/user-guides/EDIT_GUIDE/) |
+| 브러시와 도형 | [브러시](https://0lucid0.github.io/BuildPali/guides/user-guides/BRUSH_GUIDE/) · [도형과 미로](https://0lucid0.github.io/BuildPali/guides/user-guides/GENERATE_GUIDE/) |
+| 블록을 섞고 골라 바꾸는 법 | [패턴](https://0lucid0.github.io/BuildPali/guides/reference/PATTERNS_REFERENCE/) · [마스크](https://0lucid0.github.io/BuildPali/guides/reference/MASKS_REFERENCE/) |
+| Axiom을 쓰다 왔다면 | [Axiom에서 오기](https://0lucid0.github.io/BuildPali/guides/user-guides/FROM_AXIOM/) |
+| 함께 쓸 수 있는 모드 | [모드 호환성](docs/guides/MOD_COMPATIBILITY.md) |
+| 막혔을 때 | [자주 묻는 질문](https://0lucid0.github.io/BuildPali/guides/reference/FAQ/) |
 
-| 모듈 | 서브프로젝트 | 설명 |
-|------|-------------|------|
-| [`:api`](api/README.md) | `:api` | 플랫폼 독립 공유 계약·인터페이스·3D 메시/복셀·노이즈/하이트맵/브러시 계약 (Minecraft 의존 없음) |
-| [`:core`](core/README.md) | `:core:logic`, `:core:mod-fabric-1_21_1` | 선택 영역, 편집 세션, 클립보드, 기록, 도형, 마스크, 오브젝트, 엔티티, `/bp` 명령어 및 패킷 엔진 |
-| [`:gui`](gui/README.md) | `:gui:mod-fabric-1_21_1` | Dear ImGui 기반 인게임 에디터 UI (도킹 패널, 3D 기즈모, 유령 미리보기, 테마 시스템, 인게임 테스트 하네스) |
-| [`:terrain`](terrain/README.md) | `:terrain:logic`, `:terrain:mod-fabric-1_21_1` | 지형 브러시 구현체, 수력/열 침식, 절차적 지형 생성 |
-| [`:3dio`](3dio/README.md) | `:3dio:logic`, `:3dio:mod-fabric-1_21_1` | `.schem`, `.schematic`, `.litematic` 입출력 및 설계도 시공 검증 |
-| [`:ai`](ai/README.md) | `:ai:logic`, `:ai:mod-fabric-1_21_1` | AI 건축 에이전트·다단계 플래너·MCP 도구 서버 및 `/bp ai` |
+버그를 찾았거나 바라는 기능이 있으면 [이슈](https://github.com/0LUCID0/BuildPali/issues)에 남겨 주세요.
 
----
+## 직접 빌드하기
 
-## 개발 빠른 실행
-
-```powershell
-# 모든 모듈 통합 클라이언트 실행
-.\gradlew.bat :core:mod-fabric-1_21_1:runAllModsClient
-
-# GUI 인게임 테스트 하네스 실행
-.\gradlew.bat :gui:mod-fabric-1_21_1:runClient -PguiTest=true
-
-# 전체 빌드 및 정적 검증 (staticAudit, checkLogging, checkUiSymbols 포함)
-.\gradlew.bat check
-```
-
-### 문서 사이트 로컬 미리보기 (MkDocs Material)
+JDK 21이 필요합니다. 저장소를 받은 폴더에서 실행합니다.
 
 ```powershell
-pip install mkdocs-material
-mkdocs serve
+.\gradlew.bat assemble
 ```
 
----
+만들어진 파일은 각 모듈의 `mod-fabric-1_21_1/build/libs/`에 있습니다. 이름이 `-sources`로 끝나는 것을 빼고 `mods` 폴더에 넣으세요.
 
-## 개발 문서 안내 (Single Source of Truth)
+코드를 고치거나 모드와 연동하고 싶다면 [기여 안내](CONTRIBUTING.md)와 [개발 문서](docs/README.md)를 보세요.
 
-전체 문서 색인은 [`docs/README.md`](docs/README.md)를 참고하세요.
+## 라이선스
 
-- **아키텍처 & 모듈 경계**: [`docs/STRUCTURE.md`](docs/STRUCTURE.md), [`docs/guides/ARCHITECTURE_RUNTIME.md`](docs/guides/ARCHITECTURE_RUNTIME.md)
-- **개발 환경 & 실행 옵션**: [`docs/guides/dev-environment.md`](docs/guides/dev-environment.md), [`docs/guides/DEVELOPER_PITFALLS.md`](docs/guides/DEVELOPER_PITFALLS.md)
-- **GUI 렌더링 & 클리핑**: [`docs/guides/gui-development/RENDERING_CLIPPING_GUIDE.md`](docs/guides/gui-development/RENDERING_CLIPPING_GUIDE.md)
-- **네트워크 패킷 명세**: [`docs/guides/networking/PACKET_SPECIFICATION.md`](docs/guides/networking/PACKET_SPECIFICATION.md)
+[LGPL-3.0](LICENSE)입니다. 다른 모드가 연동할 때 쓰는 `api` 모듈은 [MIT](api/LICENSE)입니다.

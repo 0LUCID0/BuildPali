@@ -310,7 +310,7 @@ final class ToolActionExecutors {
         if (parts.length > 0) {
             try { range = Math.clamp(Integer.parseInt(parts[0]), 1, EditLimits.of(player).maxWorkloadRadius()); } catch (NumberFormatException ignored) {}
         }
-        String maskExpr = parts.length > 1 ? parts[1] : "!existing()";
+        String maskExpr = parts.length > 1 ? parts[1] : "air()";
         Mask mask;
         try {
             mask = MaskParser.parse(maskExpr);
@@ -323,8 +323,10 @@ final class ToolActionExecutors {
         SessionEditRunner.apply(player, session -> {
             BlockState state = world.getBlockState(from);
             if (state.isAir()) return;
+            var sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
+            boolean hasSel = sel != null && sel.isComplete();
             var bound = MaskBinding.bind(mask,
-                new FabricWorldAccess(world, false), null, null, null,
+                new FabricWorldAccess(world, false), hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null, null,
                 player.getUuidAsString(), session.seed());
             BlockEntity be = state.hasBlockEntity() ? world.getBlockEntity(from) : null;
             dev.buildpali.api.world.Block block = new PlatformBlock(

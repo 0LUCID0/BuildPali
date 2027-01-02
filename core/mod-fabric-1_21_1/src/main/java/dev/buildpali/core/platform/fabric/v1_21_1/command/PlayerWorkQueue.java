@@ -1,6 +1,9 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command;
 
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.text.Text;
+import dev.buildpali.core.logic.history.HistoryServiceImpl;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import dev.buildpali.api.edit.operation.BatchQueue;
 import dev.buildpali.api.history.HistoryService;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
@@ -14,6 +17,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -24,8 +29,10 @@ import java.util.ArrayList;
 import java.util.HashSet;
 
 /**
- * Manages work queue for a player's concurrent jobs.
- * Extracted from BuildPaliCommandRegistry for modularity.
+ * A player's edits in the order issued: which may run now beside everyone else's, and how a running one is ended.
+ *
+ * <p>Parts: one edit made of several jobs ({@link OneEdit}) · a running job's place ({@link Slot}) · cancel and stop ·
+ * admission across players · progress for the job list
  */
 public class PlayerWorkQueue {
 
@@ -54,7 +61,7 @@ public class PlayerWorkQueue {
 
     /** A job not started yet: whose, where it may write, what it is and how big (for the job list), and the job. */
     public record Waiting(PlayerWorkQueue queue, JobFootprint footprint, String label, long estimatedBlocks,
-                          long issuedAt, Runnable marker, OneEdit edit, Consumer<Slot> job) {}
+                          long issuedAt, Runnable marker, OneEdit edit, boolean atOnce, Consumer<Slot> job) {}
 
     /** The edit the jobs this thread issues now belong to, or null: each is its own. */
     private static final ThreadLocal<OneEdit> ISSUING = new ThreadLocal<>();
@@ -69,6 +76,8 @@ public class PlayerWorkQueue {
         private final OneEdit outer = ISSUING.get();
         private boolean issued;
         private boolean open;
+        /** Its jobs that had ended already are taken back once the last one has. */
+        private volatile boolean cancelled;
 
         private OneEdit(String description) {
             this.description = description;
@@ -106,8 +115,46 @@ public class PlayerWorkQueue {
                 open = false;
             }
             HistoryService history = CommandServices.getHistoryService();
-            if (history != null) history.endCompound(playerId);
+            if (history == null) return;
+            if (cancelled && history instanceof HistoryServiceImpl kept) {
+                HistoryServiceImpl.Dropped done = kept.dropCompound(playerId);
+                if (done != null) takeBack(kept, done);
+            } else {
+                history.endCompound(playerId);
+            }
         }
+    }
+
+    /**
+     * Undoes what the jobs of a cancelled edit had written before it was cancelled, as the player's next job: others may
+     * have built there since those ended, and their cells stay.
+     */
+    private void takeBack(HistoryServiceImpl history, HistoryServiceImpl.Dropped done) {
+        MinecraftServer server = BuildPaliCoreFabricMod.getServer();
+        if (server == null) return;
+        var world = FabricWorldAccess.forPlayer(server.getOverworld(), playerId);   // each step goes to the world it was made in
+        issue(JobFootprint.UNKNOWN, "cancel", -1, slot -> CompletableFuture
+            .supplyAsync(() -> history.takeBack(playerId, done, world))
+            .whenComplete((blocks, e) -> {
+                if (e != null) BuildPaliCoreFabricMod.LOGGER.error("Could not take back a cancelled edit of {}", playerId, e);
+                tell(e != null ? BuildPaliCoreFabricMod.msg("job.cancel_failed")
+                    : BuildPaliCoreFabricMod.msg("job.canceled.earlier", "blocks", String.valueOf(blocks)));
+                slot.release();
+            }), true, true);
+    }
+
+    /** Says {@code what} to the player, when they are there. */
+    public void tell(Text what) {
+        MinecraftServer server = BuildPaliCoreFabricMod.getServer();
+        if (server == null) return;
+        server.execute(() -> {
+            try {
+                var player = server.getPlayerManager().getPlayer(UUID.fromString(playerId));
+                if (player != null) player.sendMessage(what, false);
+            } catch (IllegalArgumentException notAPlayer) {
+                // nobody to tell
+            }
+        });
     }
 
     /** Until it is closed, the jobs this thread issues for this player are one edit to undo. */
@@ -138,12 +185,36 @@ public class PlayerWorkQueue {
         private final long estimatedBlocks;
         private final OneEdit edit;
         private final long startedAt = System.currentTimeMillis();
+        /** It never registers: over before the player can say anything, or taking an edit back. */
+        private final boolean atOnce;
+        /** What it writes through is known ({@link #register}): from there on a cancel goes there. */
+        private boolean registered;
+        /** Ended by the player, keeping what it wrote (true) or not; a job that has only begun hears it when it registers. */
+        private Boolean ending;
 
-        Slot(JobFootprint footprint, String label, long estimatedBlocks, OneEdit edit) {
+        Slot(JobFootprint footprint, String label, long estimatedBlocks, OneEdit edit, boolean atOnce) {
             this.footprint = footprint;
             this.label = label;
             this.estimatedBlocks = estimatedBlocks;
             this.edit = edit;
+            this.atOnce = atOnce;
+        }
+
+        /** An undo or redo: half of one is no state the history knows, so it can be neither cancelled nor stopped. */
+        private boolean runsToItsEnd() {
+            return label.equals("undo") || label.equals("redo");
+        }
+
+        private synchronized Boolean registered() {
+            registered = true;
+            return ending;
+        }
+
+        /** True when the job has not registered yet: it ends as soon as it does, before it writes anything. */
+        private synchronized boolean endWhenRegistered(boolean keep) {
+            if (atOnce) return false;
+            if (ending == null) ending = keep;
+            return !registered;
         }
 
         public JobFootprint footprint() { return footprint; }
@@ -151,6 +222,7 @@ public class PlayerWorkQueue {
         public long estimatedBlocks() { return estimatedBlocks; }
         public long startedAt() { return startedAt; }
         public String playerId() { return playerId; }
+        public boolean isReleased() { return released.get(); }
 
         /** Gives the slot back and starts the player's next job. */
         public void release() {
@@ -204,96 +276,159 @@ public class PlayerWorkQueue {
 
     // ========== Job Control ==========
 
-    public void registerCancellationFlag(String jobId, AtomicBoolean flag) {
-        controlManager.registerCancellationFlag(jobId, flag);
+    /** A running edit in {@code slot} that can be ended through {@code queue}, and paused when {@code pause} isn't null. */
+    public void register(String jobId, Slot slot, AtomicBoolean ended, AtomicBoolean pause, BatchQueue queue) {
+        PlayerJobControlManager.JobRecord job = controlManager.register(jobId, slot, ended, pause, queue);
+        Boolean keep = slot == null ? null : slot.registered();
+        if (keep == null) return;
+        if (keep) controlManager.stop(job);
+        else controlManager.cancel(job);
     }
 
-    public void registerPauseFlag(String jobId, AtomicBoolean flag) {
-        controlManager.registerPauseFlag(jobId, flag);
-    }
-
-    public void registerBatchQueue(String jobId, BatchQueue batchQueue) {
-        controlManager.registerBatchQueue(jobId, batchQueue);
-    }
-
-    public void unregisterCancellationFlag(String jobId) {
-        controlManager.unregisterCancellationFlag(jobId);
+    public void unregister(String jobId) {
+        controlManager.unregister(jobId);
     }
 
     // ========== Pause/Resume ==========
 
     public int pauseCurrentJob() {
-        return controlManager.pauseCurrentJob();
+        return controlManager.setPaused(true, false);
     }
 
     public int pauseAllJobs() {
-        return controlManager.pauseAllJobs();
+        return controlManager.setPaused(true, true);
     }
 
     public int resumeCurrentJob() {
-        return controlManager.resumeCurrentJob();
+        return controlManager.setPaused(false, false);
     }
 
     public int resumeAllJobs() {
-        return controlManager.resumeAllJobs();
+        return controlManager.setPaused(false, true);
     }
 
     public boolean setPaused(String jobId, boolean paused) {
         return controlManager.setPaused(jobId, paused);
     }
 
-    // ========== Cancel ==========
+    // ========== Cancel and stop ==========
 
-    public int cancelCurrentJob() {
-        boolean dropped = dropRestOfEdit();
-        int cancelled = controlManager.cancelCurrentJob(running);
-        endCurrentIfDone();
-        return dropped ? Math.max(1, cancelled) : cancelled;
+    /**
+     * What a cancel or a stop did.
+     *
+     * @param running jobs that were running: a cancelled one says what it took back once it has
+     * @param waiting jobs taken off the queue, which had written nothing
+     * @param whole   undos and redos, which run to their end
+     * @param blocks  blocks the stopped jobs had changed, which stay
+     */
+    public record Ended(int running, int waiting, int whole, int blocks) {}
+
+    /**
+     * Ends the edit that runs: {@code keep} leaves what it wrote, else that is taken back. A repeated line is one edit:
+     * its jobs still waiting go with it, also between two of them, when none is running, and a cancel takes back what
+     * the earlier ones wrote. On the server thread.
+     */
+    public Ended endCurrent(boolean keep) {
+        List<PlayerJobControlManager.JobRecord> jobs = controlManager.running();
+        Slot first = !jobs.isEmpty() ? jobs.get(0).slot : running.stream().filter(s -> !s.atOnce).findFirst().orElse(null);
+        return end(first, keep);
     }
 
-    public int cancelAllJobs() {
-        int cancelled = controlManager.cancelAllJobs(running, waitingQueue);
-        endCurrentIfDone();
-        return cancelled;
+    /** {@link #endCurrent} for the job {@code jobId} of the job list. */
+    public Ended end(String jobId, boolean keep) {
+        PlayerJobControlManager.JobRecord job = controlManager.find(jobId);
+        return job == null ? new Ended(0, 0, 0, 0) : end(job.slot, keep);
+    }
+
+    /** {@link #endCurrent} for every edit of the player, those waiting too. */
+    public Ended endAll(boolean keep) {
+        Set<OneEdit> edits = new HashSet<>();
+        int waiting;
+        synchronized (ADMISSION) {
+            for (Waiting w : WAITING) if (w.queue == this && w.edit != null) edits.add(w.edit);
+            for (Slot s : running) if (s.edit != null) edits.add(s.edit);
+            waiting = waitingQueue.size();
+            waitingQueue.clear();
+        }
+        if (current != null) edits.add(current);
+        return end(List.copyOf(running), edits, waiting, keep);
+    }
+
+    private Ended end(Slot slot, boolean keep) {
+        OneEdit edit = slot == null ? current : slot.edit;
+        int waiting = 0;
+        if (edit != null) {
+            synchronized (ADMISSION) {
+                for (Waiting w : WAITING) if (w.edit == edit && waitingQueue.remove(w.marker)) waiting++;
+            }
+        }
+        List<Slot> slots = slot == null ? List.of() : edit == null ? List.of(slot) : running.stream().filter(s -> s.edit == edit).toList();
+        return end(slots, edit == null ? Set.of() : Set.of(edit), waiting, keep);
+    }
+
+    private Ended end(List<Slot> slots, Set<OneEdit> edits, int waiting, boolean keep) {
+        // first: the last job of an edit may end while it is being cancelled
+        if (!keep) for (OneEdit edit : edits) edit.cancelled = true;
+        int ended = 0, whole = 0, blocks = 0;
+        for (Slot slot : slots) {
+            if (slot.isReleased()) continue;
+            if (slot.runsToItsEnd()) {
+                whole++;
+                continue;
+            }
+            if (slot.endWhenRegistered(keep)) {
+                ended++;
+                continue;
+            }
+            for (PlayerJobControlManager.JobRecord job : controlManager.running()) {
+                if (job.slot != slot) continue;
+                if (keep) {
+                    int kept = controlManager.stop(job);
+                    if (kept < 0) continue;
+                    ended++;
+                    blocks += kept;
+                } else if (controlManager.cancel(job)) {
+                    ended++;
+                }
+            }
+        }
+        for (OneEdit edit : edits) edit.endIfDone();   // no job may be left that would end it
+        return new Ended(ended, waiting, whole, blocks);
     }
 
     /**
-     * Cancelling or stopping the current job of a repeated line ends the line: its jobs still waiting go with it, also
-     * between two of them, when none is running. Returns whether there were any.
+     * What this player's jobs, running or waiting, still bring to the history once each has had its turn: {@code edits}
+     * that no undo behind them takes back, and how many of them an undo does ({@code undone}), for a redo.
      */
-    private boolean dropRestOfEdit() {
-        boolean dropped = false;
+    public record Ahead(int edits, int undone) {}
+
+    public Ahead ahead() {
+        List<String> labels = new ArrayList<>();
         synchronized (ADMISSION) {
-            for (Waiting w : WAITING) {
-                if (w.edit != null && w.edit == current) dropped |= waitingQueue.remove(w.marker);
+            for (Slot s : running) labels.add(s.label);
+            for (Waiting w : WAITING) if (w.queue == this && waitingQueue.contains(w.marker)) labels.add(w.label);
+        }
+        return ahead(labels);
+    }
+
+    /** {@link #ahead()} of jobs with these labels, in their order. */
+    static Ahead ahead(List<String> labels) {
+        int edits = 0, undone = 0;
+        for (String label : labels) {
+            if ("undo".equals(label)) {
+                if (edits == 0) continue;   // it takes back an edit already in the history
+                edits--;
+                undone++;
+            } else if ("redo".equals(label)) {
+                if (undone == 0) continue;
+                undone--;
+                edits++;
+            } else {
+                edits++;
+                undone = 0;
             }
         }
-        return dropped;
-    }
-
-    /** After jobs were taken off the queue: the edit they belonged to may have no job left that would end it. */
-    private void endCurrentIfDone() {
-        OneEdit edit = current;
-        if (edit != null) edit.endIfDone();
-    }
-
-    // ========== Stop (keep changes) ==========
-
-    public StopResult stopCurrentJob() {
-        boolean dropped = dropRestOfEdit();
-        StopResult stopped = controlManager.stopCurrentJob(running);
-        endCurrentIfDone();
-        return dropped && stopped.jobsStopped() == 0 ? new StopResult(1, stopped.blocksChanged()) : stopped;
-    }
-
-    public StopResult stopAllJobs() {
-        StopResult stopped = controlManager.stopAllJobs(running, waitingQueue);
-        endCurrentIfDone();
-        return stopped;
-    }
-
-    public StopResult end(String jobId, boolean keep) {
-        return controlManager.end(jobId, keep, running);
+        return new Ahead(edits, undone);
     }
 
     /** This player's jobs running or waiting, without those of the edit this thread is issuing (it is one). */
@@ -324,6 +459,11 @@ public class PlayerWorkQueue {
      * {@code label} and {@code estimatedBlocks} (-1: unknown) are what the job list shows while it waits.
      */
     public void startJob(JobFootprint footprint, String label, long estimatedBlocks, Consumer<Slot> job) {
+        issue(footprint, label, estimatedBlocks, job, false, false);
+    }
+
+    /** {@link #startJob}; {@code atOnce}: it never registers, as it is over at once or takes an edit back; {@code first}: ahead of every job that waits. */
+    private void issue(JobFootprint footprint, String label, long estimatedBlocks, Consumer<Slot> job, boolean atOnce, boolean first) {
         OneEdit issuing = ISSUING.get();
         synchronized (ADMISSION) {
             Runnable marker = new Runnable() {   // an object of its own: a lambda without captures is the same one each time
@@ -331,8 +471,8 @@ public class PlayerWorkQueue {
                 public void run() { }
             };   // its place in the player's queue (cancel/stop clear that queue)
             waitingQueue.offer(marker);
-            WAITING.add(new Waiting(this, footprint == null ? JobFootprint.UNKNOWN : footprint, label, estimatedBlocks,
-                System.currentTimeMillis(), marker, issuing != null && issuing.owner() == this ? issuing : null, job));
+            WAITING.add(first ? 0 : WAITING.size(), new Waiting(this, footprint == null ? JobFootprint.UNKNOWN : footprint, label, estimatedBlocks,
+                System.currentTimeMillis(), marker, issuing != null && issuing.owner() == this ? issuing : null, atOnce, job));
         }
         admit();
         if (serverActiveJobs.get() == 0) {
@@ -349,7 +489,7 @@ public class PlayerWorkQueue {
         int[] result = {0};
         // undoing it goes back to the selection of now; without this, to the one of an edit before it
         var selection = UnifiedHistoryService.snapshot(playerId);
-        startJob(footprint, label, -1, slot -> {
+        issue(footprint, label, -1, slot -> {
             Runnable apply = () -> {
                 try {
                     UnifiedHistoryService.jobStarting(playerId, selection);
@@ -378,7 +518,7 @@ public class PlayerWorkQueue {
             };
             if (server.isOnThread()) run.run();
             else server.execute(run);
-        });
+        }, true, false);
         return result[0];
     }
 
@@ -405,7 +545,7 @@ public class PlayerWorkQueue {
                 w.queue.waitingQueue.remove(w.marker);
                 w.queue.activeJobs.incrementAndGet();
                 serverActiveJobs.incrementAndGet();
-                Slot slot = w.queue.new Slot(w.footprint, w.label, w.estimatedBlocks, w.edit);
+                Slot slot = w.queue.new Slot(w.footprint, w.label, w.estimatedBlocks, w.edit, w.atOnce);
                 w.queue.running.add(slot);
                 w.queue.current = w.edit;
                 RUNNING_ALL.add(slot);   // now, so later jobs in this pass see it
@@ -475,7 +615,4 @@ public class PlayerWorkQueue {
         return progressTracker.buildJobViews(controlManager::isJobPaused);
     }
 
-    // ========== Inner Classes ==========
-
-    public record StopResult(int jobsStopped, int blocksChanged) {}
 }

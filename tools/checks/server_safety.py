@@ -3,7 +3,7 @@
 Parts:
 - Server: one of our own folder and world, started from the built core jar
 - Player: the benchmark's bot plus raw BuildPali packets
-- permissions, packets, other_version, two_players, restart, broken_step, half_saved, kill: the checks, each printing PASS or FAIL with what was seen
+- permissions, packets, other_version, two_players, same_block, same_block_restart, rollback, cancel, restart, broken_step, half_saved, kill: the checks, each printing PASS or FAIL with what was seen
 """
 import argparse
 import glob
@@ -16,6 +16,7 @@ import struct
 import subprocess
 import sys
 import time
+from datetime import datetime
 import uuid
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bench"))
@@ -30,6 +31,16 @@ RCON_PASSWORD = "local-check"   # a server on this PC that lives for one run
 def check(name, ok, saw=""):
     RESULTS.append(ok)
     print(f"{'PASS' if ok else 'FAIL'} {name} {saw}", flush=True)
+
+
+def our_messages():
+    """The names of the mod's messages, read from the code that registers them."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    found = {"buildpali:version"}   # the one name without the number of the format
+    for path in glob.glob(os.path.join(here, "..", "..", "core", "mod-fabric-1_21_1", "src", "main", "java", "**", "*.java"), recursive=True):
+        with open(path, encoding="utf-8") as f:
+            found.update(WIRE + name for name in re.findall(r'WireFormat\.id\("([a-z_]+)"\)', f.read()))
+    return sorted(found)
 
 
 class Player(Mc1211Bot):
@@ -51,19 +62,23 @@ class Player(Mc1211Bot):
     def payload(self, channel, body):
         self._send_packet(0x12, pack_string(channel) + body)
 
+    def announce(self):
+        """Says what a game with the mod says when it joins: the messages it takes. The server sends ours to no one else."""
+        self.payload("minecraft:register", "\0".join(our_messages()).encode("ascii"))
+
     def wand(self, action):
         self.payload(WIRE + "wand_action", pack_string(action))
 
 
 class Server:
-    def __init__(self, folder, java):
-        self.folder, self.java, self.runs = folder, java, 0
+    def __init__(self, folder, java, heap="4g"):
+        self.folder, self.java, self.heap, self.runs = folder, java, heap, 0
         self.proc = self.rc = self.log = None
 
     def start(self):
         self.runs += 1
         self.proc, self.log = bench.start_server(self.java, self.folder, "fabric-server-launch.jar",
-                                                 ["-Xms1g", "-Xmx4g"], f"console-{self.runs}.log")
+                                                 ["-Xms1g", "-Xmx" + self.heap], f"console-{self.runs}.log")
         self.rc = bench.RconClient("127.0.0.1", bench.RCON_PORT, RCON_PASSWORD)
 
     def stop(self):
@@ -80,6 +95,16 @@ class Server:
         with open(os.path.join(self.folder, f"console-{self.runs}.log"), encoding="utf-8", errors="replace") as f:
             return f.read()
 
+    def longest_pause(self, since):
+        """The longest garbage collection pause after the time {since}, in ms: what of a wait is not the edit's doing."""
+        longest = 0
+        with open(os.path.join(self.folder, "gc.log"), encoding="utf-8", errors="replace") as f:
+            for line in f:
+                at, took = re.match(r"\[(\S+?)([+-]\d{4})\]", line), re.search(r"Pause .* ([\d.]+)ms$", line.rstrip())
+                if at and took and datetime.fromisoformat(at[1]).timestamp() >= since:
+                    longest = max(longest, float(took[1]))
+        return longest
+
     def has(self, pos, block, world="overworld"):
         return "passed" in self.rc.cmd(f"execute in {world} if block {pos[0]} {pos[1]} {pos[2]} {block}").lower()
 
@@ -94,6 +119,7 @@ class Server:
     def player(self, name, op):
         p = Player("127.0.0.1", bench.SERVER_PORT, name)
         p.connect()
+        p.announce()
         p.mark_edit((0, 0, 0, 0, 0, 0))
         self.rc.cmd(("op " if op else "deop ") + name)
         self.rc.cmd(f"gamemode creative {name}")
@@ -228,6 +254,265 @@ def two_players(s):
     back = s.wait(60, lambda: s.has(hi, "air") and s.has(lo, "air") and s.has((64, 160, 64), "air"))
     check("two.undo_from_another_dimension", back and s.has((64, 160, 64), "obsidian", "the_nether"))
     s.rc.cmd("execute in the_nether run forceload remove all")
+    a.close()
+    b.close()
+    time.sleep(1)
+
+
+def same_block(s):
+    """What one player set stays when the other, who had set the same block there before, undoes (CMD-HISTORY-03)."""
+    a, b = s.player("Alice", op=True), s.player("Bob", op=True)
+    # B covers the last two thirds of A's place and as much again beyond it: cells of both, of A only and of B only
+    for size, step, lo, hi in (("small", 3, (0, 130, 0), (5, 130, 1)), ("medium", 16, (0, 130, 0), (31, 161, 31)),
+                               ("large", 32, (0, 130, 0), (95, 190, 127))):
+        both, end = (lo[0] + step, lo[1], lo[2]), (hi[0] + step, hi[1], hi[2])
+        y, z = (lo[1] + hi[1]) // 2, (lo[2] + hi[2]) // 2
+        shared = [both, hi, ((both[0] + hi[0]) // 2, y, z)]
+        told = len(texts(b))
+        done = edit(s, a, lo, hi, "gold_block")
+        time.sleep(2)
+        done &= edit(s, b, both, end, "gold_block")
+        time.sleep(3)   # its history step is closed
+        check(f"same.{size}.both_edits_done", done and all(s.has(c, "gold_block") for c in shared), str(texts(b)[told:])[-300:])
+        a.bp("history undo")
+        gone = s.wait(60, lambda: s.has(lo, "air") and s.has((both[0] - 1, hi[1], hi[2]), "air"))
+        time.sleep(3)
+        kept = [c for c in shared if s.has(c, "gold_block")]
+        check(f"same.{size}.undo_keeps_what_the_other_set", gone and kept == shared and s.has(end, "gold_block"),
+              f"gone={gone} kept={len(kept)} of {len(shared)}")
+        b.bp("history undo")
+        s.wait(60, lambda: s.has(end, "air"))
+        time.sleep(2)
+        check(f"same.{size}.the_others_undo_gives_the_start_back", all(s.has(c, "air") for c in shared + [end]))
+        select(a, lo, end)   # empty again for the next size
+        a.bp("edit set air")
+        time.sleep(4)
+    # a shape is written by another route than a filled box: the same rule, block by block and large
+    at = (64, 160, 64)
+    for size, radius in (("small_shape", 2), ("large_shape", 28)):
+        cells = [at, (at[0] + radius - 1, at[1], at[2]), (at[0], at[1] - radius + 1, at[2])]
+        for p in (a, b):
+            s.rc.cmd(f"execute in overworld run tp {p.username} {at[0]} {at[1]} {at[2]}")
+            time.sleep(0.5)
+            p.payload(WIRE + "editor_action", b"".join(map(pack_string, ("shape", "apply", "sphere", "gold_block")))
+                      + struct.pack(">ii", radius, radius) + struct.pack(">Q", (at[0] << 38) | (at[2] << 12) | at[1]) + pack_string(""))
+            done = s.wait(20, lambda: all(s.has(c, "gold_block") for c in cells))
+            time.sleep(3)
+        check(f"same.{size}.both_edits_done", done, str(texts(b)[-3:])[-300:])
+        a.bp("history undo")
+        time.sleep(5)
+        kept = [c for c in cells if s.has(c, "gold_block")]
+        check(f"same.{size}.undo_keeps_what_the_other_set", kept == cells, f"kept={len(kept)} of {len(cells)}; A told {texts(a)[-2:]}")
+        b.bp("history undo")
+        check(f"same.{size}.the_others_undo_gives_the_start_back", s.wait(20, lambda: all(s.has(c, "air") for c in cells)))
+        time.sleep(1)
+    a.close()
+    b.close()
+    time.sleep(1)
+
+
+def rollback(s):
+    """A rollback and a rerun of 1.6M cells: the server goes on, and what the player builds there meanwhile stays (CMD-HISTORY-23)."""
+    a, b = s.player("Alice", op=True), s.player("Bob", op=True)
+    lo, hi = (0, 100, 0), (127, 195, 127)
+    check("rollback.edit_done", edit(s, a, lo, hi, "stone"), str(texts(a)[-2:]))
+    time.sleep(3)   # its history step is closed
+    for z, word, after, mine in ((30, "rollback", "air", "gold_block"), (90, "rerun", "stone", "diamond_block")):
+        spots = [(6 + 8 * i, 104 + 6 * i, z) for i in range(15)]
+        beside = [lo, hi, (spots[0][0] - 1, spots[0][1], z), (spots[-1][0] + 1, spots[-1][1], z)]
+        b.bp(f"history {word} Alice 60")
+        for x, y, _ in spots:   # all the while: some fall between working it out and writing it
+            a.bp(f"selection pos1 {x} {y} {z}")
+            a.bp(f"selection pos2 {x} {y} {z}")
+            a.bp("edit set " + mine)
+            time.sleep(0.03)
+        longest, until = 0, time.time() + 60
+        while time.time() < until:
+            t = time.perf_counter()
+            done = all(s.has(c, after) for c in beside)
+            longest = max(longest, (time.perf_counter() - t) / len(beside))
+            if done and s.has(spots[-1], mine):
+                break
+            time.sleep(0.05)
+        time.sleep(3)
+        check(f"rollback.{word}_done", all(s.has(c, after) for c in beside), str(texts(b)[-3:]))
+        kept = sum(s.has(c, mine) for c in spots)
+        check(f"rollback.{word}_leaves_what_was_built_meanwhile", kept == len(spots), f"{kept} of {len(spots)}")
+        check(f"rollback.{word}_does_not_stand_the_server_still", longest < 0.5, f"longest answer {longest * 1000:.0f} ms")
+    b.bp("history undo")
+    check("rollback.is_undone_like_any_edit", s.wait(30, lambda: s.has(lo, "air") and s.has(hi, "air")) and s.has((6, 104, 90), "diamond_block"),
+          str(texts(b)[-2:]))
+
+
+def progress(lines):
+    """Percent done of every progress line among {lines}."""
+    return [int(m[1]) for m in (re.search(r"(\d+)%", t) for t in lines) if m]
+
+
+def cancel(s):
+    """An edit cancelled at its start, half-way and near its end is taken back whole, whichever way it was made (CMD-SYS-JOB-03)."""
+    a, b = s.player("Alice", op=True), s.player("Bob", op=True)
+    lo, hi = (0, 100, 0), (127, 299, 127)   # 3M cells
+    spots = [(x, y, z) for x in (0, 37, 64, 90, 127) for y in (100, 150, 200, 250, 299) for z in (0, 50, 127)]
+    changed = lambda what: [c for c in spots if not s.has(c, what)]
+    mark = (5, 99, 5)
+    edit(s, a, mark, mark, "gold_block")   # what an undo must find after each cancel
+    time.sleep(1)
+
+    def run(name, line, before, at=None, after=None, end="cancel"):
+        """Ends the edit {line} once {at} percent of it is shown as done, or {after} seconds on, and looks at what is left."""
+        select(a, lo, hi)
+        seen = len(texts(a))
+        since = lambda: texts(a)[seen:]
+        a.bp(line)
+        if after is not None:
+            time.sleep(after)
+        else:
+            s.wait(40, lambda: max(progress(since()), default=0) >= at)
+        a.bp("system job " + end)
+        said = lambda: [t for t in since() if re.search(r"[\d,]+ blocks (taken back|placed so far stay)", t)]
+        longest, asked, until = 0, time.time(), time.time() + 40
+        while time.time() < until and not said():
+            t = time.perf_counter()
+            s.has(lo, "air")
+            longest = max(longest, time.perf_counter() - t)
+            time.sleep(0.05)
+        time.sleep(1.5)
+        left = changed(before)
+        if end == "cancel":
+            taken = re.search(r"([\d,]+) blocks taken back", " ".join(said()))
+            shown = f"{said()[-1:] or since()[-3:]}"
+            check(f"cancel.{name}_leaves_nothing", not left, f"{len(left)} of {len(spots)} changed {shown}")
+            check(f"cancel.{name}_tells_how_many", bool(taken) and int(taken[1].replace(",", "")) > 0, shown)
+            # a collection stops everything whatever runs, so it is told apart: the rest is the edit's own
+            own, pause = longest * 1000, s.longest_pause(asked)
+            check(f"cancel.{name}_does_not_stand_the_server_still", own - pause < 300,
+                  f"longest answer {own:.0f} ms, longest garbage collection {pause:.0f} ms")
+        return left, said()
+
+
+    def fast(on):
+        """Off: block by block, seconds for such an edit, so that a cancel can come at any point of it."""
+        a.bp("system configuration fast " + ("on" if on else "off"))
+        a.bp("system configuration tickTimeBudgetMs " + ("40" if on else "5"))
+
+    kinds = ("stone", "dirt", "oak_planks")
+    mixed = "edit set weight(40,stone),weight(30,dirt),weight(30,oak_planks)"
+    mixture = lambda: [next((k for k in kinds if s.has(c, k)), None) for c in spots]
+
+    def undo():
+        """Undoes the last edit, whatever was selected since."""
+        a.bp("history undo block")
+
+    run("whole_sections", mixed, "air", at=1)
+    fast(False)
+    select(a, lo, hi)
+    for _ in range(2):   # the first is slower: the server has not compiled that code yet
+        seen, began = len(texts(a)), time.time()
+        a.bp(mixed)
+        s.wait(60, lambda: "blocks in" in " ".join(texts(a)[seen:]))
+        takes = time.time() - began
+        undo()
+        s.wait(60, lambda: not changed("air"))
+        time.sleep(1)
+    print(f"     the edit takes {takes:.1f} s by itself")
+    for at in (2, 50, 90):
+        run(f"set_at_{at}", mixed, "air", after=takes * at / 100)
+    undo()
+    check("cancel.leaves_no_step", s.wait(20, lambda: s.has(mark, "air")), str(texts(a)[-2:]))
+
+    left, said = run("stop", mixed, "air", after=takes / 2, end="stop")
+    check("cancel.a_stop_keeps_what_is_placed", 0 < len(left) < len(spots) and bool(said), f"{len(left)} of {len(spots)} {said}")
+    undo()
+    check("cancel.a_stop_is_one_step", s.wait(40, lambda: not changed("air")), str(texts(a)[-2:]))
+
+    # what another player asks for there during the edit comes after the cancel, and stays
+    select(a, lo, hi)
+    seen = len(texts(a))
+    a.bp(mixed)
+    s.wait(5, lambda: any("started" in t for t in texts(a)[seen:]))   # two players' commands may arrive the other way round
+    b.bp("selection pos1 64 200 50")
+    b.bp("selection pos2 64 200 50")
+    b.bp("edit set diamond_block")
+    time.sleep(takes / 2)
+    a.bp("system job cancel")
+    there = s.wait(40, lambda: s.has((64, 200, 50), "diamond_block"))
+    time.sleep(1)
+    check("cancel.leaves_what_another_player_set", there and changed("air") == [(64, 200, 50)], f"{changed('air')[:3]} {texts(a)[-2:]}")
+    b.bp("history undo")
+    s.wait(10, lambda: s.has((64, 200, 50), "air"))
+
+    fast(True)
+    done = edit(s, a, lo, hi, "stone")
+    time.sleep(3)
+    fast(False)
+    run("rollback", "history rollback Alice 600", "stone", at=30)
+    run("regeneration", "edit regenerate", "stone", at=20)
+
+    fast(True)
+    select(a, lo, hi)
+    a.bp(mixed)
+    done &= s.wait(60, lambda: "blocks in" in " ".join(texts(a)[-4:]) and None not in mixture())
+    a.bp("clipboard copy")
+    time.sleep(4)
+    done &= edit(s, a, lo, hi, "air")
+    time.sleep(3)
+    fast(False)
+    run("paste", "clipboard paste", "air", after=1.5)
+
+    fast(True)   # three million mixed blocks one by one take over a minute
+    select(a, lo, hi)
+    seen = len(texts(a))
+    a.bp("edit set gold_block")
+    a.bp("system job cancel")   # the edit has hardly begun
+    s.wait(20, lambda: any("taken back" in t for t in texts(a)[seen:]))
+    time.sleep(1.5)
+    check("cancel.at_once_leaves_nothing", any("taken back" in t for t in texts(a)[seen:]) and not any(s.has(c, "gold_block") for c in spots),
+          str([t for t in texts(a)[seen:] if "%" not in t]))
+
+    seen = len(texts(a))
+    undo()   # of the air
+    a.bp("system job cancel")
+    done &= s.wait(40, lambda: None not in mixture())
+    check("cancel.an_undo_says_it_runs_to_its_end", done and any("runs to its end" in t for t in texts(a)[seen:]),
+          str([t for t in texts(a)[seen:] if "%" not in t]))
+    fast(True)
+    a.close()
+    b.close()
+    time.sleep(1)
+
+
+def same_block_restart(s):
+    """The same over a restart between the edits and the undos, one cell high and with whole sections (CMD-HISTORY-21)."""
+    places = [((0, 130, 0), (20, 130, 0)), ((0, 144, 0), (47, 175, 31))]
+    a, b = s.player("Alice", op=True), s.player("Bob", op=True)
+    done = True
+    for lo, hi in places:
+        done &= edit(s, a, lo, hi, "gold_block")
+        time.sleep(2)
+        done &= edit(s, b, (16, lo[1], lo[2]), (hi[0] + 16, hi[1], hi[2]), "gold_block")
+        time.sleep(2)
+    a.close()
+    b.close()
+    time.sleep(1)
+    s.stop()
+    s.start()
+    s.rc.cmd("forceload add 0 0 127 127")
+    s.wait(60, lambda: "passed" in s.rc.cmd("execute if loaded 63 130 31").lower())
+    a, b = s.player("Alice", op=True), s.player("Bob", op=True)
+    for lo, hi in reversed(places):
+        both, end = (16, lo[1], lo[2]), (hi[0] + 16, hi[1], hi[2])
+        a.bp("history undo")
+        gone = s.wait(20, lambda: s.has(lo, "air") and s.has((15, hi[1], hi[2]), "air"))
+        time.sleep(2)
+        check(f"same_restart.{hi[0] + 1}_wide.undo_keeps_what_the_other_set", done and gone and all(s.has(c, "gold_block") for c in (both, hi, end)),
+              f"edits={done} gone={gone} {a.messages()[-2:]}")
+    for lo, hi in reversed(places):
+        both, end = (16, lo[1], lo[2]), (hi[0] + 16, hi[1], hi[2])
+        b.bp("history undo")
+        check(f"same_restart.{hi[0] + 1}_wide.the_others_undo_gives_the_start_back",
+              s.wait(20, lambda: all(s.has(c, "air") for c in (both, hi, end))), b.messages()[-2:])
+        time.sleep(1)
     a.close()
     b.close()
     time.sleep(1)
@@ -476,7 +761,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--work-dir", default=os.path.join(os.path.expanduser("~"), "dev-out", "bp-server-safety"))
     p.add_argument("--ready-server", default=os.path.join(os.path.expanduser("~"), "dev-out", "bp-bench-ab", "fabric"))
-    p.add_argument("--only", default="permissions,packets,other_version,two_players,restart,broken_step,half_saved,kill")
+    p.add_argument("--only", default="permissions,packets,other_version,two_players,same_block,same_block_restart,rollback,cancel,restart,broken_step,half_saved,kill")
     p.add_argument("--accept-eula", action="store_true")
     args = p.parse_args()
     if not args.accept_eula:

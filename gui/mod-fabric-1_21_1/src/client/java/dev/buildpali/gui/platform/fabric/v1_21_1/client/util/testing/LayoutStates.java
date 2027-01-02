@@ -140,6 +140,12 @@ final class LayoutStates {
                 }
             }
         }
+        left(out, "brush-scatter-narrow", scr -> {
+            EditorState.get().alwaysShowAllOptions = true;
+            EditorState.get().brushType = "scatter";
+            EditorState.get().activeTool = "left_brush";
+            scr.setLeftDockWidth(130);
+        });
         for (ControlDensity density : ControlDensity.values()) {
             both(out, "density-" + density.name().toLowerCase(java.util.Locale.ROOT), scr -> EditorState.get().controlDensity = density);
         }
@@ -152,7 +158,7 @@ final class LayoutStates {
         }
         material(out, "one", "oak_stairs[facing=east,half=top]");
         material(out, "one-plain", "stone");
-        material(out, "mix", "weight(50,stone_bricks),weight(30,oak_stairs[facing=east]),weight(20,existing())");
+        material(out, "mix", "weight(50,stone_bricks),weight(30,oak_stairs[facing=east]),weight(20,same())");
         material(out, "gradient", "gradient(y,deepslate,stone,calcite)");
         both(out, "docks-narrow", scr -> { scr.setLeftDockWidth(130); scr.setRightDockWidth(130); });
         both(out, "docks-wide", scr -> { scr.setLeftDockWidth(300); scr.setRightDockWidth(300); });
@@ -172,7 +178,7 @@ final class LayoutStates {
         }));
         pointedAt(out);
         locked(out);
-        for (String folder : new String[]{"select", "sculpt", "terrain", "scatter", "shape", "line", "biome", "edit_ops"}) {
+        for (String folder : new String[]{"select", "sculpt", "terrain", "shape", "line", "biome", "edit_ops"}) {
             left(out, "folder-" + folder, scr -> scr.invokeAction("toolset.open_folder.folder:" + folder));
         }
         for (EditorScreenId.Presentation kind : new EditorScreenId.Presentation[]{EditorScreenId.Presentation.POPUP,
@@ -219,7 +225,7 @@ final class LayoutStates {
     private static void english(List<Target> out) {
         List<Target> again = List.copyOf(out);
         for (String name : new String[]{"R-region-none", "R-clipboard-filled", "R-history-all", "R-world-detail-bed", "R-world-list", "R-jobs-running",
-            "L-tool-magic_select-all", "L-tool-biome_paint-all", "L-tool-maze-all", "L-brush-image-all", "L-brush-heightmap-all", "B-density-labels",
+            "L-tool-magic_select-all", "L-tool-biome_paint-all", "L-tool-maze-all", "L-brush-image-all", "L-brush-heightmap-all", "L-brush-scatter-narrow", "B-density-labels",
             "B-docks-narrow", "B-locked", "S-build", "S-camera", "S-keybinds", "S-theme", "S-layout", "S-ai", "S-perf"}) {
             for (Target t : again) {
                 if (!t.name().equals(name)) continue;

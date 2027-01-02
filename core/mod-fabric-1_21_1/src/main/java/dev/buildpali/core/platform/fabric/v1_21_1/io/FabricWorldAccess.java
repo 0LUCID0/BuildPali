@@ -41,6 +41,7 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.world.LightType;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import java.util.ArrayList;
@@ -287,6 +288,11 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
         bulkHelper.finishSectionColumn();
     }
 
+    /** {@link #prefetch} for an edit that reads along {@code line} (x, y, z under 8 blocks apart), {@code reach} to each side. */
+    public void prefetchAlong(List<double[]> line, int reach) {
+        chunkHelper.prefetchAlong(line, reach);
+    }
+
     @Override
     public void prefetch(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
         chunkHelper.prefetch(minX, minY, minZ, maxX, maxY, maxZ, true);
@@ -310,6 +316,29 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    @Override
+    public int lowestY() {
+        return world.getBottomY();
+    }
+
+    @Override
+    public int getBlockLight(BlockPos3i pos) {
+        return light(LightType.BLOCK, pos);
+    }
+
+    @Override
+    public int getSkyLight(BlockPos3i pos) {
+        return light(LightType.SKY, pos);
+    }
+
+    /** The game's own light at {@code pos}, its chunk loaded first as a block read does: an unloaded chunk would answer 0. */
+    private int light(LightType type, BlockPos3i pos) {
+        var srv = world.getServer();
+        if (srv != null && !srv.isOnThread()) chunkHelper.chunkCopy(pos.getX(), pos.getZ());
+        else world.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
+        return world.getLightLevel(type, new BlockPos(pos.getX(), pos.getY(), pos.getZ()));
     }
 
     @Override

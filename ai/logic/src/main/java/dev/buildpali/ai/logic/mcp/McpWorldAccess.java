@@ -83,7 +83,7 @@ public interface McpWorldAccess extends WorldAccess {
         return change.getId();
     }
 
-    /** Takes back the caller's last {@code times} edits. */
+    /** Takes back the caller's last {@code times} edits. Called off the world's thread: it may wait for edits that need it. */
     default List<ChangeSet> undo(McpCallerContext caller, int times, HistoryService history) {
         return history.undoChangeSets(caller.getId(), times, this);
     }

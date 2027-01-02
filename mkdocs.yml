@@ -51,14 +51,19 @@ theme:
 
 extra_css:
   - stylesheets/extra.css
+  - stylesheets/command-search.css
+  - stylesheets/grammar-preview.css
 
 extra_javascript:
   - javascripts/bp-docs.js
   - javascripts/bp-playground.js
+  - javascripts/bp-command-search.js
+  - javascripts/bp-grammar-preview.js
 
 hooks:
   - tools/docs/repo_links.py
   - tools/docs/lazy_images.py
+  - tools/docs/command_search.py
 
 plugins:
   - search:
@@ -100,13 +105,13 @@ markdown_extensions:
       custom_checkbox: true
 
 extra:
-  alternate:
-    - name: 한국어
-      link: /BuildPali/
-      lang: ko
+  alternate: # by language code; the same order on every page
     - name: English
       link: /BuildPali/en/
       lang: en
+    - name: 한국어
+      link: /BuildPali/
+      lang: ko
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/0LUCID0/BuildPali
@@ -124,6 +129,7 @@ exclude_docs: |
   spec/evidence.tsv
   spec/confirmed.tsv
   spec/command-tree.txt
+  spec/command-examples.json
   external-names.txt
   BENCHMARK_ARCHIVE.md
   CHANGELOG.md

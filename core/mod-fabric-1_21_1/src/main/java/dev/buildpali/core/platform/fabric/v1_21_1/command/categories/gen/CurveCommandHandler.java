@@ -8,15 +8,15 @@ import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.List;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
+import dev.buildpali.core.logic.edit.terrain.TerrainSlope;
 import dev.buildpali.core.logic.shape.SurfaceGenerator;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.JobFootprint;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
 import java.util.Set;
 
@@ -49,32 +49,30 @@ public final class CurveCommandHandler {
 
     /**
      * Axiom's modelling surfaces through {@code points} (see SurfaceGenerator): smart, flat,
-     * bezier or catmull, {@code thickness} blocks thick, in {@code pattern}, through the session.
-     *
-     * @return blocks queued, or -1 when the pattern doesn't parse
+     * bezier or catmull, {@code thickness} blocks thick, in {@code patternText}, as the player's next job.
      */
-    public static int buildSurface(ServerPlayerEntity player, List<BlockPos3i> points, String type, String pattern, int thickness) {
-        final Pattern pat;
+    private static int buildSurface(ServerCommandSource source, ServerPlayerEntity player, List<BlockPos3i> points, String type,
+                                    String patternText, int thickness) {
+        final Pattern pattern;
         try {
-            pat = PatternParser.parse(pattern,
-                ShapeBlockResolver::resolveBlock);
+            pattern = PatternParser.parse(patternText, ShapeBlockResolver::resolveBlock);
         } catch (Exception e) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_pattern", "detail", e)), false);
-            return -1;
+            return 0;
         }
-        Set<BlockPos3i> cells = SurfaceGenerator.generate(type, points, thickness);
-        var world = player.getServerWorld();
-        List<BlockPos3i> inside = cells.stream()
-            .filter(q -> q.getY() >= world.getBottomY() && q.getY() < world.getTopY()).toList();
-        if (!SessionEditRunner.allows(player, inside.size())) return 0;
-        SessionEditRunner.apply(player,
-            session -> inside.forEach(q -> session.setBlockWithPattern(q, pat)));
-        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.surface.built", "type", type, "count", inside.size(),
-            "points", points.size(), "thickness", thickness), false);
-        return inside.size();
+        int bottom = player.getServerWorld().getBottomY(), top = player.getServerWorld().getTopY();
+        // a smooth sheet can bulge out of its points' box, so where it writes is not known before
+        return PlannedEdit.run(source, player, new PlannedEdit.Request("surface", JobFootprint.UNKNOWN, points.get(0), null, pattern,
+            work -> {
+                Set<BlockPos3i> cells = SurfaceGenerator.generate(type, points, thickness, work.limit());
+                return cells == null ? null : cells.stream().filter(q -> q.getY() >= bottom && q.getY() < top)
+                    .map(q -> new TerrainSlope.Write(q, null, true)).toList();
+            },
+            count -> BuildPaliCoreFabricMod.msg("msg.surface.built", "type", type, "count", count, "points", points.size(),
+                "thickness", thickness),
+            "msg.surface.too_large"));
     }
 
-    /** /bp generate path surface <type> <pattern> [thickness]: through the /bp generate path waypoints. */
     /**
      * The points a line or surface goes through: the {@code points=} list when given (x,y,z;x,y,z;..., at most 32),
      * else the player's stored ones; null after telling the player the list does not read.
@@ -105,6 +103,7 @@ public final class CurveCommandHandler {
         return out.size() > 32 ? null : out;
     }
 
+    /** /bp generate path surface <type> <pattern> [thickness]: through the /bp generate path waypoints. */
     public static int executeSurface(CommandContext<ServerCommandSource> ctx, String type, int thickness, CommandOptions options) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) {
@@ -117,7 +116,7 @@ public final class CurveCommandHandler {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.surface.need3", "count", points.size()), false);
             return 0;
         }
-        return buildSurface(player, points, type, PatternArgumentType.getPattern(ctx, "pattern"), thickness) >= 0 ? 1 : 0;
+        return buildSurface(ctx.getSource(), player, points, type, PatternArgumentType.getPattern(ctx, "pattern"), thickness);
     }
 
     public static int executeCurveRun(CommandContext<ServerCommandSource> ctx, double tension, int thickness, CommandOptions options) {
@@ -136,36 +135,7 @@ public final class CurveCommandHandler {
         }
 
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        return buildPath(player, waypoints, pattern, tension, thickness) >= 0 ? 1 : 0;
-    }
-
-    /**
-     * Lays a Catmull-Rom path through {@code waypoints} in {@code pattern}, {@code thickness}
-     * blocks around the curve. Through an edit session: it undoes, and physics follows the
-     * player's setting (this wrote straight to the world before — no undo, sand fell).
-     *
-     * @return blocks queued, or -1 when the pattern doesn't parse
-     */
-    public static int buildPath(ServerPlayerEntity player, List<BlockPos3i> waypoints, String pattern,
-                                double tension, int thickness) {
-        final Pattern pat;
-        try {
-            pat = PatternParser.parse(pattern,
-                ShapeBlockResolver::resolveBlock);
-        } catch (IllegalArgumentException e) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_pattern", "detail", e)), false);
-            return -1;
-        }
-        ServerWorld world = player.getServerWorld();
-        int bottom = world.getBottomY(), top = world.getTopY();
-        List<BlockPos3i> inside = CurveGenerator.catmullRom(waypoints, tension, thickness).stream()
-            .filter(q -> q.getY() >= bottom && q.getY() < top).toList();
-        if (!SessionEditRunner.allows(player, inside.size())) return 0;
-        SessionEditRunner.apply(player,
-            session -> inside.forEach(q -> session.setBlockWithPattern(q, pat)));
-        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.curve.completed",
-            "count", inside.size(), "waypoints", waypoints.size(), "tension", tension, "thickness", thickness), false);
-        return inside.size();
+        return PathLineBuilder.build(ctx.getSource(), player, waypoints, pattern, tension, thickness, options);
     }
 
     public static int executeCurveClear(CommandContext<ServerCommandSource> ctx) {

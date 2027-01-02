@@ -10,6 +10,9 @@ import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.history.ChangeSetImpl;
+import dev.buildpali.core.logic.history.HistoryServiceImpl;
+import dev.buildpali.core.logic.history.OthersReach;
+import dev.buildpali.core.logic.pos.PackedPos;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -32,8 +35,16 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
     private final HistoryService historyService;
     private final WorldAccess worldAccess;
     private final Map<String, SourceChangeTracker> sourceTrackers = new ConcurrentHashMap<>();
-    private final Map<String, Integer> lastStoppedBlockCounts = new ConcurrentHashMap<>();
     private final boolean historyEnabled;
+    /** Where others could undo or redo; null: not known, so anywhere. */
+    private final OthersReach reach;
+    private final Scheduler scheduler;
+    /** Guards the two below and who ends a tracker: the edit when it is complete, or a cancel. */
+    private final Object ending = new Object();
+    /** The edit is complete: in the history, or it changed nothing. */
+    private boolean over;
+    /** Set once the edit is cancelled, see {@link #takenBack}. */
+    private CompletableFuture<Integer> takenBack;
 
     public HistoryAwareBatchQueue(
             Scheduler scheduler,
@@ -41,9 +52,11 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
             HistoryService historyService,
             boolean historyEnabled) {
         super(scheduler, worldAccess);
+        this.scheduler = scheduler;
         this.worldAccess = worldAccess;
         this.historyService = Objects.requireNonNull(historyService, "historyService");
         this.historyEnabled = historyEnabled;
+        this.reach = historyService instanceof HistoryServiceImpl ? ((HistoryServiceImpl) historyService).reach() : null;
     }
 
     @Override
@@ -55,12 +68,17 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
         String sourceId = batch.getSourceId();
         LOG.trace("Batch submitted: {} for {}", batch.getBatchId(), sourceId);
 
-        SourceChangeTracker tracker = sourceTrackers.computeIfAbsent(sourceId, k -> {
-            SourceChangeTracker started = new SourceChangeTracker(sourceId, worldAccess == null ? null : worldAccess.getWorldName());
-            EditEvents.started(sourceId, started.changeSet.getId());
-            return started;
-        });
-        tracker.registerBatch(batch.getBatchId());
+        SourceChangeTracker tracker;
+        synchronized (ending) {
+            if (takenBack != null) return super.submit(batch);   // refused there
+            tracker = sourceTrackers.computeIfAbsent(sourceId, k -> {
+                SourceChangeTracker started = new SourceChangeTracker(sourceId, worldAccess == null ? null : worldAccess.getWorldName(), reach);
+                if (reach != null) reach.opened(sourceId);
+                EditEvents.started(sourceId, started.changeSet.getId());
+                return started;
+            });
+            tracker.registerBatch(batch.getBatchId());
+        }
         LOG.trace("Batch registered, {} for {}", tracker.registeredBatches.size(), sourceId);
 
         return super.submit(batch).thenApply(result -> {
@@ -73,32 +91,69 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
         });
     }
 
-    @Override
-    public int cancelAllForSource(String sourceId) {
-        if (!historyEnabled) {
-            return super.cancelAllForSource(sourceId);
-        }
-
-        revertAndRemoveTracker(sourceId);
-        return super.cancelAllForSource(sourceId);
-    }
-
-    @Override
-    public int stopAllForSource(String sourceId) {
-        if (!historyEnabled) {
-            return super.stopAllForSource(sourceId);
-        }
-
-        int blocksChanged = saveAndRemoveTracker(sourceId);
-        lastStoppedBlockCounts.put(sourceId, blocksChanged);
-        return super.stopAllForSource(sourceId);
-    }
-
     /**
-     * 마지막 stop 호출 시 변경된 블록 수를 반환한다.
+     * What the edit wrote is taken back on a worker thread, in slices like an undo, and leaves no step to undo: done at
+     * once it stood the server still for as long as the whole edit took.
      */
-    public int getLastStoppedBlockCount(String sourceId) {
-        return lastStoppedBlockCounts.getOrDefault(sourceId, 0);
+    @Override
+    public boolean cancel() {
+        CompletableFuture<Integer> back = new CompletableFuture<>();
+        synchronized (ending) {
+            if (over || takenBack != null || isStopped()) return false;
+            takenBack = back;
+        }
+        super.cancel();
+        // after whatever the server thread is writing now
+        scheduler.runSync(() -> scheduler.runAsync(() -> {
+            try {
+                back.complete(takeBack());
+            } catch (Throwable e) {
+                LOG.error("Could not take back the cancelled edit", e);
+                back.completeExceptionally(e);
+            }
+        }));
+        return true;
+    }
+
+    private int takeBack() {
+        List<SourceChangeTracker> trackers;
+        synchronized (ending) {
+            trackers = new ArrayList<>(sourceTrackers.values());
+            sourceTrackers.clear();
+        }
+        int blocks = 0;
+        try {
+            for (SourceChangeTracker tracker : trackers) {
+                blocks += tracker.changeSet.size();
+                tracker.changeSet.revert(worldAccess);
+            }
+            worldAccess.flush();   // over when its blocks are in the world
+        } finally {
+            for (SourceChangeTracker tracker : trackers) {
+                EditEvents.finished(tracker.changeSet.getSourceId(), tracker.changeSet.getId(), EditEvents.Status.REVERTED, 0);
+                ended(tracker.changeSet.getSourceId());
+            }
+        }
+        return blocks;
+    }
+
+    @Override
+    public CompletableFuture<Integer> takenBack() {
+        synchronized (ending) {
+            return takenBack;
+        }
+    }
+
+    /** What it has written becomes the step to undo once the edit has handed over the rest, which is not written. */
+    @Override
+    public int stop() {
+        if (!historyEnabled) return super.stop();
+        int blocks = 0;
+        synchronized (ending) {
+            if (over || takenBack != null) return -1;
+            for (SourceChangeTracker tracker : sourceTrackers.values()) blocks += tracker.changeSet.size();
+        }
+        return super.stop() < 0 ? -1 : blocks;
     }
 
     /**
@@ -148,6 +203,21 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
                     }
 
                     @Override
+                    public boolean wantsKept(int x0, int y0, int z0, int x1, int y1, int z1) {
+                        return tracker.othersMayReach(x0, y0, z0, x1, y1, z1);
+                    }
+
+                    @Override
+                    public void kept(long packedPos, Block block) {
+                        changes.recordKept(packedPos, block);
+                    }
+
+                    @Override
+                    public void keptBox(int x0, int y0, int z0, int x1, int y1, int z1, Block block) {
+                        changes.recordKeptBox(x0, y0, z0, x1, y1, z1, block);
+                    }
+
+                    @Override
                     public void sectionChanged(int sectionX, int sectionY, int sectionZ,
                                                Block[] beforePalette, short[] beforeIndicesOrNull,
                                                Block afterUniform, int changedCount) {
@@ -171,42 +241,11 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
 
     // ==================== 내부 처리 메서드 ====================
 
-    private void revertAndRemoveTracker(String sourceId) {
-        SourceChangeTracker tracker = sourceTrackers.remove(sourceId);
-        if (tracker == null) return;
-
-        ChangeSet changeSet = tracker.getChangeSet();
-        EditEvents.finished(sourceId, changeSet.getId(), EditEvents.Status.REVERTED, 0);
-        if (changeSet.size() > 0) {
-            try {
-                changeSet.revert(worldAccess);
-            } catch (Exception e) {
-                LOG.error("Could not revert the cancelled edit {}", sourceId, e);
-            }
-        }
-    }
-
-    private int saveAndRemoveTracker(String sourceId) {
-        SourceChangeTracker tracker = sourceTrackers.remove(sourceId);
-        if (tracker == null) return 0;
-
-        ChangeSet changeSet = tracker.getChangeSet();
-        int blocksChanged = changeSet.size();
-        if (blocksChanged == 0) {
-            EditEvents.finished(sourceId, changeSet.getId(), EditEvents.Status.EMPTY, 0);
-        }
-        if (blocksChanged > 0) {
-            try {
-                historyService.record(sourceId, changeSet);
-            } catch (Exception e) {
-                LOG.error("Could not record the stopped edit {} ({} blocks) for undo", sourceId, blocksChanged, e);
-            }
-        }
-        return blocksChanged;
-    }
-
     private void processCompletedTracker(String sourceId, SourceChangeTracker tracker) {
-        if (!sourceTrackers.remove(sourceId, tracker)) return;
+        synchronized (ending) {
+            if (takenBack != null || !sourceTrackers.remove(sourceId, tracker)) return;   // cancelled: takeBack() has it
+            over = true;
+        }
 
         try {
             ChangeSet changeSet = tracker.getChangeSet();
@@ -216,7 +255,7 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
                 LOG.debug("Reverting the cancelled edit {}", sourceId);
                 EditEvents.finished(sourceId, changeSet.getId(), EditEvents.Status.REVERTED, 0);
                 changeSet.revert(worldAccess);
-            } else if (changeSet.size() > 0) {
+            } else if (!tracker.wasAnyCancelled() && !tracker.changeSet.isEmpty()) {   // one that only kept blocks is a step too: its cells are its own
                 LOG.trace("Recording {} blocks to history for {}", changeSet.size(), sourceId);
                 historyService.record(sourceId, changeSet);
             } else {
@@ -225,7 +264,13 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
             }
         } catch (Exception e) {
             LOG.error("Could not record or revert the edit {}", sourceId, e);
+        } finally {
+            ended(sourceId);
         }
+    }
+
+    private void ended(String sourceId) {
+        if (reach != null) reach.closed(sourceId);
     }
 
     // ==================== 내부 클래스 ====================
@@ -237,7 +282,10 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
         private volatile boolean anyCancelled = false;
         private volatile boolean registrationComplete = false;
 
-        SourceChangeTracker(String sourceId, String worldName) {
+        private final OthersReach.View others;
+
+        SourceChangeTracker(String sourceId, String worldName, OthersReach reach) {
+            this.others = reach == null ? null : reach.view(sourceId, worldName);
             this.changeSet = new ChangeSetImpl("Command by " + sourceId, sourceId).madeIn(worldName);
         }
 
@@ -268,8 +316,22 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
             return anyCancelled;
         }
 
-        synchronized void recordChange(BlockPos3i pos, Block before, Block after) {
-            changeSet.recordBlockChange(pos, before, after);
+        boolean othersMayReach(int x0, int y0, int z0, int x1, int y1, int z1) {
+            return others == null || others.mayReach(x0, y0, z0, x1, y1, z1);
+        }
+
+        void recordChange(BlockPos3i pos, Block before, Block after) {
+            record(PackedPos.pack(pos.getX(), pos.getY(), pos.getZ()), before, after);
+        }
+
+        /** One cell written alone: a change, or a cell kept when that can matter. */
+        synchronized void record(long packed, Block before, Block after) {
+            if (!BulkBlockWriter.sameBlock(before, after)) {
+                changeSet.recordPacked(packed, before, after);
+                return;
+            }
+            int x = PackedPos.unpackX(packed), y = PackedPos.unpackY(packed), z = PackedPos.unpackZ(packed);
+            if (othersMayReach(x, y, z, x, y, z)) changeSet.recordKept(packed, before);
         }
 
         ChangeSet getChangeSet() {

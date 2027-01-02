@@ -96,34 +96,34 @@ class CrossSourceUndoTest {
     }
 
     /** A's edits in the plan of a rollback of A, over everywhere and all time. */
-    private HistoryServiceImpl.RollbackPlan rollbackA() {
-        return history.rollbackPlan(null, "A", 0L, Long.MAX_VALUE, p -> true, null);
+    private RollbackPlan rollbackA() {
+        return RollbackPlanTest.rollback(history, null, "A");
     }
 
     @Test
     void aRollbackKeepsCellsAnotherPlayerChangedAfter() {
-        HistoryServiceImpl.RollbackPlan plan = rollbackA();
-        assertEquals(2, plan.entries);
-        assertEquals(1, plan.kept);
-        assertEquals(1, plan.writes.size());
-        assertEquals(AIR, plan.writes.get(A_ONLY).getId());
+        RollbackPlan plan = rollbackA();
+        assertEquals(2, plan.entries());
+        assertEquals(1, plan.kept());
+        assertEquals(1, RollbackPlanTest.writes(plan).size());
+        assertEquals(AIR, RollbackPlanTest.writes(plan).get(A_ONLY).getId());
     }
 
     @Test
     void aRollbackGivesBackAnotherPlayersChangeBetweenItsEdits() {
         edit("A", SHARED, "minecraft:dirt");   // A, then B's gold, then A again
-        HistoryServiceImpl.RollbackPlan plan = rollbackA();
-        assertEquals(0, plan.kept);
-        assertEquals(GOLD, plan.writes.get(SHARED).getId());
-        assertEquals(AIR, plan.writes.get(A_ONLY).getId());
+        RollbackPlan plan = rollbackA();
+        assertEquals(0, plan.kept());
+        assertEquals(GOLD, RollbackPlanTest.writes(plan).get(SHARED).getId());
+        assertEquals(AIR, RollbackPlanTest.writes(plan).get(A_ONLY).getId());
     }
 
     @Test
     void aRollbackWithNobodyElseTakesEveryCellBack() {
         history.undo("B", 1, world);
-        HistoryServiceImpl.RollbackPlan plan = rollbackA();
-        assertEquals(0, plan.kept);
-        assertEquals(AIR, plan.writes.get(SHARED).getId());
-        assertEquals(AIR, plan.writes.get(A_ONLY).getId());
+        RollbackPlan plan = rollbackA();
+        assertEquals(0, plan.kept());
+        assertEquals(AIR, RollbackPlanTest.writes(plan).get(SHARED).getId());
+        assertEquals(AIR, RollbackPlanTest.writes(plan).get(A_ONLY).getId());
     }
 }

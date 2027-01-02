@@ -44,8 +44,8 @@ public final class PatternFunctions {
         Map<String, List<String>> m = new HashMap<>();
         m.put("noise", Arrays.asList("size", "seed"));
         m.put("gradient", Arrays.asList("from", "to", "dither", "blend", "curve", "cut"));
-        m.put("linear2d", Arrays.asList("x", "z"));
-        m.put("linear3d", Arrays.asList("x", "y", "z"));
+        m.put("cycle2d", Arrays.asList("x", "z"));
+        m.put("cycle3d", Arrays.asList("x", "y", "z"));
         m.put("surfacepaint", Arrays.asList("seed", "depth", "shade"));
         NAMED_ARGS = Collections.unmodifiableMap(m);
     }
@@ -59,7 +59,7 @@ public final class PatternFunctions {
     public static final Map<String, String> USAGE;
     static {
         Map<String, String> u = new LinkedHashMap<>();
-        u.put("existing", "existing()");
+        u.put("same", "same()");
         u.put("hand", "hand([state])");
         u.put("offhand", "offhand([state])");
         u.put("pos1", "pos1([state])");
@@ -86,12 +86,12 @@ public final class PatternFunctions {
         u.put("offset", "offset(displacement,pattern) / offset(dx,dy,dz,pattern)");
         u.put("randomoffset", "randomoffset(dx,dy,dz,pattern)");
         u.put("relative", "relative(pattern)");
-        u.put("linear", "linear(pattern...)");
-        u.put("linear2d", "linear2d(pattern...,x=1,z=1)");
-        u.put("linear3d", "linear3d(pattern...,x=1,y=1,z=1)");
-        u.put("buffer", "buffer(pattern)");
-        u.put("buffer2d", "buffer2d(pattern)");
-        u.put("noaxis", "noaxis(x|y|z,pattern)");
+        u.put("cycle", "cycle(pattern...)");
+        u.put("cycle2d", "cycle2d(pattern...,x=1,z=1)");
+        u.put("cycle3d", "cycle3d(pattern...,x=1,y=1,z=1)");
+        u.put("once", "once(pattern)");
+        u.put("once2d", "once2d(pattern)");
+        u.put("ignore", "ignore(x|y|z,pattern)");
         u.put("if", "if(mask,then[,else])");
         u.put("height", "height(min..max,pattern,...)");
         u.put("biome", "biome(name)");
@@ -154,9 +154,9 @@ public final class PatternFunctions {
         }
 
         switch (fn) {
-            case "existing":
+            case "same":
                 requireCount(fn, a, 0, 0, token);
-                return existingPattern();
+                return samePattern();
             case "hand":
             case "offhand":
             case "pos1": {
@@ -281,30 +281,30 @@ public final class PatternFunctions {
             case "relative":
                 requireCount(fn, a, 1, 1, token);
                 return new ShiftedPattern(PatternParser.parse(a.get(0), r), ShiftedPattern.Mode.RELATIVE, 0, 0, 0);
-            case "linear": {
+            case "cycle": {
                 if (a.isEmpty()) throw usage(fn, token);
-                return new LinearPattern(parseList(a, r), LinearPattern.Mode.SEQUENCE, 1, 1, 1);
+                return new CyclePattern(parseList(a, r), CyclePattern.Mode.SEQUENCE, 1, 1, 1);
             }
-            case "linear2d": {
+            case "cycle2d": {
                 if (a.isEmpty()) throw usage(fn, token);
                 int x = opt.containsKey("x") ? MaskFunctions.intArg(opt.get("x"), token) : 1;
                 int z = opt.containsKey("z") ? MaskFunctions.intArg(opt.get("z"), token) : 1;
-                return new LinearPattern(parseList(a, r), LinearPattern.Mode.PLANE, x, 1, z);
+                return new CyclePattern(parseList(a, r), CyclePattern.Mode.PLANE, x, 1, z);
             }
-            case "linear3d": {
+            case "cycle3d": {
                 if (a.isEmpty()) throw usage(fn, token);
                 int x = opt.containsKey("x") ? MaskFunctions.intArg(opt.get("x"), token) : 1;
                 int y = opt.containsKey("y") ? MaskFunctions.intArg(opt.get("y"), token) : 1;
                 int z = opt.containsKey("z") ? MaskFunctions.intArg(opt.get("z"), token) : 1;
-                return new LinearPattern(parseList(a, r), LinearPattern.Mode.SPACE, x, y, z);
+                return new CyclePattern(parseList(a, r), CyclePattern.Mode.SPACE, x, y, z);
             }
-            case "buffer":
+            case "once":
                 requireCount(fn, a, 1, 1, token);
-                return new BufferedPattern(cellByCell(PatternParser.parse(a.get(0), r), fn), false);
-            case "buffer2d":
+                return new OncePattern(cellByCell(PatternParser.parse(a.get(0), r), fn), false);
+            case "once2d":
                 requireCount(fn, a, 1, 1, token);
-                return new BufferedPattern(cellByCell(PatternParser.parse(a.get(0), r), fn), true);
-            case "noaxis": {
+                return new OncePattern(cellByCell(PatternParser.parse(a.get(0), r), fn), true);
+            case "ignore": {
                 requireCount(fn, a, 2, 2, token);
                 String ax = a.get(0).toLowerCase(Locale.ROOT);
                 ShiftedPattern.Mode mode = "x".equals(ax) ? ShiftedPattern.Mode.NO_X
@@ -412,15 +412,15 @@ public final class PatternFunctions {
         return new WeightedPattern.WeightedEntry(PatternParser.parse(item, r), 1.0);
     }
 
-    /** Keeps existing block unchanged; identity pattern returned by {@code existing()}. */
-    static Pattern existingPattern() {
+    /** Keeps the block that is there; the identity pattern returned by {@code same()}. */
+    static Pattern samePattern() {
         return new Pattern() {
-            @Override public String getId() { return "existing"; }
+            @Override public String getId() { return "same"; }
             @Override public boolean readsCurrentBlock() { return true; }
             @Override public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
                 return currentBlock;
             }
-            @Override public String toString() { return "existing()"; }
+            @Override public String toString() { return "same()"; }
         };
     }
 
@@ -473,14 +473,22 @@ public final class PatternFunctions {
         else if ("y".equals(core)) axis = GradientPattern.Axis.Y;
         else if ("z".equals(core)) axis = GradientPattern.Axis.Z;
         else if ("radial".equals(core) || "r".equals(core)) axis = GradientPattern.Axis.RADIAL;
+        else if ("path".equals(core)) {
+            if (!(r instanceof PatternParser.PathResolver)) {
+                throw new InputException("msg.parse.pattern.gradient_path_only",
+                    "gradient(path,...) runs along a path: use it with /bp generate path line — " + token, "text", token);
+            }
+            axis = GradientPattern.Axis.PATH;
+        }
         else {
             throw new InputException("msg.parse.pattern.gradient_axis_x_y_z_radial_y_high_low",
-                "Gradient axis must be x, y, z, radial, line(...), or sphere(...) — " + token, "text", token);
+                "Gradient axis must be x, y, z, radial, line(...), sphere(...), or path — " + token, "text", token);
         }
 
         Pattern[] stops = parseList(a.subList(1, a.size()), r);
 
         Double from = opt.containsKey("from") ? MaskFunctions.doubleArg(opt.get("from"), token) : null;
+        if (axis == GradientPattern.Axis.PATH && from != null) throw usage("gradient", token);
         Double to = opt.containsKey("to") ? MaskFunctions.doubleArg(opt.get("to"), token) : null;
         if ((from == null) != (to == null)) {
             throw new InputException("msg.parse.pattern.gradient_range_needs_both_ends",
@@ -511,7 +519,8 @@ public final class PatternFunctions {
             else throw usage("gradient", token);
         }
 
-        return new GradientPattern(axis, reversed, stops, dither, blend, from, to, p1, p2, curve, cut);
+        return new GradientPattern(axis, reversed, stops, dither, blend, from, to, p1, p2, curve, cut,
+            axis == GradientPattern.Axis.PATH ? (PatternParser.PathResolver) r : null);
     }
 
     private static Pattern[] parseList(List<String> args, PatternParser.BlockResolver r) {

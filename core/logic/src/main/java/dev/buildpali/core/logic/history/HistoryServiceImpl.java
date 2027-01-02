@@ -15,6 +15,11 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BooleanSupplier;
+import java.util.function.Function;
+import java.util.function.IntConsumer;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.util.HashSet;
@@ -97,7 +102,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
     // ── Per-source tree state ──────────────────────────────────────────────
     private static final class CompoundSession {
         final String description;
-        final List<ChangeSet> items = new ArrayList<>();
+        final List<Node> items = new ArrayList<>();
 
         CompoundSession(String description) {
             this.description = description;
@@ -111,7 +116,16 @@ public class HistoryServiceImpl implements BranchHistoryService {
         /** Among cursor's children, which one will redo() follow? */
         int redoBranchIndex = -1;                 // -1 = follow last-added child
         final Deque<CompoundSession> activeCompounds = new ArrayDeque<>();
+        /** Held for the whole of an undo or redo (seconds, over millions of blocks): the server thread never waits for it, see {@link #read} and {@link #change}. */
         final Object lock = new Object();
+        /** Guards the fields down to {@link #openCompounds}; held for moments only. Taken before {@link #lock}, or after it while {@link #shown} is set. */
+        private final Object gate = new Object();
+        /** What readers get while an undo or redo runs: the state before it. Null when none runs. */
+        private Shown shown;
+        /** Changes asked for while an undo or redo runs, in their order: made at its end, as if they had waited for it. */
+        private final Deque<BooleanSupplier> waiting = new ArrayDeque<>();
+        /** Compounds started and not ended, those in {@link #waiting} included. */
+        private int openCompounds;
         /** Cells the last undo left to other sources, or the last redo wrote over. */
         int lastAcrossOthers;
         /** Cells the last undo or redo left because they changed since a step from before the restart. */
@@ -127,6 +141,96 @@ public class HistoryServiceImpl implements BranchHistoryService {
         SourceHistory(String id) {
             this.id = id;
         }
+
+        /** {@code live} under the lock; while an undo or redo runs {@code before} of the state before it, without waiting. */
+        <T> T read(Supplier<T> live, Function<Shown, T> before) {
+            synchronized (gate) {
+                if (shown != null) return before.apply(shown);
+                synchronized (lock) {
+                    return live.get();
+                }
+            }
+        }
+
+        /**
+         * Changes the history: now, or at the end of the undo or redo that runs.
+         *
+         * @param work whether it added a step to undo
+         * @return the same, if it was done now; {@link #move} tells it of the others
+         */
+        boolean change(BooleanSupplier work) {
+            synchronized (gate) {
+                if (shown != null) {
+                    waiting.add(work);
+                    return false;
+                }
+                synchronized (lock) {
+                    return work.getAsBoolean();
+                }
+            }
+        }
+
+        /** Runs an undo or redo, then the changes that came meanwhile; {@code added}: how many steps those were. One at a time: under the cross lock. */
+        void move(Runnable work, IntConsumer added) {
+            synchronized (gate) {
+                synchronized (lock) {
+                    shown = new Shown(this);
+                }
+            }
+            int steps = 0;
+            synchronized (lock) {
+                try {
+                    work.run();
+                } finally {
+                    for (BooleanSupplier next; (next = nextWaiting()) != null; ) {
+                        try {
+                            if (next.getAsBoolean()) steps++;
+                        } catch (RuntimeException e) {
+                            LOGGER.error("An edit made during an undo could not be added to the history", e);
+                        }
+                    }
+                    added.accept(steps);
+                }
+            }
+        }
+
+        void compoundOpened(int by) {
+            synchronized (gate) {
+                openCompounds = Math.max(0, openCompounds + by);
+            }
+        }
+
+        boolean hasOpenCompound() {
+            synchronized (gate) {
+                return openCompounds > 0;
+            }
+        }
+
+        private BooleanSupplier nextWaiting() {
+            synchronized (gate) {
+                BooleanSupplier next = waiting.poll();
+                if (next == null) shown = null;
+                return next;
+            }
+        }
+    }
+
+    /** A source's history as lists, without its lock: the steps themselves, no copy of their blocks. */
+    private static final class Shown {
+        final List<ChangeSet> undo, redo;
+        final List<BranchInfo> branches;
+        final int acrossOthers, changedSince, changed;
+        final List<String> skipped;
+
+        Shown(SourceHistory h) {
+            undo = undoSteps(h, Integer.MAX_VALUE);
+            redo = redoSteps(h, Integer.MAX_VALUE);
+            branches = branches(h);
+            acrossOthers = h.lastAcrossOthers;
+            changedSince = h.lastChangedSince;
+            changed = h.lastChanged;
+            skipped = new ArrayList<>(h.lastSkipped);
+        }
     }
 
     // ── Fields ────────────────────────────────────────────────────────────
@@ -140,8 +244,33 @@ public class HistoryServiceImpl implements BranchHistoryService {
     private static final boolean DEBUG =
             Boolean.parseBoolean(System.getProperty("buildpali.history.debug", "false"));
 
+    private final OthersReach reach = new OthersReach();
+
     private final HistoryPersistence persistence =
-            new HistoryPersistence(histories, crossLock, ORDER, LOGGER, this::pruneOldBranches);
+            new HistoryPersistence(histories, crossLock, ORDER, LOGGER, this::pruneOldBranches, reach);
+
+    /** Where each source's steps lie, for an edit to ask whether others can come to its cells. */
+    public OthersReach reach() {
+        return reach;
+    }
+
+    /** {@code made} was stored at {@code n}: its box, already worked out for the file when there is one. */
+    private void reaches(String sourceId, Node n, ChangeSet made) {
+        reach.add(sourceId, worldOf(made), n.stored != null ? n.stored.bounds() : boundsOf(made));
+    }
+
+    /** The one world {@code cs} was made in; null when it does not say or has several. */
+    private static String worldOf(ChangeSet cs) {
+        if (cs instanceof ChangeSetImpl) return ((ChangeSetImpl) cs).getWorldName();
+        if (!(cs instanceof CompoundChangeSet)) return null;
+        String world = null;
+        for (ChangeSet child : ((CompoundChangeSet) cs).getChildren()) {
+            String its = worldOf(child);
+            if (its == null || world != null && !world.equals(its)) return null;
+            world = its;
+        }
+        return world;
+    }
 
     public HistoryServiceImpl(int maxHistorySize) {
         this(maxHistorySize, HistoryStorageMode.MEMORY, null, maxHistorySize, Long.MAX_VALUE);
@@ -162,9 +291,10 @@ public class HistoryServiceImpl implements BranchHistoryService {
         if (maxHistorySize < 1) throw new IllegalArgumentException("maxHistorySize must be >= 1");
         this.maxDepth = maxHistorySize;
         for (SourceHistory h : histories.values()) {
-            synchronized (h.lock) {
+            h.change(() -> {
                 pruneOldBranches(h);
-            }
+                return false;
+            });
         }
     }
 
@@ -219,20 +349,32 @@ public class HistoryServiceImpl implements BranchHistoryService {
         Objects.requireNonNull(changeSet);
         SourceHistory h = historyFor(sourceId);
         EditEvents.finished(sourceId, changeSet.getId(), EditEvents.Status.RECORDED, changeSet.size());
-        synchronized (h.lock) {
-            if (!h.activeCompounds.isEmpty()) {
-                h.activeCompounds.peek().items.add(changeSet);
-                return;
+        reach.opened(sourceId);   // until its box is known: it may have to wait for an undo
+        boolean added = h.change(() -> {
+            try {
+                return addStep(h, changeSet);
+            } finally {
+                reach.closed(sourceId);
             }
-            Node newNode = new Node(changeSet, h.cursor);
-            h.cursor.children.add(newNode);
-            h.cursor = newNode;
-            h.redoBranchIndex = -1;
-            pruneOldBranches(h);
-            persistence.enforceStoragePolicy(h);
-            if (DEBUG) LOGGER.debug("record: depth=" + currentDepth(h));
+        });
+        if (added) stepAdded(sourceId);
+    }
+
+    /** Adds what was made as the newest step, or to the compound that is open; whether it is a step of its own. */
+    private boolean addStep(SourceHistory h, ChangeSet changeSet) {
+        if (!h.activeCompounds.isEmpty()) {
+            h.activeCompounds.peek().items.add(new Node(changeSet, null));
+            return false;
         }
-        stepAdded(sourceId);
+        Node newNode = new Node(changeSet, h.cursor);
+        h.cursor.children.add(newNode);
+        h.cursor = newNode;
+        h.redoBranchIndex = -1;
+        pruneOldBranches(h);
+        persistence.enforceStoragePolicy(h);
+        reaches(h.id, newNode, changeSet);
+        if (DEBUG) LOGGER.debug("record: depth=" + currentDepth(h));
+        return true;
     }
 
     /** {@code sourceId} has one more edit to undo: a recorded one, or a compound that has ended. */
@@ -248,9 +390,12 @@ public class HistoryServiceImpl implements BranchHistoryService {
     public void startCompound(String sourceId, String description) {
         Objects.requireNonNull(sourceId);
         SourceHistory h = historyFor(sourceId);
-        synchronized (h.lock) {
+        reach.opened(sourceId);
+        h.compoundOpened(1);
+        h.change(() -> {
             h.activeCompounds.push(new CompoundSession(description != null ? description : "Compound"));
-        }
+            return false;
+        });
     }
 
     @Override
@@ -258,31 +403,22 @@ public class HistoryServiceImpl implements BranchHistoryService {
         Objects.requireNonNull(sourceId);
         SourceHistory h = histories.get(sourceId);
         if (h == null) return;
-        synchronized (h.lock) {
-            if (h.activeCompounds.isEmpty()) return;
-            CompoundSession session = h.activeCompounds.pop();
-            if (session.items.isEmpty()) return;
+        h.compoundOpened(-1);
+        if (h.change(() -> endInnermost(h))) stepAdded(sourceId);
+    }
 
-            ChangeSet toCommit;
-            if (session.items.size() == 1) {
-                toCommit = session.items.get(0);
-            } else {
-                toCommit = new CompoundChangeSet(session.description, sourceId, session.items);
-            }
-
-            if (!h.activeCompounds.isEmpty()) {
-                h.activeCompounds.peek().items.add(toCommit);
-                return;
-            }
-            Node newNode = new Node(toCommit, h.cursor);
-            h.cursor.children.add(newNode);
-            h.cursor = newNode;
-            h.redoBranchIndex = -1;
-            pruneOldBranches(h);
-            persistence.enforceStoragePolicy(h);
-            if (DEBUG) LOGGER.debug("endCompound: depth=" + currentDepth(h) + ", items=" + session.items.size());
+    /** Closes the innermost compound; whether what it held became a step. */
+    private boolean endInnermost(SourceHistory h) {
+        if (h.activeCompounds.isEmpty()) return false;
+        CompoundSession session = h.activeCompounds.pop();
+        try {
+            if (session.items.isEmpty()) return false;
+            List<ChangeSet> made = new ArrayList<>();
+            for (Node n : session.items) made.add(n.changeSet);
+            return addStep(h, made.size() == 1 ? made.get(0) : new CompoundChangeSet(session.description, h.id, made));
+        } finally {
+            reach.closed(h.id);
         }
-        stepAdded(sourceId);
     }
 
     @Override
@@ -290,11 +426,64 @@ public class HistoryServiceImpl implements BranchHistoryService {
         Objects.requireNonNull(sourceId);
         SourceHistory h = histories.get(sourceId);
         if (h == null) return;
-        synchronized (h.lock) {
+        h.compoundOpened(-1);
+        h.change(() -> {
             if (!h.activeCompounds.isEmpty()) {
                 h.activeCompounds.pop();
+                reach.closed(sourceId);
             }
+            return false;
+        });
+    }
+
+    /** What a compound held that is not to become a step: for {@link #takeBack}. */
+    public static final class Dropped {
+        private final List<Node> items;
+
+        private Dropped(List<Node> items) {
+            this.items = items;
         }
+    }
+
+    /** As {@link #cancelCompound}, with what the compound held; null when that was nothing. */
+    public Dropped dropCompound(String sourceId) {
+        SourceHistory h = histories.get(sourceId);
+        if (h == null) return null;
+        Dropped[] dropped = {null};
+        h.compoundOpened(-1);
+        h.change(() -> {
+            if (h.activeCompounds.isEmpty()) return false;
+            List<Node> items = h.activeCompounds.pop().items;
+            reach.closed(sourceId);
+            if (!items.isEmpty()) dropped[0] = new Dropped(items);
+            return false;
+        });
+        return dropped[0];
+    }
+
+    /**
+     * Undoes edits of {@code sourceId} that never became a step, like an undo: the cells other sources changed since
+     * stay. Not for the server thread.
+     *
+     * @return how many cells and entities are as before
+     */
+    public int takeBack(String sourceId, Dropped dropped, WorldAccess world) {
+        SourceHistory h = historyFor(sourceId);
+        int[] changed = {0};
+        move(h, () -> {
+            int across = h.lastAcrossOthers, since = h.lastChangedSince, last = h.lastChanged;
+            h.lastChanged = 0;
+            try {
+                for (int i = dropped.items.size() - 1; i >= 0; i--) undoKeepingOthers(sourceId, dropped.items.get(i), world);
+                changed[0] = h.lastChanged;
+            } finally {
+                h.lastAcrossOthers = across;
+                h.lastChangedSince = since;
+                h.lastChanged = last;
+            }
+        });
+        world.flush();
+        return changed[0];
     }
 
     @Override
@@ -302,9 +491,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
         if (sourceId == null) return false;
         SourceHistory h = histories.get(sourceId);
         if (h == null) return false;
-        synchronized (h.lock) {
-            return !h.activeCompounds.isEmpty();
-        }
+        return h.hasOpenCompound();
     }
 
     @Override
@@ -323,7 +510,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
         SourceHistory h = histories.get(sourceId);
         if (h == null) return Collections.emptyList();
         List<ChangeSet> done = new ArrayList<>();
-        synchronized (crossLock) { synchronized (h.lock) {
+        move(h, () -> {
             startCounting(h);
             for (int i = 0; i < times && h.cursor != h.root && h.cursor.changeSet != null; i++) {
                 Node n = h.cursor;
@@ -340,9 +527,21 @@ public class HistoryServiceImpl implements BranchHistoryService {
                 h.cursor = n.parent;
                 h.redoBranchIndex = -1;
             }
-        } }
+        });
         finish(h, done.size(), world);
         return Collections.unmodifiableList(done);
+    }
+
+    /** An undo or redo of {@code h}: {@code work} alone among the sources, with the changes made to {@code h} meanwhile put after it. */
+    private void move(SourceHistory h, Runnable work) {
+        int[] added = {0};
+        try {
+            synchronized (crossLock) {
+                h.move(work, n -> added[0] = n);
+            }
+        } finally {
+            for (int i = 0; i < added[0]; i++) stepAdded(h.id);
+        }
     }
 
     private static void startCounting(SourceHistory h) {
@@ -379,7 +578,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
         SourceHistory h = histories.get(sourceId);
         if (n.isChecked()) return undoChecked(sourceId, n, later, world);
         List<ChangeSetImpl> leaves = later.isEmpty() && n.beforeAt == null ? null : leavesOrNull(n.changeSet);
-        Map<BlockPos3i, Node> newer = leaves == null ? Collections.<BlockPos3i, Node>emptyMap() : newerByOthers(later, leaves);
+        Map<BlockPos3i, Node> newer = leaves == null ? Collections.<BlockPos3i, Node>emptyMap() : newerByOthers(n, later, leaves);
         if (leaves == null || (newer.isEmpty() && n.beforeAt == null)) {
             n.changeSet.revert(world);
             h.lastChanged += n.changeSet.size();
@@ -387,6 +586,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
         }
         for (Map.Entry<BlockPos3i, Node> e : newer.entrySet()) e.getValue().beforeWas(e.getKey(), beforeOf(n, leaves, e.getKey()));
         Block air = SimpleBlock.of("minecraft:air");
+        int[] keptBack = {0};
         BlockEntityWriteScope.restoring(() -> {
             for (int i = leaves.size() - 1; i >= 0; i--) {
                 WorldAccess there = leaves.get(i).worldOf(world);
@@ -396,6 +596,13 @@ public class HistoryServiceImpl implements BranchHistoryService {
                     if (b == null) b = ch.getBefore();
                     there.setBlock(p, b != null ? b : air);
                 });
+                // where it wrote the block that was there already, only an older edit undone since left something to put back
+                if (n.beforeAt != null) leaves.get(i).kept().forEach((p, block) -> {
+                    if (newer.containsKey(p) || !n.beforeAt.containsKey(p) || changedBy(leaves, p)) return;
+                    Block b = n.beforeAt.get(p);
+                    there.setBlock(p, b != null ? b : air);
+                    keptBack[0]++;
+                });
             }
             return null;
         });
@@ -403,7 +610,9 @@ public class HistoryServiceImpl implements BranchHistoryService {
             List<ChangeSetImpl.EntityChange> ents = leaves.get(i).getEntityChangesInternal();
             for (int k = ents.size() - 1; k >= 0; k--) ents.get(k).revert(leaves.get(i).worldOf(world));
         }
-        h.lastChanged += Math.max(0, n.changeSet.size() - newer.size());
+        int left = 0;
+        for (BlockPos3i p : newer.keySet()) if (changedBy(leaves, p)) left++;
+        h.lastChanged += Math.max(0, n.changeSet.size() - left) + keptBack[0];
         return newer.size();
     }
 
@@ -412,7 +621,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
         List<ChangeSetImpl> leaves = new ArrayList<>();
         List<ChangeSet> others = new ArrayList<>();
         parts(n.changeSet, leaves, others);
-        Map<BlockPos3i, Node> newer = leaves.isEmpty() ? Collections.<BlockPos3i, Node>emptyMap() : newerByOthers(later, leaves);
+        Map<BlockPos3i, Node> newer = leaves.isEmpty() ? Collections.<BlockPos3i, Node>emptyMap() : newerByOthers(n, later, leaves);
         for (Map.Entry<BlockPos3i, Node> e : newer.entrySet()) e.getValue().beforeWas(e.getKey(), beforeOf(n, leaves, e.getKey()));
         count(sourceId, CheckedSteps.write(leaves, world, true, n.beforeAt, newer.keySet()), others);
         for (int i = others.size() - 1; i >= 0; i--) others.get(i).revert(world);
@@ -441,20 +650,62 @@ public class HistoryServiceImpl implements BranchHistoryService {
             return 0;
         }
         List<Node> later = laterByOthers(sourceId, n);
-        List<ChangeSetImpl> leaves = later.isEmpty() ? null : leavesOrNull(n.changeSet);
+        List<ChangeSetImpl> leaves = histories.size() < 2 ? null : leavesOrNull(n.changeSet);   // alone: nothing of others
         int over = 0;
         if (leaves != null) {
-            Map<BlockPos3i, Node> newer = newerByOthers(later, leaves);
-            if (!newer.isEmpty()) {
-                WorldAccess there = leaves.get(0).worldOf(world);
-                for (BlockPos3i p : newer.keySet()) n.beforeWas(p, there.getBlock(p));
-                over = newer.size();
-            }
+            over = newerByOthers(n, later, leaves).size();
+            foundNow(sourceId, n, leaves, world);
         }
+        int again = leaves == null ? 0 : keepAgain(n, leaves, world);
         n.changeSet.apply(world);
-        histories.get(sourceId).lastChanged += n.changeSet.size();
+        histories.get(sourceId).lastChanged += n.changeSet.size() + again;
         n.order = ORDER.incrementAndGet();
         return over;
+    }
+
+    /**
+     * What {@code n} finds now where it is redone: others may have changed the cells since, or undone what was under
+     * them, so what it recorded when it was first made may no longer be what its next undo has to put back.
+     */
+    private void foundNow(String sourceId, Node n, List<ChangeSetImpl> leaves, WorldAccess world) {
+        int[] box = boundsOf(leaves);
+        if (box == null || !reach.view(sourceId, leaves.get(0).getWorldName()).mayReach(box[0], box[1], box[2], box[3], box[4], box[5])) return;
+        for (ChangeSetImpl leaf : leaves) {
+            WorldAccess there = leaf.worldOf(world);
+            leaf.getBlockChangesInternal().forEach((p, ch) -> {
+                Block live = there.getBlock(p);
+                if (!LiveBlocks.same(beforeOf(n, leaves, p), live)) n.beforeWas(p, live);
+            });
+        }
+    }
+
+    /** Redoes the cells {@code n} wrote with the block already there: some may hold another by now, which its undo puts back. */
+    private static int keepAgain(Node n, List<ChangeSetImpl> leaves, WorldAccess world) {
+        int[] written = {0};
+        for (ChangeSetImpl leaf : leaves) {
+            if (leaf.kept().isEmpty()) continue;
+            WorldAccess there = leaf.worldOf(world);
+            leaf.kept().forEach((p, block) -> {
+                if (changedBy(leaves, p)) return;
+                Block live = there.getBlock(p);
+                if (LiveBlocks.same(block, live)) {
+                    if (n.beforeAt != null && n.beforeAt.containsKey(p)) {
+                        n.beforeAt.remove(p);
+                        n.beforeAtChanged = true;
+                    }
+                    return;
+                }
+                n.beforeWas(p, live);
+                there.setBlock(p, block);
+                written[0]++;
+            });
+        }
+        return written[0];
+    }
+
+    private static boolean changedBy(List<ChangeSetImpl> leaves, BlockPos3i p) {
+        for (ChangeSetImpl leaf : leaves) if (leaf.getBlockChangesInternal().containsKey(p)) return true;
+        return false;
     }
 
     /**
@@ -464,154 +715,102 @@ public class HistoryServiceImpl implements BranchHistoryService {
     public int lastAcrossOthers(String sourceId) {
         SourceHistory h = histories.get(sourceId);
         if (h == null) return 0;
-        synchronized (h.lock) {
-            return h.lastAcrossOthers;
-        }
+        return h.read(() -> h.lastAcrossOthers, was -> was.acrossOthers);
     }
 
     /** How many cells the source's last undo or redo left because they changed since a step from before the restart. */
     public int lastChangedSince(String sourceId) {
         SourceHistory h = histories.get(sourceId);
         if (h == null) return 0;
-        synchronized (h.lock) {
-            return h.lastChangedSince;
-        }
+        return h.read(() -> h.lastChangedSince, was -> was.changedSince);
     }
 
     /** How many cells the source's last undo or redo changed; an entity counts as one. */
     public int lastChanged(String sourceId) {
         SourceHistory h = histories.get(sourceId);
         if (h == null) return 0;
-        synchronized (h.lock) {
-            return h.lastChanged;
-        }
+        return h.read(() -> h.lastChanged, was -> was.changed);
     }
 
     /** The edits the source's last undo or redo went past because their files are broken: what each was, and its file. */
     public List<String> lastSkipped(String sourceId) {
         SourceHistory h = histories.get(sourceId);
         if (h == null) return Collections.emptyList();
+        return h.read(() -> new ArrayList<>(h.lastSkipped), was -> was.skipped);
+    }
+
+    /**
+     * What taking back {@code sourceId}'s edits still in the world writes, made from {@code since} to before
+     * {@code until} (ms), as if they had never been made; with {@code again} what making them once more writes. Only the
+     * cells {@code where} takes, and only edits made in {@code worldName} (null: any). Nothing is written here. It reads millions of cells for a large edit: not for the server thread, and
+     * to be written in the same job, or an edit made in between would be written over.
+     *
+     * @throws InputException when it would take too much of the server's memory
+     * @throws java.util.concurrent.CancellationException once {@code stop} says so
+     */
+    public RollbackPlan rollbackPlan(String worldName, String sourceId, long since, long until, boolean again,
+                                     Predicate<BlockPos3i> where, BooleanSupplier stop) {
+        RollbackPlan plan = new RollbackPlan(worldName, where, again, RollbackPlan.MAX_TILES, stop);
+        synchronized (crossLock) {
+            List<Node> mine = new ArrayList<>();
+            for (Node n : stepsOf(sourceId)) {
+                long t = n.changeSet.getTimestampMillis();
+                if (t < since) break;
+                if (t < until) mine.add(n);
+            }
+            Collections.reverse(mine);   // oldest first
+            take(plan, mine);
+            if (!mine.isEmpty() && !again) theirs(plan, laterByOthers(sourceId, mine.get(0)));
+        }
+        return plan;
+    }
+
+    /**
+     * {@link #rollbackPlan} of one edit of {@code sourceId}, the newest that {@code pick} takes: the cells changed
+     * since, by its maker or anybody else, stay. Null when there is no such edit.
+     */
+    public RollbackPlan rollbackPlanOfOne(String worldName, String sourceId, Predicate<ChangeSet> pick, BooleanSupplier stop) {
+        RollbackPlan plan = new RollbackPlan(worldName, p -> true, false, RollbackPlan.MAX_TILES, stop);
+        synchronized (crossLock) {
+            List<Node> newer = new ArrayList<>();
+            for (Node n : stepsOf(sourceId)) {
+                if (!pick.test(n.changeSet)) {
+                    newer.add(n);
+                    continue;
+                }
+                take(plan, Collections.singletonList(n));
+                newer.addAll(laterByOthers(sourceId, n));
+                newer.sort(Comparator.comparingLong(x -> x.order));
+                theirs(plan, newer);
+                return plan;
+            }
+        }
+        return null;
+    }
+
+    /** The source's edits still in the world, newest first. */
+    private List<Node> stepsOf(String sourceId) {
+        List<Node> steps = new ArrayList<>();
+        SourceHistory h = histories.get(sourceId);
+        if (h == null) return steps;
         synchronized (h.lock) {
-            return new ArrayList<>(h.lastSkipped);
+            for (Node n = h.cursor; n != null && n != h.root && n.changeSet != null; n = n.parent) steps.add(n);
+        }
+        return steps;
+    }
+
+    private static void take(RollbackPlan plan, List<Node> mine) {
+        for (Node n : mine) {
+            List<ChangeSetImpl> leaves = leavesOrNull(n.changeSet);
+            if (leaves != null) plan.take(n, leaves);
         }
     }
 
-    /** What a rollback of one source writes: each cell's block, how many entries it takes back, how many cells it left. */
-    public static final class RollbackPlan {
-        public final Map<BlockPos3i, Block> writes = new LinkedHashMap<>();
-        /** Of {@link #writes}: what steps from before a restart left there, to be compared with the world first. */
-        public final Map<BlockPos3i, Block> left = new HashMap<>();
-        public int entries;
-        public int kept;
-    }
-
-    /**
-     * Takes the cells out of {@code writes} whose block in the world is no longer the one {@code left} says an edit from
-     * before a restart left there; how many of them held something else than what is to be written too.
-     */
-    public static int dropChangedSince(Map<BlockPos3i, Block> writes, Map<BlockPos3i, Block> left,
-                                       java.util.function.Function<BlockPos3i, Block> live) {
-        int[] changed = {0};
-        left.forEach((p, block) -> {
-            if (!writes.containsKey(p)) return;
-            Block now = live.apply(p);
-            if (LiveBlocks.same(block, now)) return;
-            if (!LiveBlocks.same(writes.remove(p), now)) changed[0]++;
-        });
-        return changed[0];
-    }
-
-    /**
-     * Takes back {@code sourceId}'s edits still in the world, made from {@code since} to before {@code until} (ms),
-     * as if they had never been made, on the cells {@code where} takes ({@code mayTouch} may skip a whole edit). A
-     * cell another source changed after the last of them keeps that change; one another source changed between them
-     * gets that change back; any other gets what it held before the first of them. Nothing is written here. Only edits
-     * made in {@code worldName} (null: any) count, the world the caller writes the plan into.
-     */
-    public RollbackPlan rollbackPlan(String worldName, String sourceId, long since, long until,
-                                     java.util.function.Predicate<BlockPos3i> where,
-                                     java.util.function.Predicate<ChangeSet> mayTouch) {
-        RollbackPlan plan = new RollbackPlan();
-        SourceHistory h = histories.get(sourceId);
-        if (h == null) return plan;
-        synchronized (crossLock) {
-            List<Node> mine = new ArrayList<>();
-            synchronized (h.lock) {
-                for (Node n = h.cursor; n != null && n != h.root && n.changeSet != null; n = n.parent) {
-                    long t = n.changeSet.getTimestampMillis();
-                    if (t < since) break;
-                    if (t >= until || (mayTouch != null && !mayTouch.test(n.changeSet))) continue;
-                    mine.add(n);
-                }
-            }
-            if (mine.isEmpty()) return plan;
-            Collections.reverse(mine);   // oldest first
-            // per cell: the first entry's before, and the first and last entry orders that touched it
-            Map<BlockPos3i, Block> firstBefore = new LinkedHashMap<>();
-            Map<BlockPos3i, long[]> span = new HashMap<>();
-            for (Node n : mine) {
-                List<ChangeSetImpl> leaves = leavesOrNull(n.changeSet);
-                if (leaves == null) continue;
-                boolean[] touched = {false};
-                for (ChangeSetImpl leaf : leaves) {
-                    if (!leaf.isIn(worldName)) continue;
-                    leaf.getBlockChangesInternal().forEach((p, ch) -> {
-                        if (!where.test(p)) return;
-                        touched[0] = true;
-                        if (n.isChecked()) plan.left.put(p, ch.getAfter());
-                        else plan.left.remove(p);
-                        long[] sp = span.get(p);
-                        if (sp == null) {
-                            span.put(p, new long[]{n.order, n.order});
-                            firstBefore.put(p, beforeOf(n, leaves, p));
-                        } else {
-                            sp[1] = n.order;
-                        }
-                    });
-                }
-                if (touched[0]) plan.entries++;
-            }
-            if (span.isEmpty()) return plan;
-            // other sources' edits still in the world, newer than the first entry: per cell, the last one after the
-            // last entry (the cell stays theirs), else the last one between the entries (its block comes back)
-            Map<BlockPos3i, Block> between = new HashMap<>();
-            Set<BlockPos3i> keep = new HashSet<>();
-            long first = mine.get(0).order;
-            List<Node> later = new ArrayList<>();
-            for (Map.Entry<String, SourceHistory> e : histories.entrySet()) {
-                if (e.getKey().equals(sourceId)) continue;
-                SourceHistory other = e.getValue();
-                synchronized (other.lock) {
-                    for (Node x = other.cursor; x != null && x != other.root && x.order > first; x = x.parent) {
-                        if (x.changeSet != null) later.add(x);
-                    }
-                }
-            }
-            later.sort(Comparator.comparingLong(x -> x.order));
-            for (Node x : later) {
-                List<ChangeSetImpl> xs = leavesOrNull(x.changeSet);
-                if (xs == null) continue;
-                for (ChangeSetImpl leaf : xs) {
-                    if (!leaf.isIn(worldName)) continue;
-                    leaf.getBlockChangesInternal().forEach((p, ch) -> {
-                        long[] sp = span.get(p);
-                        if (sp == null || x.order < sp[0]) return;
-                        if (x.order > sp[1]) keep.add(p);
-                        else between.put(p, ch.getAfter());
-                    });
-                }
-            }
-            Block air = SimpleBlock.of("minecraft:air");
-            for (Map.Entry<BlockPos3i, Block> e : firstBefore.entrySet()) {
-                BlockPos3i p = e.getKey();
-                if (keep.contains(p)) {
-                    plan.kept++;
-                    continue;
-                }
-                Block b = between.containsKey(p) ? between.get(p) : e.getValue();
-                plan.writes.put(p, b != null ? b : air);
-            }
-            return plan;
+    private static void theirs(RollbackPlan plan, List<Node> later) {
+        for (Node x : later) {
+            if (!plan.mayMeet(boundsOf(x.changeSet))) continue;   // not read from the disk for nothing
+            List<ChangeSetImpl> leaves = leavesOrNull(x.changeSet);
+            if (leaves != null) plan.theirs(x.order, leaves);
         }
     }
 
@@ -621,15 +820,17 @@ public class HistoryServiceImpl implements BranchHistoryService {
         for (ChangeSetImpl leaf : leaves) {
             ChangeSetImpl.BlockChange ch = leaf.getBlockChangesInternal().get(p);
             if (ch != null) return ch.getBefore();
+            Block kept = leaf.kept().at(p);
+            if (kept != null) return kept;
         }
         return null;
     }
 
     /**
-     * The cells of {@code n} that another source's edit, still in the world and newer than {@code n}, also changed,
-     * each with the oldest such edit. Usually none: nobody else edited there since.
+     * The cells {@code n}'s undo would change that another source's edit, still in the world and newer than {@code n},
+     * also wrote (the same block too), each with the oldest such edit. Usually none: nobody else edited there since.
      */
-    private Map<BlockPos3i, Node> newerByOthers(List<Node> later, List<ChangeSetImpl> leaves) {
+    private Map<BlockPos3i, Node> newerByOthers(Node n, List<Node> later, List<ChangeSetImpl> leaves) {
         if (later.isEmpty()) return Collections.emptyMap();
         int[] box = boundsOf(leaves);
         Map<BlockPos3i, Node> found = new HashMap<>();
@@ -638,15 +839,12 @@ public class HistoryServiceImpl implements BranchHistoryService {
             if (xs == null) continue;
             for (ChangeSetImpl leaf : xs) {
                 if (!overlaps(box, leaf) || !leaf.isIn(leaves.get(0).getWorldName())) continue;
-                leaf.getBlockChangesInternal().forEach((p, ch) -> {
+                java.util.function.Consumer<BlockPos3i> theirs = p -> {
                     if (found.containsKey(p)) return;
-                    for (ChangeSetImpl mine : leaves) {
-                        if (mine.getBlockChangesInternal().get(p) != null) {
-                            found.put(p, x);
-                            return;
-                        }
-                    }
-                });
+                    if (changedBy(leaves, p) || n.beforeAt != null && n.beforeAt.containsKey(p)) found.put(p, x);
+                };
+                leaf.getBlockChangesInternal().forEach((p, ch) -> theirs.accept(p));
+                leaf.kept().forEach((p, block) -> theirs.accept(p));
             }
         }
         return found;
@@ -711,23 +909,22 @@ public class HistoryServiceImpl implements BranchHistoryService {
     private static int[] boundsOf(List<ChangeSetImpl> leaves) {
         int[] box = null;
         for (ChangeSetImpl leaf : leaves) {
-            dev.buildpali.api.region.Region r = leaf.getAffectedRegion();
-            BlockPos3i lo = r.getMinimumPoint(), hi = r.getMaximumPoint();
-            if (box == null) box = new int[]{lo.getX(), lo.getY(), lo.getZ(), hi.getX(), hi.getY(), hi.getZ()};
-            else {
-                box[0] = Math.min(box[0], lo.getX()); box[1] = Math.min(box[1], lo.getY()); box[2] = Math.min(box[2], lo.getZ());
-                box[3] = Math.max(box[3], hi.getX()); box[4] = Math.max(box[4], hi.getY()); box[5] = Math.max(box[5], hi.getZ());
+            int[] its = leaf.computeBoundsOrNull();
+            if (box == null) box = its;
+            else if (its != null) {
+                for (int i = 0; i < 3; i++) {
+                    box[i] = Math.min(box[i], its[i]);
+                    box[i + 3] = Math.max(box[i + 3], its[i + 3]);
+                }
             }
         }
         return box;
     }
 
     private static boolean overlaps(int[] box, ChangeSetImpl leaf) {
-        if (box == null) return false;
-        dev.buildpali.api.region.Region r = leaf.getAffectedRegion();
-        BlockPos3i lo = r.getMinimumPoint(), hi = r.getMaximumPoint();
-        return lo.getX() <= box[3] && hi.getX() >= box[0] && lo.getY() <= box[4] && hi.getY() >= box[1]
-            && lo.getZ() <= box[5] && hi.getZ() >= box[2];
+        int[] its = box == null ? null : leaf.computeBoundsOrNull();
+        return its != null && its[0] <= box[3] && its[3] >= box[0] && its[1] <= box[4] && its[4] >= box[1]
+            && its[2] <= box[5] && its[5] >= box[2];
     }
 
     @Override
@@ -736,27 +933,27 @@ public class HistoryServiceImpl implements BranchHistoryService {
         Objects.requireNonNull(world);
         SourceHistory h = histories.get(sourceId);
         if (h == null) return 0;
-        int done = 0;
-        synchronized (crossLock) { synchronized (h.lock) {
+        int[] done = {0};
+        move(h, () -> {
             startCounting(h);
             for (int i = 0; i < times; i++) {
                 Node next = pickRedoChild(h);
                 if (next == null) break;
                 try {
                     h.lastAcrossOthers += redoAsNewest(sourceId, next, world);
-                    done++;
+                    done[0]++;
                 } catch (DiskBackedChangeSet.Unreadable broken) {
                     skip(h, next, broken);
                 } catch (InputException refused) {
-                    if (done == 0 && h.lastSkipped.isEmpty()) throw refused;
+                    if (done[0] == 0 && h.lastSkipped.isEmpty()) throw refused;
                     break;
                 }
                 h.cursor = next;
                 h.redoBranchIndex = -1;
             }
-        } }
-        finish(h, done, world);
-        return done;
+        });
+        finish(h, done[0], world);
+        return done[0];
     }
 
     @Override
@@ -767,19 +964,26 @@ public class HistoryServiceImpl implements BranchHistoryService {
             HistoryPersistence.deleteSubtreeFiles(removed.root);
         }
         persistence.forgetSource(sourceId);
+        reach.forget(sourceId);
     }
 
     @Override
     public List<ChangeSet> undoList(String sourceId, int max) {
         SourceHistory h = histories.get(sourceId);
         if (h == null) return Collections.emptyList();
-        synchronized (h.lock) {
-            List<ChangeSet> out = new ArrayList<>();
-            for (Node n = h.cursor; n != null && n != h.root && n.changeSet != null && out.size() < max; n = n.parent) {
-                out.add(n.changeSet);
-            }
-            return out;
+        return h.read(() -> undoSteps(h, max), was -> first(was.undo, max));
+    }
+
+    private static List<ChangeSet> first(List<ChangeSet> steps, int max) {
+        return new ArrayList<>(steps.subList(0, Math.max(0, Math.min(max, steps.size()))));
+    }
+
+    private static List<ChangeSet> undoSteps(SourceHistory h, int max) {
+        List<ChangeSet> out = new ArrayList<>();
+        for (Node n = h.cursor; n != null && n != h.root && n.changeSet != null && out.size() < max; n = n.parent) {
+            out.add(n.changeSet);
         }
+        return out;
     }
 
     @Override
@@ -791,16 +995,18 @@ public class HistoryServiceImpl implements BranchHistoryService {
     public List<ChangeSet> redoList(String sourceId, int max) {
         SourceHistory h = histories.get(sourceId);
         if (h == null) return Collections.emptyList();
-        synchronized (h.lock) {
-            List<ChangeSet> out = new ArrayList<>();
-            Node next = pickRedoChild(h);
-            while (next != null && next.changeSet != null && out.size() < max) {
-                out.add(next.changeSet);
-                // past the first step redo follows the newest branch
-                next = next.children.isEmpty() ? null : next.children.get(next.children.size() - 1);
-            }
-            return out;
+        return h.read(() -> redoSteps(h, max), was -> first(was.redo, max));
+    }
+
+    private static List<ChangeSet> redoSteps(SourceHistory h, int max) {
+        List<ChangeSet> out = new ArrayList<>();
+        Node next = pickRedoChild(h);
+        while (next != null && next.changeSet != null && out.size() < max) {
+            out.add(next.changeSet);
+            // past the first step redo follows the newest branch
+            next = next.children.isEmpty() ? null : next.children.get(next.children.size() - 1);
         }
+        return out;
     }
 
     @Override
@@ -862,28 +1068,25 @@ public class HistoryServiceImpl implements BranchHistoryService {
     public int branchCount(String sourceId) {
         SourceHistory h = histories.get(sourceId);
         if (h == null) return 0;
-        synchronized (h.lock) {
-            return h.cursor.children.size();
-        }
+        return h.read(() -> h.cursor.children.size(), was -> was.branches.size());
     }
 
     @Override
     public List<BranchInfo> getBranches(String sourceId) {
         SourceHistory h = histories.get(sourceId);
         if (h == null) return Collections.emptyList();
-        synchronized (h.lock) {
-            List<BranchInfo> result = new ArrayList<>();
-            List<Node> children = h.cursor.children;
-            // List in reverse order (most recent first = index 0)
-            for (int i = children.size() - 1; i >= 0; i--) {
-                Node child = children.get(i);
-                int idx  = children.size() - 1 - i;
-                int size = child.subtreeSize();
-                String summary = summarize(child);
-                result.add(new BranchInfo(idx, size, summary));
-            }
-            return result;
+        return h.read(() -> branches(h), was -> new ArrayList<>(was.branches));
+    }
+
+    private static List<BranchInfo> branches(SourceHistory h) {
+        List<BranchInfo> result = new ArrayList<>();
+        List<Node> children = h.cursor.children;
+        // List in reverse order (most recent first = index 0)
+        for (int i = children.size() - 1; i >= 0; i--) {
+            Node child = children.get(i);
+            result.add(new BranchInfo(children.size() - 1 - i, child.subtreeSize(), summarize(child)));
         }
+        return result;
     }
 
     @Override
@@ -928,7 +1131,8 @@ public class HistoryServiceImpl implements BranchHistoryService {
         List<ChangeSetImpl> leaves = leavesOrNull(cs);
         if (leaves == null) return false;
         for (ChangeSetImpl leaf : leaves) {
-            if (!leaf.getEntityChangesInternal().isEmpty()) return false;
+            // a cell it wrote with the block already there is its own now: forgotten, another player's undo would take it
+            if (!leaf.getEntityChangesInternal().isEmpty() || !leaf.kept().isEmpty()) return false;
             for (Map.Entry<BlockPos3i, ChangeSetImpl.BlockChange> c : leaf.getBlockChangesInternal().entrySet()) {
                 if (!BlockChangeTable.sameBlock(c.getValue().getBefore(), world.getBlock(c.getKey()))) return false;
             }

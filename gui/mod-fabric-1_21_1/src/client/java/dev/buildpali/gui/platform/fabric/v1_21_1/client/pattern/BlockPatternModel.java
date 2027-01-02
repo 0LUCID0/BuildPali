@@ -14,7 +14,7 @@ import org.slf4j.LoggerFactory;
  *
  * <p>다중 블록 가중치 리스트, 정규화(Normalize), 균등 분배(Equalize),
  * 내장 건축 프리셋 및 WorldEdit 호환 양방향 문자열 파싱/직렬화를 담당한다.</p>
- * <p>Parts: pattern type and per-type settings (gradient, noise, scatter, surface, linear) · weighted entries with
+ * <p>Parts: pattern type and per-type settings (gradient, noise, scatter, surface, cycle) · weighted entries with
  * locks and share distribution · integer/percent modes, normalise and equalise · pattern string serialise and parse ·
  * change listeners
  */
@@ -29,7 +29,7 @@ public class BlockPatternModel {
         SIMPLEX("gui.pattern.type.simplex"),
         RIDGED("gui.pattern.type.ridged"),
         VORONOI("gui.pattern.type.voronoi"),
-        LINEAR("gui.pattern.type.linear"),
+        CYCLE("gui.pattern.type.cycle"),
         SCATTER("gui.pattern.type.scatter"),
         SURFACE("gui.pattern.type.surface");
 
@@ -135,8 +135,8 @@ public class BlockPatternModel {
     double noiseScale = 12.0;
     double scatterDensity = 0.30;
     int surfaceDepth = 1;
-    int linearDims = 1;
-    int linearScale = 1;
+    int cycleDims = 1;
+    int cycleScale = 1;
     String rawSpecialPattern = null;
 
     public BlockPatternModel() {
@@ -154,8 +154,8 @@ public class BlockPatternModel {
         if (gradientRange == null) gradientRange = "";
         if (gradientCurve == null) gradientCurve = "";
         if (gradientCut == null) gradientCut = "";
-        if (linearDims < 1 || linearDims > 3) linearDims = 1;
-        if (linearScale <= 0) linearScale = 1;
+        if (cycleDims < 1 || cycleDims > 3) cycleDims = 1;
+        if (cycleScale <= 0) cycleScale = 1;
     }
 
     public PatternType getPatternType() {
@@ -174,7 +174,7 @@ public class BlockPatternModel {
 
     public boolean isWeightedType() {
         ensureDefaults();
-        return patternType != PatternType.GRADIENT && patternType != PatternType.LINEAR;
+        return patternType != PatternType.GRADIENT && patternType != PatternType.CYCLE;
     }
 
     public String getGradientAxis() {
@@ -285,30 +285,30 @@ public class BlockPatternModel {
         }
     }
 
-    public int getLinearDims() {
+    public int getCycleDims() {
         ensureDefaults();
-        return linearDims;
+        return cycleDims;
     }
 
-    public void setLinearDims(int dims) {
+    public void setCycleDims(int dims) {
         ensureDefaults();
         int clamped = Math.max(1, Math.min(3, dims));
-        if (this.linearDims != clamped) {
-            this.linearDims = clamped;
+        if (this.cycleDims != clamped) {
+            this.cycleDims = clamped;
             notifyChanged();
         }
     }
 
-    public int getLinearScale() {
+    public int getCycleScale() {
         ensureDefaults();
-        return linearScale;
+        return cycleScale;
     }
 
-    public void setLinearScale(int scale) {
+    public void setCycleScale(int scale) {
         ensureDefaults();
         int clamped = Math.max(1, Math.min(16, scale));
-        if (this.linearScale != clamped) {
-            this.linearScale = clamped;
+        if (this.cycleScale != clamped) {
+            this.cycleScale = clamped;
             notifyChanged();
         }
     }
@@ -703,7 +703,7 @@ public class BlockPatternModel {
     }
 
     /**
-     * Native pattern serialization (single block, weighted list, gradient, noise, linear, scatter, surface layer, special call).
+     * Native pattern serialization (single block, weighted list, gradient, noise, cycle, scatter, surface layer, special call).
      */
     public String toPatternString() {
         return BlockPatternCodec.toPatternString(this);

@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.argument;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -12,7 +13,6 @@ import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.text.Text;
 
 /**
  * A share of something (density, chance, threshold) from 0 to 1 in every command, as in patterns, masks and vanilla's
@@ -23,9 +23,9 @@ public final class RatioArgumentType implements ArgumentType<Double> {
     private static final RatioArgumentType INSTANCE = new RatioArgumentType();
     private static final List<String> COMMON = List.of("0.1", "0.3", "0.5", "1");
     private static final Dynamic2CommandExceptionType PERCENT =
-        new Dynamic2CommandExceptionType((typed, ratio) -> Text.translatable("msg.arg.ratio_percent", typed, ratio));
+        new Dynamic2CommandExceptionType((typed, ratio) -> LocalizationService.translated("msg.arg.ratio_percent", typed, ratio));
     private static final DynamicCommandExceptionType RANGE =
-        new DynamicCommandExceptionType(typed -> Text.translatable("msg.arg.ratio_range", typed));
+        new DynamicCommandExceptionType(typed -> LocalizationService.translated("msg.arg.ratio_range", typed));
 
     private RatioArgumentType() {}
 

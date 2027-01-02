@@ -325,6 +325,11 @@ class PresetPackManagerTest {
             {"undo", "5", "bp history undo 5"}, {"redo", "", "bp history redo"},
             {"sphere", "stone 5", "bp generate sphere stone 5"}, {"cyl", "stone 5 10", "bp generate cylinder stone 5 10"},
             {"brush", "sphere stone 5", "bp tool brush sphere stone 5"}, {"br", "smooth 5", "bp tool brush smooth 5"},
+            {"brush", "", "bp tool brush"}, {"brush", "sphere chest{Lock:\"a b\"} 5", "bp tool brush sphere chest{Lock:\"a b\"} 5"},
+            {"brush", "butcher 10", "bp tool brush removemobs 10"}, {"br", "Dilate 5", "bp tool brush fillgaps 5"},
+            {"brush", "splatter stone 5", "bp tool brush scatter stone 5 0.5 cells=all edge=5"},
+            {"br", "splatter stone,dirt 8 0.7", "bp tool brush scatter stone,dirt 8 0.7 cells=all edge=8"}, {"brush", "splatter stone", "bp tool brush scatter stone"},
+            {"brush", "populateschematic 8 4 6", "bp tool brush scatterclipboard 8 4 6"},
             {"none", "", "bp tool unbind"}, {"drain", "10", "bp near drain 10"}, {"butcher", "20", "bp near remove mobs 20"},
             {"schem", "load house", "bp schematic load house"}, {"schem", "save house", "bp schematic save house"},
             {"up", "10", "bp navigate up 10"}, {"thru", "", "bp navigate through"}, {"restore", "first", "bp history snapshot restore first"}};

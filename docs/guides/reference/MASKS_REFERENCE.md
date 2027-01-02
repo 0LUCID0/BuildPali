@@ -2,6 +2,8 @@
 
 **마스크(Mask)**는 편집 명령(`mask=`), 브러시(`/bp tool mask`), 전역 필터(`/bp mask set`)에서 *"어느 칸을 바꿀 것인가"*를 결정하는 불리언 조건식입니다.
 
+<div class="bp-preview" data-grammar="mask"></div>
+
 ---
 
 ## 1. 연산자와 우선순위
@@ -16,7 +18,7 @@
 | `\|` | OR (합집합) | 4 (가장 낮음) | `stone\|dirt\|gravel` | 셋 중 하나라도 일치 |
 
 - `true`는 모든 칸 일치, `false`는 아무 칸도 일치하지 않음을 뜻합니다.
-- 함수에 인자가 없더라도 괄호 `()`를 반드시 적습니다(예: `surface()`, `existing()`).
+- 함수에 인자가 없더라도 괄호 `()`를 반드시 적습니다(예: `surface()`, `notair()`).
 - 범위는 `a..b`(양 끝 포함), `65..`(이상), `..127`(이하)로 표기하며, 이름 붙인 인자(`size=16`)는 맨 끝에 적습니다.
 - 단위 기본값은 비율 `0..1`, 각도는 도(°)입니다. 다른 단위는 `percent(50)`, `deg(30)`, `rad(0.5)`, `slope(1)`로 명시합니다.
 
@@ -40,26 +42,26 @@
 
 | 함수 | 의미 |
 |---|---|
-| `existing()` | 공기(`air`, `cave_air`, `void_air`)가 아닌 모든 블록 |
+| `notair()` | 공기(`air`, `cave_air`, `void_air`)가 아닌 모든 블록 |
 | `air()` | 공기 블록만 |
 | `solid()` | 고체 블록 |
 | `fullcube()` | 1×1×1 완전 육면체 블록 (반 블록·계단·울타리 제외) |
 | `liquid()` | 물·용암 등 액체 블록 |
-| `natural()` | 흙·잔디·돌·원목·잎 등 자연 생성 블록 |
+| `natural()` | 돌·흙·잔디·모래·자갈 등 자연 지형 블록 (원목·잎 제외) |
 | `ores()` | 광석 블록 |
 | `logs()` / `leaves()` | 원목 / 나뭇잎 블록 |
 | `hotbar()` | 현재 플레이어 핫바에 들어 있는 블록 종류 |
-| `region()` | 현재 선택 영역 안쪽의 칸 |
+| `region()` | 현재 선택 영역 안쪽의 칸 (선택이 없으면 편집을 거절) |
 
 ### 3.2 위치 · 표면 · 바이옴
 
 | 함수 | 예시 | 의미 |
 |---|---|---|
-| `surface()` | `surface()` | 공기와 1면 이상 맞닿은 노출 표면 블록 |
-| `wall()` | `wall()` | 수평 면이 공기에 노출된 수직 벽면 블록 |
-| `underground()` | `underground()` | 하늘이 보이지 않는 지하 블록 |
+| `surface()` | `surface()` | 공기와 1면 이상 맞닿은 노출 표면 블록. 월드 맨 아래층의 밑은 공기로 치지 않습니다 |
+| `wall()` | `wall()` | 옆면이 하나라도 공기와 닿은 블록 (윗면도 드러나 있어도 됨) |
+| `underground()` | `underground()` | 공기가 아니면서 여섯 면 모두 공기와 닿지 않은 블록 (굴의 벽은 제외) |
 | `y(범위)` | `y(64..128)`, `y(65..)`, `y(..0)` | Y 좌표 구간 (양 끝 포함) |
-| `axis(축)` | `axis(y)` | 특정 축과 맞물린 상태/조건 |
+| `axis(축)` | `axis(y)` | 편집 시작점을 지나고 그 축에 수직인 한 층 |
 | `biome(id)` | `biome(desert)`, `biome(cherry_grove)` | 현재 위치의 바이옴 일치 |
 | `radius(범위)` | `radius(2..5)` | 기준점으로부터의 거리 범위 |
 
@@ -81,8 +83,10 @@
 |---|---|---|
 | `angle(범위)` | `angle(40..90)` | 지형 경사각(도 단위) |
 | `surfaceangle(범위)` | `surfaceangle(0..30)` | 표면 법선 기준 경사각 |
-| `roc(범위)` / `extrema(범위)` | `roc(..)` / `extrema(..)` | 지형 곡률 변화율 / 극값(봉우리·골짜기) |
-| `brightness(범위[,sky])` | `brightness(0..7)`, `brightness(15..15,sky)` | 블록 빛 또는 하늘 빛 밝기(`0..15`) |
+| `bend(범위)` | `bend(0.5..2)`, `bend(-2..-0.5)` | 경사가 꺾이는 정도. 오르막이 시작되는 곳은 0보다 크고, 꺾여 내려가는 곳은 0보다 작음 |
+| `peaks(범위)` | `peaks(1..)` | 양쪽이 모두 낮은 봉우리와 능선. 수는 옆 칸이 평균 몇 칸 낮은지(클수록 뾰족함) |
+| `pits(범위)` | `pits(1..)` | 양쪽이 모두 높은 구덩이와 골. 수는 옆 칸이 평균 몇 칸 높은지(클수록 깊음) |
+| `brightness(범위[,sky])` | `brightness(0..7)`, `brightness(15..15,sky)` | 블록 빛 또는 하늘 빛 밝기(`0..15`), 편집하기 전의 값 |
 | `chance(비율)` | `chance(0.5)`, `chance(percent(25))` | 좌표·시드 기반 결정적 확률 통과 |
 | `noise(종류,범위,size=n)` | `noise(simplex,0.3..0.7,size=16)` | 3D 노이즈(`simplex`, `perlin`, `ridged`, `voronoi`) 값이 범위에 드는 칸 |
 | `expr(수식)` | `expr(y>64 && x<10)` | 수학식이 참(0이 아님)인 칸 |
@@ -108,7 +112,7 @@
 | `stone !air` | `stone&!air` |
 | `>stone` | `above(stone)` |
 | `<stone` | `below(stone)` |
-| `#solid` / `#existing` / `#surface` | `solid()` / `existing()` / `surface()` |
+| `#solid` / `#existing` / `#surface` | `solid()` / `notair()` / `surface()` |
 | `%50` | `chance(0.5)` 또는 `chance(percent(50))` |
 | `~stone` | `touching(stone)` |
 | `^[facing=north]` | `[facing=north]` |

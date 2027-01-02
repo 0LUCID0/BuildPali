@@ -55,6 +55,8 @@ dependencies {
     }
 
     // Core logic 의존성
+    // the core mod, which this one requires (fabric.mod.json)
+    compileOnly(project(":core:mod-fabric-1_21_1", "namedElements")) { isTransitive = false }
     implementation(project(":core:logic")) {
         exclude(group = "net.fabricmc")
         exclude(group = "org.spongepowered")

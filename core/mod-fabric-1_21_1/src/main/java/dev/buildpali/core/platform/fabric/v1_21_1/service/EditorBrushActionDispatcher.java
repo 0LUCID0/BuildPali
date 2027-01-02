@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.logic.edit.terrain.TerrainScatter;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.LastToolEdit;
 import dev.buildpali.core.logic.edit.ImagePalette;
 import dev.buildpali.core.logic.edit.paint.BlockPicture;
@@ -38,7 +39,6 @@ import dev.buildpali.core.logic.brush.SmoothBrush;
 import dev.buildpali.core.logic.brush.SnowBrush;
 import dev.buildpali.core.logic.brush.SnowSmoothBrush;
 import dev.buildpali.core.logic.brush.SphereBrush;
-import dev.buildpali.core.logic.brush.SplatterBrush;
 import dev.buildpali.core.logic.brush.StencilBrush;
 import dev.buildpali.core.logic.brush.SurfaceBrush;
 import dev.buildpali.core.logic.brush.SurfaceSplineBrush;
@@ -56,7 +56,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.StructureBrus
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SweepBrush;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.EditorActionPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.ModClients;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
 
@@ -132,7 +132,7 @@ public final class EditorBrushActionDispatcher {
 
     private static void sendImagePreview(ServerPlayerEntity player, ImageBrush brush) {
         List<String> rows = brush == null ? List.of() : brush.preview(player.getUuidAsString(), IMAGE_PREVIEW_SIDE);
-        ServerPlayNetworking.send(player, new SelectionCustomPayloads.RegistryIdsPayload("image_brush", rows));
+        ModClients.send(player, new SelectionCustomPayloads.RegistryIdsPayload("image_brush", rows));
     }
 
     /** Whether the brush can be made or the shape's pattern read; a brush that cannot says why. */
@@ -163,6 +163,13 @@ public final class EditorBrushActionDispatcher {
         if (brush == null && "heightmap".equals(p.brushType())) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.brush.heightmap.no_image", "name", p.block().split("\\|")[0]), true);
         }
+        if (brush == null && "image".equals(p.brushType())) {
+            try {
+                ImagePalette.named(p.block().split("\\|", 3)[2]);
+            } catch (RuntimeException e) {   // the palette is what was wrong
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", e), true);
+            }
+        }
         if ("image".equals(p.brushType())) {   // what it will paint, for the editor's options; no lines when it can't
             sendImagePreview(player, brush instanceof ImageBrush image ? image : null);
         }
@@ -176,7 +183,7 @@ public final class EditorBrushActionDispatcher {
             String mask = p.mask() == null || p.mask().isBlank() ? null : p.mask();
             // the replace brush changes blocks that are there: with no mask of its own, the blocks that exist. It was a
             // plain sphere without one, filling the air too - painting with "replace" built a ball.
-            if (mask == null && "replace".equals(p.brushType())) mask = "existing()";
+            if (mask == null && "replace".equals(p.brushType())) mask = "notair()";
             brush.setMask(mask);
             mgr.bindBrush(player.getUuidAsString(), BrushCommandExecutor.GUI_BRUSH_ITEM, brush);
         }
@@ -193,8 +200,12 @@ public final class EditorBrushActionDispatcher {
             case "lower"   -> new RaiseBrush(r, -amt);
             case "flatten" -> new FlattenBrush(r, amt);
             case "paint"   -> new PaintBrush(r, new FabricBlockImpl(block));
-            case "scatter"  -> new ScatterBrush(r, new FabricBlockImpl(block), Math.clamp(p.amount(), 1, 100) / 100.0);
-            case "splatter" -> new SplatterBrush(r, new FabricBlockImpl(block), Math.clamp(p.amount(), 1, 100) / 100.0);
+            case "scatter"  -> {   // ground|all : edge : pattern
+                String[] sp = block.split(":", 3);
+                TerrainScatter.Cells cells = TerrainScatter.Cells.of(sp[0]);
+                if (cells == null || sp.length < 3 || !sp[1].matches("\\d{1,4}")) yield null;
+                yield new ScatterBrush(r, new FabricBlockImpl(sp[2]), Math.clamp(p.amount(), 1, 100) / 100.0, cells, Integer.parseInt(sp[1]));
+            }
             case "fill"     -> new FillBrush(r, new FabricBlockImpl(block), Math.clamp(p.amount(), 1, 32));
             case "cyl"      -> new CylinderBrush(r, Math.clamp(p.amount(), 1, 64), new FabricBlockImpl(block), false);
             case "snow"     -> {   // a layer of snow on what is open to the sky (it had no snow block: it placed nothing)
@@ -295,7 +306,7 @@ public final class EditorBrushActionDispatcher {
                     yield null;
                 }
             }
-            case "dilate" -> MorphBrush.dilate(r);
+            case "fillgaps" -> MorphBrush.fillGaps(r);
             case "morph" -> {
                 int[] m = {2, 1, 5, 1};
                 String[] parts = block.split(":");

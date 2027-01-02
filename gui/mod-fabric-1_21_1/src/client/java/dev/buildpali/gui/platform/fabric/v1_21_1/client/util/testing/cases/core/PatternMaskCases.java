@@ -10,6 +10,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorl
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.LightType;
 import net.minecraft.world.biome.BiomeKeys;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -41,7 +42,7 @@ import java.util.function.ToDoubleFunction;
  * <p>Cases are defined here and run in {@link EditorInteractionTestHarness#RUN_ORDER}; order matters (an
  * undo reaches two steps past its own edits, and some cases consume what the one before left).</p>
  * <p>Parts: WorldEdit masks (offset, gmask, surface, biome expressions) · WorldEdit patterns (states, random, tags) ·
- * FAWE commands (lay, recursive, stencil, blob, feature placer) · FAWE masks and patterns (adjacent, angle, linear,
+ * FAWE commands (lay, recursive, stencil, blob, feature placer) · FAWE masks and patterns (adjacent, angle, cycle,
  * shade, biome) · gmask limiting set
  */
 public final class PatternMaskCases {
@@ -86,6 +87,40 @@ public final class PatternMaskCases {
         runCommand("edit replace chance(percent(50)) glass seed=7");
     }
 
+    /** mask.tags_in_edit_and_palette: the block of one cell, as the server has it. */
+    private static String tagCell(int x, int y, int z) {
+        return onServer(server -> Registries.BLOCK.getId(
+            server.getOverworld().getBlockState(regionMin(472).add(x, y, z)).getBlock()).getPath(), "?");
+    }
+
+    /** mask.tags_in_edit_and_palette: the blocks of one layer, all of them or those whose name ends with {@code end}. */
+    private static int picture(int y, String end) {
+        return onServer(server -> {
+            int n = 0;
+            for (BlockPos p : BlockPos.iterate(regionMin(472).add(0, y, 0), regionMin(472).add(REGION - 1, y, REGION - 1))) {
+                String id = Registries.BLOCK.getId(server.getOverworld().getBlockState(p).getBlock()).getPath();
+                if (!id.equals("air") && (end == null || id.endsWith(end))) n++;
+            }
+            return n;
+        }, -1);
+    }
+
+    /** mask.brightness_rooms: the block light of one cell, as the server has it. */
+    private static int roomLight(int x, int y, int z) {
+        return onServer(server -> server.getOverworld().getLightLevel(LightType.BLOCK, regionMin(470).add(x, y, z)), -1);
+    }
+
+    /** mask.brightness_rooms: glowstone between two columns of the rooms. */
+    private static int lamps(int fromX, int toX) {
+        return onServer(server -> {
+            int n = 0;
+            for (BlockPos p : BlockPos.iterate(regionMin(470).add(fromX, 2, 2), regionMin(470).add(toX, 5, 6))) {
+                if (server.getOverworld().getBlockState(p).isOf(Blocks.GLOWSTONE)) n++;
+            }
+            return n;
+        }, -1);
+    }
+
     public static void add(List<Case> CASES) {
         // seed= — 같은 시드로 다시 하면 무작위 패턴(weight)과 chance 마스크가 같은 칸에 같은 블록을 낸다(위치 시드 결정성).
         //     8x8 바닥을 seed=7 로 칠하고 chance(percent(50)) 로 반을 유리로 바꾼 뒤, 비우고 똑같이 다시 해 칸마다 비교한다.
@@ -116,6 +151,82 @@ public final class PatternMaskCases {
                     ? "PASS seed=7 twice: the same block in every one of 64 cells " + kinds
                     : "FAIL same=" + same + " mixed=" + mixed + " second run " + kinds;
             }, 5));
+
+        // brightness(): two closed rooms, one with a lamp. Lamps go where it was dark before the edit, so the edit's own
+        // light must neither stop it halfway through the dark room nor let it into the lit one.
+        CASES.add(new Case("mask.brightness_rooms", 470,
+            () -> {
+                BlockPos r = regionMin(470);
+                runCommand("mask set none");
+                runCommand("edit set stone box=" + xyz(r.add(1, 1, 1)) + ".." + xyz(r.add(11, 6, 7)));
+                runCommand("edit set air box=" + xyz(r.add(2, 2, 2)) + ".." + xyz(r.add(5, 5, 6)));
+                runCommand("edit set air box=" + xyz(r.add(7, 2, 2)) + ".." + xyz(r.add(10, 5, 6)));
+                runCommand("edit set glowstone box=" + xyz(r.add(4, 2, 4)) + ".." + xyz(r.add(4, 2, 4)));
+            },
+            () -> {
+                BlockPos r = regionMin(470);
+                runCommand("selection pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(11, 6, 7)).replace(',', ' '));
+            },
+            () -> runCommand("edit replace air()&brightness(0..0) glowstone"),
+            // the light of the setup has arrived: the far corner of the lit room is lit, the other room is not
+            () -> roomLight(2, 5, 2) > 0 && roomLight(7, 2, 2) == 0,
+            () -> {
+                int lit = lamps(2, 5), dark = lamps(7, 10);
+                return lit == 1 && dark == 80
+                    ? "PASS 80 lamps in the dark room, only its own in the lit one"
+                    : "FAIL lamps: lit room " + lit + " (1), dark room " + dark + " (80)";
+            }, 5));
+
+        // Tags as masks, in an edit and in palette=: four rows of log, wool, planks, stone, one mask each. A tag the game
+        // does not have is refused by name in both places, and so is a palette that asks about a place.
+        CASES.add(new Case("mask.tags_in_edit_and_palette", 472,
+            () -> {
+                HarnessFiles.writeBetweenPng();
+                BlockPos r = regionMin(472);
+                teleportLooking(r.add(5, 12, 0), -90f, 0f);   // a picture runs ahead and to your right: facing east, both stay inside the region
+                runCommand("mask set none");
+                String[] row = {"oak_log", "white_wool", "oak_planks", "stone"};
+                for (int x = 0; x < 4; x++) {
+                    runCommand("edit set " + row[x] + " box=" + xyz(r.add(1 + x, 1, 1)) + ".." + xyz(r.add(1 + x, 1, 4)));
+                }
+            },
+            () -> {
+                chatMark = CHAT.size();
+                BlockPos r = regionMin(472);
+                String[] masks = {"#logs", "#minecraft:logs", "#wool|#planks", "#no_such_tag"};
+                for (int z = 0; z < 4; z++) {
+                    runCommand("edit replace " + masks[z] + " gold_block box=" + xyz(r.add(1, 1, 1 + z)) + ".." + xyz(r.add(4, 1, 1 + z)));
+                }
+                String[] palettes = {"#no_such_tag", "stone|surface()", "#wool|#planks"};   // the one that paints comes last
+                for (int i = 0; i < 3; i++) {
+                    runCommand("generate image bp_test_between palette=" + palettes[i] + " at=" + xyz(r.add(2, 3 + 3 * i, 2)));
+                }
+            },
+            () -> { },
+            () -> picture(9, null) > 0,
+            () -> {
+                StringBuilder rows = new StringBuilder();
+                for (int z = 1; z <= 4; z++) {
+                    for (int x = 1; x <= 4; x++) rows.append(tagCell(x, 1, z).equals("gold_block") ? 'g' : '.');
+                    rows.append(' ');
+                }
+                int noTag = 0;
+                boolean place;
+                synchronized (CHAT) {
+                    for (String line : CHAT.subList(Math.min(chatMark, CHAT.size()), CHAT.size())) {
+                        if (line.contains("tag: #no_such_tag") || line.contains("태그: #no_such_tag")) noTag++;
+                    }
+                    place = chatSince(chatMark, "'stone|surface()'");
+                }
+                int painted = picture(9, null), fromTags = picture(9, "_wool") + picture(9, "_planks");
+                int refused = picture(3, null) + picture(6, null);
+                return rows.toString().equals("g... g... .gg. .... ") && noTag == 2 && place && refused == 0
+                    && painted == 64 && fromTags == 64
+                    ? "PASS each tag's blocks only; the unknown tag and the mask about a place are refused with the reason"
+                    : "FAIL rows " + rows + "(g... g... .gg. ....), unknown tag told " + noTag + " (2), place told " + place
+                        + ", refused pictures placed " + refused + ", painted " + painted + " from the tags " + fromTags + " (64)";
+            }, 8));
 
         // WorldEdit 마스크 문법 — above(stone) 은 "돌 위의 블록". 예전엔 블록 이름 ">stone" 으로 읽혀
         //     아무것도 안 맞았다(gmask 로 걸면 set 이 아무 일도 안 함). 돌 위 세 칸만 금이 돼야 한다.
@@ -471,7 +582,7 @@ public final class PatternMaskCases {
         // FastAsyncWorldEdit 의 패턴 — #linear2d 로 x+z 짝홀 줄무늬(금/다이아)를 칠하고 #mask 로 금→에메랄드, 다이아→청금석.
         //     동쪽 참나무 계단 줄 위에 #offset[#existing][0][-1][0] 이면 계단이 상태째 복사되고, 아래 줄에
         //     #typeswap[oak][spruce] 면 가문비 계단(동쪽 그대로). 핫바에 금·다이아를 두고 #hotbar 면 그 둘만.
-        CASES.add(new Case("pattern.fawe_linear_offset_typeswap", 179,
+        CASES.add(new Case("pattern.fawe_cycle_offset_typeswap", 179,
             () -> { },
             () -> {
                 BlockPos r = regionMin(179);
@@ -479,14 +590,14 @@ public final class PatternMaskCases {
                 runRaw("item replace entity @s hotbar.1 with minecraft:diamond_block");
                 runCommand("selection pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
                 runCommand("selection pos2 " + (r.getX() + 6) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
-                runCommand("edit set linear2d(gold_block,diamond_block)");
+                runCommand("edit set cycle2d(gold_block,diamond_block)");
                 runCommand("edit set if(gold_block,emerald_block,lapis_block)");
                 runCommand("selection pos1 " + (r.getX() + 1) + " " + (r.getY() + 3) + " " + (r.getZ() + 5));
                 runCommand("selection pos2 " + (r.getX() + 4) + " " + (r.getY() + 3) + " " + (r.getZ() + 5));
                 runCommand("edit set oak_stairs[facing=east]");
                 runCommand("selection pos1 " + (r.getX() + 1) + " " + (r.getY() + 4) + " " + (r.getZ() + 5));
                 runCommand("selection pos2 " + (r.getX() + 4) + " " + (r.getY() + 4) + " " + (r.getZ() + 5));
-                runCommand("edit set offset(0,-1,0,existing())");
+                runCommand("edit set offset(0,-1,0,same())");
                 runCommand("selection pos1 " + (r.getX() + 1) + " " + (r.getY() + 3) + " " + (r.getZ() + 5));
                 runCommand("selection pos2 " + (r.getX() + 4) + " " + (r.getY() + 3) + " " + (r.getZ() + 5));
                 runCommand("edit set typeswap(oak,spruce)");

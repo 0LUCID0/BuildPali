@@ -31,7 +31,7 @@
 ```bash
 /bp edit generate stone "simplex(x/12,y/12,z/12) > 0.5"
 /bp mask set "=is('grass_block',0,-1,0) && is('air')"
-/bp edit generate oak_leaves "is('air') && is('existing()',0,-1,0) && simplex(x/4,y/4,z/4) > 0.6"
+/bp edit generate oak_leaves "is('air') && is('notair()',0,-1,0) && simplex(x/4,y/4,z/4) > 0.6"
 ```
 
 ---
@@ -58,7 +58,7 @@
 # config/buildpali/lists/names.txt 예:
 #   Kim,101
 #   Lee,102
-/bp edit set "linear(sign(oak_sign,'$n.1','$n.2호',n=list(names)))"
+/bp edit set "cycle(sign(oak_sign,'$n.1','$n.2호',n=list(names)))"
 /bp edit set "sign(oak_sign,'$n.1')" at=100+$i,64,0 for=(i=1..50,n=list(names,$i))
 ```
 
@@ -78,7 +78,7 @@
     "parameters": [
       {"name": "where", "type": "mask"},
       {"name": "paint", "type": "pattern"},
-      {"name": "otherwise", "type": "pattern", "fallback": "existing()"}
+      {"name": "otherwise", "type": "pattern", "fallback": "same()"}
     ],
     "body": "if($where,$paint,$otherwise)"
   },

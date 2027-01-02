@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.network.ModClients;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.StoredClipboards;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionWarps;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Capabilities;
@@ -14,6 +15,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelConnectedHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelLassoHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelMaskFilterHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionFilter;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.EditorActionPayload;
@@ -240,8 +242,8 @@ final class EditorOpActionDispatcher {
             }
             return;
         }
-        if ("sel_filter".equals(action)) {
-            SelTransformHandler.filterSelection(player, p.block(), 500_000);
+        if (SelectionFilter.ACTION.equals(action)) {
+            SelectionFilter.ask(player, p.block());
             return;
         }
         if ("lasso".equals(action)) {
@@ -344,7 +346,7 @@ final class EditorOpActionDispatcher {
         var server = player.getServer();
         int mspt = server == null ? 0 : Math.round(server.getAverageTickTime() * 100f);
         try {
-            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+            ModClients.send(player,
                 new SelectionCustomPayloads.JobsPayload(rows, queue.getQueuedCount(), mspt, queued));
         } catch (Exception e) {
             LOGGER.warn("job list send failed", e);
@@ -362,7 +364,7 @@ final class EditorOpActionDispatcher {
             } catch (RuntimeException ignored) { }
         }
         try {
-            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+            ModClients.send(player,
                 new SelectionCustomPayloads.WorldRulesPayload(out));
         } catch (Exception e) {
             LOGGER.warn("world rules send failed", e);
@@ -386,7 +388,7 @@ final class EditorOpActionDispatcher {
             }
         }
         try {
-            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+            ModClients.send(player,
                 new SelectionCustomPayloads.HistoryListPayload(rows, undo.size()));
         } catch (Exception e) {
             LOGGER.warn("history list send failed", e);

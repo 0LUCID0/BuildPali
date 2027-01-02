@@ -1,6 +1,7 @@
 package dev.buildpali.terrain.platform.fabric.v1_21_1;
 
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import dev.buildpali.api.shape.BlockSampling;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
@@ -19,7 +20,6 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
 import dev.buildpali.api.platform.PermissionUtil;
 import net.minecraft.server.world.ServerWorld;
 import dev.buildpali.api.terrain.noise.NoiseGenerator;
@@ -139,7 +139,7 @@ public class TerrainCommands {
                     noise = null; // 평평한 지형
                     break;
                 default:
-                    source.sendFeedback(() -> Text.translatable("terrain.generate.unknown", type), false);
+                    source.sendFeedback(() -> LocalizationService.translated("terrain.generate.unknown", type), false);
                     return 0;
             }
 
@@ -178,14 +178,14 @@ public class TerrainCommands {
             }
 
             final int finalBlocks = blocksPlaced;
-            source.sendFeedback(() -> Text.translatable("terrain.generate.done", type, finalBlocks), false);
+            source.sendFeedback(() -> LocalizationService.translated("terrain.generate.done", type, finalBlocks), false);
             return 1;
 
         } catch (OptionException e) {
-            source.sendFeedback(() -> Text.translatable("terrain.bad_option", e.getMessage()), false);
+            source.sendFeedback(() -> LocalizationService.translated("terrain.bad_option", e.getMessage()), false);
             return 0;
         } catch (Exception e) {
-            source.sendFeedback(() -> Text.translatable("terrain.error", e.getMessage()), false);
+            source.sendFeedback(() -> LocalizationService.translated("terrain.error", e.getMessage()), false);
             return 0;
         }
     }

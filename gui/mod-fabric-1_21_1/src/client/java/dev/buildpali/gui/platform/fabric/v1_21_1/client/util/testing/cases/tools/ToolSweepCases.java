@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools;
 
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.RegistryIdStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.SelectionCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
@@ -444,7 +445,7 @@ public final class ToolSweepCases {
     public static final Map<String, String> notes = new TreeMap<>();
 
     /** The brushes drawn at random: checked for their kind, not cell by cell. */
-    public static final Set<String> RANDOM_BRUSHES = Set.of("blend", "erode", "shatter", "splatter", "heightmap", "noise");
+    public static final Set<String> RANDOM_BRUSHES = Set.of("blend", "erode", "shatter", "heightmap", "noise");
 
     public static void add(List<Case> CASES) {
         // picking: every primary tool in the quick grid turns on when pressed and off when pressed again
@@ -497,7 +498,7 @@ public final class ToolSweepCases {
                     CurrentMaterial.set("gold_block");
                     st.brushRadius = RADIUS;
                     st.brushAmount = switch (type) {
-                        case "scatter", "splatter", "feature" -> 100;   // feature: the amount is the share of columns tried (2 often grew nothing)
+                        case "scatter", "feature" -> 100;   // feature: the amount is the share of columns tried (2 often grew nothing)
                         case "raise", "lower", "flatten", "fill" -> 2;
                         case "shatter" -> 8;   // eight pieces: cracks through the mound every time (two could miss its blocks)
                         case "noise" -> 3;   // bumps up to 3: a 3-radius patch moves somewhere, all within reach
@@ -505,6 +506,8 @@ public final class ToolSweepCases {
                     };
                     st.brushMask = "";
                     st.roughenAdd = false;
+                    st.scatterAllCells = false;
+                    st.scatterEdge = 0;
                     st.roughenRatio = 100;
                     st.fluidKind = "water";
                     if ("heightmap".equals(type)) {
@@ -576,8 +579,9 @@ public final class ToolSweepCases {
         double reach = RADIUS + 1.5;
         if ("fluid".equals(type)) {
             // the sources the brush placed; the water flowing from them is the game's, at its own pace in each region
-            dA = sourcesOnly(dA);
-            dB = sourcesOnly(dB);
+            // (between two sources it makes new ones, outside the ball: only water may be there, and it is not compared)
+            dA = ofTheBall(sourcesOnly(dA), t);
+            dB = ofTheBall(sourcesOnly(dB), t);
         }
         if ("feature".equals(type) || "structure".equals(type)) {
             // a vanilla feature or structure grows its own way each time (tree shape, igloo layout), so the two regions
@@ -605,7 +609,6 @@ public final class ToolSweepCases {
             switch (type) {
                 case "blend" -> kind &= was && now;                       // recolours only
                 case "erode" -> kind &= !(!was && now) || ab[1].contains("water") || ab[1].contains("sand") || ab[1].contains("gravel");
-                case "splatter" -> kind &= ab[1].startsWith("gold_block");
                 case "noise" -> kind &= was != now;                       // raises or lowers columns, never recolours
                 default -> { }
             }
@@ -623,6 +626,17 @@ public final class ToolSweepCases {
             // a source the cold froze is still the brush's source
             if (now.equals("ice")) v = v.substring(0, v.indexOf('>') + 1) + "water[level=0]";
             if (!now.contains("level=") || now.contains("level=0]") || now.equals("ice")) out.put(k, v);
+        });
+        return out;
+    }
+
+    /** The cells within the brush's ball round {@code t}, and any outside that became something other than water. */
+    private static Map<String, String> ofTheBall(Map<String, String> d, int[] t) {
+        Map<String, String> out = new TreeMap<>();
+        d.forEach((k, v) -> {
+            int[] p = xyz(k);
+            double dx = p[0] - t[0], dy = p[1] - t[1], dz = p[2] - t[2];
+            if (dx * dx + dy * dy + dz * dz <= BlockSampling.reachSquared(RADIUS) || !v.endsWith(">water[level=0]")) out.put(k, v);
         });
         return out;
     }

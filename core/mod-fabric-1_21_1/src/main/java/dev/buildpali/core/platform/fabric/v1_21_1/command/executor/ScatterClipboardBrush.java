@@ -17,14 +17,14 @@ import java.util.Random;
  * on {@code points} random ground blocks under the brush at least {@code spacing} apart — rocks,
  * bushes or ruins scattered over terrain. Each paste is an edit of its own, undone like one.
  */
-public final class PopulateBrush implements BrushTool {
+public final class ScatterClipboardBrush implements BrushTool {
 
     private final int points, spacing;
     private int size;
     private Block material = new FabricBlockImpl("minecraft:air");
     private final Random random = new Random();
 
-    public PopulateBrush(int radius, int points, int spacing) {
+    public ScatterClipboardBrush(int radius, int points, int spacing) {
         this.size = Math.max(1, radius);
         this.points = Math.max(1, Math.min(32, points));
         this.spacing = Math.max(0, spacing);
@@ -32,12 +32,12 @@ public final class PopulateBrush implements BrushTool {
 
     @Override
     public String getBrushId() {
-        return "populateschematic";
+        return "scatterclipboard";
     }
 
     @Override
     public String getDisplayName() {
-        return "Populate brush (" + points + " pastes)";
+        return "Scatter clipboard brush (" + points + " pastes)";
     }
 
     @Override
@@ -105,7 +105,7 @@ public final class PopulateBrush implements BrushTool {
 
     @Override
     public BrushTool copy() {
-        PopulateBrush b = new PopulateBrush(size, points, spacing);
+        ScatterClipboardBrush b = new ScatterClipboardBrush(size, points, spacing);
         b.setMask(getMask());
         return b;
     }

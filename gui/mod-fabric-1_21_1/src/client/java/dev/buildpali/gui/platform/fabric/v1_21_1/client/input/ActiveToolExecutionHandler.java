@@ -84,7 +84,8 @@ public final class ActiveToolExecutionHandler {
                     state.slopeStart = at;
                     state.showToast(Text.translatable("gui.tool_state.slope_end").getString(), false);
                 } else {
-                    GuiEditorPackets.bpCommand(SlopeToolLogic.command(state, state.slopeStart, at));
+                    BlockPos from = state.slopeStart;
+                    LastToolEdit.run(() -> GuiEditorPackets.bpCommand(SlopeToolLogic.command(state, from, at)));
                     state.slopeStart = null;
                 }
                 return true;

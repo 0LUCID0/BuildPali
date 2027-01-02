@@ -137,7 +137,7 @@ public final class BasicClipboardActionHandler {
                     .sendClipboardGhostMapFromClipboard(player, cb);
             } else {
                 VisualizerNetworkHandler
-                    .sendGhostBlockMap(player, Map.of(), true);
+                    .sendGhostBlockMap(player, Map.of());
             }
         } catch (Exception ignored) { }
     }

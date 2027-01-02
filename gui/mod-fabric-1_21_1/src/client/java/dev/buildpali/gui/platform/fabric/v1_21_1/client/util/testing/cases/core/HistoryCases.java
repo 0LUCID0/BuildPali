@@ -9,6 +9,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorl
 
 import net.minecraft.block.Blocks;
 
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import net.minecraft.util.math.BlockPos;
@@ -53,6 +55,37 @@ public final class HistoryCases {
             }
             return new int[]{stone, diff};
         }, new int[]{-1, -1});
+    }
+
+    /** history.undo_through_selection: what is typed, and the corners' x and the block it must leave. */
+    private static final String[][] STEPS = {
+        {"selection pos1 %A", "A?"}, {"selection pos2 %B", "AB"}, {"edit set gold_block", "AB gold"},
+        {"selection pos1 %C", "CB gold"}, {"selection pos2 %D", "CD gold"},
+        {"history undo", "CB gold"}, {"history undo", "AB gold"}, {"history undo", "AB"},
+        {"history redo", "AB gold"}, {"history redo", "CB gold"}, {"history redo", "CD gold"},
+        {"history undo 3", "AB"}, {"history redo 3", "CD gold"}, {"history undo block", "CD"}};
+    private static int stepAt = -1;
+    private static String stepWrong = "";
+
+    private static BlockPos stepCorner(char name) {
+        return regionMin(186).add(3 + "ABCD".indexOf(name), 2, 3);
+    }
+
+    /** The corners by name and whether the edit stands. */
+    private static String stepState() {
+        return onServer(sv -> {
+            var sel = BuildPaliCoreFabricMod.getPlayerSelection(MC.player.getUuidAsString());
+            StringBuilder s = new StringBuilder();
+            for (var p : new BlockPos3i[]{sel.getPos1(), sel.getPos2()}) {
+                char at = '?';
+                for (char c : "ABCD".toCharArray()) {
+                    BlockPos b = stepCorner(c);
+                    if (p != null && p.getX() == b.getX() && p.getY() == b.getY() && p.getZ() == b.getZ()) at = c;
+                }
+                s.append(at);
+            }
+            return s + (sv.getOverworld().getBlockState(stepCorner('A')).isOf(Blocks.GOLD_BLOCK) ? " gold" : "");
+        }, "");
     }
 
     /** history.snapshot_keeps_state: the snapshot has been taken. */
@@ -295,6 +328,31 @@ public final class HistoryCases {
                 return (ok ? "PASS " : "FAIL ") + "set stone on a 16x40x16 column in one chunk: " + bigStone + " of " + bigBefore.size()
                     + " stone; after one undo " + bigDiff + " cells differ from before";
             }, 0));
+
+        // an edit, then two corners moved: each undo is one step back, selection or blocks, and the redo comes back the same way
+        CASES.add(new Case("history.undo_through_selection", 186,
+            () -> {
+                stepAt = -1;
+                stepWrong = "";
+            },
+            () -> { },
+            () -> { },
+            () -> {
+                if (stepAt >= 0 && !stepState().equals(STEPS[stepAt][1]) && ++perfWait < 60) return false;
+                if (stepAt >= 0 && !stepState().equals(STEPS[stepAt][1])) {
+                    stepWrong = "after step " + (stepAt + 1) + " (" + STEPS[stepAt][0] + "): " + stepState() + ", expected " + STEPS[stepAt][1];
+                    return true;
+                }
+                if (++stepAt == STEPS.length) return true;
+                perfWait = 0;
+                String line = STEPS[stepAt][0];
+                int c = line.indexOf('%');
+                runCommand(c < 0 ? line : line.substring(0, c) + xyz(stepCorner(line.charAt(c + 1))).replace(',', ' '));
+                return false;
+            },
+            () -> stepWrong.isEmpty() && stepAt == STEPS.length
+                ? "PASS undo and redo go one step at a time through an edit and the selection changes after it"
+                : "FAIL " + (stepWrong.isEmpty() ? "stopped at step " + stepAt : stepWrong), 0));
 
         // WorldEdit 의 /snap sel·use 와 //restore — 돌일 때 찍은 snapa, 금일 때 찍은 snapb, 지금은 다이아.
         //     snap sel 2(두 번째로 최근 = snapa) 뒤 restore 는 돌을, snap use snapb 뒤 restore 는 금을 되돌린다.

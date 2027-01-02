@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiSpatialAnchorHelper;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
@@ -14,7 +15,6 @@ import net.minecraft.registry.Registries;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.EnumMap;
@@ -136,7 +136,7 @@ public final class BuildEvaluationHandler {
 
         Map<EvaluationDimension, Integer> scores = player != null ? calculateDynamicScores(player) : null;
         if (scores == null) {
-            source.sendError(Text.translatable("ai.analysis.eval.no_selection"));
+            source.sendError(LocalizationService.translated("ai.analysis.eval.no_selection"));
             return 0;
         }
 
@@ -200,24 +200,24 @@ public final class BuildEvaluationHandler {
         AntiBiasBuildEvaluator evaluator = new AntiBiasBuildEvaluator();
         BuildEvaluationResult result = evaluator.evaluate(request);
 
-        source.sendFeedback(() -> Text.translatable("ai.analysis.audit.header"), false);
-        source.sendFeedback(() -> Text.translatable("ai.analysis.audit.visible", result.getVisibleScore()), false);
-        source.sendFeedback(() -> Text.translatable("ai.analysis.audit.adjusted", result.getAntiBiasAdjustedScore()), false);
-        source.sendFeedback(() -> Text.translatable("ai.analysis.audit.final", result.getFinalScore()), false);
-        source.sendFeedback(() -> Text.translatable("ai.analysis.audit.passed",
-                Text.translatable(result.isPassed() ? "ai.analysis.audit.pass" : "ai.analysis.audit.fail")), false);
-        source.sendFeedback(() -> Text.translatable("ai.analysis.audit.notes"), false);
+        source.sendFeedback(() -> LocalizationService.translated("ai.analysis.audit.header"), false);
+        source.sendFeedback(() -> LocalizationService.translated("ai.analysis.audit.visible", result.getVisibleScore()), false);
+        source.sendFeedback(() -> LocalizationService.translated("ai.analysis.audit.adjusted", result.getAntiBiasAdjustedScore()), false);
+        source.sendFeedback(() -> LocalizationService.translated("ai.analysis.audit.final", result.getFinalScore()), false);
+        source.sendFeedback(() -> LocalizationService.translated("ai.analysis.audit.passed",
+                LocalizationService.translated(result.isPassed() ? "ai.analysis.audit.pass" : "ai.analysis.audit.fail")), false);
+        source.sendFeedback(() -> LocalizationService.translated("ai.analysis.audit.notes"), false);
         for (String note : result.getNotes()) {
-            source.sendFeedback(() -> Text.translatable("ai.analysis.audit.note_entry", note), false);
+            source.sendFeedback(() -> LocalizationService.translated("ai.analysis.audit.note_entry", note), false);
         }
-        source.sendFeedback(() -> Text.translatable("ai.analysis.divider"), false);
+        source.sendFeedback(() -> LocalizationService.translated("ai.analysis.divider"), false);
 
         return Command.SINGLE_SUCCESS;
     }
 
     public static int executeColorVariance(CommandContext<ServerCommandSource> ctx) {
         ServerCommandSource source = ctx.getSource();
-        source.sendError(Text.translatable("ai.analysis.color.client_rgb_required"));
+        source.sendError(LocalizationService.translated("ai.analysis.color.client_rgb_required"));
         return 0;
     }
 }

@@ -163,7 +163,7 @@ public final class GradientToolLogic {
         LastToolEdit.run(() -> {
             String now = pattern(st, a, b, oriented(st, a, b, GradientGhost.stops(st, a, b), shown));
             if (st.gradientFill) GuiEditorPackets.op("set", now);
-            else GuiEditorPackets.op("replace", now, 1, "", "existing()");
+            else GuiEditorPackets.op("replace", now, 1, "", "notair()");
         });
         st.showToast(GuiText.tr("gui.toast.gradient_tool_done", stops.size()).getString(), false);
     }

@@ -164,6 +164,9 @@ public class EditorToolState extends EditorToolInteractionState {
     public boolean roughenAdd      = false;
     public int     roughenMinFaces = 2;
     public int     roughenRatio    = 50;
+    /** Scatter brush: over every cell or on the ground, and how many blocks at the rim thin out. */
+    public boolean scatterAllCells = false;
+    public int     scatterEdge     = 0;
     /** Fluid ball: water, lava or drain. */
     public String  fluidKind       = "water";
     /** Feature brush: the vanilla configured feature it grows (a tree makes it WorldEdit's forest brush). */
@@ -238,6 +241,19 @@ public class EditorToolState extends EditorToolInteractionState {
     public final List<BlockPos> pathPoints = new ArrayList<>();
     public int pathThickness = 0;
     public double pathTension = 0.5;
+    /** A flat path: its widths at both ends, on the ground or at the points' height, and smoothed or not. */
+    public boolean pathFlat = false;
+    public int pathWidth = 3;
+    public int pathEndWidth = 3;
+    public boolean pathGround = true;
+    public boolean pathSmooth = false;
+
+    /** The flat path's options as {@code /bp generate path line} takes them; empty for a round one. */
+    public String pathOptions() {
+        if (!pathFlat) return "";
+        return "width=" + (pathWidth == pathEndWidth ? pathWidth : pathWidth + ".." + pathEndWidth)
+            + (pathGround ? " ground=true" : "") + (pathSmooth ? " smooth=true" : "");
+    }
 
     public void activatePathTool() {
         deactivateActiveTool();
@@ -395,7 +411,7 @@ public class EditorToolState extends EditorToolInteractionState {
     public int editShatterPieces = 12;
     public int editShatterCrack = 1;
     public String editAutoshadePalette = "deepslate,cobblestone,stone,andesite,diorite";
-    public int editButcherRadius = 30;
+    public int editRemoveMobsRadius = 30;
 
     /** The maze tool: its options in the tool column, its preview on the selection, a click makes it. */
     public void activateMazeTool() {

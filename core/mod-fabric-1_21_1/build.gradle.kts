@@ -4,6 +4,13 @@ plugins {
     id("maven-publish")
 }
 
+// Before the other modules are evaluated: for a module that compiles against this one and is read after it by name (terrain),
+// Loom asks for these two there and then, and they cannot be set afterwards.
+loom {
+    splitEnvironmentSourceSets()
+    accessWidenerPath = file("src/main/resources/buildpali-core.accesswidener")
+}
+
 // The other mod modules in the modules' order (root build.gradle.kts: moduleOrder → gui, terrain, 3dio, ai).
 @Suppress("UNCHECKED_CAST")
 val otherMods: List<String> = (rootProject.extra["moduleOrder"] as List<String>)
@@ -44,9 +51,6 @@ base {
 }
 
 loom {
-    splitEnvironmentSourceSets()
-    accessWidenerPath = file("src/main/resources/buildpali-core.accesswidener")
-
     mods {
         val mod = create("buildpali-core")
         mod.sourceSet(sourceSets.main.get())

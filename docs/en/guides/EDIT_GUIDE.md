@@ -56,8 +56,8 @@ Every edit runs through four deterministic, server-authoritative stages:
 | `/bp edit surface` | `<pattern> [depth=<n>] [mask=] [box=]` | Repaint the top `n` blocks (default `1`) of each ground column |
 | `/bp edit raise` / `lower` | `<amount> [edge=<n>] [mask=] [box=]` | Raise or lower terrain columns (`edge=4` feathers borders over 4 blocks) |
 | `/bp edit flatten` | `<y> [edge=<n>] [mask=] [box=]` | Level all columns to height `y` (carves above, fills below with top block) |
-| `/bp edit erode` / `dilate` / `morph` | `[iterations 1..5] [edge=<n>]` | Erode exposed terrain, fill cavities, or combine erode + dilate |
-| `/bp edit scatter` / `splatter` | `<pattern> <density 0..1> [edge=] [seed=]` | Scatter onto surfaces / splatter randomly through volume |
+| `/bp edit erode` / `fillgaps` / `morph` | `[iterations 1..5] [edge=<n>]` | Erode exposed terrain, fill cavities, or combine eroding and growing |
+| `/bp edit scatter` | `<pattern> [density 0..1, 0.3 by default] [cells=ground\|all] [edge=<n>]` | Scatter on top of the ground; `cells=all` mixes it into every cell of the selection (weathered walls and floors) |
 | `/bp edit green` / `flora` / `forest` | `[density] [type]` | Convert dirt to grass / plant flora / plant trees |
 | `/bp edit snow` / `snowsmooth` / `thaw` | `[iterations]` | Cover with snow / smooth 8-level snow layers / melt snow & ice |
 | `/bp edit fall` / `noise` / `biome set` | `<type> [scale]` / `<biome>` | Drop floating blocks / apply noise height / set selection biome |
@@ -101,7 +101,7 @@ Instead of blindly placing torches on a grid, BuildPali simulates real Minecraft
 /bp edit generate stone "simplex(x/12,y/12,z/12) > 0.5"
 
 # Read live world state via is('mask', dx, dy, dz)
-/bp edit generate oak_leaves "is('air') && is('existing()',0,-1,0) && simplex(x/4,y/4,z/4) > 0.6"
+/bp edit generate oak_leaves "is('air') && is('notair()',0,-1,0) && simplex(x/4,y/4,z/4) > 0.6"
 
 # Ore veins and full Overworld ore distribution
 /bp edit ore diamond_ore 6 10
@@ -133,14 +133,14 @@ Instead of blindly placing torches on a grid, BuildPali simulates real Minecraft
 | Function | Example | Description |
 |---|---|---|
 | `noise` | `noise(perlin,stone,andesite,cobblestone,size=8)` | 3D procedural noise (`perlin`, `simplex`, `ridged`, `voronoi`) |
-| `gradient` | `gradient(y,deepslate_bricks,stone_bricks,andesite,calcite,dither=blue)` | Axis gradient (`x`, `y`, `z`) with `dither=blue\|bayer` and `blend=0..1` |
+| `gradient` | `gradient(y,deepslate_bricks,stone_bricks,andesite,calcite,dither=blue)` | Axis gradient (`x`, `y`, `z`; `path` along the path in `generate path line`) with `dither=blue\|bayer` and `blend=0..1` |
 | `height` | `height(-60..0,deepslate,1..64,stone,65..120,calcite)` | Height-band material switching |
 | `if` | `if(surface(),grass_block,stone)` | Conditional branch using any mask |
 | `keep` | `keep(#terracotta)` | Change block type while preserving existing block states |
 | `spaced` / `spaced2d` | `spaced(8,glowstone)` / `spaced2d(4,poppy,dandelion)` | Enforce minimum 3D or horizontal spacing between placements |
 | `surfacelayer` | `surfacelayer(2,grass_block)` | Apply only within `n` blocks of exposed surfaces |
 | `biomesurface` / `clipboard` | `biomesurface()` / `clipboard()` | Biome surface block / tiled clipboard pattern |
-| `existing` / `hand` / `offhand` / `pos1` | `existing()`, `hand()`, `pos1([facing=east])` | Keep existing / held block / copy `pos1` with state override |
+| `same` / `hand` / `offhand` / `pos1` | `same()`, `hand()`, `pos1([facing=east])` | Keep existing / held block / copy `pos1` with state override |
 | Signs & SNBT | `exact(sign(oak_sign,'No. $i',i=1..20))`, `nbt(chest,'{Lock:"$k"}',k=pick(red,blue))` | Sequential signs, nested ranges, and block-entity NBT |
 
 ---
@@ -163,8 +163,8 @@ BuildPali uses **one symbol per operator** with precedence **`!` (highest) → `
 | Group | Functions | Examples |
 |---|---|---|
 | **Blocks & States** | `<block>`, `#<tag>`, `[<prop>]`, `regex('<re>')` | `oak_stairs[facing=north]`, `[waterlogged]`, `regex('.*:.*_stairs')` |
-| **Built-in Sets** | `existing()` `air()` `solid()` `fullcube()` `liquid()` `natural()` `ores()` `logs()` `leaves()` `hotbar()` `region()` | Non-air, solid, full cube, ores, logs, leaves, hotbar blocks |
-| **Position & Surface** | `surface()` `wall()` `underground()` `y(a..b)` `axis(x\|y\|z)` `biome(<id>)` | Air-exposed surfaces, vertical walls, underground, inclusive height ranges |
+| **Built-in Sets** | `notair()` `air()` `solid()` `fullcube()` `liquid()` `natural()` `ores()` `logs()` `leaves()` `hotbar()` `region()` | Non-air, solid, full cube, ores, logs, leaves, hotbar blocks |
+| **Position & Surface** | `surface()` `wall()` `underground()` `y(a..b)` `axis(x\|y\|z)` `biome(<id>)` | Air-exposed surfaces, walls with a side open, buried blocks, inclusive height ranges |
 | **Neighbors** | `above(<m>)` `below(<m>)` `offset(dx,dy,dz,<m>)` `touching(<m>,a..b)` `beside(<m>,a..b)` `around(<m>,a..b)` `near(<m>,r)` | Direct neighbors, 6-face count, 4-horizontal count, 26-neighbor cube, radius search |
 | **Terrain & Logic** | `angle(a..b)` `surfaceangle(a..b)` `brightness(a..b[,sky])` `chance(p)` `noise(type,a..b,size=n)` `expr(<e>)` | Slope degrees, light level 0–15, probability `0..1` or `percent(50)`, noise, math |
 

@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.plan;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiConfig;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiRuntime;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.PlanState;
@@ -32,7 +33,7 @@ public final class AiPlanPresentationHelper {
             java.util.regex.Pattern.compile("^(PHASE|단계|Step)\\s*\\d+[:\\-\\.]?\\s*");
 
     public static MutableText apiMissing(AiConfig cfg, AiRuntime r) {
-        return Text.translatable(
+        return LocalizationService.translated(
                 cfg.isUseLocalLlm() ? "ai.common.api_local_missing" : "ai.common.api_openai_missing",
                 r.getLoader().getConfigPath().toString());
     }
@@ -99,44 +100,44 @@ public final class AiPlanPresentationHelper {
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) return;
 
-        player.sendMessage(Text.translatable("ai.plan.summary.header", header), false);
-        player.sendMessage(Text.translatable("ai.plan.summary.goal", state.getGoal()), false);
-        player.sendMessage(Text.translatable("ai.plan.summary.status",
+        player.sendMessage(LocalizationService.translated("ai.plan.summary.header", header), false);
+        player.sendMessage(LocalizationService.translated("ai.plan.summary.goal", state.getGoal()), false);
+        player.sendMessage(LocalizationService.translated("ai.plan.summary.status",
                 state.getStatus(), state.getRevision(), state.getLastEditedByName()), false);
         String planText = state.getPlanText();
         if (planText == null || planText.isBlank()) {
-            player.sendMessage(Text.translatable("ai.plan.summary.empty"), false);
+            player.sendMessage(LocalizationService.translated("ai.plan.summary.empty"), false);
             return;
         }
         for (String line : NEWLINE_PATTERN.split(planText)) {
             String trimmed = line.trim();
             if (trimmed.isEmpty()) continue;
-            player.sendMessage(Text.translatable("ai.plan.summary.header", trimmed), false);
+            player.sendMessage(LocalizationService.translated("ai.plan.summary.header", trimmed), false);
         }
     }
 
     public static void sendLargePlanIntro(ServerPlayerEntity player, String goal, List<String> steps) {
-        player.sendMessage(Text.translatable("ai.plan.next.divider"), false);
-        player.sendMessage(Text.translatable("ai.plan.large.intro.header"), false);
-        player.sendMessage(Text.translatable("ai.plan.next.divider"), false);
-        player.sendMessage(Text.translatable("ai.plan.status.goal", goal), false);
-        player.sendMessage(Text.translatable("ai.plan.large.intro.total", steps.size()), false);
+        player.sendMessage(LocalizationService.translated("ai.plan.next.divider"), false);
+        player.sendMessage(LocalizationService.translated("ai.plan.large.intro.header"), false);
+        player.sendMessage(LocalizationService.translated("ai.plan.next.divider"), false);
+        player.sendMessage(LocalizationService.translated("ai.plan.status.goal", goal), false);
+        player.sendMessage(LocalizationService.translated("ai.plan.large.intro.total", steps.size()), false);
         player.sendMessage(Text.literal(""), false);
 
         for (int i = 0; i < Math.min(steps.size(), 3); i++) {
             String s = steps.get(i);
             String shortened = s.length() > 60 ? s.substring(0, 57) + "..." : s;
-            player.sendMessage(Text.translatable("ai.plan.large.intro.step", (i + 1), shortened), false);
+            player.sendMessage(LocalizationService.translated("ai.plan.large.intro.step", (i + 1), shortened), false);
         }
         if (steps.size() > 3) {
-            player.sendMessage(Text.translatable("ai.plan.large.intro.more", steps.size() - 3), false);
+            player.sendMessage(LocalizationService.translated("ai.plan.large.intro.more", steps.size() - 3), false);
         }
 
         player.sendMessage(Text.literal(""), false);
-        player.sendMessage(Text.translatable("ai.plan.large.intro.next_cmds"), false);
-        player.sendMessage(Text.translatable("ai.plan.large.intro.cmd_exec"), false);
-        player.sendMessage(Text.translatable("ai.plan.large.intro.cmd_next"), false);
-        player.sendMessage(Text.translatable("ai.plan.large.intro.cmd_status"), false);
-        player.sendMessage(Text.translatable("ai.plan.next.divider"), false);
+        player.sendMessage(LocalizationService.translated("ai.plan.large.intro.next_cmds"), false);
+        player.sendMessage(LocalizationService.translated("ai.plan.large.intro.cmd_exec"), false);
+        player.sendMessage(LocalizationService.translated("ai.plan.large.intro.cmd_next"), false);
+        player.sendMessage(LocalizationService.translated("ai.plan.large.intro.cmd_status"), false);
+        player.sendMessage(LocalizationService.translated("ai.plan.next.divider"), false);
     }
 }

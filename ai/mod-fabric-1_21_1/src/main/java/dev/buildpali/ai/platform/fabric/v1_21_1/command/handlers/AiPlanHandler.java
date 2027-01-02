@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiErrorText;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
@@ -17,7 +18,6 @@ import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiPromptSupport;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.text.Text;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -40,7 +40,7 @@ public final class AiPlanHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendError(Text.translatable("ai.common.players_only"));
+            source.sendError(LocalizationService.translated("ai.common.players_only"));
             return 0;
         }
         AiRuntime r = rt();
@@ -54,13 +54,13 @@ public final class AiPlanHandler {
         ServerWorld world = source.getWorld();
         PlanState state = PlanState.get(world);
         if (state.isFinal() && !force) {
-            source.sendError(Text.translatable("ai.plan.final_locked"));
+            source.sendError(LocalizationService.translated("ai.plan.final_locked"));
             return 0;
         }
 
         String context = AiContextSupport.buildContext(source);
         String localeCode = AiContextSupport.getPlayerLocaleCode(player);
-        source.sendFeedback(() -> Text.translatable("ai.plan.creating"), false);
+        source.sendFeedback(() -> LocalizationService.translated("ai.plan.creating"), false);
 
         var server = source.getServer();
         CompletableFuture.runAsync(() -> {
@@ -72,10 +72,10 @@ public final class AiPlanHandler {
                 server.execute(() -> {
                     PlanState current = PlanState.get(world);
                     current.startPlan(goal, planText, player);
-                    AiPlanPresentationHelper.sendPlanSummary(source, current, Text.translatable("ai.plan.created"));
+                    AiPlanPresentationHelper.sendPlanSummary(source, current, LocalizationService.translated("ai.plan.created"));
                 });
             } catch (Exception e) {
-                server.execute(() -> source.sendError(Text.translatable("ai.common.failed", AiErrorText.of(e))));
+                server.execute(() -> source.sendError(LocalizationService.translated("ai.common.failed", AiErrorText.of(e))));
             }
         });
 
@@ -89,7 +89,7 @@ public final class AiPlanHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendError(Text.translatable("ai.common.players_only"));
+            source.sendError(LocalizationService.translated("ai.common.players_only"));
             return 0;
         }
         AiRuntime r = rt();
@@ -103,17 +103,17 @@ public final class AiPlanHandler {
         ServerWorld world = source.getWorld();
         PlanState state = PlanState.get(world);
         if (!state.hasPlan()) {
-            source.sendError(Text.translatable("ai.plan.no_plan"));
+            source.sendError(LocalizationService.translated("ai.plan.no_plan"));
             return 0;
         }
         if (state.isFinal()) {
-            source.sendError(Text.translatable("ai.plan.final_refine_blocked"));
+            source.sendError(LocalizationService.translated("ai.plan.final_refine_blocked"));
             return 0;
         }
 
         String context = AiContextSupport.buildContext(source);
         String localeCode = AiContextSupport.getPlayerLocaleCode(player);
-        source.sendFeedback(() -> Text.translatable("ai.plan.refining"), false);
+        source.sendFeedback(() -> LocalizationService.translated("ai.plan.refining"), false);
 
         String currentPlan = state.getPlanText();
         String goal = state.getGoal();
@@ -127,10 +127,10 @@ public final class AiPlanHandler {
                 server.execute(() -> {
                     PlanState current = PlanState.get(world);
                     current.refinePlan(planText, note, player);
-                    AiPlanPresentationHelper.sendPlanSummary(source, current, Text.translatable("ai.plan.refined"));
+                    AiPlanPresentationHelper.sendPlanSummary(source, current, LocalizationService.translated("ai.plan.refined"));
                 });
             } catch (Exception e) {
-                server.execute(() -> source.sendError(Text.translatable("ai.common.failed", AiErrorText.of(e))));
+                server.execute(() -> source.sendError(LocalizationService.translated("ai.common.failed", AiErrorText.of(e))));
             }
         });
 
@@ -143,18 +143,18 @@ public final class AiPlanHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendError(Text.translatable("ai.common.players_only"));
+            source.sendError(LocalizationService.translated("ai.common.players_only"));
             return 0;
         }
         ServerWorld world = source.getWorld();
         PlanState state = PlanState.get(world);
         if (!state.hasPlan()) {
-            source.sendError(Text.translatable("ai.plan.no_plan"));
+            source.sendError(LocalizationService.translated("ai.plan.no_plan"));
             return 0;
         }
 
         state.finalizePlan(player);
-        AiPlanPresentationHelper.sendPlanSummary(source, state, Text.translatable("ai.plan.finalized"));
+        AiPlanPresentationHelper.sendPlanSummary(source, state, LocalizationService.translated("ai.plan.finalized"));
         return Command.SINGLE_SUCCESS;
     }
 
