@@ -169,9 +169,9 @@ public final class PasteStamp {
             this.supports = supports;
         }
 
-        /** Copied air below a floor must not dig away the ground it just landed on. */
+        /** {@link Floor#clears}, and true for a paste that does not look for the ground. */
         public boolean clears(int x, int y, int z) {
-            return floor == null || y >= floor.bottom.getOrDefault(BlockPos3i.of(x, 0, z), Integer.MAX_VALUE);
+            return floor == null || floor.clears(x, y, z);
         }
 
         public BlockPos3i corner() { return corner; }
@@ -183,6 +183,11 @@ public final class PasteStamp {
 
         public void include(int x, int y, int z) {
             bottom.merge(BlockPos3i.of(x, 0, z), y, Math::min);
+        }
+
+        /** Copied air below a floor must not dig away the ground it just landed on. */
+        public boolean clears(int x, int y, int z) {
+            return y >= bottom.getOrDefault(BlockPos3i.of(x, 0, z), Integer.MAX_VALUE);
         }
 
         /** Follow the surface down from air or up through solid terrain. A void column provides no support. */
