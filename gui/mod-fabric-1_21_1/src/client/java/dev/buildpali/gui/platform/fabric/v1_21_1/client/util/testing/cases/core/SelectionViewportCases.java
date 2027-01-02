@@ -541,14 +541,22 @@ public final class SelectionViewportCases {
             {"surface", "surface()"}, {"far", "near(dirt,3)&!dirt"}, {"state", "grass_block[snowy=false]"},
             {"biome", "biome(" + "%s" + ")&solid()"}, {"expression", "expr(y%3==0 && is('air',0,1,0))"}, {"light", "brightness(15..15,sky)"}}) {
             CASES.add(new Case("selection.filter_as_in_the_world_" + one[0], 94,
-                () -> {},
+                () -> {   // a ground of its own: the place hangs in the air
+                    BlockPos r = regionMin(94);
+                    for (Object[] part : new Object[][]{{r.add(-9, -24, -9), r.add(22, -3, 22), "stone"},
+                        {r.add(-9, -2, -9), r.add(22, -1, 10), "dirt"}, {r.add(-4, 0, -4), r.add(15, 0, 10), "grass_block"}}) {
+                        GuiEditorPackets.selectPos(1, (BlockPos) part[0]);
+                        GuiEditorPackets.selectPos(2, (BlockPos) part[1]);
+                        GuiEditorPackets.op("set", (String) part[2]);
+                    }
+                },
                 () -> {
                     BlockPos r = regionMin(94);
                     GuiEditorPackets.selectPos(1, r.add(-9, -24, -9));
                     GuiEditorPackets.selectPos(2, r.add(22, 12, 22));
                     GuiEditorPackets.selFilter(filterMask(one[1]));
                 },
-                () -> filteredAsInTheWorld(filterMask(one[1]), regionMin(94).add(-9, -24, -9), regionMin(94).add(22, 12, 22)), 0));
+                () -> filteredAsInTheWorld(filterMask(one[1]), regionMin(94).add(-9, -24, -9), regionMin(94).add(22, 12, 22)), 3));
         }
 
         // 붓 선택 — Axiom 의 Freehand Select. 돌 바닥 위를 두 번 찍어(첫 번째는 새로, 두 번째는 더하기)
