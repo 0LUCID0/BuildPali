@@ -1113,7 +1113,6 @@ Regression tests for core logic shape maze behavior.
 
 ## core/mod-fabric-1_21_1
 
-- `LICENSE.txt` — License text shipped inside the module's jar.
 - `README.md` — BuildPali Core
 - `build.gradle.kts` — Builds the core Fabric 1.21.1 mod (commands, editing engine, networking) and the run tasks that start every module together.
 - `gradle.properties` — ===== BuildPali Core Fabric 1.21.1 (Module Properties) ===== NOTE: minecraft_version, yarn_mappings, loader_version, fabric_version are inherited from root gradle.properties (SSOT)
