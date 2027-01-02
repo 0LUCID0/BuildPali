@@ -279,6 +279,11 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
         bulkHelper.finishSectionColumn();
     }
 
+    /** {@link #prefetch} for an edit that reads along {@code line} (x, y, z under 8 blocks apart), {@code reach} to each side. */
+    public void prefetchAlong(List<double[]> line, int reach) {
+        chunkHelper.prefetchAlong(line, reach);
+    }
+
     @Override
     public void prefetch(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
         chunkHelper.prefetch(minX, minY, minZ, maxX, maxY, maxZ, true);

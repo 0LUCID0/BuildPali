@@ -39,7 +39,8 @@ public final class GenPathCommandHandler {
         path.then(CommandManager.literal("list").executes(CurveCommandHandler::executeCurveList));
         path.then(CommandManager.literal("clear").executes(CurveCommandHandler::executeCurveClear));
 
-        // /bp generate path line <pattern> [tension] [thickness] [points=...]: a Catmull-Rom curve through the points
+        // /bp generate path line <pattern> [tension] [thickness] [width=] [ground=] [smooth=] [points=...] [mask=]: a Catmull-Rom curve
+        // through the points, round or (with a width) flat
         path.then(CommandManager.literal("line")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "path line"))
             // each positional child goes in before its node's options slot: the slot reads the rest of the line,
@@ -47,11 +48,11 @@ public final class GenPathCommandHandler {
             .then(OptionsArgument.attach(CommandManager.argument("pattern", PatternArgumentType.pattern())
                     .then(OptionsArgument.attach(CommandManager.argument("tension", RatioArgumentType.ratio())
                             .then(OptionsArgument.attach(CommandManager.argument("thickness", IntegerArgumentType.integer(0, 16)),
-                                PATH_OPTIONS, (ctx, o) -> CurveCommandHandler.executeCurveRun(ctx,
+                                PathLineBuilder.OPTIONS, (ctx, o) -> CurveCommandHandler.executeCurveRun(ctx,
                                     RatioArgumentType.getRatio(ctx, "tension"), IntegerArgumentType.getInteger(ctx, "thickness"), o))),
-                        PATH_OPTIONS, (ctx, o) -> CurveCommandHandler.executeCurveRun(ctx,
+                        PathLineBuilder.OPTIONS, (ctx, o) -> CurveCommandHandler.executeCurveRun(ctx,
                             RatioArgumentType.getRatio(ctx, "tension"), 0, o))),
-                    PATH_OPTIONS, (ctx, o) -> CurveCommandHandler.executeCurveRun(ctx, 0.5, 0, o))));
+                    PathLineBuilder.OPTIONS, (ctx, o) -> CurveCommandHandler.executeCurveRun(ctx, 0.5, 0, o))));
 
         // /bp generate path surface <smart|flat|bezier|catmull> <pattern> [thickness] [points=...]: a surface over them
         path.then(CommandManager.literal("surface")

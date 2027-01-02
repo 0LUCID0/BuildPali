@@ -87,6 +87,7 @@
 | [`docs/guides/reference/SERVER_CONFIG_REFERENCE.md`](guides/reference/SERVER_CONFIG_REFERENCE.md) · [`FAQ.md`](guides/reference/FAQ.md) | `config/buildpali-core.json` 및 `/bp system configuration` 전체 키 레퍼런스와 통합 FAQ |
 | [`docs/guides/reference/DEVELOPER_API_GUIDE.md`](guides/reference/DEVELOPER_API_GUIDE.md) · [`CONTRIBUTING_GUIDE.md`](guides/reference/CONTRIBUTING_GUIDE.md) · [`CONTRIBUTING.md`](../CONTRIBUTING.md) | `:api`(MIT) 애드온 개발자 API 가이드와 기여자 가이드라인 (영문 대응: `docs/en/reference/`) |
 | [`docs/en/reference/COMMANDS.md`](en/reference/COMMANDS.md) | (생성됨, 손대지 않음) `./gradlew commandRef`가 `command-tree.txt`와 `en_us.json`으로 생성하는 영문 전체 명령 참조표 |
+| [`README.md`](../README.md) · [`README.en.md`](../README.en.md) | 깃허브 첫 화면(한국어·영어). 모드를 쓰려는 사람이 무엇을 할 수 있고 어떻게 시작하는지. 개발 내용은 `CONTRIBUTING.md`에 둠 |
 | [`api/README.md`](../api/README.md) · [`core/README.md`](../core/README.md) · [`gui/README.md`](../gui/README.md) · [`terrain/README.md`](../terrain/README.md) · [`3dio/README.md`](../3dio/README.md) · [`ai/README.md`](../ai/README.md) | 각 Gradle 모듈의 패키지 지도와 모듈 경계 |
 
 ## 4. 그 밖의 문서

@@ -22,6 +22,13 @@ Thank you for your interest in contributing to **BuildPali**! Whether you are fi
 .\gradlew.bat commandRef fileMap
 ```
 
+Preview the docs site (Python):
+
+```powershell
+pip install mkdocs-material
+mkdocs serve
+```
+
 ---
 
 ## Non-Negotiable Repository Rules

@@ -473,14 +473,22 @@ public final class PatternFunctions {
         else if ("y".equals(core)) axis = GradientPattern.Axis.Y;
         else if ("z".equals(core)) axis = GradientPattern.Axis.Z;
         else if ("radial".equals(core) || "r".equals(core)) axis = GradientPattern.Axis.RADIAL;
+        else if ("path".equals(core)) {
+            if (!(r instanceof PatternParser.PathResolver)) {
+                throw new InputException("msg.parse.pattern.gradient_path_only",
+                    "gradient(path,...) runs along a path: use it with /bp generate path line — " + token, "text", token);
+            }
+            axis = GradientPattern.Axis.PATH;
+        }
         else {
             throw new InputException("msg.parse.pattern.gradient_axis_x_y_z_radial_y_high_low",
-                "Gradient axis must be x, y, z, radial, line(...), or sphere(...) — " + token, "text", token);
+                "Gradient axis must be x, y, z, radial, line(...), sphere(...), or path — " + token, "text", token);
         }
 
         Pattern[] stops = parseList(a.subList(1, a.size()), r);
 
         Double from = opt.containsKey("from") ? MaskFunctions.doubleArg(opt.get("from"), token) : null;
+        if (axis == GradientPattern.Axis.PATH && from != null) throw usage("gradient", token);
         Double to = opt.containsKey("to") ? MaskFunctions.doubleArg(opt.get("to"), token) : null;
         if ((from == null) != (to == null)) {
             throw new InputException("msg.parse.pattern.gradient_range_needs_both_ends",
@@ -511,7 +519,8 @@ public final class PatternFunctions {
             else throw usage("gradient", token);
         }
 
-        return new GradientPattern(axis, reversed, stops, dither, blend, from, to, p1, p2, curve, cut);
+        return new GradientPattern(axis, reversed, stops, dither, blend, from, to, p1, p2, curve, cut,
+            axis == GradientPattern.Axis.PATH ? (PatternParser.PathResolver) r : null);
     }
 
     private static Pattern[] parseList(List<String> args, PatternParser.BlockResolver r) {

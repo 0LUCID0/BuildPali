@@ -15,15 +15,12 @@ import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.EditLimits;
 import dev.buildpali.core.logic.edit.operation.BatchQueueImpl;
-import dev.buildpali.core.logic.edit.operation.HistoryAwareBatchQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.BlockCountEstimator;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandExecutionHelper;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.JobFootprint;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
-import dev.buildpali.core.logic.command.RateEstimator;
-import dev.buildpali.core.platform.fabric.v1_21_1.concurrency.FabricScheduler;
 import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
@@ -33,12 +30,10 @@ import net.minecraft.server.world.ServerWorld;
 
 import java.util.Arrays;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import dev.buildpali.api.region.Region;
@@ -48,12 +43,12 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushExtras;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBindings;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Placement;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.ServerPreflightManager;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PlayerOutput;
 import dev.buildpali.core.logic.edit.PlayerEditState;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService;
 import java.util.Random;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BooleanSupplier;
+import java.util.function.IntConsumer;
 import java.util.function.LongSupplier;
 import java.util.regex.Pattern;
 
@@ -67,9 +62,41 @@ public final class ShapeCommandExecutor {
     /** Trailing shape words ({@code height=}, {@code dir=}, {@code scale=}) that come after the x y z of a shape line. */
     private static final Pattern SHAPE_WORDS_TAIL = Pattern.compile("(\\s+(?:height|dir|scale|seed)=\\S+)+$");
 
-    private static final AtomicLong SESSION_SEQUENCE = new AtomicLong();
-
     private ShapeCommandExecutor() {}
+
+    /** An edit worked out by code instead of an engine command line. It runs on the job's own thread, not the server's. */
+    @FunctionalInterface
+    public interface Work {
+        /**
+         * @param cancelled whether the job was cancelled: nothing may be handed over any more
+         * @param total     told how many blocks it will write, for the progress shown
+         * @return its result once the session is committed
+         */
+        CompletableFuture<CommandResult> run(AsyncEditSession session, WorldAccess world, BooleanSupplier cancelled,
+                                             IntConsumer total);
+    }
+
+    /**
+     * Takes earlier edits back by {@code work} as the player's next job, like an undo: after every edit asked for
+     * before it and before any asked for later, with its progress, cancelling and land protection, and without the
+     * limits of a group. {@code name} is what the job is called.
+     */
+    public static int takeBack(ServerCommandSource source, String name, Work work) {
+        ServerPlayerEntity player = source.getPlayer();
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+        IssuedSelection issued = IssuedSelection.capture(BuildPaliCoreFabricMod.getPlayerSelection(playerId), null);
+        var selectionBefore = UnifiedHistoryService.snapshot(playerId);
+        BlockPos3i issuedPos = Placement.resolve(player);
+        ServerWorld world = source.getWorld();
+        PlayerWorkQueue workQueue = PlayerWorkQueue.getOrCreate(playerId);
+        HeldResult held = HeldResult.startOf(source);
+        workQueue.startJob(JobFootprint.UNKNOWN, name, -1, slot -> {
+            UnifiedHistoryService.jobStarting(playerId, selectionBefore);
+            executeAsync(source, player, world, playerId, name, null, work, slot, issued, issuedPos, workQueue, null, held);
+        });
+        return Command.SINGLE_SUCCESS;
+    }
 
     public static int execute(CommandContext<ServerCommandSource> ctx, String command) {
         return executePrepared(ctx, command, null, null, null);
@@ -155,7 +182,7 @@ public final class ShapeCommandExecutor {
             HeldResult held = HeldResult.startOf(source);   // /execute store gets the blocks changed, once they are
             workQueue.startJob(footprint, word, volume, slot -> {
                 UnifiedHistoryService.jobStarting(playerId, selectionBefore);
-                executeAsync(source, player, world, playerId, finalCmd, finalCoords, slot,
+                executeAsync(source, player, world, playerId, finalCmd, finalCoords, null, slot,
                     issued, issuedPos, workQueue, onComplete, held);
             });
 
@@ -174,6 +201,7 @@ public final class ShapeCommandExecutor {
             String playerId,
             String command,
             int[] coords,
+            Work work,
             PlayerWorkQueue.Slot slot,
             IssuedSelection issued,
             BlockPos3i issuedPos,
@@ -183,56 +211,30 @@ public final class ShapeCommandExecutor {
 
         CompletableFuture.runAsync(() -> {
             final long startTime = System.currentTimeMillis();
-            // numbered: two quick jobs started in the same millisecond had one id (and one entry in the job list)
-            String sessionId = "shape-" + SESSION_SEQUENCE.incrementAndGet() + "-" + System.currentTimeMillis() + "-" + player.getName().getString();
+
+            String sessionId = EditJob.newId(player);
 
             LOGGER.debug("Command: " + command);
             LOGGER.debug("Player: " + player.getName().getString());
 
             try {
-                Scheduler scheduler = new FabricScheduler(source.getServer());
-                WorldAccess worldAccess = FabricWorldAccess.forPlayer(world, player.getUuidAsString());
-
-                HistoryService historyService = CommandServices.getHistoryService();
-                BatchQueue batchQueue = createBatchQueue(scheduler, worldAccess, historyService);
-
-                int tickBudgetInitial = BuildPaliConfig.tickTimeBudgetMs(CommandServices.getConfigSupplier());
-                int fallbackBpsInit = Math.max(1, tickBudgetInitial * 40000);
-
-                final RateEstimator jobEstimator = new RateEstimator();
-                batchQueue.setRateLimit(fallbackBpsInit);
-                // what the job has put in the world, whichever way (batches, or an undo's writes)
-                final LongSupplier placed = worldAccess instanceof FabricWorldAccess fwa ? fwa::placedCount
-                    : () -> batchQueue instanceof BatchQueueImpl q ? q.getBlocksWritten() : 0L;
-
                 int sp = command.indexOf(' ');
                 String jobName = sp >= 0 ? command.substring(0, sp) : command;
-                scheduler.runSync(() -> workQueue.registerJob(sessionId, jobName));
-
-                final AtomicBoolean isRunning = new AtomicBoolean(true);
-                final AtomicBoolean isCancelled = new AtomicBoolean(false);
-                final AtomicBoolean isPaused = new AtomicBoolean(false);
-                final AtomicInteger totalBlocksRef = new AtomicInteger(0);
-
-                workQueue.registerCancellationFlag(sessionId, isCancelled);
-                workQueue.registerPauseFlag(sessionId, isPaused);
-                workQueue.registerBatchQueue(sessionId, batchQueue);
-
-                // now, not as a server task: a quick job's end (run at a tick's end) came before it, "started" after "done"
-                PlayerOutput.progress(player, BuildPaliCoreFabricMod.msg("actionbar.start", "job", jobName), false);
-
-                final AtomicBoolean wasPausedRef = new AtomicBoolean(false);
-                final AtomicReference<ScheduledFuture<?>> speedFutureRef = new AtomicReference<>();
-
-                ScheduledExecutorService sharedScheduler = CommandServices.getSharedScheduler();
-                speedFutureRef.set(ShapeProgressCoordinator.scheduleSpeedFuture(sharedScheduler, batchQueue, placed, isRunning,
-                        isCancelled, isPaused, wasPausedRef, jobEstimator, tickBudgetInitial, fallbackBpsInit,
-                        scheduler, player, workQueue, sessionId, jobName, totalBlocksRef));
+                EditJob job = EditJob.start(source, player, world, workQueue, slot::release, sessionId, null, jobName);
+                FabricWorldAccess worldAccess = job.world;
+                BatchQueue batchQueue = job.queue;
+                Scheduler scheduler = job.scheduler;
+                // what the job has put in the world, whichever way (batches, or an undo's writes)
+                final LongSupplier placed = worldAccess::placedCount;
+                final AtomicBoolean isRunning = job.isRunning;
+                final AtomicBoolean isCancelled = job.isCancelled;
+                final AtomicInteger totalBlocksRef = job.total;
+                final AtomicReference<ScheduledFuture<?>> speedFutureRef = job.speed;
 
                 AsyncEditSession session = new AsyncEditSession(playerId, batchQueue)
-                    .setBlockLimit(EditLimits.of(source).maxBlocksPerEdit());
+                    .setBlockLimit(work != null ? Integer.MAX_VALUE : EditLimits.of(source).maxBlocksPerEdit());
                 // FastAsyncWorldEdit's //gtransform: each write moved (about where the command places)
-                var gtransform = BrushExtras.globalTransform(playerId);
+                var gtransform = work != null ? null : BrushExtras.globalTransform(playerId);
                 if (gtransform != null) {
                     Random random = new Random();
                     session.setWriteTransform(p -> gtransform.apply(issuedPos, p, random));
@@ -259,7 +261,7 @@ public final class ShapeCommandExecutor {
 
                 // the box it was issued on (the live one may be the next command's by now); an undo or redo: the
                 // blocks of the edits it goes over, which were counted as the selection's volume
-                int estimatedBlocks = historyBlocks(histSvc, playerId, resolvedCommand);
+                int estimatedBlocks = work != null ? 0 : historyBlocks(histSvc, playerId, resolvedCommand);
                 if (estimatedBlocks < 0) estimatedBlocks = BlockCountEstimator.estimate(resolvedCommand, issued.pos1(), issued.pos2());
                 totalBlocksRef.set(estimatedBlocks);
 
@@ -303,7 +305,8 @@ public final class ShapeCommandExecutor {
                 @SuppressWarnings("deprecation")
                 CompletableFuture<CommandResult> executionFuture;
                 try {
-                    executionFuture = commands.execute("/bp " + cmdWithCoords);
+                    executionFuture = work != null ? work.run(session, worldAccess, isCancelled::get, totalBlocksRef::set)
+                        : commands.execute("/bp " + cmdWithCoords);
                 } finally {
                     ExpressionBudget.end();
                 }
@@ -353,7 +356,7 @@ public final class ShapeCommandExecutor {
                             // by now may be the next command's (flora on 40 columns said 550). The job
                             // counts what it put in the world (an undo's writes too: it said the box's size).
                             long wrote = placed.getAsLong();
-                            long skipped = worldAccess instanceof FabricWorldAccess fwa ? fwa.getProtectionSkippedCount() : 0L;
+                            long skipped = worldAccess.getProtectionSkippedCount();
                             if (wrote > 0) totalBlocksRef.set((int) Math.min(Integer.MAX_VALUE, wrote));
                             else if (histSvc instanceof HistoryServiceImpl kept && isHistoryMove(resolvedCommand)) {
                                 // the entities or biome cells of the step, or nothing: it said the edit's size
@@ -361,7 +364,7 @@ public final class ShapeCommandExecutor {
                             }
                             ShapeProgressCoordinator.handleSuccess(source, player, workQueue, slot::release, sessionId,
                                 isRunning, isCancelled, speedFutureRef, scheduler, jobName,
-                                totalBlocksRef, startTime, skipped, commands.generatedSeedUsed());
+                                totalBlocksRef, startTime, skipped, commands.generatedSeedUsed(), null);
                             // a note on what the command did (an undo that left other players' blocks)
                             for (var note = result; note != null && note.getKey() != null && player != null; note = note.getAlso()) {
                                 player.sendMessage(BuildPaliCoreFabricMod.msg(note.getKey(), note.getArgs()), false);
@@ -508,13 +511,6 @@ public final class ShapeCommandExecutor {
                 } catch (Exception ignored) {}
             }
         }
-    }
-
-    private static BatchQueue createBatchQueue(Scheduler scheduler, WorldAccess worldAccess, HistoryService historyService) {
-        BatchQueueImpl queue = historyService != null
-            ? new HistoryAwareBatchQueue(scheduler, worldAccess, historyService, true)
-            : new BatchQueueImpl(scheduler, worldAccess);
-        return withTickBudget(queue);
     }
 
     /** Appends {@code x y z} coordinates to a prepared shape command while keeping {@code maze} options ahead of its aim point. */

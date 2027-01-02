@@ -73,12 +73,16 @@
 
 ## docs/assets/images
 
-- `cli-gui-symmetry.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
-- `command-anatomy.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
-- `edit-near-brush.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
-- `gui-5zone-map.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
-- `mask-pattern-pipeline.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
-- `object-entity-flow.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
+- `cli-gui-symmetry.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
+- `command-anatomy.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
+- `edit-near-brush.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
+- `gui-5zone-map.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
+- `lang-en-on.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
+- `lang-en.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
+- `lang-ko-on.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
+- `lang-ko.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
+- `mask-pattern-pipeline.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
+- `object-entity-flow.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
 - `panel-entity-full-light.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `panel-entity-full.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `panel-maze-full-light.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.

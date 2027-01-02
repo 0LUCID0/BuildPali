@@ -18,6 +18,8 @@ import com.mojang.brigadier.tree.CommandNode;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.expression.DeformExpression;
 import dev.buildpali.core.logic.expression.ExpressionParser;
 import dev.buildpali.api.world.impl.SimpleBlock;
@@ -305,10 +307,16 @@ class GivenCommandsTest {
         }
     }
 
+    /** Blocks by name, and a path, so that gradient(path,...) is read as generate path line reads it. */
+    private static final PatternParser.PathResolver ALONG_A_PATH = new PatternParser.PathResolver() {
+        @Override public Block resolve(String name) { return new SimpleBlock(name); }
+        @Override public double along(BlockPos3i pos) { return 0; }
+    };
+
     private static void checkValue(String value, boolean mask, List<String> bad) {
         try {
             if (mask) MaskParser.parse(value);
-            else PatternParser.parse(value, SimpleBlock::new);
+            else PatternParser.parse(value, ALONG_A_PATH);
         } catch (RuntimeException e) {
             bad.add((mask ? "mask " : "pattern ") + value + ": " + e.getMessage());
         }

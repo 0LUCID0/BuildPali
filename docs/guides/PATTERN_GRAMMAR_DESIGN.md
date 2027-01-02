@@ -89,7 +89,7 @@ BP의 인자 변수(`/bp custom arguments add`, `$name`)는 이름 붙인 값을
 | 비율 | `weight(n, p)` | 상대 비율로 섞기(기본 1) | `50%stone`, `stone:3` | ✓ (정규형) |
 | 흩기·층 | `scatter(밀도, 패턴)`, `surfacelayer(깊이, 패턴)` | 일부 칸에만 / 표면 위 N층 | `#scatter[0.3](stone)`, `%2%stone` | ✓ (BP 추가) |
 | 흩기 | `spaced(거리, 패턴)`, `spaced2d(거리, 패턴)` | 서로 거리보다 가깝지 않게 흩뿌리기(입체 / 가로만) | 없음 | ✓ (BP 추가) |
-| 그라데이션 | `gradient(축, 패턴..., from=, to=, dither=, blend=, curve=, cut=)` | 축(x·y·z·radial·line(...)·sphere(...))을 따라 섞기. `dither=`는 섞는 방식(`none`·`blue`·`bayer`), `blend=`은 섞이는 폭(`0.3`) | `#gradient`, `#grad` | ✓ (BP 추가) |
+| 그라데이션 | `gradient(축, 패턴..., from=, to=, dither=, blend=, curve=, cut=)` | 축(x·y·z·radial·line(...)·sphere(...), 길을 놓을 때는 path)을 따라 섞기. `dither=`는 섞는 방식(`none`·`blue`·`bayer`), `blend=`은 섞이는 폭(`0.3`) | `#gradient`, `#grad` | ✓ (BP 추가) |
 | 높이 | `height(범위, 패턴, ...)` | 높이 구간마다 다른 패턴(양 끝 포함, 구간 밖은 그대로) | 없음(`edit layers`를 대신함) | ✓ (BP 추가) |
 | 고르기 | `pick(p, ...)` | 목록에서 하나를 골라 편집 전체에 쓰기 | | ✓ |
 | 고르기 | `exact(p, ...)` | 비율대로 정확한 칸 수를 무작위 자리에([CMD-PAT-14](../spec/USER_OPERATIONS.md)) | | ✓ |

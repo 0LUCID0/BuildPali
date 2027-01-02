@@ -28,6 +28,12 @@ public final class BlockForms {
         return form(full, STAIRS);
     }
 
+    /** The slab or stairs {@code form} as it stands where {@code there} was: in water it holds the water. */
+    static Block inPlaceOf(Block form, Block there) {
+        boolean wet = there != null && (there.getId().endsWith(":water") || "true".equals(there.getProperties().get("waterlogged")));
+        return wet ? form.withProperty("waterlogged", "true") : form;
+    }
+
     private Block form(Block full, String form) {
         if (full == null || full.getDataKey() != null) return null;
         String key = full.getId() + '/' + form;
