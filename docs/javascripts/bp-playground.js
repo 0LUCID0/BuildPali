@@ -1,6 +1,7 @@
 // Faithful 60fps web port of BuildPali's ImGuiToolsetLauncher (real icons16 sprites, spring sibling parting, iOS drag jiggle, inline folder drawer, merge/promote gestures) paired with a live 1:1 /bp CLI mirror.
 (function () {
   const DRAG_THRESHOLD_PX = 5;
+  const ICON_BASE = new URL("../assets/icons16/", document.currentScript.src).href;
 
   const TOOL_CATALOG = {
     "panel.sel.mode.box": { name: { ko: "상자 선택", en: "Box" }, icon: "marquee", cmd: "/bp selection pos1 ~-10 ~ ~-10\n/bp selection pos2 ~10 ~18 ~10", group: "select", hint: "/bp selection wand mode" },
@@ -182,15 +183,6 @@
     },
   };
 
-  function resolveIconBase() {
-    const logo = document.querySelector(".md-header__button.md-logo img");
-    if (logo && logo.getAttribute("src")) {
-      const abs = new URL(logo.getAttribute("src"), window.location.href).href;
-      return abs.replace(/logo\.svg(\?.*)?$/i, "icons16/");
-    }
-    return "/BuildPali/assets/icons16/";
-  }
-
   function escHtml(s) {
     return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
@@ -226,7 +218,7 @@
 
     const lang = host.dataset.lang === "en" ? "en" : "ko";
     const t = COPY[lang];
-    const iconBase = resolveIconBase();
+    const iconBase = ICON_BASE;
     const uid = Math.random().toString(36).slice(2, 7);
 
     let entries = defaultEntries();
