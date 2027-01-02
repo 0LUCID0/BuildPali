@@ -38,7 +38,7 @@ final class LayoutStates {
 
     private LayoutStates() {}
 
-    private static final int LEFT = 170, RIGHT = 170;
+    private static final int LEFT = 170, RIGHT = 170, NARROWEST = 130;
     private static final ClientPermissionStore.Snapshot PERMISSIONS_WERE = ClientPermissionStore.snapshot();
 
     static List<Target> all() {
@@ -71,7 +71,26 @@ final class LayoutStates {
         right(out, "clipboard-empty", EditorScreenId.CLIPBOARD, scr -> { });
         right(out, "clipboard-empty-selected", EditorScreenId.CLIPBOARD, scr -> select());
         right(out, "clipboard-filled", EditorScreenId.CLIPBOARD, scr -> ClipboardHistoryStore.set(
-            List.of("12:01:22\t5\t4\t5\t96", "12:03:40\t64\t32\t64\t131072", "12:09:05\t512\t256\t512\t67108864"), 1));
+            List.of("12:01:22\t5\t4\t5\t96", "12:03:40\t64\t32\t64\t131072", "12:09:05\t512\t256\t512\t67108864"), 1, List.of(), -1));
+        right(out, "clipboard-received", EditorScreenId.CLIPBOARD, scr -> ClipboardHistoryStore.set(
+            List.of("12:01:22\t5\t4\t5\t96"), -1,
+            List.of("12:09:05\t512\t256\t512\t67108864\tSixteenLetters16", "12:03:40\t5\t4\t5\t96\tAlex"), 0));
+        left(out, "copy-options", scr -> { select(); EditorState.get().setEntityMode("decor"); });
+        left(out, "copy-options-no-tool", scr -> { select(); EditorState.get().activeTool = ""; });
+        left(out, "paste-options", scr -> { EditorState.get().activeTool = "paste_place"; EditorState.get().clipboardPreviewActive = true; });
+        // the same at the narrowest dock
+        left(out, "copy-options-narrow", scr -> { select(); EditorState.get().setEntityMode("decor"); scr.setLeftDockWidth(NARROWEST); });
+        left(out, "paste-options-narrow", scr -> {
+            EditorState.get().activeTool = "paste_place";
+            EditorState.get().clipboardPreviewActive = true;
+            scr.setLeftDockWidth(NARROWEST);
+        });
+        right(out, "clipboard-received-narrow", EditorScreenId.CLIPBOARD, scr -> {
+            ClipboardHistoryStore.set(List.of("12:01:22\t64\t32\t64\t131072"), -1,
+                List.of("12:09:05\t512\t256\t512\t67108864\tSixteenLetters16"), 0);
+            scr.setRightDockWidth(NARROWEST);
+        });
+        left(out, "paste-options-empty", scr -> EditorState.get().activeTool = "paste_place");
         right(out, "history-empty", EditorScreenId.HISTORY, scr -> { });
         right(out, "history-filled", EditorScreenId.HISTORY, scr -> { history(); commands(); });
         right(out, "history-all", EditorScreenId.HISTORY, scr -> {
@@ -296,7 +315,9 @@ final class LayoutStates {
         st.hasSelection = false;
         theme(EditorStyle.DARK);
         SchematicListStore.setEntries(List.of());
-        ClipboardHistoryStore.set(List.of(), 0);
+        ClipboardHistoryStore.set(List.of(), -1, List.of(), -1);
+        st.setEntityMode("off");
+        st.clipboardPreviewActive = false;
         HistoryListStore.set(List.of(), 0);
         JobListStore.set(List.of(), 0, 2000);
         GuiEditorPackets.clearCommandLog();

@@ -86,7 +86,7 @@ final class HarnessRegistry {
         "schem.browser_thumbnail", "schem.rich_thumbnail", "tool.paste_place_click", "clip.history_modal",
         "settings.ai_provider_key", "settings.pages_apply", "creative.hotbar_history", "tools.click_replace",
         "tools.sculpt_mode", "tools.sculpt_keeps_states", "settings.survives_resize", "ui.modals_follow_resize", "ui.responsive_and_viewport_bar", "ui.palette_fits_small_screen", "ui.statusbar_fits_small_screen",
-        "brush.stroke_follows_ground", "gizmo.ring_rotate", "viewport.cursor_ray_on_cursor", "jobs.monitor_live"
+        "brush.stroke_follows_ground", "gizmo.ring_rotate", "viewport.cursor_ray_on_cursor", "jobs.monitor_live", "jobs.cancel_takes_back"
     };
 
     /** A case's level. */
@@ -132,6 +132,8 @@ final class HarnessRegistry {
         "clipboard.apply_center",
         "clipboard.slots_rotate_axis_flip_paste_opts",
         "clipboard.paste_where_i_stood",
+        "clipboard.paste_needs_a_preview",
+        "clipboard.stored_panel", "clipboard.mask_and_fill",
         "gizmo.extrude_out",
         "gizmo.extrude_carve",
         "gizmo.drag_move_negative",
@@ -215,6 +217,14 @@ final class HarnessRegistry {
         "mask.tags_in_edit_and_palette",
         "selection.lasso_triangle",
         "selection.filter_mask",
+        "selection.filter_as_in_the_world_block",
+        "selection.filter_as_in_the_world_neighbour",
+        "selection.filter_as_in_the_world_surface",
+        "selection.filter_as_in_the_world_far",
+        "selection.filter_as_in_the_world_state",
+        "selection.filter_as_in_the_world_biome",
+        "selection.filter_as_in_the_world_expression",
+        "selection.filter_as_in_the_world_light",
         "history.timeline_jump",
         "annotations.pin_and_draw",
         "palette.pick_block",
@@ -385,7 +395,7 @@ final class HarnessRegistry {
 
         "viewport.cursor_ray_on_cursor",
         "util.pregen",
-        "jobs.monitor_live",
+        "jobs.monitor_live", "jobs.cancel_takes_back",
         "edit.busy_tick_budget",
         "edit.client_update_pacing",
     };

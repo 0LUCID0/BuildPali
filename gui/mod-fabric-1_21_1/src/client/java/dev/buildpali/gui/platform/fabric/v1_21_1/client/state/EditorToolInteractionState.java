@@ -127,27 +127,20 @@ public class EditorToolInteractionState extends EditorSelectionState {
     /** 3-state entity carry filter for clipboard and selection edits: "off", "decor", or "all". */
     public String entityMode = "off";
 
+    /** Only the blocks it matches go with a copy and a cut; blank for all. */
+    public String copyMask = "";
+    /** What a cut leaves behind, a pattern; blank for air. */
+    public String cutFill = "";
+
     public String effectiveEntityMode() {
         return ("decor".equals(entityMode) || "all".equals(entityMode)) ? entityMode : "off";
-    }
-
-    /** True when clipboard/selection operations should carry entities ("decor" or "all"). */
-    public boolean includesEntities() {
-        return !"off".equals(effectiveEntityMode());
     }
 
     public void setEntityMode(String mode) {
         this.entityMode = ("decor".equals(mode) || "all".equals(mode)) ? mode : "off";
     }
 
-    /** Toggles entity inclusion without creating a second independent boolean source of truth. */
-    public void setIncludeEntities(boolean include) {
-        if (!include) {
-            this.entityMode = "off";
-        } else if ("off".equals(effectiveEntityMode())) {
-            this.entityMode = "all";
-        }
-    }
+
     /** Mirrors the server's per-player physics setting (default off, Axiom-style). */
     public boolean physicsEnabled = false;
     public int clipboardW = 0, clipboardH = 0, clipboardD = 0;

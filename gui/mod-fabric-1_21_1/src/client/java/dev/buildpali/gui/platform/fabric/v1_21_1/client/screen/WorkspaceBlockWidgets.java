@@ -129,8 +129,8 @@ final class WorkspaceBlockWidgets {
             default -> "buildpali.edit";
         };
         String hint = switch (id) {
-            case COPY -> "/bp clipboard copy";
-            case CUT -> "/bp clipboard cut";
+            case COPY -> "/bp clipboard copy" + ClipboardCommandHelper.copyOptions(false);
+            case CUT -> "/bp clipboard cut" + ClipboardCommandHelper.copyOptions(true);
             case PASTE -> "/bp clipboard paste";
             case CLEAR_SELECTION -> "/bp selection clear";
             case FILL -> "/bp edit set " + CurrentMaterial.get();

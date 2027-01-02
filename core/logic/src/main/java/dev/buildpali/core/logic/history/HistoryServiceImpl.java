@@ -102,7 +102,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
     // ── Per-source tree state ──────────────────────────────────────────────
     private static final class CompoundSession {
         final String description;
-        final List<ChangeSet> items = new ArrayList<>();
+        final List<Node> items = new ArrayList<>();
 
         CompoundSession(String description) {
             this.description = description;
@@ -363,7 +363,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
     /** Adds what was made as the newest step, or to the compound that is open; whether it is a step of its own. */
     private boolean addStep(SourceHistory h, ChangeSet changeSet) {
         if (!h.activeCompounds.isEmpty()) {
-            h.activeCompounds.peek().items.add(changeSet);
+            h.activeCompounds.peek().items.add(new Node(changeSet, null));
             return false;
         }
         Node newNode = new Node(changeSet, h.cursor);
@@ -413,8 +413,9 @@ public class HistoryServiceImpl implements BranchHistoryService {
         CompoundSession session = h.activeCompounds.pop();
         try {
             if (session.items.isEmpty()) return false;
-            return addStep(h, session.items.size() == 1 ? session.items.get(0)
-                : new CompoundChangeSet(session.description, h.id, session.items));
+            List<ChangeSet> made = new ArrayList<>();
+            for (Node n : session.items) made.add(n.changeSet);
+            return addStep(h, made.size() == 1 ? made.get(0) : new CompoundChangeSet(session.description, h.id, made));
         } finally {
             reach.closed(h.id);
         }
@@ -433,6 +434,56 @@ public class HistoryServiceImpl implements BranchHistoryService {
             }
             return false;
         });
+    }
+
+    /** What a compound held that is not to become a step: for {@link #takeBack}. */
+    public static final class Dropped {
+        private final List<Node> items;
+
+        private Dropped(List<Node> items) {
+            this.items = items;
+        }
+    }
+
+    /** As {@link #cancelCompound}, with what the compound held; null when that was nothing. */
+    public Dropped dropCompound(String sourceId) {
+        SourceHistory h = histories.get(sourceId);
+        if (h == null) return null;
+        Dropped[] dropped = {null};
+        h.compoundOpened(-1);
+        h.change(() -> {
+            if (h.activeCompounds.isEmpty()) return false;
+            List<Node> items = h.activeCompounds.pop().items;
+            reach.closed(sourceId);
+            if (!items.isEmpty()) dropped[0] = new Dropped(items);
+            return false;
+        });
+        return dropped[0];
+    }
+
+    /**
+     * Undoes edits of {@code sourceId} that never became a step, like an undo: the cells other sources changed since
+     * stay. Not for the server thread.
+     *
+     * @return how many cells and entities are as before
+     */
+    public int takeBack(String sourceId, Dropped dropped, WorldAccess world) {
+        SourceHistory h = historyFor(sourceId);
+        int[] changed = {0};
+        move(h, () -> {
+            int across = h.lastAcrossOthers, since = h.lastChangedSince, last = h.lastChanged;
+            h.lastChanged = 0;
+            try {
+                for (int i = dropped.items.size() - 1; i >= 0; i--) undoKeepingOthers(sourceId, dropped.items.get(i), world);
+                changed[0] = h.lastChanged;
+            } finally {
+                h.lastAcrossOthers = across;
+                h.lastChangedSince = since;
+                h.lastChanged = last;
+            }
+        });
+        world.flush();
+        return changed[0];
     }
 
     @Override

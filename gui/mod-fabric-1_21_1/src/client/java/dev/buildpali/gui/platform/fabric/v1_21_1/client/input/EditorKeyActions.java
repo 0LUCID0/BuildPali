@@ -7,7 +7,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManag
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostBlockRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.QuickToolRegistry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
@@ -123,9 +122,8 @@ public final class EditorKeyActions {
                 ClipboardCommandHelper.sendCutCommand();
                 return true;
             case "paste":
-                EditorState.get().armPastePlacement();
-                BlockPos anchor = GhostBlockRenderer.pasteAnchor();
-                if (anchor != null) GuiEditorPackets.pasteAt(anchor);
+                // the preview first, as the paste button: a click places it
+                if (!"paste_place".equals(EditorState.get().activeTool)) EditorState.get().armPastePlacement();
                 return true;
             case "pivot_focus":
                 return focusSelection();

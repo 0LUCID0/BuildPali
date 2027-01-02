@@ -6,6 +6,7 @@ import dev.buildpali.api.clipboard.ClipboardMetadata;
 import dev.buildpali.core.logic.clipboard.ClipboardImpl;
 import dev.buildpali.core.logic.clipboard.ClipboardMetadataImpl;
 import dev.buildpali.core.logic.clipboard.ReceivedClipboards;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.StoredClipboards;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.ServerCommandSource;
@@ -26,14 +27,15 @@ public final class ShareClipboardHandler {
         return INBOX.list(playerId);
     }
 
-    /** Takes the shared clipboard at {@code index} (0 = newest) into {@code player}'s active clipboard. */
-    public static boolean takeReceived(ServerPlayerEntity player, int index) {
-        if (player == null) return false;
-        ReceivedClipboards.Entry entry = INBOX.take(player.getUuidAsString(), index);
-        if (entry == null) return false;
-        BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), entry.clipboard());
-        BasicClipboardActionHandler.syncGhost(player);
-        return true;
+    /**
+     * Puts {@code clipboard} from {@code sender} into {@code target}'s inbox and tells them. Decision 18: it never
+     * overwrites the clipboard they have or goes into their own history.
+     */
+    public static void deliver(ServerPlayerEntity target, String sender, Clipboard clipboard) {
+        INBOX.add(target.getUuidAsString(), sender, clipboard);
+        StoredClipboards.send(target);
+        target.sendMessage(BuildPaliCoreFabricMod.msg("msg.clip.share.received", "sender", sender,
+            "count", clipboard.getBlockCount()), false);
     }
 
     /** {@code /bp clipboard received}: lists shared clipboards in the receiver's inbox. */
@@ -46,21 +48,20 @@ public final class ShareClipboardHandler {
         }
         List<ReceivedClipboards.Entry> list = INBOX.list(player.getUuidAsString());
         if (list.isEmpty()) {
-            source.sendFeedback(() -> net.minecraft.text.Text.literal("No received clipboards."), false);
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.clip.received.empty"), false);
             return 1;
         }
-        StringBuilder sb = new StringBuilder("Received clipboards:");
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.clip.received.header"), false);
         for (int i = 0; i < list.size(); i++) {
             ReceivedClipboards.Entry e = list.get(i);
-            sb.append("\n ").append(i + 1).append(". from ").append(e.senderName())
-                .append(" (").append(e.blockCount()).append(" blocks)");
+            int index = i + 1;
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.clip.received.entry",
+                "index", index, "sender", e.senderName(), "count", e.blockCount()), false);
         }
-        String msg = sb.toString();
-        source.sendFeedback(() -> net.minecraft.text.Text.literal(msg), false);
         return 1;
     }
 
-    /** {@code /bp clipboard received <index>}: takes the 1-based entry into the player's active clipboard. */
+    /** {@code /bp clipboard received <index>}: makes the 1-based entry the player's clipboard; the list keeps it. */
     public static int executeTakeReceived(CommandContext<ServerCommandSource> ctx, int oneBasedIndex) {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
@@ -68,11 +69,15 @@ public final class ShareClipboardHandler {
             source.sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
             return 0;
         }
-        if (!takeReceived(player, oneBasedIndex - 1)) {
-            source.sendError(net.minecraft.text.Text.literal("No received clipboard at index " + oneBasedIndex + "."));
+        ReceivedClipboards.Entry entry = INBOX.get(player.getUuidAsString(), oneBasedIndex - 1);
+        if (entry == null) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.clip.received.no_index", "index", oneBasedIndex));
             return 0;
         }
-        source.sendFeedback(() -> net.minecraft.text.Text.literal("Loaded received clipboard #" + oneBasedIndex + "."), false);
+        BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), entry.clipboard());
+        BasicClipboardActionHandler.syncGhost(player);
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.clip.received.loaded",
+            "sender", entry.senderName(), "count", entry.blockCount()), false);
         return 1;
     }
 
@@ -108,13 +113,9 @@ public final class ShareClipboardHandler {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.clip.share.failed"));
             return 0;
         }
-        String targetUuid = target.getUuidAsString();
-        final String senderName = sender.getName().getString();
-        // Decision 18: never overwrite the receiver's active clipboard or push into their own history.
-        INBOX.add(targetUuid, senderName, copy);
+        deliver(target, sender.getName().getString(), copy);
         final int count = copy.getBlockCount();
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.clip.share.sent", "target", targetName, "count", count), false);
-        target.sendMessage(BuildPaliCoreFabricMod.msg("msg.clip.share.received", "sender", senderName, "count", count), false);
         return 1;
     }
 

@@ -41,8 +41,8 @@ class ExactPatternTest {
             }
             return CompletableFuture.completedFuture(new BatchResultImpl(batch.getBatchId(), n, 0, 0, false));
         }
-        @Override public int cancelAllForSource(String sourceId) { return 0; }
-        @Override public int stopAllForSource(String sourceId) { return 0; }
+        @Override public boolean cancel() { return false; }
+        @Override public int stop() { return -1; }
         @Override public boolean cancelBatch(String batchId) { return false; }
         @Override public int getQueueSize() { return 0; }
         @Override public int getActiveCount() { return 0; }

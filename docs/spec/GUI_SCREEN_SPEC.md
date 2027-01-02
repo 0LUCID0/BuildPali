@@ -110,7 +110,8 @@
 | GS-AREA-02 | 초기 좌측 도크에는 재료·도구·도구 옵션이 놓인다. 배치 편집에서 선택 작업도 이곳으로 옮길 수 있으며, 선택이 필요한 버튼은 선택 영역이 있을 때 활성화된다 | 수동 | `EditorWorkspaceLayout`, `ImGuiToolOptionsPanel` |
 | GS-AREA-03 | 뷰포트 위의 상시 버튼 줄은 뷰포트 선택 바 하나뿐이다 | 수동 | `BuildPaliEditorScreen` |
 | GS-AREA-04 | 선택 영역에 하는 동작(채우기, 비우기, 바꾸기, 속 비우기, 벽, 잘라내기, 복사, 붙여넣기, 선택 해제, 더 보기의 애니메이션 다시 짓기와 엔티티 지우기)은 뷰포트 선택 바에 기본 배치하며 개별 배치한 작업은 해당 위치에서 실행한다 | 수동 | `BuildPaliEditorScreen`, `ImGuiToolOptionsPanel` |
-| GS-AREA-05 | 우측 도크는 살펴보기와 저장된 것의 관리를 맡는다. 클립보드 회전·반전은 기본적으로 우측 클립보드 패널에 있으며, 전역 작업에서 개별 배치할 수 있다 | 수동 | `ImGuiRightPanels`, `EditorWorkspaceLayout` |
+| GS-AREA-05 | 우측 도크는 살펴보기와 저장된 것의 관리를 맡는다. 클립보드 패널에는 저장된 것만 있다: '내가 복사한 것', 보낸 사람 이름이 붙은 '받은 것'(없으면 나오지 않음), 기록 창 단추. 클릭하면 그 항목이 클립보드가 되고, 더블클릭하면 선택 영역 없이도 붙여넣기까지 시작한다 | `clipboard.stored_panel`, `ClipboardHistoryStoreTest` | `ImGuiLibraryPanels`, `ClipboardHistoryStore`, `StoredClipboards`, `EditorWorkspaceLayout` |
+| GS-AREA-15 | 클립보드에 무엇을 담고 어떻게 놓을지는 좌측 도크에서 고른다. 영역을 선택하면 복사·잘라내기에 포함할 것(엔티티: 끔·장식·전체, '이 블록만' 마스크)과 잘라낸 자리에 남길 패턴이, 붙여넣는 동안에는 회전·반전·무작위 회전·무작위 반전이 나온다. 마스크와 패턴 칸을 비우면 모든 블록과 공기다. 같은 설정을 선택 바, 단축키, 직접 배치한 단추가 모두 따른다 | `entities.clipboard_follows_blocks`, `entities.go_with_edits`, `clipboard.mask_and_fill` | `ClipboardToolOptions`, `ClipboardCommandHelper`, `ImGuiToolOptionsPanel` |
 | GS-AREA-06 | 하단 상태바의 왼쪽은 지금 하는 일의 경로(`조각 > 거칠게 > 4`, 선택 도구면 선택 크기)와 마지막 명령(누르면 복사), 오른쪽은 안쪽부터 대칭·마스크·진행 중인 작업·재료·좌표·FPS·알림이다. 대칭·마스크·작업은 있을 때만 나오고 FPS는 켤 때만 나온다. 월드를 바꾸는 동작은 없다 | `ui.bottom_bar_widgets` | `ImGuiStatusBar`, `EditorSettingsState` |
 | GS-AREA-07 | 상태바의 마우스 안내는 네 동작이 다 들어가면 네 개, 모자라면 앞의 두 개만 보이고, 늘 창의 한가운데에 있다 | 수동 | `ImGuiStatusBar` |
 | GS-AREA-13 | 상태바의 위젯을 누르면 그 값을 바꾸는 곳이 열린다: 대칭은 작은 팝업, 마스크는 마스크 만들기, 작업은 작업 패널, 재료는 패턴 창, 알림은 최근 알림 20개. 못 본 경고와 오류가 있으면 알림이 경고 아이콘으로 바뀐다. 바를 우클릭하면 무엇을 보일지 고르고, 고른 것은 재시작 뒤에도 남는다 | `ui.bottom_bar_widgets` | `ImGuiStatusBar`, `ToastQueue`, `EditorSettingsState` |
@@ -289,7 +290,7 @@
 | | `CLIPBOARD` | 클립보드 슬롯, 회전·반전 | `clipboard_history` | `keys.ctrl_c_ctrl_v` |
 | | `HISTORY` | 실행 취소 기록, 스냅샷 | | `keys.ctrl_z_undoes` |
 | 월드와 작업 | `WORLD` | 시간(시계), 게임 규칙, 능력, 단면 보기. 세부 화면: 침대·농장·몹·서버·플레이어 | | `world.*`, `capabilities.*` |
-| | `MONITORING` | 실행 중인 편집 작업, 시스템 상태 | `action_studio`, `job_monitor` | `jobs.monitor_live` |
+| | `MONITORING` | 실행 중인 편집 작업, 시스템 상태 | `action_studio`, `job_monitor` | `jobs.monitor_live`, `jobs.cancel_takes_back` |
 | AI | `AI` | AI 대화, 채널 대화(OmniChat), 추천 칩 | | `settings.ai_provider_key` |
 
 목표 배치(9절 2번, 12번): 살펴보기 = 바라보는 블록, 영역 정보, 엔티티. 라이브러리 = 스키매틱(`IO`), 클립보드, 기록(내 작업 + 월드 변경). 월드와 작업 = 월드, 작업. AI = AI. 건축 레시피는 없앱니다.
@@ -359,7 +360,7 @@
 | 동작 | 입력 | 결과 | 증거 |
 |---|---|---|---|
 | 상자 선택 | 끌기 / 면 끌기 | 새 선택 / 면 늘이기·줄이기 | `mouse.box_select_drag`, `mouse.box_face_resize` |
-| 기즈모 이동 | 화살표 끌기, G | 선택 이동, Alt+끌기는 쌓기. 엔티티 포함을 켜면(클립보드 패널과 선택 도구의 같은 체크) 엔티티도 함께 | `gizmo.drag_move_negative`, `gizmo.alt_drag_stacks`, `entities.brush_and_gizmo` |
+| 기즈모 이동 | 화살표 끌기, G | 선택 이동, Alt+끌기는 쌓기. 좌측 도크의 '엔티티 포함'을 켜면 엔티티도 함께 | `gizmo.drag_move_negative`, `gizmo.alt_drag_stacks`, `entities.brush_and_gizmo` |
 | 기즈모 회전·반전 | 고리 끌기, R / Shift+R, Ctrl+F | 90도 회전·반전 | `gizmo.ring_rotate`, `gizmo.flip_inplace` |
 | 밀어내기·깎기 | 면 끌기, E | 면 밀어내기 / 깎기 | `gizmo.extrude_out`, `gizmo.extrude_carve` |
 | 뷰포트 선택 바 | 선택 영역이 있을 때 뷰포트 아래 가운데 | 채우기·비우기·바꾸기·속 비우기·벽·잘라내기·복사·붙여넣기·선택 해제, 더 보기(애니메이션 다시 짓기, 선택 영역 엔티티 지우기). 뷰포트 문맥 메뉴는 두지 않고, 기즈모 우클릭과 끌지 않은 면 클릭은 아무것도 바꾸지 않는다 | `mouse.handle_menu_and_click` |
@@ -414,7 +415,7 @@
 | GS-KEYMAP-04 | 자유 카메라 켜기·끄기, 카메라 위치로 순간이동 / 카메라를 플레이어에게 돌려보내기 | 에디터 | F4, Shift+T / Backspace | `row.keys.f4_camera_flight` | `EditorKeyActions`, `GuiEventHandler`, `EditorCameraManager` |
 | GS-KEYMAP-05 | 단축키 표를 열고 닫는다 | 전역 | F1 | `row.keys.f1_key_sheet` | `BuildPaliKeybindingManager`, `BuildPaliEditorScreen` |
 | GS-KEYMAP-06 | 실행 취소 / 다시 실행 | 에디터 | Ctrl+Z / Ctrl+Y, Ctrl+Shift+Z | `row.keys.undo_redo` | `EditorKeyActions`, `BuildPaliKeybindingManager` |
-| GS-KEYMAP-07 | 복사 / 잘라내기 / 붙여넣기, 클립보드 회전 / 역회전 | 에디터 | Ctrl+C / Ctrl+X / Ctrl+V, Ctrl+R / Ctrl+Shift+R(R / Shift+R도 됨) | `row.keys.copy_rotate_cut_paste` | `EditorKeyActions`, `BuildPaliKeybindingManager` |
+| GS-KEYMAP-07 | 복사 / 잘라내기 / 붙여넣기, 클립보드 회전 / 역회전 | 에디터 | Ctrl+C / Ctrl+X / Ctrl+V, Ctrl+R / Ctrl+Shift+R(R / Shift+R도 됨). 붙여넣기 키는 미리보기만 띄우고, 놓는 것은 클릭이다. 미리보기가 떠 있을 때 다시 눌러도 놓지 않고, 선택을 해제해도 미리보기의 블록은 남는다 | `row.keys.copy_rotate_cut_paste`, `keys.ctrl_c_ctrl_v`, `clipboard.paste_needs_a_preview` | `EditorKeyActions`, `BuildPaliKeybindingManager` |
 | GS-KEYMAP-08 | 커서가 기즈모 화살표·고리에 있으면 선택 영역 블록을, 아니면 클립보드를 반전 | 에디터 | Ctrl+F | `row.keys.ctrl_f_flips_on_arrow` | `EditorKeyActions`, `SelectionGrabHandler` |
 | GS-KEYMAP-09 | 자유 카메라가 선택 영역을 화면에 담는다 | 에디터 | F 또는 . | `row.keys.period_frames_selection` | `EditorKeyActions`, `EditorCameraManager` |
 | GS-KEYMAP-10 | 선택 해제 | 에디터 | Alt+A | `row.keys.alt_a_deselects` | `EditorKeyActions`, `SelectionCommandHelper` |
@@ -709,7 +710,7 @@
     | 엔티티 일반 NBT 편집 | 없음(마커만) | NBT 편집기 모달(이름, 발광, 무적, NoAI 템플릿) |
     | 갑옷 거치대 자세 | 없음 | 자세 모달: 프리셋 5개, 관절 6곳 3축 회전, 팔·받침대·작은 크기·투명·중력. 조준점에 새로 소환만 함(있는 거치대 편집 아님) |
     | 엔티티 세기·지우기 | 없음 | 엔티티 패널: 반경 내 세기, 반경·선택 영역 내 지우기, 떨어진 아이템 지우기 |
-    | 복사에 엔티티 포함 | '함께 복사'로 엔티티 포함, 붙여넣기 옵션 '엔티티 붙여넣기' | 클립보드 패널의 '엔티티 함께' 체크, 명령은 `clipboard copy -e`(`EntityCopies`) |
+    | 복사에 엔티티 포함 | '함께 복사'로 엔티티 포함, 붙여넣기 옵션 '엔티티 붙여넣기' | 좌측 도크의 '엔티티 포함'(끔·장식·전체), 명령은 `clipboard copy -e`(`EntityCopies`) |
     | 블록 보기 보조 | 충돌 모양·빛 블록·구조 공허 보이기, 히트박스 넓히기, 상호작용 막기 | 없음 |
 
     정한 내용:
@@ -718,7 +719,7 @@
     - **블록 엔티티 편집 창**: 바라보는 블록이 블록 엔티티(표지판, 상자, 명령 블록 등)면 살펴보기 속성 패널에 요약과 '편집'이 나오고, 누르면 같은 방식의 창이 열립니다. 표지판 글처럼 유형별 칸이 기본, SNBT 직접 입력이 고급입니다.
     - **만들기**: 엔티티 작업 공간에서 블록·아이템·글자 디스플레이나 갑옷 거치대를 고르고 월드를 클릭해 놓습니다. 놓은 것은 바로 골라집니다.
     - **엔티티 세기·지우기**: 세기는 살펴보는 일이라 우측 영역 정보 패널에, 지우기는 선택 영역에 하는 일이라 뷰포트 선택 바의 더 보기에 둡니다(0절 영역별 책임).
-    - 복사에 엔티티를 포함할지는 클립보드 패널에서 고릅니다. 블록 보기 보조는 이번 범위에 넣지 않습니다.
+    - 복사에 엔티티를 포함할지는 영역을 선택했을 때 좌측 도크에서 고릅니다. 블록 보기 보조는 이번 범위에 넣지 않습니다.
 
     | ID | 서술 | 증거 | 관련 코드 |
     |---|---|---|---|

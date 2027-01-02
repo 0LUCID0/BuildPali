@@ -1,7 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.system;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue.StopResult;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue.Ended;
 
 /**
  * Service facilitating player job control (stopping, pausing, resuming, cancelling).
@@ -10,14 +10,16 @@ public final class JobControlService {
 
     private JobControlService() {}
 
-    public static StopResult stopAllJobs(String playerId) {
+    /** See {@link PlayerWorkQueue#endAll}. */
+    public static Ended endAllJobs(String playerId, boolean keep) {
         var queue = PlayerWorkQueue.get(playerId);
-        return queue != null ? queue.stopAllJobs() : new StopResult(0, 0);
+        return queue != null ? queue.endAll(keep) : new Ended(0, 0, 0, 0);
     }
 
-    public static StopResult stopCurrentJob(String playerId) {
+    /** See {@link PlayerWorkQueue#endCurrent}. */
+    public static Ended endCurrentJob(String playerId, boolean keep) {
         var queue = PlayerWorkQueue.get(playerId);
-        return queue != null ? queue.stopCurrentJob() : new StopResult(0, 0);
+        return queue != null ? queue.endCurrent(keep) : new Ended(0, 0, 0, 0);
     }
 
     public static int resumeAllJobs(String playerId) {
@@ -38,16 +40,6 @@ public final class JobControlService {
     public static int pauseCurrentJob(String playerId) {
         var queue = PlayerWorkQueue.get(playerId);
         return queue != null ? queue.pauseCurrentJob() : 0;
-    }
-
-    public static int cancelAllJobs(String playerId) {
-        var queue = PlayerWorkQueue.get(playerId);
-        return queue != null ? queue.cancelAllJobs() : 0;
-    }
-
-    public static int cancelCurrentJob(String playerId) {
-        var queue = PlayerWorkQueue.get(playerId);
-        return queue != null ? queue.cancelCurrentJob() : 0;
     }
 
     public static PlayerWorkQueue getOrCreatePlayerWorkQueue(String playerId) {

@@ -135,6 +135,7 @@ public final class DisplayEdits {
             CompletableFuture<?> done = session.commit();
             Runnable spawn = () -> {
                 try {
+                    if (done != null && done.isCompletedExceptionally()) return;   // cancelled: the blocks are back
                     for (int i = 0; i < cells.size(); i++) {
                         BlockPos p = cells.get(i);
                         Vector3f at = new Vector3f((float) (p.getX() - cx), (float) (p.getY() - cy), (float) (p.getZ() - cz));

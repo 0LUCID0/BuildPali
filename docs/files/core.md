@@ -907,6 +907,7 @@ Regression tests for core logic edit operation behavior.
 - `ChunkUpdatePacerTest.java` — Verifies ClientUpdateBudget limits and ChunkUpdatePacer closest-first ordering, per-tick chunk/byte caps, light-busy deferral with bounded wait, and unwatched chunk dropping.
 - `ClientUpdateBudgetTest.java` — Checks that edit resends follow the slowest client's reported chunk rate within the floor and the ceiling.
 - `CompressedBatchOperationTest.java` — Pins that compressed batches decode losslessly, keeping block properties and extreme coordinates, at over 20x on a cuboid.
+- `EndedEditTest.java` — An edit cancelled at any point leaves the world and the history as they were; a stopped one keeps what it wrote as one step.
 - `ExactPatternTest.java` — Proves exact(...) gives every entry its exact number of cells, whatever order the cells come in and whatever masks leave out.
 - `HistoryAwareBatchQueueEditEventsTest.java` — An edit's ID is fixed when its job starts writing and kept in history, and the queue says when that edit started and how it ended, so a caller can wait for its own edit by ID and an undo can name what it reverted.
 - `HistoryAwareBatchQueueSplitTest.java` — History has to hear every block of an edit, or its undo leaves the rest standing: the parts of a batch bigger than one of the queue's micro-batches (8192 blocks), and every batch of an edit the session sent in several...
@@ -1386,7 +1387,7 @@ Parses textual arguments into editing values.
 
 Per-player job controls (pause, resume, cancel, stop) and job progress reporting, split out of the player work queue.
 
-- `PlayerJobControlManager.java` — Handles pause, resume, cancel, and stop controls for a player's active and waiting jobs.
+- `PlayerJobControlManager.java` — A player's running edits as far as pausing, cancelling and stopping go: each with its slot and its own batch queue, which is what ends it.
 - `PlayerJobProgressTracker.java` — Tracks job progress, scoreboard notifications, and multi-line progress formatting.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/suggestion
@@ -1595,6 +1596,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard .
 - `EntityCopies.java` — The entities of a clipboard: read with the selection, turned with its blocks and spawned with a paste.
 - `FileEntities.java` — Entities between schematic files and clipboards: every format reads and writes them through here, whatever its layout.
 - `ServerClipboardHandler.java` — Holds each player's current clipboard on the server, by player id.
+- `StoredClipboards.java` — Tells a player's editor which clipboards are kept for them: their own last ones and those others sent.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service/history
 
@@ -1653,6 +1655,7 @@ Provides supporting operations shared across this module.
 - `ChunkRefDebug.java` — DEBUG: the last loads and reference releases of each chunk holder, with who asked for the load, for ChunkUnloadStallDebugMixin to print when a chunk's unload never gets through (the "Saving worlds" hang).
 - `DeferredLighting.java` — Lighting side effect delayed: a write skips its light check and leaves its cell here; the world rechecks them all at the end of the first tick in which nothing more arrived, i.e.
 - `LegacyNbtFixer.java` — Bridges legacy NBT (pre-1.13, 1.13-1.20.4) into modern 1.21.1 schemas using Mojang's native DataFixerUpper (DFU).
+- `LightPortions.java` — Splits the chunks of one bulk relight into groups whose light checks fit in memory together.
 - `PlacementPhysics.java` — Whether a player's edits set off physics — gravity (sand, gravel, anvils), fluid flow, and block updates (a torch popping off when its wall goes, fences reconnecting).
 - `RaycastHelper.java` — Finds the block a player looks at, for the commands that work on it, and sets selection point 1 or 2 there (hpos).
 - `SideEffects.java` — What a player's edits set off in the world: WorldEdit's //perf side effects, the five WorldEdit supports on Fabric.
@@ -1716,6 +1719,7 @@ Checks the availability of localized core messages.
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command
 
 - `BlockCountEstimatorOverflowTest.java` — Verifies 64-bit overflow safety in BlockCountEstimator and property-aware equality in FabricBlockImpl.
+- `CancelBeforeItBeganTest.java` — A cancel typed right after an edit, whose worker has not said yet what it writes through: "no active jobs", and the edit ran to its end.
 - `ChunkAndToolCommandsTest.java` — Command-tree coverage for selection info (SEL-04), chunk selection (SEL-05), chunk info (UT-09), flood tool (TL-05), clipboard clear (CLIP-01) and the edit/history commands behind REG-03, UT-05, HIS-02, UT-07.
 - `GrammarPreviewTest.java` — Computes what the docs site's pattern and mask previews show with the real patterns and masks and checks docs/assets/grammar-preview.json holds it, so the pages cannot show what the mod would not do.
 - `JobFootprintTest.java` — Which jobs of different players have to wait for one another.
@@ -1813,6 +1817,7 @@ Checks live-world edit services and wand settings.
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/util
 
 - `LegacyNbtFixerTest.java` — Pins that old chest item, sign text and item stack NBT goes through the legacy fixer into data 1.21 can read, and that data this game wrote (unstamped, no old keys) is not run through the upgrade.
+- `LightPortionsTest.java` — Verifies that LightPortions hands over every chunk once, keeps portions below the limit and counts what a column darkens.
 - `PlacementPhysicsBlockEntityTest.java` — Pins that clearing a container removes its loot table before its items, and that non-containers and null are ignored.
 - `SideEffectsTest.java` — WorldEdit's //perf side effects as BuildPali keeps them per player.
 - `SkyOpenFillTest.java` — Verifies SkyOpenFill#fillChunk follows Vanilla's sky column fill: 15 from the surface up to the first 15, sections without stored light passed over, and increases seeded at the surface and below higher neighbours.

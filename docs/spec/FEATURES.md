@@ -67,6 +67,7 @@
 | SEL-08 | 마술 선택(같은 블록 이어 고르기) | Axiom Magic Select | 완료 | 통합 | `selection.magic_select_exact` | `ConnectedSelector`, `EditorOpActionDispatcher`, `SelTransformHandler`, `ActiveToolExecutionHandler` |
 | SEL-09 | 올가미·자유 선택 | Axiom Lasso / Freehand | 완료 | 통합 | `selection.freehand_paint`, `selection.lasso_triangle` | `SelLassoHandler`, `SelMaskFilterHandler`, `ScreenLasso`, `EditorOpActionDispatcher` |
 | SEL-10 | 선택 저장·유지 | (BP) 선택 저장 | 완료 | 단위 | `SelectionPersistenceKeepTest`, `SelectionStorageTest` | `SelectionPersistenceService`, `SelectionStorage`, `SelStorageHandler` |
+| SEL-11 | 선택을 마스크로 거르기: 선택이 마스크에 맞는 칸만 남는다. 서버를 세우지 않고 따로 계산하며, 플레이어마다 마지막 요청 하나만 답하고, 그 답을 기다리는 동안 보낸 편집은 걸러진 선택에 순서대로 한다. 불러오지 않은 청크는 불러오지 않고 빼며 몇 개인지 알린다 | Axiom Filter Selection | 완료 | 통합 | `selection.filter_mask`, `selection.filter_as_in_the_world_neighbour`, `NewestOnlyTest`, `HeldInOrderTest` | `SelectionFilter`, `LoadedGround`, `NewestOnly`, `HeldInOrder`, `ClientPackets` |
 
 ## 2. 영역 편집
 
@@ -285,7 +286,7 @@ AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱�
 | NF-04 | 서버 전체 작업 대기열(한 사람이 서버를 막지 않음) | 완료 | 통합 | `edit.jobs_apply_in_order`, `edit.bad_biome_frees_slot` | `PlayerWorkQueue`, `JobFootprint`, `JobEta` |
 | NF-05 | 무거운 계산은 서버 스레드 밖에서 | 완료 | 통합 | `gen.maze_preview_off_thread`, `gen.maze_big_server_ticks` | `ShapeCommandExecutor`, `AsyncEditSession`, `FabricScheduler` |
 | NF-06 | 편집 속도(WorldEdit·FAWE 비교 측정) | 완료 | 수동 | `BenchmarkHarnessTest`(benchmark 태그, CI 밖) | `BatchQueueImpl`, `BulkBlockWriter`, `EditSessionSectionFlusher` |
-| NF-07 | 빛 계산이 바닐라와 같음 | 완료 | 통합 | `light.fast_matches_vanilla`, `light.sphere_matches_vanilla`, `SectionLightAndNotifyTest`, `StarlightChunkRelighterTest`, `VanillaBulkRelighterTest` | `DeferredLighting`, `SectionLightPlan`, `VanillaBulkRelighter`, `StarlightChunkRelighter`, `StarlightLightWriter`, `BulkBlockWriter` |
+| NF-07 | 빛 계산이 바닐라와 같음 | 완료 | 통합 | `light.fast_matches_vanilla`, `light.sphere_matches_vanilla`, `SectionLightAndNotifyTest`, `StarlightChunkRelighterTest`, `VanillaBulkRelighterTest`, `LightPortionsTest` | `DeferredLighting`, `SectionLightPlan`, `VanillaBulkRelighter`, `LightPortions`, `StarlightChunkRelighter`, `StarlightLightWriter`, `BulkBlockWriter` |
 | NF-08 | 번역 키 누락 없음(영어·한국어) | 완료 | 단위 | `BuildPaliI18nTest`, `GuiLangKeysTest`, `InputExceptionKeysTest` | `core/mod-fabric-1_21_1/src/main/resources/assets/buildpali-core/lang`, `gui/mod-fabric-1_21_1/src/main/resources/assets/buildpali/lang`, `LocalizationService`, `GuiText` |
 | NF-09 | AI 키 저장과 로컬 모델 우선 | 일부 | 통합 | `settings.ai_provider_key` | `AiConfig`, `AiConfigLoader`, `AiService` |
 | NF-10 | AI 편집 승인·권한·기록(MCP 보안 경계) | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest`, `FabricMcpServiceTest`, `McpGoldenEvaluationTest` | `McpToolServer`, `AccessKeys`, `AccessLevel`, `McpCallerContext`, `FabricMcpService` |
