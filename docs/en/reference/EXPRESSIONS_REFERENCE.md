@@ -33,9 +33,9 @@ Append `for=(...)` to any `/bp` command to iterate up to **4,096** combinations 
 /bp edit set "sign(oak_sign,'Floor $f Room $r')" at=100+$r,63+$f,0 for=(f=1..4,r=1..$f)
 /bp generate cylinder stone 1 8 at=$i*6,64,0 for=(i=1..9,where=$i!=5)
 
-# Read rows from UTF-8 file config/buildpali/lists/names.txt (comma columns: $name[0], $name[1])
+# Read rows from UTF-8 file config/buildpali/lists/names.txt (comma columns: $name[0], $name[1]; lines and columns count from 0)
 /bp edit set "cycle(sign(oak_sign,'$name[0]','$name[1]',name=list(names)))"
-/bp edit set "sign(oak_sign,'$name[0]')" at=100+$i,64,0 for=(i=1..50,name=list(names,$i))
+/bp edit set "sign(oak_sign,'$name[0]')" at=100+$i,64,0 for=(i=0..49,name=list(names,$i))
 ```
 
 ---

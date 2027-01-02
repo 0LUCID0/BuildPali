@@ -691,14 +691,14 @@ public final class ValueTemplate {
             List<Scope> deeper = new ArrayList<>();
             for (Scope outer : scopes) {
                 List<String> items = listed == null ? null : itemsOf(listed, outer);
-                int[] ends = items != null ? new int[]{1, items.size()} : lines == null ? ends(r.getValue(), outer, formula, !fixed) : lineEnds(list.group(2), lines.size(), outer, formula);
+                int[] ends = items != null ? new int[]{0, items.size() - 1} : lines == null ? ends(r.getValue(), outer, formula, !fixed) : lineEnds(list.group(2), lines.size(), outer, formula);
                 if (deeper.size() + (long) ends[1] - ends[0] + 1 > MAX_EXPANSIONS) {
                     String shown = ranges.size() == 1 ? r.getValue() : shown(ranges);
                     throw new InputException("msg.parse.template.range_too_long",
                         "The range " + shown + " gives more than " + MAX_EXPANSIONS + " texts", "range", shown, "max", MAX_EXPANSIONS);
                 }
-                for (int i = ends[0]; i <= ends[1]; i++) deeper.add(inside(outer, r.getKey(), items != null ? items.get(i - 1)
-                    : lines == null ? String.valueOf(i) : lines.get(i - 1)));
+                for (int i = ends[0]; i <= ends[1]; i++) deeper.add(inside(outer, r.getKey(), items != null ? items.get(i)
+                    : lines == null ? String.valueOf(i) : lines.get(i)));
             }
             scopes = deeper;
         }
@@ -734,14 +734,14 @@ public final class ValueTemplate {
         }
     }
 
-    /** Which lines {@code written} asks for, those past the last left out: a range, one number, or all when it is null. */
+    /** Which lines, counted from 0, {@code written} asks for, those past the last left out: a range, one number, or all when it is null. */
     private static int[] lineEnds(String written, int count, Scope scope, Formula formula) {
-        if (written == null) return new int[]{1, count};
+        if (written == null) return new int[]{0, count - 1};
         int[] ends = ends(written.contains("..") ? written : written + ".." + written, scope, formula, written.indexOf('$') >= 0);
-        if (ends[0] < 1) {
-            throw new InputException("msg.parse.template.first_line", "Lines count from 1, not " + ends[0], "line", ends[0]);
+        if (ends[0] < 0) {
+            throw new InputException("msg.parse.template.first_line", "Lines count from 0, not " + ends[0], "line", ends[0]);
         }
-        return new int[]{ends[0], Math.min(ends[1], count)};
+        return new int[]{ends[0], Math.min(ends[1], count - 1)};
     }
 
     /** The first and the last number of {@code 1..20}; {@code mayBeEmpty} allows a last below the first. */

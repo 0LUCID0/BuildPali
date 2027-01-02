@@ -1354,7 +1354,7 @@
   "msg.parse.template.list_too_large": "The list {name} is larger than 1 MB",
   "msg.parse.template.list_not_text": "The list {name} is not UTF-8 text",
   "msg.parse.template.list_unreadable": "The list {name} cannot be read: {error}",
-  "msg.parse.template.first_line": "Lines count from 1, not {line}",
+  "msg.parse.template.first_line": "Lines count from 0, not {line}",
   "msg.parse.template.optional_not_here": "${name}? is an optional place of an alias or a plan; one item of a list at random is pick(${name})",
   "msg.parse.template.nothing_left": "Nothing is left of {ranges}",
   "msg.parse.template.where": "where={condition}: {error}",

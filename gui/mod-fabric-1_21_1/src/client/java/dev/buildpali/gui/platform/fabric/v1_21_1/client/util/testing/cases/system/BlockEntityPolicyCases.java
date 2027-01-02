@@ -402,8 +402,8 @@ public final class BlockEntityPolicyCases {
                         problems.add("list file: " + e);
                     }
                 });
-                step(2, () -> runCommand("edit set sign(oak_sign,'$name[0] $name[1]') at=" + r.getX() + "+$i," + r.getY() + "," + r.getZ()
-                    + " for=(i=1..10,name=list(harness_names,$i))"));
+                step(2, () -> runCommand("edit set sign(oak_sign,'$name[0] $name[1]') at=" + r.getX() + "+1+$i," + r.getY() + "," + r.getZ()
+                    + " for=(i=0..9,name=list(harness_names,$i))"));
                 stepUntil(10, 400, () -> countOf(MC, 387, "minecraft:oak_sign") == 3);
                 step(4, () -> {
                     String read = signLines(r.add(1, 0, 0), r.add(10, 0, 0));

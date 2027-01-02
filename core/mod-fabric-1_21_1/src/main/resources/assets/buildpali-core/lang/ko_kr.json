@@ -1354,7 +1354,7 @@
   "msg.parse.template.list_too_large": "{name} 목록이 1MB보다 큽니다",
   "msg.parse.template.list_not_text": "{name} 목록이 UTF-8 글이 아닙니다",
   "msg.parse.template.list_unreadable": "{name} 목록을 읽지 못했습니다: {error}",
-  "msg.parse.template.first_line": "줄은 1부터 셉니다: {line}",
+  "msg.parse.template.first_line": "줄은 0부터 셉니다: {line}",
   "msg.parse.template.optional_not_here": "${name}?: 별칭과 계획에서 생략할 수 있는 자리입니다. 목록에서 무작위로 하나를 고르려면 pick(${name})",
   "msg.parse.template.nothing_left": "남는 것이 없습니다: {ranges}",
   "msg.parse.template.where": "where={condition}: {error}",
