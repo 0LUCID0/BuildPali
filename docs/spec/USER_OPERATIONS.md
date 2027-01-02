@@ -170,7 +170,7 @@
 | CMD-EDIT-LIGHT-PLACE-03 | `preview=true`는 월드를 바꾸지 않고 광원 수·하한·밝힐 수 없는 칸만 보여 준다. 빛을 내지 않는 블록, `mount=on`에 빛을 막는 블록, `mount=flush`에 꽉 찬 불투명 블록이 아닌 블록은 거절한다 | 수동 | `LightPlacement`, `EditCommandExecutors` |
 | CMD-EDIT-LIGHT-PLACE-04 | 광원 배치는 한 번의 편집으로 기록되어 되돌릴 수 있고, 빛은 다른 편집과 같은 경로로 갱신되어 바닐라로 같은 블록을 놓은 결과와 빛이 같다 | `light.place_meets_target` | `LightPlacement`, `SessionEditRunner` |
 | CMD-EDIT-LIGHT-DARK-01 | `edit light dark [side=] [target=] [cells=] [box=]`은 지금 게임의 블록 빛으로 목표보다 어두운 칸을 세고 표시한다 | 수동 | `LightPlacement`, `EditCommandExecutors` |
-| CMD-EDIT-25 | `edit regenerate`은 선택 영역을 월드 시드로 처음 지형으로 되돌린다 | `edit.regen_restores_terrain` | `EditCommandExecutors`, `EditCommands` |
+| CMD-EDIT-25 | `edit regenerate`은 선택 영역을 월드 시드로 처음 지형으로 되돌린다. 작업 대기열에서 청크 하나씩 만들며(최대 64청크), 그동안 서버는 멈추지 않는다. 바꾼 칸 수는 끝났을 때 알린다 | `edit.regen_restores_terrain`, 수동 | `RegenEngine`, `EditCommandExecutors`, `EditCommands` |
 
 #### 7. 변형 및 교환 (Deform / Swap / Remap)
 
