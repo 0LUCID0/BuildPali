@@ -286,7 +286,7 @@ Scroll vertically through spawn buttons, coordinates, turn, all 5 toggles, all 6
 
     [:octicons-arrow-right-24: Migration Guide](guides/MIGRATION_GUIDE.md)
 
--   :material-robot-outline:{ .lg .middle } **AI Agent, Local LLM & MCP**
+-   :material-robot-outline:{ .lg .middle } **AI Agent, Local LLM & MCP** <small>In preparation</small>
 
     ---
 
@@ -418,7 +418,7 @@ Scroll vertically through spawn buttons, coordinates, turn, all 5 toggles, all 6
 
     [:octicons-arrow-right-24: World & System Guide](guides/AUTOMATION_AND_WORLD_GUIDE.md#3-world-management-bp-world-rapid-navigation-bp-navigate)
 
--   :material-console:{ .lg .middle } <span class="bp-cat">ai</span> **AI Agent & MCP Server**
+-   :material-console:{ .lg .middle } <span class="bp-cat">ai</span> **AI Agent & MCP Server** <small>In preparation</small>
 
     ---
 

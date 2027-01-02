@@ -286,7 +286,7 @@ WorldEdit은 명령어만, Axiom은 화면 조작만 제공합니다. 빌드빨�
 
     [:octicons-arrow-right-24: WorldEdit 안내](guides/user-guides/FROM_WORLDEDIT.md) · [Axiom 안내](guides/user-guides/FROM_AXIOM.md)
 
--   :material-robot-outline:{ .lg .middle } **AI · 로컬 LLM · MCP 연동**
+-   :material-robot-outline:{ .lg .middle } **AI · 로컬 LLM · MCP 연동** <small>준비 중</small>
 
     ---
 
@@ -418,7 +418,7 @@ WorldEdit은 명령어만, Axiom은 화면 조작만 제공합니다. 빌드빨�
 
     [:octicons-arrow-right-24: 자동화·월드 가이드](guides/user-guides/AUTOMATION_AND_WORLD_GUIDE.md#3-월드-관리-bp-world)
 
--   :material-console:{ .lg .middle } <span class="bp-cat">ai</span> **AI 에이전트 · MCP 서버**
+-   :material-console:{ .lg .middle } <span class="bp-cat">ai</span> **AI 에이전트 · MCP 서버** <small>준비 중</small>
 
     ---
 
