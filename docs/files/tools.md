@@ -30,6 +30,7 @@ Paper Bukkit plugin probe for the dedicated-server A/B benchmark harness, compil
 
 - `claim_mods.py` — Checks with the real permission and claim mods on a dedicated server of our own: LuckPerms, Flan, Open Parties and Claims.
 - `edit_wait.py` — How long a large path, slope or surface holds a dedicated server: the longest wait of another command, and how long it takes to refuse one that is too large.
+- `light_portions.py` — Whether the light of a wide edit, handed to the game's light engine in portions, is cell for cell the light of one single pass, and whether a wide floor fits in memory.
 - `load_and_soak.py` — Multi-player packet load (5/20 bots watching a 4M edit) and bounded soak check against a local Fabric server.
 - `long_run.py` — Hours of players who join, edit, take it back and leave: does a server with BuildPali keep its memory, threads, files and world?
 - `released_jar.py` — Runs the built release jars without the dev environment: a clean server and a real game client in folders of their own, a first edit and its undo typed in the chat.
@@ -39,8 +40,7 @@ Paper Bukkit plugin probe for the dedicated-server A/B benchmark harness, compil
 
 ## tools/docs
 
-- `command_examples.py` — Example values for every command argument: what the guides write there, else a value the command accepts.
-- `command_search.py` — MkDocs hook: writes the command search's data from the command tree, the in-game help and the guides, and gives every command a link target.
+- `command_search.py` — MkDocs hook: writes the command search's data from the command tree, its examples, the in-game help and the guides, and gives every command a link target.
 - `lazy_images.py` — MkDocs hook: pictures load when they come into view, so the one hidden in the current light or dark mode never loads.
 - `repo_links.py` — MkDocs hook: links from a site page to a repository file the site leaves out open that file on GitHub instead of a 404.
 
