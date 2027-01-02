@@ -69,6 +69,7 @@
 - `torus.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
 - `tree.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
 - `wave_smooth.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `wedge.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
 
 ## docs/assets/images
 
@@ -132,7 +133,7 @@
 - `AI_AGENT_GUIDE.md` — AI Agent, Planner and MCP Server
 - `AUTOMATION_AND_WORLD_GUIDE.md` — Automation, World, Navigation & System Guide (`custom` · `run` · `world` · `navigate` · `system`)
 - `BRUSH_GUIDE.md` — Brushes and tools
-- `CLIPBOARD_GUIDE.md` — Clipboard guide
+- `CLIPBOARD_GUIDE.md` — Copying, pasting and sharing builds
 - `COMMAND_GUIDE.md` — Command Guide (Usage and Examples)
 - `EDITOR_GUI_GUIDE.md` — Integrated 3D Editor GUI Guide (1:1 CLI ↔ GUI Symmetry)
 - `EDIT_GUIDE.md` — Editing, Patterns & Masks Guide (`edit` · `mask`)
@@ -145,7 +146,7 @@
 - `NEAR_GUIDE.md` — Instant Radius Editing Guide (`near`)
 - `OBJECT_AND_ENTITY_GUIDE.md` — World Objects & Entities Guide (`object` · `entity`)
 - `SCHEMATIC_AND_HISTORY_GUIDE.md` — Schematics & History Guide (`schematic` · `history`)
-- `SELECTION_GUIDE.md` — Selection guide
+- `SELECTION_GUIDE.md` — Selecting a region and checking its physics
 - `SERVER_ADMIN_GUIDE.md` — Server Administration Guide
 
 ## docs/en/reference
