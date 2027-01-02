@@ -62,6 +62,8 @@ LuckPerms 예:
 /lp group builder permission set buildpali.survival true   # 서바이벌에서도 사용
 ```
 
+실제 서버에서 시험한 권한 모드는 **LuckPerms 5.4.140**입니다. 명령 영역별 노드의 허용과 거부, `buildpali.survival`, 그룹별 한도가 접속 중인 플레이어에게 바로 적용되는 것을 확인했습니다. 다른 권한 모드는 확인하지 않았습니다.
+
 ### 노드 이름 바꾸기 (`config/buildpali/permissions.csv`)
 
 서버가 이미 쓰는 노드 체계에 맞추려면 BuildPali 노드를 다른 이름으로 바꿀 수 있습니다. 한 줄에 `BuildPali 노드,서버 노드`입니다.

@@ -46,6 +46,8 @@ BuildPali bundles `fabric-permissions-api` directly inside the mod jar—no extr
 /lp group builder permission set buildpali.survival true
 ```
 
+Tested on a real server with LuckPerms 5.4.140: allowing and denying the nodes of the command areas, `buildpali.survival` and the group limits all take effect for players who are already online. Other permission mods were not checked.
+
 ### Custom Node Remapping (`config/buildpali/permissions.csv`)
 
 Map BuildPali nodes onto an existing server permission schema using one `buildpali.node,server.node` entry per line:
