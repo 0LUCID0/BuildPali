@@ -154,7 +154,13 @@ class BatchBlockWriter {
                                 Block cur = worldAccess.getBlock(pos);
                                 if (cur != null && box.fromBlockId.equals(cur.getId())) {
                                     worldAccess.setBlock(pos, box.block);
-                                    if (changeSink != null) changeSink.changed(PackedPos.pack(x, y, z), cur, box.block);
+                                    if (changeSink == null) {
+                                        matched++;
+                                        continue;
+                                    }
+                                    long packed = PackedPos.pack(x, y, z);
+                                    if (!BulkBlockWriter.sameBlock(cur, box.block)) changeSink.changed(packed, cur, box.block);
+                                    else if (changeSink.wantsKept(x, y, z, x, y, z)) changeSink.kept(packed, cur);
                                     matched++;
                                 }
                             }

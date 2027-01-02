@@ -4,6 +4,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.FaceTableCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.HistoryCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.MultiPlayerCases;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.SameBlockCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.LastToolEditCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.LightFillCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.LightPlacementCases;
@@ -424,6 +425,7 @@ final class HarnessRegistry {
         LandProtectionCases.add(sweep);
         VersionCases.add(sweep);
         MultiPlayerCases.add(sweep);
+        SameBlockCases.add(sweep);
         LastToolEditCases.add(sweep);
         ObjectCases.add(sweep);
         SlopeCases.add(sweep);

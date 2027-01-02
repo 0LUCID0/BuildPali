@@ -35,6 +35,7 @@ final class HistoryPersistence {
     private final AtomicLong orderCounter;
     private final Logger logger;
     private final Consumer<SourceHistory> pruneOldBranches;
+    private final OthersReach reach;
 
     private final AtomicLong fileSequence = new AtomicLong(0L);
     private volatile HistoryStorageMode storageMode = HistoryStorageMode.MEMORY;
@@ -49,12 +50,14 @@ final class HistoryPersistence {
                        Object crossLock,
                        AtomicLong orderCounter,
                        Logger logger,
-                       Consumer<SourceHistory> pruneOldBranches) {
+                       Consumer<SourceHistory> pruneOldBranches,
+                       OthersReach reach) {
         this.histories = histories;
         this.crossLock = crossLock;
         this.orderCounter = orderCounter;
         this.logger = logger;
         this.pruneOldBranches = pruneOldBranches;
+        this.reach = reach;
     }
 
     HistoryStorageMode storageMode() {
@@ -101,6 +104,7 @@ final class HistoryPersistence {
                     n.order = s.order;
                     n.beforeAt = s.beforeAt;
                     parent.children.add(n);
+                    reach.add(saved.sourceId, null, s.bounds);
                     bySeq.put(s.seq, n);
                     orderCounter.accumulateAndGet(s.order, Math::max);
                     fileSequence.accumulateAndGet(s.seq, Math::max);
@@ -120,6 +124,7 @@ final class HistoryPersistence {
         for (SourceHistory h : histories.values()) saveListSoon(h);
         shutdown();
         histories.clear();
+        reach.clear();
         store = null;
     }
 
