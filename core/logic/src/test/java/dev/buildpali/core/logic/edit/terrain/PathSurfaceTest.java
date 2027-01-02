@@ -46,7 +46,7 @@ class PathSurfaceTest {
         CurveGenerator.Curve curve = CurveGenerator.curve(Arrays.asList(points), 0.5);
         o.surface = pos -> new SimpleBlock("minecraft:stone_bricks");
         o.places = along::put;
-        return PathSurface.plan(PathRibbon.columns(curve, from, to), curve, o,
+        return PathSurface.plan(PathRibbon.columns(curve, from, to, limit), curve, o,
             (x, y, z) -> world.get(BlockPos3i.of(x, y, z)), LOW, HIGH, limit);
     }
 
@@ -163,7 +163,7 @@ class PathSurfaceTest {
     @Test
     void theRoundPathHasTheSameBlocksAndTheirPlaces() {
         List<BlockPos3i> points = Arrays.asList(BlockPos3i.of(0, 64, 0), BlockPos3i.of(9, 70, 4), BlockPos3i.of(20, 64, 0));
-        Map<BlockPos3i, Double> places = CurveGenerator.placesAlong(CurveGenerator.curve(points, 0.5), 2);
+        Map<BlockPos3i, Double> places = CurveGenerator.placesAlong(CurveGenerator.curve(points, 0.5), 2, 100_000);
         assertEquals(new HashSet<>(CurveGenerator.catmullRom(points, 0.5, 2)), places.keySet());
         assertEquals(0, places.get(points.get(0)), 1e-9);
         assertEquals(1, places.get(points.get(2)), 1e-9);

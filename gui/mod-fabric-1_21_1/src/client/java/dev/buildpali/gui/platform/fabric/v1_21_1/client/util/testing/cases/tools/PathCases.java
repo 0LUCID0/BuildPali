@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases.*;
 
@@ -92,6 +93,32 @@ public final class PathCases {
                     ObjectCases.clear(r);
                 });
                 step(5, () -> ObjectCases.check("end", true, true));
+            },
+            () -> { },
+            MouseCases::run,
+            ObjectCases::result, 0));
+
+        // a path of 1.9 million blocks is worked out beside the game: a cancel gets through meanwhile, and nothing is laid
+        CASES.add(new Case("gen.path_cancelled", REGION_OF_COMMANDS,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(REGION_OF_COMMANDS).up(40);
+                begin();
+                step(10, () -> {
+                    ObjectCases.start();
+                    runCommand("generate path line bricks 0 16" + points(r, new int[] {0, 0, 0}, new int[] {1100, 0, 0}, new int[] {1100, 0, 200}, new int[] {0, 0, 200}));
+                    runCommand("system job cancel");
+                });
+                stepUntil(3, 200, () -> bpJobs() == 0);
+                step(20, () -> {
+                    boolean laid = !MC.world.getBlockState(r).isAir();
+                    ObjectCases.check("laid", laid, false);
+                    if (laid) runCommand("history undo block");
+                });
+                ObjectCases.command("generate path line bricks 0 0" + points(r, new int[] {0, 0, 0}, new int[] {4, 0, 0}));
+                step(2, () -> ObjectCases.check("the_next_path", MC.world.getBlockState(r).isAir(), false));
+                ObjectCases.command("history undo block");
+                step(5, () -> ObjectCases.check("end", MC.world.getBlockState(r).isAir(), true));
             },
             () -> { },
             MouseCases::run,

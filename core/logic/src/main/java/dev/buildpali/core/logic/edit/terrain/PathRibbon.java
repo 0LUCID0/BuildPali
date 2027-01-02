@@ -18,6 +18,8 @@ public final class PathRibbon {
     /** A turn sharper than this between two samples (cosine) leaves a wedge outside: a round corner fills it. */
     private static final double CORNER = 0.95;
     private static final double EDGE = 1e-9;
+    /** Most columns worked out, one that is passed again counted again. */
+    private static final int MAX_PASSES = 2_000_000;
 
     /** One column of the path; a path that crosses itself on another level has two for the same x and z. */
     public static final class Column {
@@ -44,18 +46,23 @@ public final class PathRibbon {
     private PathRibbon() {}
 
     /**
-     * The columns of a path along the curve {@code path}, {@code from} columns wide at its start and {@code to} at its end.
+     * The columns of a path along the curve {@code path}, {@code from} columns wide at its start and {@code to} at its end;
+     * null when there are more than {@code limit}, or when it passes over its own columns far too often to work out.
      */
-    public static List<Column> columns(CurveGenerator.Curve path, int from, int to) {
+    public static List<Column> columns(CurveGenerator.Curve path, int from, int to, int limit) {
         List<double[]> curve = path.samples;
         int n = curve.size();
         double[] along = path.along();
+        int passes = 0;
         Map<Long, List<Column>> columns = new LinkedHashMap<Long, List<Column>>();
         // an even width has no middle column: the extra one goes to the right, as on a slope
         double shift = from == to && from % 2 == 0 ? 0.5 : 0;
         double tx = 1, tz = 0;
+        double[] a, p = curve.get(0), b = p;
         for (int i = 0; i < n; i++) {
-            double[] p = curve.get(i), a = curve.get(Math.max(0, i - 1)), b = curve.get(Math.min(n - 1, i + 1));
+            a = p;
+            p = b;
+            b = curve.get(Math.min(n - 1, i + 1));
             double dx = b[0] - a[0], dz = b[2] - a[2], run = Math.sqrt(dx * dx + dz * dz);
             boolean corner = false;
             double rise = 0;
@@ -67,14 +74,29 @@ public final class PathRibbon {
             }
             double half = (from + (to - from) * along[i]) / 2.0;
             int reach = (int) Math.ceil(half + 1), cx = (int) Math.round(p[0]), cz = (int) Math.round(p[2]);
-            for (int x = cx - reach; x <= cx + reach; x++) {
-                for (int z = cz - reach; z <= cz + reach; z++) {
+            // the strip's box in x, and for each x its two long and two short sides in z: only the test below decides
+            int wide = corner ? reach : Math.min(reach, (int) Math.ceil(Math.abs(tx) * 0.5 + Math.abs(tz) * (half + shift)) + 1);
+            for (int x = cx - wide; x <= cx + wide; x++) {
+                int firstZ = cz - reach, lastZ = cz + reach;
+                if (!corner) {
+                    double[] cut = {-reach, reach};
+                    between(cut, tz, (x - p[0]) * tx, 0.5);
+                    between(cut, tx, -(x - p[0]) * tz - shift, half);
+                    firstZ = Math.max(firstZ, (int) Math.floor(p[2] + cut[0]) - 1);
+                    lastZ = Math.min(lastZ, (int) Math.ceil(p[2] + cut[1]) + 1);
+                }
+                for (int z = firstZ; z <= lastZ; z++) {
                     double ox = x - p[0], oz = z - p[2];
                     double on = ox * tx + oz * tz, across = oz * tx - ox * tz - shift;
                     double far = ox * ox + oz * oz;
                     boolean strip = Math.abs(on) <= 0.5 + EDGE && Math.abs(across) < half - EDGE;
                     if (!strip && !(corner && far < (half - EDGE) * (half - EDGE))) continue;
-                    Column c = pass(columns, x, z, i);
+                    List<Column> here = columns.computeIfAbsent(key(x, z), k -> new ArrayList<Column>(1));
+                    Column c = pass(here, i);
+                    if (c == null) {
+                        here.add(c = new Column(x, z));
+                        passes++;
+                    }
                     c.lastSample = i;
                     if (far >= c.distance) continue;
                     c.distance = far;
@@ -85,22 +107,32 @@ public final class PathRibbon {
                     c.riseZ = rise * tz;
                 }
             }
+            if (columns.size() > limit || passes > MAX_PASSES) return null;
         }
         List<Column> out = new ArrayList<Column>();
-        for (List<Column> passes : columns.values()) {
-            for (Column c : passes) if (!hidden(c, passes)) out.add(c);
+        for (List<Column> here : columns.values()) {
+            for (Column c : here) if (!hidden(c, here)) out.add(c);
         }
         return out;
     }
 
-    private static Column pass(Map<Long, List<Column>> columns, int x, int z, int sample) {
-        long key = (long) x << 32 | z & 0xffffffffL;
-        List<Column> passes = columns.get(key);
-        if (passes == null) columns.put(key, passes = new ArrayList<Column>(1));
-        for (Column c : passes) if (sample - c.lastSample <= SAME_PASS) return c;
-        Column c = new Column(x, z);
-        passes.add(c);
-        return c;
+    /** One number for each column, spread out: x and z side by side give a hash map the same few places again and again. */
+    static long key(int x, int z) {
+        return ((long) x << 32 | z & 0xffffffffL) * 0x9E3779B97F4A7C15L;
+    }
+
+    /** Narrows {@code cut} to the oz with |factor * oz + rest| <= half; a factor near 0 narrows nothing. */
+    private static void between(double[] cut, double factor, double rest, double half) {
+        if (Math.abs(factor) < 1e-3) return;
+        double one = (-half - rest) / factor, other = (half - rest) / factor;
+        cut[0] = Math.max(cut[0], Math.min(one, other));
+        cut[1] = Math.min(cut[1], Math.max(one, other));
+    }
+
+    /** The pass over this column that is still going on, or null. */
+    private static Column pass(List<Column> here, int sample) {
+        for (Column c : here) if (sample - c.lastSample <= SAME_PASS) return c;
+        return null;
     }
 
     /** Whether another pass over the same column lies within a block of this one and nearer to the curve. */

@@ -942,6 +942,7 @@ Regression tests for core logic edit remap behavior.
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/terrain
 
 - `GroundColumnTest.java` — What counts as ground and where a column's ground is found.
+- `PathRibbonTest.java` — The columns of a flat path: the strip looked at is enough, and a path too large is given up.
 - `PathSurfaceTest.java` — The flat path: how wide it is along a curve, what it does on the ground, and the curve it is laid along.
 - `SmoothTopTest.java` — Which block ends a column of a sloping surface.
 - `SmoothingFieldParallelTest.java` — Checks that the smoothing field's sweeps give bit-identical results on one core and on all cores, so spreading them out never changes which blocks a smooth moves.
@@ -1044,6 +1045,7 @@ Regression tests for core logic pos behavior.
 ## core/logic/src/test/java/dev/buildpali/core/logic/shape
 
 - `BlockTextTest.java` — Pins the block font's letter shapes and how text is laid out standing or flat, scaled, and thickened away from the reader.
+- `CurveLimitTest.java` — A curve or surface larger than the limit is refused before it is worked out, and one that fits never is.
 - `MeshDeformEngineTest.java` — Unit tests for MeshDeformEngine 3D voxel sculpting and heightmap deformation.
 - `PolygonRegionTest.java` — Pins that a lasso polygon holds its edges and inside within its Y range, cuts off corners, and needs three points.
 - `RoundShapeRuleTest.java` — Checks the one block rule of round shapes: sizes and counts, even widths, closed shells, and smoothness metrics.
@@ -1272,7 +1274,7 @@ Runs procedural geometry generation commands.
 - `MeshDeformCommandHandler.java` — Handles smooth falloff-weighted mesh deformation commands.
 - `NearSculptCommandHandler.java` — Registers /bp near sculpt: the mesh deform engine's ops (raise, pinch, carve ...) on the ground around a point.
 - `PathLineBuilder.java` — Lays /bp generate path line: round along the curve, or flat with a width of its own, on the ground and smoothed when asked.
-- `PlannedEdit.java` — Runs an edit whose changes are worked out from the ground first (the slope, the path): reads the world after the edits issued before it, keeps to the player's masks and block limit, and reports.
+- `PlannedEdit.java` — Runs an edit whose changes are worked out first (the slope, the path, a surface) as the player's next job, off the server thread: it reads the world after the edits issued before it, and keeps to the player's masks an...
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/history
 
@@ -1310,6 +1312,7 @@ Executes edit commands against player and world state.
 - `BrushLifecycleHandler.java` — Handles a bound brush after binding: its size and mask (with tool history tracking) and direct application.
 - `CircleBrush.java` — FastAsyncWorldEdit's circle brush: a ring of the pattern (a disc with filled) around the clicked block, square to the way you look — a halo, an arch or a portal frame facing you.
 - `CommandBrush.java` — FastAsyncWorldEdit's command and scattercommand brushes: each dab runs the brush's commands (;-separated, as the player, with the player's permissions) at the clicked block — or, scattered, at points random ground blo...
+- `EditJob.java` — One running edit of a player's work queue, worked out off the server thread: its world, batch queue, progress, pause and cancel, from its start to the one way it ends.
 - `FeatureBrush.java` — WorldEdit's feature brush — and, given a tree, its forest brush: a vanilla configured feature tried on the ground of density% of the columns under the brush.
 - `ItemUseBrush.java` — WorldEdit's item brushes (//brush apply ...
 - `NavCommandExecutor.java` — 플레이어 내비게이션(Jumpto, Thru, Ascend, Descend, Up, Ceil, Unstuck) 명령어 실행기.

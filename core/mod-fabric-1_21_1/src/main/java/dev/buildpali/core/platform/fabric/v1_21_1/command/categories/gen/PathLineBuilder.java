@@ -31,6 +31,7 @@ final class PathLineBuilder {
     static final int MAX_WIDTH = 128;
     /** The width of a path that is asked to follow the ground or to be smooth, and not how wide. */
     private static final int WIDTH = 3;
+    private static final String TOO_LARGE = "msg.path.too_large";
 
     /** What {@code generate path line} takes: {@code width=5} or {@code width=7..3}, {@code ground=}, {@code smooth=}. */
     static final Map<String, CommandOptions.Kind> OPTIONS = OptionsArgument.declare(
@@ -68,6 +69,11 @@ final class PathLineBuilder {
         } else if (given.flag("ground") || given.flag("smooth")) {
             width = new int[] {WIDTH, WIDTH};
         }
+        int most = PlannedEdit.limit(player);
+        if (CurveGenerator.surelyOver(points, width != null, most)) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg(TOO_LARGE, "max", most), false);
+            return 0;
+        }
         Along along = new Along();
         final Pattern pattern;
         try {
@@ -82,7 +88,7 @@ final class PathLineBuilder {
         CurveGenerator.Curve curve = CurveGenerator.curve(points, tension);
         PlannedEdit.Plan plan;
         if (width == null) {
-            plan = (session, reads, limit) -> round(CurveGenerator.placesAlong(curve, thickness), along, bottom, top, limit);
+            plan = work -> round(CurveGenerator.placesAlong(curve, thickness, work.limit()), along, bottom, top);
         } else {
             int from = width[0], to = width[1];
             PathSurface.Options options = new PathSurface.Options();
@@ -90,19 +96,24 @@ final class PathLineBuilder {
             options.ground = given.flag("ground");
             options.smooth = given.flag("smooth");
             options.places = along.places::put;
-            plan = (session, reads, limit) -> {
-                options.surface = pos -> session.patternBlock(pos, pattern);
-                return PathSurface.plan(PathRibbon.columns(curve, from, to), curve, options, reads::getBlockSnapshot, bottom, top, limit);
+            plan = work -> {
+                options.surface = pos -> work.session().patternBlock(pos, pattern);
+                List<PathRibbon.Column> columns = PathRibbon.columns(curve, from, to, work.limit());
+                options.ahead = () -> work.world().prefetchAlong(curve.samples, Math.max(from, to) / 2 + 2);
+                return PathSurface.plan(columns, curve, options, work.ground(), bottom, top, work.limit());
             };
         }
-        return PlannedEdit.run(source, player, points.get(0), given.value("mask", null), pattern, plan,
+        int side = width == null ? thickness : Math.max(width[0], width[1]) / 2;
+        return PlannedEdit.run(source, player, new PlannedEdit.Request("path",
+            PlannedEdit.around(world, points, CurveGenerator.overshoot(points) + side + 3), points.get(0),
+            given.value("mask", null), pattern, plan,
             count -> count == 0 ? BuildPaliCoreFabricMod.msg("msg.path.unchanged")
                 : BuildPaliCoreFabricMod.msg("msg.curve.completed", "count", count, "waypoints", points.size()),
-            "msg.path.too_large");
+            TOO_LARGE));
     }
 
-    private static List<TerrainSlope.Write> round(Map<BlockPos3i, Double> cells, Along along, int bottom, int top, int limit) {
-        if (cells.size() > limit) return null;
+    private static List<TerrainSlope.Write> round(Map<BlockPos3i, Double> cells, Along along, int bottom, int top) {
+        if (cells == null) return null;
         List<TerrainSlope.Write> out = new ArrayList<>(cells.size());
         cells.forEach((pos, place) -> {
             if (pos.getY() < bottom || pos.getY() > top) return;

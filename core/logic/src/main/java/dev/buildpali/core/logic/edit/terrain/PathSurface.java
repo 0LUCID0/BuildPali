@@ -32,6 +32,8 @@ public final class PathSurface {
         public TerrainSlope.Surface surface;
         /** Told how far along the path a place is before {@link #surface} is asked about it. */
         public Places places = (pos, along) -> { };
+        /** Run before the ground along the curve is gone over, which is done twice: loads what will be read. */
+        public Runnable ahead = () -> { };
     }
 
     /** Hears where along the path (0 to 1) each place lies. */
@@ -54,14 +56,21 @@ public final class PathSurface {
     }
 
     /**
-     * The changes that lay {@code columns}, a path along {@code curve}; null when there would be more than {@code limit}.
+     * The changes that lay {@code columns}, a path along {@code curve}; null when there would be more than {@code limit}
+     * (then {@code columns} may be null already).
      * On the ground each of the curve's own points takes the ground nearest to it, and between them the path goes on from
      * the ground a step before, so it climbs a hill instead of meeting its cave.
      */
     public static List<TerrainSlope.Write> plan(List<PathRibbon.Column> columns, CurveGenerator.Curve curve, Options options,
                                                 GroundColumn.Blocks world, int lowestY, int highestY, int limit) {
+        if (columns == null) return null;
         PathSurface path = new PathSurface(options, world, lowestY, highestY);
-        int[] floor = options.ground ? path.walk(curve.samples, curve.points) : null;
+        int[] floor = null;
+        if (options.ground) {
+            options.ahead.run();
+            floor = path.walk(curve.samples, curve.points);
+            options.ahead.run();
+        }
         for (PathRibbon.Column c : columns) {
             if (floor == null) path.lay(c, c.height, c.riseX, c.riseZ, Integer.MAX_VALUE);
             else path.layOnGround(c, floor[c.sample]);

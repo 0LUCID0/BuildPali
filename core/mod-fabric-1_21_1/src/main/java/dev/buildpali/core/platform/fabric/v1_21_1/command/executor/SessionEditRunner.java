@@ -105,6 +105,11 @@ public final class SessionEditRunner {
         return session.setPatternEnvironment(reads::getBlock, SessionPatternContext.of(reads, playerId, seed));
     }
 
+    /** A session for a job that has its own {@code queue} and {@code world}; the caller binds the player's patterns. */
+    public static AsyncEditSession session(String playerId, BatchQueue queue, WorldAccess world, long seed) {
+        return withPreEditReads(new AsyncEditSession(playerId, queue), world, playerId, seed);
+    }
+
     public static AsyncEditSession newSession(ServerPlayerEntity player, long seed) {
         String playerId = player.getUuidAsString();
         ServerWorld world = (ServerWorld) player.getWorld();

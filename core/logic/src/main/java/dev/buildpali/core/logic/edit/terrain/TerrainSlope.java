@@ -98,15 +98,24 @@ public final class TerrainSlope {
         return slope.run() ? slope.writes : null;
     }
 
+    /** Whether {@link #plan} looks for such a slope at all: the box around it has not too many columns. */
+    public static boolean fits(BlockPos3i from, BlockPos3i to, int width) {
+        return fits(new SlopePlane(from, to, width).columns());
+    }
+
+    private static boolean fits(int[] box) {
+        return ((long) box[2] - box[0] + 1) * ((long) box[3] - box[1] + 1) <= MAX_COLUMNS;
+    }
+
     private boolean run() {
         int[] box = plane.columns();
-        if ((box[2] - box[0] + 1L) * (box[3] - box[1] + 1L) > MAX_COLUMNS) return false;
+        if (!fits(box)) return false;
         List<int[]> edge = new ArrayList<int[]>();
         Set<Long> seen = new HashSet<Long>();
         for (int x = box[0]; x <= box[2]; x++) {
             for (int z = box[1]; z <= box[3]; z++) {
                 if (plane.beyond(x, z) > 0) continue;
-                seen.add(key(x, z));
+                seen.add(PathRibbon.key(x, z));
                 edge.add(new int[] {x, z});
                 onSlope(x, z);
                 if (writes.size() > limit) return false;
@@ -119,7 +128,7 @@ public final class TerrainSlope {
             for (int[] c : edge) {
                 for (int[] d : SIDES) {
                     int x = c[0] + d[0], z = c[1] + d[1];
-                    if (!seen.add(key(x, z))) continue;
+                    if (!seen.add(PathRibbon.key(x, z))) continue;
                     if (onBank(x, z)) next.add(new int[] {x, z});
                     if (writes.size() > limit) return false;
                 }
@@ -127,10 +136,6 @@ public final class TerrainSlope {
             edge = next;
         }
         return true;
-    }
-
-    private static long key(int x, int z) {
-        return (long) x << 32 | z & 0xffffffffL;
     }
 
     private void onSlope(int x, int z) {

@@ -9,6 +9,8 @@ import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.logic.command.syntax.OptionException;
 import dev.buildpali.core.logic.command.syntax.PosOption;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
+import dev.buildpali.core.logic.shape.CurveGenerator;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.JobFootprint;
 import dev.buildpali.core.logic.edit.terrain.TerrainSlope;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
@@ -108,11 +110,16 @@ public final class GenSlopeCommandHandler {
             return 0;
         }
         ServerWorld world = player.getServerWorld();
-        return PlannedEdit.run(source, player, ends[0], maskText, pattern, (session, reads, limit) -> {
-            if (pattern != null) options.surface = pos -> session.patternBlock(pos, pattern);
-            return TerrainSlope.plan(ends[0], ends[1], width, options, reads::getBlockSnapshot,
-                world.getBottomY(), world.getTopY() - 1, limit);
+        int side = width / 2 + 3;
+        JobFootprint area = PlannedEdit.around(world, List.of(ends), side + (int) Math.ceil(TerrainSlope.REACH * options.sides));
+        return PlannedEdit.run(source, player, new PlannedEdit.Request("slope", area, ends[0], maskText, pattern, work -> {
+            if (pattern != null) options.surface = pos -> work.session().patternBlock(pos, pattern);
+            if (TerrainSlope.fits(ends[0], ends[1], width)) {
+                work.world().prefetchAlong(CurveGenerator.curve(List.of(ends), 0).samples, side);
+            }
+            return TerrainSlope.plan(ends[0], ends[1], width, options, work.ground(),
+                world.getBottomY(), world.getTopY() - 1, work.limit());
         }, count -> BuildPaliCoreFabricMod.msg(count == 0 ? "msg.slope.unchanged" : "msg.slope.done", "count", count),
-            "msg.slope.too_large");
+            "msg.slope.too_large"));
     }
 }

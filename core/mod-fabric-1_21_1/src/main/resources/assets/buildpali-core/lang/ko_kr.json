@@ -1568,6 +1568,7 @@
   "msg.slope.nothing_to_do": "{prefix} §cfill=false와 cut=false를 함께 쓰면 할 일이 없습니다",
   "msg.surface.built": "{prefix} §a점 {points}개를 지나는 곡면({type}): {count}블록, 두께 {thickness}",
   "msg.surface.need3": "{prefix} §e면에는 점이 3개 이상 필요합니다 (지금 {count}: /bp generate path point)",
+  "msg.surface.too_large": "{prefix} §c면이 너무 큽니다(최대 {max}블록). 두께를 줄이거나 점을 가까이 두세요",
   "msg.sys.config.entry": "  §e{key}§7 = §f{value}",
   "msg.sys.config.header": "{prefix} §6설정 §7({file}):",
   "msg.sys.config.invalid": "{prefix} §c설정 오류 ({key} = {value}): {reason}",
