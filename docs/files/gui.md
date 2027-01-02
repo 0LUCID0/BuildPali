@@ -266,6 +266,7 @@ Which editor zone (menu bar, docks, 3D viewport) has keyboard focus, and the sho
 Displays and manipulates selection and entity handles.
 
 - `ArmorStandJoints.java` — Joint pivots, pose getters/setters, ray picking, and SNBT formatting for the armor stand 3D joint gizmo.
+- `DisplayModelBox.java` — The box a display's model fills before it is sized and turned: what the gizmo's face plates lie on.
 - `EntityGizmoController.java` — Viewport click-to-select & gizmo drag controller for Display, ArmorStand, and Marker entities (§9.12).
 - `EntityGizmoMath.java` — Pure math & spec formatting utilities for viewport entity gizmo snapping (§9.12).
 - `EntityGizmoPreview.java` — Draws the picked entities where the gizmo is taking them, during a drag and until the server's answer arrives.
@@ -803,6 +804,7 @@ Runs editor regression cases and diagnostics inside the Fabric development clien
 - `HarnessCommandAudit.java` — Runs every /bp command family once in an isolated spot west of the case grid and clears its blocks afterwards.
 - `HarnessFiles.java` — Editor harness helpers.
 - `HarnessLight.java` — Editor harness helpers.
+- `HarnessPairClient.java` — One of two editors on a dedicated server, led by tools/checks/two_editors.py: each line it gets on a local port is one step, answered with one line.
 - `HarnessPlayer.java` — Editor harness helpers.
 - `HarnessRegistry.java` — Central case registry, level classification, and deterministic execution order for EditorInteractionTestHarness.
 - `HarnessReportWriter.java` — Formats and writes the regression report and closing screenshot, then transitions the harness to EditorInteractionTestHarness.Phase#QUIT.
@@ -1287,6 +1289,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/gizmo
 
+- `DisplayModelBoxTest.java` — DisplayModelBox: the preview of a one-way size change leaves the far face where it is.
 - `EntityGizmoMathTest.java` — Checks entity gizmo steps under modifier keys, snapping of positions and angles, and locale-independent number formatting.
 - `StackCountTest.java` — Checks how many copies a stack drag makes: none for a nudge, rounding to the nearest selection length, one per block for 1x1.
 
