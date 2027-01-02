@@ -162,7 +162,7 @@ class MaskCellsTest {
     }
 
     static {
-        takes("existing()", "...........#", ".###........", ".###........", "..#..#..##..", ALL, ALL, "###..#######", "####.#######", ALL);
+        takes("notair()", "...........#", ".###........", ".###........", "..#..#..##..", ALL, ALL, "###..#######", "####.#######", ALL);
         // cave air is air too
         takes("air()", "###########.", "#...########", "#...########", "##.##.##..##", NONE, NONE, "...##.......", "....#.......", NONE);
         // what stops a player: not water, not short grass
@@ -239,7 +239,7 @@ class MaskCellsTest {
     }
 
     /** The functions checked by a test of their own below. */
-    private static final List<String> OWN_TEST = Arrays.asList("angle", "roc", "extrema", "surfaceangle", "noise", "chance");
+    private static final List<String> OWN_TEST = Arrays.asList("angle", "bend", "peaks", "pits", "surfaceangle", "noise", "chance");
 
     @Test
     void noFunctionIsLeftOut() {
@@ -299,10 +299,12 @@ class MaskCellsTest {
         assertEquals("###..##..###", columns("angle(0..30,exposed)", 0));
         assertEquals("............", columns("angle(0..30,exposed)", 2));
         // where the slope changes: up at the foot of a rise, down at its edge
-        assertEquals("..#.....##.#", columns("roc(0.5..2)", 0));
-        assertEquals(".......#..#.", columns("roc(-2..-1)", 0));
+        assertEquals("..#.....##.#", columns("bend(0.5..2)", 0));
+        assertEquals(".......#..#.", columns("bend(-2..-1)", 0));
         // only where both sides fall: the bump
-        assertEquals("..........#.", columns("extrema(-1.5..-0.5)", 0));
+        assertEquals("..........#.", columns("peaks(0.5..1.5)", 0));
+        assertEquals("............", columns("pits(0..)", 0));
+        assertEquals("............", columns("peaks(2..)", 0), "the bump falls by one");
     }
 
     @Test

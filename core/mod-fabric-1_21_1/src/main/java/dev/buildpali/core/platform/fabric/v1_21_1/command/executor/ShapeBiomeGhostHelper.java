@@ -188,7 +188,7 @@ public final class ShapeBiomeGhostHelper {
         Consumer<Text> end = message -> {
             isRunning.set(false);
             ShapeProgressCoordinator.cancelSpeedFuture(speedFutureRef);
-            workQueue.unregisterCancellationFlag(sessionId);
+            workQueue.unregister(sessionId);
             scheduler.runSync(() -> {
                 try {
                     if (message != null) source.sendError(message);
@@ -202,6 +202,10 @@ public final class ShapeBiomeGhostHelper {
         // on the server thread: chunk biome containers aren't safe to write from a pool thread
         scheduler.runSync(() -> {
             try {
+                if (isCancelled.get()) {
+                    end.accept(null);
+                    return;
+                }
                 if (!useExplicit && (sel == null || !sel.isComplete())) {
                     end.accept(BuildPaliCoreFabricMod.msg("msg.error", "message", "No selection! Set pos1/pos2 first."));
                     return;

@@ -626,8 +626,8 @@ BuildPali의 "됨"과 "일부" 가운데 58줄은 코드로만 확인했습니�
 | 클립보드 찍기: 무작위 회전 | 안 됨 `/brush clipboard` [W1] | 됨 [F15] | 됨 [A65] | 됨 · 코드만: `ActiveToolExecutionHandler` | 에디터의 클립보드 창에서. 뒤집기도 됩니다 |
 | 클립보드 찍기: 공기·엔티티·바이옴 옵션 | 됨 `/brush clipboard` [W1] | 됨 `/brush clipboard` [F15] | 일부 [A65] | 안 됨 · 명령 목록에 없음 | 인자가 없습니다 |
 | 이어진 물체를 복사해 찍기 | 안 됨 [W1] | 됨 `/brush copypaste` [F15] | 안 됨 [G-tools] | 안 됨 · 명령 목록에 없음 |  |
-| 설계도 여러 개 흩뿌리기 | 안 됨 [W1] | 됨 `/brush populateschematic` [F15] | 됨 [A65] | 됨 · `/bp tool brush populateschematic` |  |
-| 흩뿌리기: 간격 | 안 됨 [W1] | 됨 `/brush scatter` [F15] | 됨 [A65] | 됨 · `/bp tool brush populateschematic` |  |
+| 설계도 여러 개 흩뿌리기 | 안 됨 [W1] | 됨 `/brush populateschematic` [F15] | 됨 [A65] | 됨 · `/bp tool brush scatterclipboard` |  |
+| 흩뿌리기: 간격 | 안 됨 [W1] | 됨 `/brush scatter` [F15] | 됨 [A65] | 됨 · `/bp tool brush scatterclipboard` |  |
 | 흩뿌리기: 무작위 뒤집기 | 안 됨 [W1] | 확인 못 함 | 됨 [A65] | 안 됨 · 코드에서 못 찾음 |  |
 | 흩뿌리기: 바닥을 땅까지 잇기 | 안 됨 [W1] | 안 됨 [F15] | 됨 [A65] | 안 됨 · 명령 목록에 없음 |  |
 | 흩뿌리기: 놓기 전에 하나씩 고치기 | 안 됨 [W1] | 안 됨 [F15] | 됨 [A65] | 안 됨 · 명령 목록에 없음 |  |
@@ -682,7 +682,7 @@ BuildPali의 "됨"과 "일부" 가운데 58줄은 코드로만 확인했습니�
 | 절벽 | 안 됨 [W1] | 됨 `/brush cliff` [F15] | 안 됨 [G-tools] | 됨 · `/bp tool brush cliff` |  |
 | 침식 | 됨 `/brush erode` [W1] | 됨 `/brush erode` [F15] | 됨 [A59] | 됨 · BRG-ERO-01 |  |
 | 침식 횟수·면 수 | 됨 `/brush morph` [W1] | 됨 [F15] | 됨 [A59] | 됨 · `/bp tool brush morph` |  |
-| 팽창 | 됨 `/brush dilate` [W1] | 됨 `/brush pull` [F15] | 됨 [A67] | 됨 · `/bp tool brush dilate` |  |
+| 팽창 | 됨 `/brush dilate` [W1] | 됨 `/brush pull` [F15] | 됨 [A67] | 됨 · `/bp tool brush fillgaps` |  |
 | 녹이기(깎아 둥글게) | 일부 `/brush erode` [W1] | 일부 `/brush erode` [F15] | 됨 [A59] | 됨 · BR-10 |  |
 | 이음새 메워 붙이기 | 일부 `/brush dilate` [W1] | 일부 `/brush pull` [F15] | 됨 [A67] | 됨 · BR-12 |  |
 | 거칠게 | 안 됨 [W1] | 안 됨 [F15] | 됨 [A79] | 됨 · BR-10 |  |
@@ -1062,7 +1062,7 @@ BuildPali의 "됨"과 "일부" 가운데 58줄은 코드로만 확인했습니�
 | 동굴 층: 바닥·천장 높이 따로 | 됨 [P2] | 안 됨 · CMD-EDIT-CAVES-01 |  |
 | 동굴 바닥을 따로 그리기 | 됨 [P2] | 안 됨 · CMD-EDIT-CAVES-01 |  |
 | 게임이 나무·광석을 채우게 표시 | 됨 [P10] | 일부 · GEN-09 | 지형지물을 하나씩 놓습니다 |
-| 설계도 나무 숲 층 | 됨 [P6] | 됨 · `/bp tool brush populateschematic` |  |
+| 설계도 나무 숲 층 | 됨 [P6] | 됨 · `/bp tool brush scatterclipboard` |  |
 | 시드로 바이옴 지도 보기 | 됨 [P1] | 안 됨 · 명령 목록에 없음 |  |
 | 스크립트(JavaScript) | 됨 [P11] | 안 됨 · FEATURES |  |
 | 화면 없는 서버에서 스크립트 | 됨 [P11] | 안 됨 · FEATURES |  |
@@ -1189,7 +1189,7 @@ BuildPali의 "됨"과 "일부" 가운데 58줄은 코드로만 확인했습니�
 | 이미 됨 | 몹 지우기: 동물·애완·주민 등 고르기 | 동물은 `/bp near remove entity`에 종류를 적어 지웁니다 |
 | 이미 됨 | 인터넷으로 공유, 주소에서 바로 불러오기 | `/bp schematic code`로 글자 코드를 주고받습니다. 웹 서비스는 두지 않기로 했습니다 |
 | 이미 됨 | 그림을 주소(URL)에서 받기 | 그림 파일을 폴더에 넣고 `/bp generate image`를 씁니다. 서버가 아무 주소나 받는 것은 보안 위험입니다 |
-| 이미 됨 | 칸마다 클립보드 통째로 | `/bp schematic loadall`과 `/bp tool brush populateschematic`을 함께 씁니다 |
+| 이미 됨 | 칸마다 클립보드 통째로 | `/bp schematic loadall`과 `/bp tool brush scatterclipboard`을 함께 씁니다 |
 | 이미 됨 | 종류 이름을 정규식으로 바꾸기 | 마스크 `regex('…')`로 고르고 `/bp edit remap material`로 바꿉니다 |
 | 이미 됨 | 이어진 물체를 복사해 찍기 | 이어진 것을 `/bp selection connected`로 고르고 복사해 클립보드 브러시로 찍습니다 |
 | 이미 됨 | 수식 패턴 | 조건이 식이면 마스크 `expr(...)`로 거릅니다 |

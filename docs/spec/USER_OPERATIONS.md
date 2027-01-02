@@ -111,7 +111,7 @@
 | CMD-EDIT-05 | `edit naturalize`는 각 기둥의 맨 위를 잔디, 그 아래 2칸을 흙으로 바꾼다 | 수동 | `NaturalizeSelectionCommand`, `EditCommandExecutors` |
 | CMD-EDIT-06 | `edit surface <패턴> [depth=<n>]`은 각 기둥에서 땅의 맨 위부터 n칸(기본 1, 1..32)을 패턴으로 바꾸고, 사이의 공기는 그대로 둔다. layer 브러시와 같은 연산이다 | `fawe.lay_and_recursive`, `TerrainOperationsTest`, `OptionsSiblingOrderingTest` | `TerrainLayer`, `TerrainSelectionCommand`, `EditCommands` |
 | CMD-EDIT-RAISE-01 | `edit raise`·`lower <높이 1~32> [edge=<0~32>] [mask=] [box=]`는 선택 영역의 모든 기둥에서 맨 위 블록을 그 높이만큼 위로 복사하거나 위에서 그만큼 지운다. 맨 위는 선택 영역 높이 전체에서 찾고, `edge=n`이면 경계에서 안쪽 n칸 동안 높이를 줄인다. 올리고 내리는 브러시와 같은 연산이고 브러시 결과는 옮기기 전과 같다 | `TerrainRaiseTest`, `RaiseBrushTest`, `OptionsSiblingOrderingTest` | `TerrainRaise`, `TerrainArea`, `TerrainSelectionCommand`, `RaiseBrush`, `EditCommands` |
-| CMD-EDIT-TERRAIN-01 | 지형 브러시의 연산은 한 곳에만 있고 브러시와 `edit` 명령이 같이 쓴다: `edit flatten`·`erode`·`scatter`·`splatter`·`surface`·`morph`·`dilate`는 선택 영역의 기둥을 높이 전체에서 찾고, `edge=`(flatten·erode·scatter·splatter)는 경계 쪽 세기를 줄인다. gravity 브러시는 `edit fall`과 같은 연산이다. 브러시 결과는 옮기기 전과 같다(고정 시드) | `TerrainBrushPinTest`, `TerrainOperationsTest`, `OptionsSiblingOrderingTest` | `TerrainArea`, `TerrainSelectionCommand`, `TerrainFlatten`, `TerrainErosion`, `TerrainScatter`, `TerrainSplatter`, `TerrainLayer`, `TerrainMorph`, `TerrainGravity`, `TerrainFaces`, `EditCommands` |
+| CMD-EDIT-TERRAIN-01 | 지형 브러시의 연산은 한 곳에만 있고 브러시와 `edit` 명령이 같이 쓴다: `edit flatten`·`erode`·`scatter`·`surface`·`morph`·`fillgaps`는 선택 영역의 기둥을 높이 전체에서 찾고, `edge=`(flatten·erode·scatter)는 경계 쪽 세기를 줄인다. gravity 브러시는 `edit fall`과 같은 연산이다. 브러시 결과는 옮기기 전과 같다(고정 시드) | `TerrainBrushPinTest`, `TerrainOperationsTest`, `OptionsSiblingOrderingTest` | `TerrainArea`, `TerrainSelectionCommand`, `TerrainFlatten`, `TerrainErosion`, `TerrainScatter`, `TerrainLayer`, `TerrainMorph`, `TerrainGravity`, `TerrainFaces`, `EditCommands` |
 | CMD-EDIT-SET-AT-01 | `edit set <패턴> at=x,y,z`는 선택 영역 대신 그 한 칸에만 놓는다(좌표 낱말은 도형의 `at=`과 같음). `box=`와 함께 쓰면 거절한다 | `command.repeat_for` | `OptionsArgument`, `EditCommandExecutors` |
 | CMD-EDIT-07 | `edit set air`는 대상 영역을 공기로 비운다 | 수동 | `EditCommands` |
 | CMD-SEED-01 | 무작위로 고르는 패턴(섞기 목록, `anystate`, `weight`, `scatter`, `spread` 무리, `hotbar()`)은 칸의 위치와 명령의 시드로 고른다. 같은 시드면 새로 읽은 패턴도 같은 칸에 같은 블록 상태를 내고, 여러 스레드로 나눠 처리하거나 처리 순서를 섞어도 결과가 같다. `cycle(...)`는 x+y+z 순서로 돌아간다 | `PatternDeterminismTest`, `FawePatternSyntaxTest`, `MaskPatternSyntaxTest`, `SectionHaloEditTest` | `PositionRandom`, `RandomPattern`, `WeightedPattern`, `ScatterPattern`, `SpreadPattern`, `HotbarPattern`, `CyclePattern`, `SessionPatternContext`, `SectionHaloExecutor` |
@@ -191,8 +191,8 @@
 | CMD-NEAR-04 | `near extinguish` `[반경, 기본 40] [at=x,y,z] [mask=]`는 주변 불을 끈다 | `util.extinguish` | `UtilSubcommandExecutors`, `UtilCommands` |
 | CMD-NEAR-05 | `near remove mobs [반경] [armorstands=true] [at=x,y,z]`는 적대적 몹(`armorstands=true`면 갑옷 거치대까지)을 없애고, `near remove entity <종류> [반경] [at=x,y,z]`는 지정 엔티티를 없앤다. 반경 생략 시 서버 `maxSearchRadius`를 쓴다. 전리품은 나오지 않고 `/bp history undo` 한 번으로 돌아온다 | `entities.remove_undo` | `UtilEntityCleanupHandler`, `UtilCommandExecutor`, `EntityHistory` |
 | CMD-NEAR-07 | `near flora/forest/pumpkins`는 중심 위치(생략 시 플레이어, `at=x,y,z`·`mask=` 지원) 주변 작업량 반경 안에 식물·나무·호박을 밀도만큼 놓는다 | `gen.pumpkins` | `UtilCommands`, `FeatureScatter`, `ShapeCommandExecutor` |
-| CMD-NEAR-08 | `near replace`에서 `existing()`과 `!air()`는 모든 공기 변종을 제외한다. 원본 필터 또는 대안 목록에 단독 `*`가 있으면 치환 전에 거절하고 `existing()`을 안내한다 | `UtilEditEngineTest` | `UtilEditEngine`, `UtilCommandExecutor` |
-| CMD-NEAR-09 | 브러시로만 있던 지형 연산(`erode` `raise` `lower` `flatten` `dilate` `gravity` `pull` `morph` `scatter` `splatter` `layer`)은 `near <연산> <반경> … [at=] [mask=]`으로도 부를 수 있고(`layer`는 `mid=`/`base=` 포함), 같은 브러시를 그 점(생략 시 선 자리)에서 한 번 실행한다. `near sculpt`·`near dress`·`near biome`도 브러시 반경 한도를 쓰며, 반경이 서버의 브러시 한도보다 크면 한도를 적어 거절한다 | `OptionsSiblingOrderingTest` | `NearBrushCommands`, `BrushApplyExecutor`, `NearSculptCommandHandler`, `Clentaminator`, `EditLimits` |
+| CMD-NEAR-08 | `near replace`에서 `notair()`와 `!air()`는 모든 공기 변종을 제외한다. 원본 필터 또는 대안 목록에 단독 `*`가 있으면 치환 전에 거절하고 `notair()`를 안내한다 | `UtilEditEngineTest` | `UtilEditEngine`, `UtilCommandExecutor` |
+| CMD-NEAR-09 | 브러시로만 있던 지형 연산(`erode` `raise` `lower` `flatten` `fillgaps` `gravity` `pull` `morph` `scatter` `layer`)은 `near <연산> <반경> … [at=] [mask=]`으로도 부를 수 있고(`layer`는 `mid=`/`base=` 포함), 같은 브러시를 그 점(생략 시 선 자리)에서 한 번 실행한다. `near sculpt`·`near dress`·`near biome`도 브러시 반경 한도를 쓰며, 반경이 서버의 브러시 한도보다 크면 한도를 적어 거절한다 | `OptionsSiblingOrderingTest` | `NearBrushCommands`, `BrushApplyExecutor`, `NearSculptCommandHandler`, `Clentaminator`, `EditLimits` |
 
 #### 월드 (`world`)
 
@@ -219,7 +219,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-PAT-03 | 패턴은 `clipboard()`(오프셋 인자 가능), `existing()`(지금 블록 유지), `hand()`, `offhand()`, `pos1()`(명령을 내린 때의 첫 점의 블록, 상태와 데이터까지), `biomesurface()`, `surfacelayer(겹,패턴)`, `noise(종류,목록,size=,seed=)` 등 함수 문법을 받는다. `hand([facing=east])`처럼 상태를 덧씌울 수 있고, 들거나 정한 블록이 없으면 있던 블록을 그대로 둔다. `keep(#태그)`는 태그의 블록으로 바꾸되 있던 상태를 지킨다 | `MaskPatternSyntaxTest`, `pattern.fawe_shade_biome_radius`, `pattern.offhand_and_pos1` | `PatternParser`, `PatternFunctions`, `HandPattern`, `PatternBindings` |
+| CMD-PAT-03 | 패턴은 `clipboard()`(오프셋 인자 가능), `same()`(지금 블록 유지), `hand()`, `offhand()`, `pos1()`(명령을 내린 때의 첫 점의 블록, 상태와 데이터까지), `biomesurface()`, `surfacelayer(겹,패턴)`, `noise(종류,목록,size=,seed=)` 등 함수 문법을 받는다. `hand([facing=east])`처럼 상태를 덧씌울 수 있고, 들거나 정한 블록이 없으면 있던 블록을 그대로 둔다. `keep(#태그)`는 태그의 블록으로 바꾸되 있던 상태를 지킨다 | `MaskPatternSyntaxTest`, `pattern.fawe_shade_biome_radius`, `pattern.offhand_and_pos1` | `PatternParser`, `PatternFunctions`, `HandPattern`, `PatternBindings` |
 | CMD-PAT-04 | 사용자 함수는 `mask`, `pattern`, `number`, `position`, `offset`을 인자와 반환 타입으로 사용하고 뒤쪽 선택 인자에는 기본값을 적용한다. 중복 이름, 내장 이름 재정의, 잘못된 인자 수·타입과 재귀 호출은 거절한다 | `UserFunctionsTest` | `UserFunctions`, `FunctionValues`, `PatternParser`, `MaskParser` |
 | CMD-PAT-05 | 숫자 식은 사칙연산과 괄호, 오프셋은 합·차·부호 반전·정수 배율을 지원한다. x/y/z는 위치·오프셋의 성분을 숫자로 돌려준다. 숫자 자리에는 수식과 같은 상수·함수(`pi`, `sqrt(16)`, `max(2,3)`)를 쓸 수 있다(수식 엔진이 읽음). 정의되지 않은 타입 조합, 0 나누기, 유한 범위를 벗어난 결과, 위치·우연·월드를 읽는 이름(`x`, `rand`, 노이즈, `is`)과 산술에 없는 연산자(`^` 등)는 거절한다 | `UserFunctionsTest` | `ValueArithmetic`, `FunctionValues`, `ExpressionParser`, `MaskFunctions` |
 | CMD-PAT-06 | WorldEdit/FAWE 패턴 표기(`50%stone`, `#simplex[...]`, `$desert` 등)는 `/bp`에서 바꿔 쓴 표기를 보여 주며 거절되고, `we_compat`의 `wepattern` 인자만 그 표기를 변환한다. 바꿀 때 뜻이 달라지는 표기는 바꾸지 않고 거절한다(목록과 이유: [WorldEdit에서 오신 분께](../guides/user-guides/FROM_WORLDEDIT.md) 1.3) | `WorldEditNotationTest`, `FawePatternSyntaxTest`, `AliasArgsTest` | `WorldEditPatterns`, `PatternParser`, `AliasArgs` |
@@ -234,7 +234,7 @@
 | CMD-PAT-25 | `surfacelayer(겹,패턴)`은 바닥(굴 바닥 포함)의 맨 위 블록부터 아래로 `겹`칸에만 패턴을 놓는다. 공기 칸과 더 깊은 블록은 그대로다 | `PatternCellsTest` | `SurfaceLayerPattern` |
 | CMD-PAT-26 | `cycle(a,b,…)`은 목록을 `x+y+z` 순서로 번갈아 놓는다. `cycle2d(…,x=,z=)`와 `cycle3d(…,x=,y=,z=)`는 준 크기의 타일마다 번갈아 놓는다. 놓는 순서와 상관없이 좌표로 정한다. WorldEdit 표기 `#linear`, `#l2d`, `#l3d`는 같은 블록을 놓는다 | `FawePatternSyntaxTest`, `PatternCellsTest` | `CyclePattern`, `PatternFunctions`, `WorldEditPatterns` |
 | CMD-PAT-14 | `exact(패턴,...)`은 목록의 각 항목에 비율(`weight`)대로 정확한 칸 수를 준다. 마스크와 선택 모양까지 거친, 실제로 쓰는 칸만 센다. 나누어떨어지지 않으면 최대 잔여법이다(1:1:1에 10칸이면 4, 3, 3). 어느 칸이 무엇을 받는지는 칸의 위치와 시드로만 정해져 처리 순서와 무관하다. 다른 패턴 안에 있으면 자기에게 온 칸만 센다 | `ExactPatternTest`, `pattern.exact_numbered_signs` | `ExactCells`, `ExactPattern`, `WholeAreaCells`, `AsyncEditSession` |
-| CMD-PAT-15 | `exact(...)`의 개수를 지킬 수 없는 곳은 이유를 알리며 거절한다: 브러시처럼 칸마다 따로 정하는 도구, `spread` 무리·`buffer`·`noaxis`와 다른 `exact` 안, `mask transform`이 켜진 편집, 200만 칸이 넘는 편집. 거절된 편집은 아무것도 쓰지 않는다 | `ExactPatternTest` | `PatternFunctions`, `PatternParser`, `WholeAreaException` |
+| CMD-PAT-15 | `exact(...)`의 개수를 지킬 수 없는 곳은 이유를 알리며 거절한다: 브러시처럼 칸마다 따로 정하는 도구, `spread` 무리·`once`·`ignore`와 다른 `exact` 안, `mask transform`이 켜진 편집, 200만 칸이 넘는 편집. 거절된 편집은 아무것도 쓰지 않는다 | `ExactPatternTest` | `PatternFunctions`, `PatternParser`, `WholeAreaException` |
 | CMD-PAT-16 | `nbt(블록,'SNBT 틀',i=1..20)`은 데이터가 든 블록이다. 틀은 다른 틀과 같은 규칙으로 채우고(`$i`, `$(i)`, `$calc($i*3)`, `$$`, 따옴표는 두 번) 범위의 수마다 원소 하나가 되어(범위가 여럿이면 모든 조합, 뒤의 범위가 먼저 돈다. 뒤의 범위는 앞의 이름을 쓸 수 있다: `r=1..$f`). `where=식`을 두면 식이 0이 아닌 조합만 남는다(`where=$r!=3`, 식은 `$calc`와 같음), 놓는 방식은 둘러싼 패턴이 정한다(목록은 칸마다 무작위, `cycle`은 차례로, `exact`는 하나씩). 틀 밖의 변수도 틀 안에 들어가고, 틀이 선언한 이름이 먼저다. 쓰는 데이터는 블록 엔티티 정책(CMD-PERM-02)을 거친다 | `NbtFunctionsTest`, `ValueTemplateTest`, `CommandVariablesTest`, `pattern.exact_numbered_signs` | `NbtFunctions`, `ValueTemplate`, `QuotedLiteral`, `BlockEntityPolicy` |
 | CMD-PAT-17 | `nbt`는 놓기 전에 거절한다: 따옴표 없는 데이터(고친 형태를 보여 줌), 모르는 이름, 모두 합쳐 4096개가 넘는 범위, 두 번 쓴 범위 이름, 남는 조합이 없는 `where`, 범위 없는 `where`, 데이터가 없는 블록, 그 블록에 없는 데이터 이름(가까운 이름을 제안). 종류를 모르는 모드 블록의 데이터 이름은 검사하지 않는다 | `NbtFunctionsTest`, `pattern.exact_numbered_signs` | `NbtFunctions`, `FabricBlockInfo`, `BlockEntityPolicy` |
 | CMD-PAT-18 | `sign(표지판,'첫 줄',...,'넷째 줄',i=1..20)`은 앞면 글이 든 표지판이다. 줄은 그냥 글이고 `nbt`와 같은 틀이다. 따옴표 안의 공백과 대문자는 어느 편집·도형 명령에서도 그대로다 | `NbtFunctionsTest`, `CommandCaseTest`, `pattern.exact_numbered_signs` | `NbtFunctions`, `CommandWords` |
@@ -259,6 +259,7 @@
 | CMD-MASK-09 | `brightness(범위[,sky])`는 편집하기 전의 블록 빛이나 하늘 빛(`sky`)으로 칸을 고른다: 편집이 놓는 빛은 자기 마스크를 바꾸지 않는다. 밝기를 알 수 없는 칸은 고르지 않는다. 옛 밝기는 기억하지 않으므로 200만 칸이 넘게 바꾸는 편집은 아무것도 쓰지 않고 거절한다 | `BrightnessEditTest`, `MaskCellsTest`, `mask.brightness_rooms` | `BrightnessMask`, `PreEditWorldView`, `AsyncEditSession`, `FabricWorldAccess` |
 | CMD-MASK-10 | `region()`은 내 선택 영역 안의 칸이다. 선택이 없으면 `!region()`을 포함해 그 마스크를 쓰는 명령, 붓질, 도구 클릭이 쓰기 전에 거절되고 선택이 없다고 알린다. 플레이어 없이 실행되면 아무 칸도 고르지 않는다. 패턴 안의 마스크도 같은 선택을 읽는다 | `MaskCellsTest`, `PatternCellsTest` | `SelectionRegionMask`, `MaskBinding`, `MaskedPattern`, `SessionEditRunner`, `BrushApplyExecutor`, `ToolTrace` |
 | CMD-MASK-11 | 이웃을 보는 마스크(`surface`, `wall`, `underground`, `beside`, `touching`, `around`, `near`, `above`, `below`, `angle`, `surfaceangle` 등)에게 월드 맨 아래층 밑은 공기가 아니고, 맨 위층 위는 공기다. 불러오지 않은 청크는 불러와서 읽는다 | `MaskCellsTest`, `MaskCombinationTest` | `MaskBinding`, `WorldAccess`, `SurfaceMask`, `AdjacentMask` |
+| CMD-MASK-12 | `bend(범위)`는 경사가 꺾이는 정도로 칸을 고른다(오르막이 시작되면 0보다 크고, 꺾여 내려가면 0보다 작다). `peaks(범위)`는 양쪽이 모두 낮은 봉우리, `pits(범위)`는 양쪽이 모두 높은 구덩이이고, 둘 다 수는 0 이상이며 끝을 생략할 수 있다(`peaks(1..)`). 평평한 땅은 어느 쪽도 아니다. FAWE의 `#extrema[a][b]`는 부호와 끝 값의 뜻을 그대로 지킨다 | `FaweMaskSyntaxTest`, `MaskCellsTest` | `SlopeMask`, `MaskFunctions`, `WorldEditMasks` |
 
 ### 도형과 지형 생성
 
@@ -514,7 +515,7 @@
 | CMD-SYS-ALIAS-05 | 별칭은 재시작 후에도 남는다 | `AliasStoreTest` | `CommandAliasRegistry`, `AliasCommands` |
 | CMD-SYS-PRESET-01 | `config/buildpali/presets/`의 팩 JSON은 별칭으로 읽히고 `custom preset list`에 나온다. 목록·정보는 권한 없이도 된다 | `CommandAliasRegistryTest`, `PresetCommandsTest` | `PresetPackCodec`, `PresetCommands`, `CommandAliasRegistry` |
 | CMD-SYS-PRESET-02 | 묶음을 끄면 그 묶음의 루트 명령(`/set`, `//set`)이 바로 없어지고, 켜면 돌아온다. 가져오기와 지우기도 같다 | `commands.we_compat_built_in` | `RootAliasCommands`, `PresetCommands`, `DynamicRootCommandManager` |
-| CMD-SYS-PRESET-03 | `we_compat`의 명령은 WorldEdit·FAWE에서 자주 쓰는 줄(`//set 50%stone,50%dirt`, `//stack 3 north -ae`, `//paste -a`)을 받아 정식 명령으로 실행하고, 실행한 정식 명령을 `output.alias_expand`에 따라 한 줄로 보여 준다 | `PresetPackManagerTest`, `commands.we_compat_built_in` | `core/logic/src/main/resources/presets/we_compat.json`, `AliasArgs`, `PlayerOutput` |
+| CMD-SYS-PRESET-03 | `we_compat`의 명령은 WorldEdit·FAWE에서 자주 쓰는 줄(`//set 50%stone,50%dirt`, `//stack 3 north -ae`, `//paste -a`)을 받아 정식 명령으로 실행하고, `/brush`의 브러시 이름이 다르면 우리 이름으로 바꾸고(`butcher`→`removemobs`, `dilate`→`fillgaps`, `populateschematic`→`scatterclipboard`, `splatter`→`scatter … cells=all edge=<반지름>`), 실행한 정식 명령을 `output.alias_expand`에 따라 한 줄로 보여 준다 | `PresetPackManagerTest`, `commands.we_compat_built_in` | `core/logic/src/main/resources/presets/we_compat.json`, `AliasArgs`, `PlayerOutput` |
 | CMD-SYS-PRESET-04 | 묶음의 이름은 플레이어 별칭에는 막힌 이름(`set` `copy` `undo`)도 루트 명령이 된다. `/bp` 뒤의 탭 완성에는 루트 명령으로 쓰는 묶음 이름이 나오지 않아 분류가 묻히지 않는다(실행은 된다) | `commands.we_compat_built_in` | `DynamicRootCommandManager`, `AliasCommands` |
 
 #### 사용자 정의 매개변수 (`$변수`)
@@ -547,7 +548,10 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-SYS-JOB-01 | `system job status`/`list`는 내 작업 대기열과 활성 작업을 보여 준다 | `cmd.refusals_and_sys_answers` | `JobControlCommands`, `PlayerJobControlManager` |
-| CMD-SYS-JOB-02 | `pause`/`resume`/`stop`/`cancel [id/all]`: stop은 바뀐 블록을 남기고 cancel은 되돌린다. 없는 id에는 그렇다고 답한다 | `jobs.monitor_live`, `cmd.refusals_and_sys_answers` | `PlayerJobControlManager`, `JobControlCommands` |
+| CMD-SYS-JOB-02 | `pause`/`resume`/`stop`/`cancel [id/all]`는 내 작업을 멈추거나 끝낸다. `stop`은 지금까지 놓은 블록을 남기고 그 수를 알리며, 남은 것은 되돌리기 한 단계다. 없는 id에는 그렇다고 답한다 | `EndedEditTest`, `jobs.monitor_live`, `cmd.refusals_and_sys_answers` | `PlayerJobControlManager`, `PlayerWorkQueue`, `JobControlCommands` |
+| CMD-SYS-JOB-03 | 작업을 취소하면 막 시작했든, 계산 중이든, 놓는 중이든 더 쓰지 않고, 놓은 칸을 모두 되돌린 뒤 몇 칸이었는지 알린다. 되돌리기 단계는 남지 않는다. 명령, 붙여넣기, 도구, 롤백, 재생성, 편집기의 작업 모니터가 모두 같다. 되돌리는 동안 서버는 멈추지 않고, 같은 곳의 다음 편집은 그 뒤에 쓰므로 남는다 | `EndedEditTest`, `CancelBeforeItBeganTest`, `jobs.cancel_takes_back`, 수동 | `HistoryAwareBatchQueue`, `PlayerWorkQueue`, `SessionEditRunner`, `EditJob` |
+| CMD-SYS-JOB-04 | 반복 줄이나 엔티티가 든 붙여넣기처럼 작업 여럿이 편집 하나인 것을 취소하면 앞서 끝난 작업이 바꾼 것도 되돌리고, 그사이 다른 사람이 바꾼 칸은 남긴다 | `EndedEditTest`, `jobs.cancel_takes_back` | `PlayerWorkQueue`, `HistoryServiceImpl` |
+| CMD-SYS-JOB-05 | 되돌리기와 다시 실행은 중간에 취소하거나 중지할 수 없다. 그렇다고 알리고 끝까지 간다 | `CancelBeforeItBeganTest`, `jobs.cancel_takes_back` | `PlayerWorkQueue`, `ShapeCommandExecutor` |
 
 #### 성능
 
@@ -757,7 +761,7 @@
 | CLG-PASTE-02 | `-a`를 붙이면 클립보드의 공기 칸은 건너뛰어 그 자리의 기존 블록이 남는다 | 수동 | `ClipboardEngine`, `BasicClipboardActionHandler` |
 | CLG-PASTE-03 | 지원되는 옵션으로 실행한 붙여넣기는 편집 기록에 남아 `/bp history undo` 한 번으로 블록과 엔티티를 함께 되돌릴 수 있다 | `entities.clipboard_follows_blocks` | `ClipboardEngine`, `SessionEditRunner`, `BasicClipboardActionHandler` |
 | CLG-PASTE-04 | 클립보드가 비어 있으면 붙여넣기는 아무것도 바꾸지 않고 비어 있다고 알린다 | 수동 | `ClipboardEngine`, `BasicClipboardActionHandler` |
-| CLG-PASTE-05 | 클립보드 브러시와 `populateschematic` 브러시, `schematic paste`도 클립보드에 든 엔티티를 함께 놓고, 붙여넣기마다 되돌리기 한 번으로 돌아온다. 한 번에 놓는 엔티티가 4096개(탄 것 포함)를 넘으면 블록만 놓고 알린다 | `entities.brush_and_gizmo`, `entities.files_keep_entities`, 수동(4096개) | `ClipboardEngine`, `BrushApplyExecutor`, `PopulateBrush` |
+| CLG-PASTE-05 | 클립보드 브러시와 `scatterclipboard` 브러시, `schematic paste`도 클립보드에 든 엔티티를 함께 놓고, 붙여넣기마다 되돌리기 한 번으로 돌아온다. 한 번에 놓는 엔티티가 4096개(탄 것 포함)를 넘으면 블록만 놓고 알린다 | `entities.brush_and_gizmo`, `entities.files_keep_entities`, 수동(4096개) | `ClipboardEngine`, `BrushApplyExecutor`, `ScatterClipboardBrush` |
 
 ### 크기 바꾸기 (Scale)
 
@@ -835,10 +839,10 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
 | BRG-GRAD-01 | 그래디언트 브러시는 가운데에 블록1, 가장자리로 갈수록 블록2를 놓는다 | 수동 | `GradientBrush`, `ProceduralBrushHandler` |
-| BRG-SPLAT-01 | 스플래터 브러시는 가운데에서 멀수록 낮은 확률로, 강도(0.1~1.0)에 비례해 블록을 흩뿌린다 | 수동 | `SplatterBrush`, `ProceduralBrushHandler` |
+| BRG-SCAT-01 | `scatter`(edit·near·브러시)는 땅 위 빈칸에 밀도(기본 0.3)의 확률로 놓고, `cells=all`이면 모든 칸에 놓는다. `edge=`는 바깥쪽 그 블록 수에서 옅어지고(반지름과 같으면 가운데부터), 밀도 1은 그 안쪽을 빠짐없이 칠한다 | `TerrainOperationsTest`, `OptionsSiblingOrderingTest`, `brush.scatter`, `brush.scatter_every_cell` | `TerrainScatter`, `TerrainArea`, `ScatterBrush`, `NearBrushCommands` |
 | BRG-ERO-01 | 침식 브러시(기본 3, 서버 브러시 한도 이내)는 반지름 안 지형을 깎아 낮춘다 | 수동 | `ErosionBrush`, `ProceduralBrushHandler` |
 | BRG-GRAV-01 | 중력 브러시는 반지름 안에서 떠 있는 블록을 순서를 지켜 아래 바닥까지 떨어뜨리고, 이미 바닥에 닿은 기둥은 그대로 둔다 | `GravityBrushTest` | `GravityBrush`, `ProceduralBrushHandler`, `BrushApplyExecutor` |
-| BRG-BUTCH-01 | 버처 브러시는 클릭한 곳에서 반지름 안의 적대적 몹만 없애고 블록은 바꾸지 않는다 | 수동 | `BrushApplyExecutor`, `ButcherBrush` |
+| BRG-BUTCH-01 | 몹 지우기 브러시(`tool brush removemobs`)는 클릭한 곳에서 반지름 안의 적대적 몹만 없애고 블록은 바꾸지 않는다 | 수동 | `BrushApplyExecutor`, `RemoveMobsBrush` |
 | BRG-EXT-01 | 소화 브러시는 반지름 안의 불과 영혼 불만 없앤다 | 수동 | `ExtinguishBrush`, `ProceduralBrushHandler` |
 | BRG-FILL-01 | 채우기 브러시는 반지름 안 각 열에서 표면 아래로 깊이만큼의 빈 칸을 재료로 채운다 | 수동 | `FillBrush`, `ProceduralBrushHandler` |
 | BRG-LINE-01 | 직선 브러시는 첫 클릭에서 아무것도 놓지 않고 시작점을 기억하며, 다음 클릭에서 두 점 사이에 직선을 놓는다 | 수동 | `LineBrush`, `ProceduralBrushHandler` |

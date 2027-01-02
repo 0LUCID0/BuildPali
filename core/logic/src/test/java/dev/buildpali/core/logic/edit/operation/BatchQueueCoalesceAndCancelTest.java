@@ -110,7 +110,7 @@ class BatchQueueCoalesceAndCancelTest {
         for (int i = 0; i < 8; i++) {
             queue.submit(new BoxFillBatchOperation("bc" + i, "p1", 0, i * 16, 0, 0, i * 16 + 15, 15, 15, stone));
         }
-        queue.stopAllForSource("p1");
+        queue.stop();
         scheduler.drainTickEnd();
 
         assertEquals(0, queue.getActiveCount());

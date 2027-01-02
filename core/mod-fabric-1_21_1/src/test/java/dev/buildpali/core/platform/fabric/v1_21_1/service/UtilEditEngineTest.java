@@ -21,7 +21,7 @@ class UtilEditEngineTest {
 
     @Test
     void nonAirSelectorsMatchNonAirOnly() {
-        String[] nonAirSelectors = {null, "", "   ", "existing()", "!air()", "#existing", "!#air"};
+        String[] nonAirSelectors = {null, "", "   ", "notair()", "!air()", "#existing", "!#air"};
         for (String selector : nonAirSelectors) {
             assertTrue(UtilEditEngine.fromFilter(selector).test(null, "minecraft:stone"), selector + " should match stone");
             assertFalse(UtilEditEngine.fromFilter(selector).test(null, "minecraft:air"), selector + " should reject air");

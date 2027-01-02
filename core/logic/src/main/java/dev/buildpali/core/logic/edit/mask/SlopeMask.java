@@ -12,9 +12,10 @@ import java.util.Locale;
  * <ul>
  *   <li>{@code #angle[min][max]} (also {@code /[min][max]}): the slope — the steepest rise over the
  *       neighbouring columns, along x, z and both diagonals;</li>
- *   <li>{@code #roc[min][max]}: the rate of change of the slope (how sharply it bends; negative on a
- *       ridge, positive in a gully);</li>
- *   <li>{@code #extrema[min][max]}: the same, only where both sides go the same way — peaks and pits.</li>
+ *   <li>{@code bend(min..max)}, its {@code #roc[min][max]}: the rate of change of the slope (how sharply
+ *       it bends; negative on a ridge, positive in a gully);</li>
+ *   <li>{@code peaks(min..max)} and {@code pits(min..max)}: the size of that bend, only where the ground
+ *       falls (rises) to both sides. Its {@code #extrema} takes both by sign ({@link WorldEditMasks}).</li>
  * </ul>
  * Bounds are rise over run, or degrees with a {@code d} ({@code #angle[0d][30d]}); {@code -o} keeps
  * only exposed blocks. Only solid blocks pass. As in FAWE, a column's ground height is found once,
@@ -22,7 +23,7 @@ import java.util.Locale;
  */
 public class SlopeMask implements WorldAwareMask {
 
-    public enum Kind { ANGLE, ROC, EXTREMA }
+    public enum Kind { ANGLE, BEND, PEAKS, PITS }
 
     private static final double ADJACENT = 0.5;
     private static final double DIAGONAL = 1 / Math.sqrt(8);
@@ -99,7 +100,9 @@ public class SlopeMask implements WorldAwareMask {
         int x = pos.getX(), y = pos.getY(), z = pos.getZ();
         if (overlay && !exposed(x, y, z)) return false;
         double v = value(x, y, z);
-        return kind == Kind.EXTREMA ? v > min && v < max : v >= min && v <= max;
+        if (kind == Kind.PEAKS) return v < 0 && -v >= min && -v <= max;
+        if (kind == Kind.PITS) return v > 0 && v >= min && v <= max;
+        return v >= min && v <= max;
     }
 
     /** The slope, or the signed change of slope with the largest size (FAWE's #anglecolor shades by it). */
@@ -117,7 +120,7 @@ public class SlopeMask implements WorldAwareMask {
                 continue;
             }
             int da = up - base, db = down - base;
-            if (kind == Kind.EXTREMA && (Integer.signum(da) != Integer.signum(db) || da == 0)) continue;
+            if (kind != Kind.BEND && (Integer.signum(da) != Integer.signum(db) || da == 0)) continue;
             v = (da + db) * mod;
             if (Math.abs(v) > Math.abs(best)) best = v;
         }
@@ -126,7 +129,7 @@ public class SlopeMask implements WorldAwareMask {
 
     @Override
     public String toString() {
-        return kind.name().toLowerCase(Locale.ROOT) + "(" + bound(min) + ".." + bound(max) + (overlay ? ",exposed" : "") + ")";
+        return kind.name().toLowerCase(Locale.ROOT) + "(" + bound(min) + ".." + (max == Double.POSITIVE_INFINITY ? "" : bound(max)) + (overlay ? ",exposed" : "") + ")";
     }
 
     /** The bound as it is written: angle() takes degrees, the others the slope itself. */

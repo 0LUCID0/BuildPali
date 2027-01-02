@@ -16,7 +16,7 @@ import net.minecraft.server.world.ServerWorld;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import dev.buildpali.core.logic.brush.ButcherBrush;
+import dev.buildpali.core.logic.brush.RemoveMobsBrush;
 import dev.buildpali.core.logic.brush.ClipboardBrush;
 import dev.buildpali.core.logic.edit.mask.MaskBinding;
 import dev.buildpali.core.logic.expression.ExpressionBudget;
@@ -44,15 +44,15 @@ public final class BrushApplyExecutor {
 
     private BrushApplyExecutor() {}
 
-    /** WorldEdit's butcher brush: the hostile mobs within {@code radius} of the dab. */
-    private static int butcher(ServerPlayerEntity player, BlockPos3i at, int radius) {
+    /** The removemobs brush: the hostile mobs within {@code radius} of the dab. */
+    private static int removeMobs(ServerPlayerEntity player, BlockPos3i at, int radius) {
         ServerWorld world = (ServerWorld) player.getWorld();
         Vec3d c = new Vec3d(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5);
         double r = Math.max(1, radius);
         var mobs = world.getEntitiesByClass(MobEntity.class, new Box(c, c).expand(r),
             e -> e instanceof HostileEntity && e.getPos().squaredDistanceTo(c) <= r * r);
-        int gone = EntityHistory.remove(player, mobs, "Butcher brush");
-        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.butcher.complete",
+        int gone = EntityHistory.remove(player, mobs, "Remove mobs brush");
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.removemobs.complete",
             "count", String.valueOf(gone)), true);
         return gone;
     }
@@ -100,7 +100,7 @@ public final class BrushApplyExecutor {
     public static int applyAt(ServerPlayerEntity player, BrushTool brush, BlockPos3i target, String maskExpr) {
         if (player == null || brush == null || target == null) return -1;
         // the two brushes whose work is the platform's: their apply() only said so, and a dab did nothing
-        if (brush instanceof ButcherBrush) return butcher(player, target, brush.getSize());
+        if (brush instanceof RemoveMobsBrush) return removeMobs(player, target, brush.getSize());
         if (brush instanceof ClipboardBrush) return pasteCentred(player, target);
         try {
             String playerId = player.getUuidAsString();
@@ -165,10 +165,9 @@ public final class BrushApplyExecutor {
                         BuildPaliCoreFabricMod.getLocalizedString(e.getKey(), e.getArgs())), true);
                     return null;
                 } catch (ExpressionBudget.TimeoutException e) {
-                    session.cancel();
                     player.sendMessage(BuildPaliCoreFabricMod.msg(
                         "msg.util.timeout.stopped", "ms", String.valueOf(e.millis)), true);
-                    return null;
+                    return session.cancel();
                 } finally {
                     ExpressionBudget.end();
                 }

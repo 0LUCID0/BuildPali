@@ -27,7 +27,7 @@ import java.util.regex.Pattern;
  * {@code "bp generate sphere $b $r" b=pattern r=integer(default=5)}. A quote inside the quotes is written twice. An
  * undeclared place takes one word as it is; words go to the places in order of appearance, and among the declared ones
  * in order of declaration; {@code $name?} may be left out, {@code $...} is the words left over, and
- * {@code $pos}, {@code $hand} and the like come from the player. The types are the registry's, and three that take
+ * {@code $pos}, {@code $hand} and the like come from the player. The types are the registry's, and those that take
  * WorldEdit's spelling and pass it on in ours ({@link Kind}).</p>
  */
 public final class AliasTemplate {
@@ -44,6 +44,8 @@ public final class AliasTemplate {
         WE_EXPRESSION,
         /** {@code wepoint}: a position written the WorldEdit way ({@code 1,2,3}). */
         WE_POINT,
+        /** {@code webrush}: what follows WorldEdit's {@code /brush}, to the end of the line. */
+        WE_BRUSH,
         /** {@code $...}: the words no other place took. */
         REST
     }
@@ -60,7 +62,7 @@ public final class AliasTemplate {
     private static final Pattern BRACES = Pattern.compile(
         "(?<![A-Za-z0-9_\\]])\\{(?:(\\d+)|@([A-Za-z_]\\w*)|([A-Za-z_]\\w*)(?::([a-z]+))?(?:=[^{}]*)?)\\}");
     private static final Set<String> BRACE_TYPES = new HashSet<>(Arrays.asList(
-        "int", "double", "bool", "block", "rest", "wemask", "wepattern", "weexpr", "wepoint"));
+        "int", "double", "bool", "block", "rest", "wemask", "wepattern", "weexpr", "wepoint", "webrush"));
 
     /** One place a player fills. */
     public static final class Param {
@@ -219,7 +221,8 @@ public final class AliasTemplate {
         int open = declared.indexOf('(');
         String base = open < 0 ? declared : declared.substring(0, open);
         Kind kind = base.equals("wemask") ? Kind.WE_MASK : base.equals("wepattern") ? Kind.WE_PATTERN
-            : base.equals("weexpr") ? Kind.WE_EXPRESSION : base.equals("wepoint") ? Kind.WE_POINT : Kind.VALUE;
+            : base.equals("weexpr") ? Kind.WE_EXPRESSION : base.equals("wepoint") ? Kind.WE_POINT
+            : base.equals("webrush") ? Kind.WE_BRUSH : Kind.VALUE;
         ValueType type;
         try {
             type = BuiltinTypes.registry().resolve(kind == Kind.VALUE ? declared : "string" + declared.substring(base.length()));

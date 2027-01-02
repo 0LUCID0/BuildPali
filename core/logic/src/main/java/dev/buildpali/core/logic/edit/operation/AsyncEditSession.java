@@ -10,6 +10,7 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.*;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.slf4j.Logger;
@@ -492,7 +493,8 @@ public class AsyncEditSession {
     /**
      * Waits for all batches to complete processing.
      *
-     * @return future that completes when all batches finish
+     * @return future that completes when all batches finish; of an edit that was cancelled, with a
+     *         {@link CancellationException} once its blocks are as before
      */
     public CompletableFuture<EditResult> commit() {
         LOGGER.trace("AsyncEditSession.commit() called - pending batches: " + pendingBatches.size());
@@ -537,7 +539,7 @@ public class AsyncEditSession {
 
             if (batchCount == 0) {
                 LOGGER.debug("AsyncEditSession.commit() - no batches");
-                return CompletableFuture.completedFuture(new EditResult(0, 0, 0));
+                return unlessCancelled(new EditResult(0, 0, 0));
             }
 
             CompletableFuture<?>[] futures = batchesCopy.toArray(new CompletableFuture<?>[0]);
@@ -550,22 +552,34 @@ public class AsyncEditSession {
                 .exceptionally(ex -> {
                     LOGGER.error("Exception in AsyncEditSession.commit", ex);
                     return EditSessionBatchCollector.collectResults(batchesCopy);
-                });
+                })
+                .thenCompose(this::unlessCancelled);
+        });
+    }
+
+    /** {@code result}; of a cancelled edit a {@link CancellationException}, once what it had written is taken back. */
+    private CompletableFuture<EditResult> unlessCancelled(EditResult result) {
+        CompletableFuture<Integer> takenBack = batchQueue.takenBack();
+        if (takenBack == null) return CompletableFuture.completedFuture(result);
+        return takenBack.handle((blocks, e) -> {
+            throw new CancellationException();
         });
     }
 
     /**
-     * Cancels all pending batches for this session.
+     * Gives the edit up: nothing more is written, and what it has written is taken back.
      *
-     * @return number of batches cancelled
+     * @return done once it is, with how many blocks that were
      */
-    public int cancel() {
+    public CompletableFuture<Integer> cancel() {
         synchronized (buffer) {
             buffer.clear();
             kept.clear();
             wholeArea = null;
         }
-        return batchQueue.cancelAllForSource(sourceId);
+        batchQueue.cancel();
+        CompletableFuture<Integer> takenBack = batchQueue.takenBack();
+        return takenBack != null ? takenBack : CompletableFuture.completedFuture(0);
     }
 
     /**

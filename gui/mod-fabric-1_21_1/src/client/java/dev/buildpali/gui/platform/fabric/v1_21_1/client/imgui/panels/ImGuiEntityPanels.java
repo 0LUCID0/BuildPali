@@ -192,7 +192,7 @@ public final class ImGuiEntityPanels {
         }
         if (near.isEmpty()) note(tr("gui.entity.workspace.none_near"));
         ImGui.separator();
-        if (secondaryButton(tr("gui.entity.butcher_items") + "##ent_butcher")) {
+        if (secondaryButton(tr("gui.entity.clear_items") + "##ent_clear_items")) {
             GuiEditorPackets.bpCommand("near remove entity items");
         }
     }

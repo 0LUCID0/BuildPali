@@ -151,7 +151,7 @@ def on_post_build(config):
         if [f"<{a}>" for a in values] != shortest:
             log.warning("command_search: the examples of '%s' are not for %s", path, shortest)
         listed.append([path, commands[path], help_text(texts, path), help_text(other, path),
-                       [best[1], best[2]] if best else None, weight, values])
+                       [best[1], best[2]] if best else None, weight, values, examples["words"].get(path, [])])
     groups = {" ".join(p.split()[:i]) for p in commands for i in range(1, len(p.split()))}
 
     links = {argument: pages[name] for argument, name in ARGUMENT_PAGES.items() if name in pages}

@@ -21,6 +21,9 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBiomes;
+import net.minecraft.server.MinecraftServer;
 import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -65,9 +68,65 @@ public final class SessionEditRunner {
     private static BatchQueue newBatchQueue(ServerPlayerEntity player, WorldAccess worldAccess) {
         HistoryService history = CommandServices.getHistoryService();
         Scheduler scheduler = new FabricScheduler(player.getServer());
-        return ShapeCommandExecutor.withTickBudget(history != null
+        BatchQueue queue = ShapeCommandExecutor.withTickBudget(history != null
             ? new HistoryAwareBatchQueue(scheduler, worldAccess, history, true)
             : new BatchQueueImpl(scheduler, worldAccess));
+        Job job = JOB.get();
+        if (job != null) job.writesThrough(queue);
+        return queue;
+    }
+
+    /** The job whose edit this thread makes: the queues made meanwhile are its own, and a cancel reaches it through them. */
+    private static final ThreadLocal<Job> JOB = new ThreadLocal<>();
+
+    private static final AtomicLong JOBS = new AtomicLong();
+
+    /** One edit in the player's queue, from its start until its slot is free. */
+    private static final class Job {
+        final PlayerWorkQueue jobs;
+        final PlayerWorkQueue.Slot slot;
+        final String playerId;
+        final UnifiedHistoryService.SelSnapshot before;
+        final Map<String, BatchQueue> queues = new ConcurrentHashMap<>();
+        /** Set when the player cancels or stops it; an edit can also give up by itself and have its blocks taken back. */
+        final AtomicBoolean ended = new AtomicBoolean();
+
+        Job(PlayerWorkQueue jobs, PlayerWorkQueue.Slot slot, String playerId, UnifiedHistoryService.SelSnapshot before) {
+            this.jobs = jobs;
+            this.slot = slot;
+            this.playerId = playerId;
+            this.before = before;
+        }
+
+        void writesThrough(BatchQueue queue) {
+            String id = "edit-" + JOBS.incrementAndGet();
+            queues.put(id, queue);
+            jobs.register(id, slot, ended, null, queue);
+        }
+
+        /** The edit's work is over. A cancelled one ends when its blocks, and the selection it moved with them, are as before. */
+        void end(MinecraftServer server) {
+            queues.keySet().forEach(jobs::unregister);
+            List<CompletableFuture<Integer>> back = new ArrayList<>();
+            for (BatchQueue queue : queues.values()) if (queue.takenBack() != null) back.add(queue.takenBack());
+            if (back.isEmpty()) {
+                slot.release();
+                return;
+            }
+            CompletableFuture.allOf(back.toArray(new CompletableFuture[0])).whenComplete((r, e) -> {
+                Runnable over = () -> {
+                    PatternBiomes.jobStarted(playerId);   // the biomes it noted are not painted
+                    if (ended.get()) UnifiedHistoryService.restore(playerId, before);
+                    slot.release();
+                };
+                int blocks = 0;
+                if (e == null) for (CompletableFuture<Integer> b : back) blocks += b.join();
+                if (e != null || ended.get()) jobs.tell(e != null ? BuildPaliCoreFabricMod.msg("job.cancel_failed")
+                    : BuildPaliCoreFabricMod.msg("job.canceled", "job", slot.label(), "blocks", String.valueOf(blocks)));
+                if (server == null || server.isOnThread()) over.run();
+                else server.execute(over);
+            });
+        }
     }
 
     // /bp tool seed: the seed a player pinned for brush dabs and tool clicks (absent: each session draws its own)
@@ -178,6 +237,7 @@ public final class SessionEditRunner {
                     futures.add(queue.submit(batch));
                 }
             }
+            if (queue instanceof HistoryAwareBatchQueue kept) kept.markRegistrationComplete(player.getUuidAsString());
             return CompletableFuture.allOf(futures.toArray(new CompletableFuture[0]))
                 .whenComplete((r, e) -> notifySkipped(player, worldAccess.getProtectionSkippedCount()));
         });
@@ -291,7 +351,8 @@ public final class SessionEditRunner {
      * For an edit that works its writes out off the server thread: {@code decide} runs as the player's next job on the
      * server thread (it reads the world after the edits issued before it), and its future gives the writes, which run
      * on the server thread into a session of the same job. The player's queue waits until they are committed, so edits
-     * issued meanwhile land after them. {@code committed} (when not null) runs after the commit, on the server thread.
+     * issued meanwhile land after them. {@code committed} (when not null) runs after the commit, on the server
+     * thread, unless the edit was cancelled.
      */
     public static void applyDecided(ServerPlayerEntity player,
                                     Supplier<CompletableFuture<Consumer<AsyncEditSession>>> decide, Runnable committed) {
@@ -300,24 +361,24 @@ public final class SessionEditRunner {
         BlockPos3i pos1 = PatternBindings.firstCorner(player);   // the selection may move before the job starts
         inOrder(player, () -> {
             CompletableFuture<Object> done = new CompletableFuture<>();
+            String playerId = player.getUuidAsString();
+            FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), playerId);
+            BatchQueue batchQueue = newBatchQueue(player, worldAccess);   // now: a cancel may come while it decides
             decide.get().whenComplete((writes, err) -> {
                 Runnable write = () -> {
                     try {
-                        if (err != null || writes == null) {
+                        if (err != null || writes == null || batchQueue.takenBack() != null) {
                             if (err != null) LOGGER.error("decided edit failed", err);
                             done.complete(null);
                             return;
                         }
-                        String playerId = player.getUuidAsString();
-                        FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), playerId);
-                        BatchQueue batchQueue = newBatchQueue(player, worldAccess);
                         PatternBindings.bindFor(player, pos1);
                         AsyncEditSession session = withPreEditReads(limited(player, batchQueue), worldAccess,
                             playerId, seedFor(playerId));
                         writes.accept(session);
                         session.commit().whenComplete((r, e) -> {
                             notifySkipped(player, worldAccess.getProtectionSkippedCount());
-                            if (committed != null) {
+                            if (committed != null && e == null) {
                                 Runnable after = () -> with(LET_IN, committed);
                                 if (server != null && !server.isOnThread()) server.execute(after);
                                 else after.run();
@@ -344,7 +405,7 @@ public final class SessionEditRunner {
         return apply(player, filler, null);
     }
 
-    /** As {@link #apply(ServerPlayerEntity, Consumer)}, running {@code committed} (when not null) once the commit is done. */
+    /** As {@link #apply(ServerPlayerEntity, Consumer)}, running {@code committed} (when not null) once the commit is done, unless the edit was cancelled. */
     public static int apply(ServerPlayerEntity player, Consumer<AsyncEditSession> filler, Runnable committed) {
         if (player == null || filler == null) return -1;
         BlockPos3i pos1 = PatternBindings.firstCorner(player);   // the selection may move before the job starts
@@ -358,7 +419,7 @@ public final class SessionEditRunner {
             filler.accept(session);
             return session.commit().whenComplete((r, e) -> {
                 notifySkipped(player, worldAccess.getProtectionSkippedCount());
-                if (committed == null) return;
+                if (committed == null || e != null) return;   // not after an edit that was cancelled
                 var srv = player.getServer();
                 Runnable after = () -> with(LET_IN, committed);
                 if (srv != null && !srv.isOnThread()) srv.execute(after);
@@ -426,22 +487,30 @@ public final class SessionEditRunner {
         // edit's undo puts it back
         String pid = player.getUuidAsString();
         var before = UnifiedHistoryService.snapshot(pid, objectEdit);
-        PlayerWorkQueue.getOrCreate(pid)
-            .startJob(slot -> {
+        PlayerWorkQueue jobs = PlayerWorkQueue.getOrCreate(pid);
+        jobs.startJob(slot -> {
+                Job job = new Job(jobs, slot, pid, before);
                 Runnable run = () -> {
                     ran.set(true);
                     UnifiedHistoryService.jobStarting(pid, before);
                     try {
                         CompletableFuture<?>[] done = new CompletableFuture<?>[1];
-                        with(LET_IN, () -> done[0] = edit.get());
-                        if (done[0] == null) slot.release();
-                        else done[0].whenComplete((r, e) -> slot.release());
+                        Job outer = JOB.get();
+                        JOB.set(job);
+                        try {
+                            with(LET_IN, () -> done[0] = edit.get());
+                        } finally {
+                            if (outer == null) JOB.remove();
+                            else JOB.set(outer);
+                        }
+                        if (done[0] == null) job.end(server);
+                        else done[0].whenComplete((r, e) -> job.end(server));
                     } catch (InputException e) {
                         tellRefused(player, e);
-                        slot.release();
+                        job.end(server);
                     } catch (Throwable t) {
                         LOGGER.error("session edit failed", t);
-                        slot.release();
+                        job.end(server);
                     }
                 };
                 // started from the queue when an earlier job ends, maybe on its worker thread

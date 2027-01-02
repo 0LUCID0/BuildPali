@@ -308,7 +308,7 @@ public class BuildPaliConfig {
     // numbers in the code that differed command to command (16, 20, 32, 64) and no server could change.
     /** A brush painted by dragging (dabs many times a second): terrain, sphere, feature and structure brushes. */
     private int maxBrushRadius = 64;
-    /** A search radius around a point (e.g. butcher brush): scans entities/blocks without changing terrain shape. */
+    /** A search radius around a point (e.g. the removemobs brush): scans entities/blocks without changing terrain shape. */
     private int maxSearchRadius = 128;
     /** A workload radius for volume/flood-style tools (flood, stacker) that bound total touched blocks. */
     private int maxWorkloadRadius = 256;
