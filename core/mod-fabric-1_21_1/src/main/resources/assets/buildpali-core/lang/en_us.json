@@ -1578,6 +1578,7 @@
   "msg.sys.config.invalid": "{prefix} §c{key} can't be {value}: {reason}",
   "msg.sys.config.set": "{prefix} §a{key} = §f{value}§a (saved)",
   "msg.sys.config.unknown": "{prefix} §cNo setting called {key}. Settings: {keys}",
+  "msg.sys.needs_mod": "{prefix} §cOnly the BuildPali editor can show this: install the mod in your own game too",
   "msg.sys.gui_open": "{prefix} §aOpening GUI: {screen}",
   "msg.sys.info": "{prefix} §6BuildPali §f{version}§7 · Minecraft §f{mc}§7 · Java §f{java}§7 · memory §f{used}§7/§f{max}§7 MB · §f{jobs}§7 edit jobs running",
   "msg.sys.reloaded": "{prefix} §aConfiguration reloaded (ray trace distance {distance}, max selection {volume})",

@@ -65,7 +65,7 @@ Run `/bp schematic formats` in-game to inspect the exact formats active on your 
 # Opening BuildPali's Editor auto-detects codes on your OS clipboard for one-click import
 /bp schematic code watchtower
 
-# Live build verification against a schematic (3DIO)
+# Live build verification against a schematic (3DIO; your own game needs the mod to show it)
 /bp schematic verify start watchtower at=100,64,200
 /bp schematic verify status
 /bp schematic verify stop

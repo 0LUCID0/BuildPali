@@ -1337,6 +1337,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 
 - `BasicMaskChipCodecTest.java` — Checks that simple include/exclude block masks become chips and back, while complex mask syntax is left to advanced mode.
 - `ClientPermissionStoreTest.java` — Checks client permission state: allow-all before the server summary, strict map after, required nodes, snapshot and restore.
+- `ClientProtectionStoreTest.java` — A selection the server has not answered for is never taken for free land, and is asked for again soon.
 - `ClipboardGhostStoreTest.java` — Checks the clipboard ghost preview store: defensive copies, clipboard kept apart from drag previews, null input and clearing.
 - `ClipboardHistoryStoreTest.java` — Checks that the server's clipboard history rows show newest first with their slots and that bad rows are skipped.
 - `ControlDensityTest.java` — Checks the three display densities, the command a tooltip names, and the key shown after a tool's or action's name.

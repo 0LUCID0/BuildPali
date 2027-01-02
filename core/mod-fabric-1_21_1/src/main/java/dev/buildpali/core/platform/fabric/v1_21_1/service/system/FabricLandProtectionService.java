@@ -1,6 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.system;
 
 import com.mojang.authlib.GameProfile;
+import dev.buildpali.core.logic.network.ProtectionPreviewLimit;
 import dev.buildpali.core.logic.protection.LandProtectionChecker;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.KnownBuilders;
@@ -30,7 +31,6 @@ import java.util.List;
 public final class FabricLandProtectionService {
 
     public static final String NODE_BYPASS_PROTECTION = "buildpali.bypass.protection";
-    public static final int MAX_PREVIEW_BLOCKS = 64 * 64 * 64;
 
     private static final Logger LOG = LoggerFactory.getLogger("buildpali-protection");
     private static final ThreadLocal<BlockPos.Mutable> POS = ThreadLocal.withInitial(BlockPos.Mutable::new);
@@ -183,10 +183,10 @@ public final class FabricLandProtectionService {
         if (world == null || origin == null || sizeX <= 0 || sizeY <= 0 || sizeZ <= 0) {
             return new byte[0];
         }
-        long total = (long) sizeX * sizeY * sizeZ;
-        if (total <= 0 || total > MAX_PREVIEW_BLOCKS) {
-            return new byte[0];
+        if (Math.max(sizeX, Math.max(sizeY, sizeZ)) > ProtectionPreviewLimit.MAX_SIDE) {
+            throw new IllegalArgumentException("a box over the preview's limit has no answer, and none would read as free");
         }
+        int total = sizeX * sizeY * sizeZ;
         LandProtectionChecker checker = checkerFor(world, player);
         if (!checker.isActive()) {
             return new byte[0];
@@ -197,7 +197,7 @@ public final class FabricLandProtectionService {
         if (!checker.mayProtectBox(ox, oy, oz, ox + sizeX - 1, oy + sizeY - 1, oz + sizeZ - 1)) {
             return new byte[0];
         }
-        byte[] bits = new byte[(int) ((total + 7L) >>> 3)];
+        byte[] bits = new byte[(total + 7) >>> 3];
         boolean anyBlocked = false;
         int idx = 0;
         for (int y = 0; y < sizeY; y++) {

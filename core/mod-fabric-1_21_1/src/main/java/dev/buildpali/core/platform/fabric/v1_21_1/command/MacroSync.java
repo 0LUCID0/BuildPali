@@ -3,7 +3,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command;
 import dev.buildpali.core.logic.command.macro.MacroStep;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.MacroService;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.ModClients;
 import net.minecraft.server.network.ServerPlayerEntity;
 
 import java.util.ArrayList;
@@ -41,7 +41,7 @@ public final class MacroSync {
 
     /** Which macros there are ("own TAB name", "shared TAB name") and what is being recorded ("recording TAB name"). */
     private static boolean sendNames(ServerPlayerEntity player) {
-        if (!ServerPlayNetworking.canSend(player, SelectionCustomPayloads.MACRO_LIST_ID)) return false;
+        if (!ModClients.takes(player, SelectionCustomPayloads.MACRO_LIST_ID)) return false;
         String id = player.getUuidAsString();
         MacroService macros = MacroService.getInstance();
         List<String> rows = new ArrayList<>();
@@ -49,11 +49,11 @@ public final class MacroSync {
         if (now != null) rows.add("recording\t" + now.name());
         macros.own(id).keySet().forEach(name -> rows.add("own\t" + name));
         macros.shared(id).keySet().forEach(name -> rows.add("shared\t" + name));
-        ServerPlayNetworking.send(player, new SelectionCustomPayloads.MacroListPayload(rows));
+        ModClients.send(player, new SelectionCustomPayloads.MacroListPayload(rows));
         return true;
     }
 
     private static void send(ServerPlayerEntity player, String name, List<MacroStep> steps) {
-        ServerPlayNetworking.send(player, new SelectionCustomPayloads.MacroStepsPayload(name, MacroStep.written(steps)));
+        ModClients.send(player, new SelectionCustomPayloads.MacroStepsPayload(name, MacroStep.written(steps)));
     }
 }

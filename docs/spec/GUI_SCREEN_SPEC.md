@@ -398,6 +398,7 @@
 | GS-GHOST-09 | 블록 고스트와 색 고스트는 지형에 가려진다 | 수동 | `GhostMesh`, `GhostRemovals` |
 | GS-GHOST-10 | 고스트 칸 수가 한도(설정에서 바꿈)를 넘으면 블록 고스트를 바깥 표면의 단색과 테두리로 바꿔 그리고, 상태 색은 그대로 둔다 | 수동 | `GhostMesh`, `EditorSettingsState` |
 | GS-GHOST-11 | 큰 고스트를 바꿔 그리는 동안 상태바에 한 줄로 알린다 | 수동 | `GhostMesh`, `EditorHudRenderer` |
+| GS-GHOST-12 | 선택을 끌 때의 블록 미리보기는 이미 불러온 청크의 비지 않은 섹션만 읽고(최대 100만 칸, 블록 5,000개), 청크를 불러오거나 만들지 않는다. 빠진 블록이 있으면 선택의 상자를 함께 그리고 상태바에 알리며, 이동 자체는 선택 전체에 적용된다 | `LoadedCellsTest` | `LoadedCells`, `ShapeBiomeGhostHelper`, `SelectionBoxRenderer`, `ClipboardGhostStore` |
 
 ## 8. 단축키 (기본값)
 
@@ -572,6 +573,7 @@
     | GS-PROT-08 | 관리자 우회 권한 `buildpali.bypass.protection`(기본 OP 레벨 4)이 있으면 땅 보호를 건너뛰지 않는다 | `protection.on_by_itself` | `FabricLandProtectionService`, `PermissionSyncService` |
     | GS-PROT-09 | 땅 보호가 켜진 서버에서는 `buildpali.tutorial.apply` 없이도 튜토리얼이 실제로 쓰고, 쓰기는 평소 편집처럼 잘려 들어간다 | `EditorTutorialManagerTest` | `ClientPermissionStore`, `EditorTutorialManager` |
     | GS-PROT-10 | 미리보기에서 땅 보호로 건너뛸 블록과 편집할 수 있는 범위를 보여 준다(7절 고스트 규칙) | 수동 | `GhostSemanticOverlay`, `ClientProtectionStore`, `SelectionCustomPayloads` |
+    | GS-PROT-11 | 미리보기는 한 번에 한 변 48칸, 사람마다 1초에 평균 네 번까지만 묻는다. 답을 받지 못한 부분(묻는 중, 한도를 넘어 답이 없음, 48칸을 넘는 나머지)이 선택 안에 있으면 상태바가 "땅 보호 확인 안 됨"이라고 알린다 | `ProtectionPreviewLimitTest`, `ClientProtectionStoreTest` | `ProtectionPreviewLimit`, `ClientProtectionStore`, `ServerEditorActionHandler`, `ImGuiStatusBar` |
 
 6. **처음 쓰는 사람** (2026-12-01). 지금은 첫 실행 안내가 없고 상태바 마우스 안내, F1 단축키 표, 화면마다 제각각인 빈 상태 문구만 있습니다.
     - **[정함] 첫 실행은 조작 방식 하나만**: 에디터를 처음 열면 조작 방식(기본, Blender) 하나만 묻습니다. 고르지 않고 시작하면 기본입니다.

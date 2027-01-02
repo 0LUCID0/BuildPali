@@ -886,6 +886,7 @@ public final class ToolCases {
                 BlockPos r = regionMin(436);
                 BlockPos c = r.add(6, 1, 6), stair = r.add(5, 2, 6), chest = r.add(7, 2, 6), steep = r.add(6, 5, 6), flat = r.add(8, 5, 6);
                 MouseCases.step(4, () -> {
+                    toolsScreenWas = MC.currentScreen;
                     MC.setScreen(null);
                     teleportLooking(r.add(6, 8, 6), 0f, 60f);
                 });
@@ -954,6 +955,7 @@ public final class ToolCases {
                     for (BlockPos p : BlockPos.iterate(r.add(1, 1, 1), r.add(11, 5, 11))) sv.getOverworld().setBlockState(p, Blocks.AIR.getDefaultState());
                     return true;
                 }, false));
+                MouseCases.step(4, () -> MC.setScreen(toolsScreenWas));
             },
             () -> { },
             MouseCases::run,

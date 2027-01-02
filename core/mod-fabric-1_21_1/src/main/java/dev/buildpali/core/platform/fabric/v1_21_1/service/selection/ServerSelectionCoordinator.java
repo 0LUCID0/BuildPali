@@ -106,11 +106,6 @@ public final class ServerSelectionCoordinator {
             BlockPos3i p2 = sel.getPos2();
             if (p1 == null || p2 == null) return;
 
-            // Auto-mark player as mod user so packets are sent
-            try {
-                VisualizerNetworkHandler.markPlayerAsMod(UUID.fromString(playerId));
-            } catch (Exception ignored) {}
-
             BlockPos bp1 = new BlockPos(p1.getX(), p1.getY(), p1.getZ());
             BlockPos bp2 = new BlockPos(p2.getX(), p2.getY(), p2.getZ());
             VisualizerNetworkHandler.sendSelectionToPlayer(playerId, bp1, bp2, RegionType.CUBOID);

@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.ai.platform.fabric.v1_21_1.BuildPaliAiFabricMod;
@@ -28,20 +29,20 @@ public final class AiStatusHandler {
 
         int pending = getPendingCommandCount(src);
 
-        src.sendFeedback(() -> Text.translatable("ai.status.divider"), false);
-        src.sendFeedback(() -> Text.translatable("ai.status.title"), false);
-        src.sendFeedback(() -> Text.translatable("ai.status.divider"), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.status.divider"), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.status.title"), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.status.divider"), false);
 
-        src.sendFeedback(() -> Text.translatable("ai.status.section.model"), false);
-        src.sendFeedback(() -> Text.translatable("ai.status.mode",
-                Text.translatable(cfg.isUseLocalLlm() ? "ai.status.mode.local" : "ai.status.mode.openai")), false);
-        src.sendFeedback(() -> Text.translatable("ai.status.model",
+        src.sendFeedback(() -> LocalizationService.translated("ai.status.section.model"), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.status.mode",
+                LocalizationService.translated(cfg.isUseLocalLlm() ? "ai.status.mode.local" : "ai.status.mode.openai")), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.status.model",
                 cfg.isUseLocalLlm() ? cfg.getLocalLlmModel() : cfg.getModel()), false);
         if (cfg.isUseLocalLlm()) {
-            src.sendFeedback(() -> Text.translatable("ai.status.url", cfg.getLocalLlmUrl()), false);
+            src.sendFeedback(() -> LocalizationService.translated("ai.status.url", cfg.getLocalLlmUrl()), false);
         } else {
-            src.sendFeedback(() -> Text.translatable("ai.status.api_key",
-                    Text.translatable(cfg.hasApiKey() ? "ai.status.api.set" : "ai.status.api.unset")), false);
+            src.sendFeedback(() -> LocalizationService.translated("ai.status.api_key",
+                    LocalizationService.translated(cfg.hasApiKey() ? "ai.status.api.set" : "ai.status.api.unset")), false);
         }
 
         displayGenerationSettings(src, cfg);
@@ -53,9 +54,9 @@ public final class AiStatusHandler {
         }
 
         src.sendFeedback(() -> Text.literal(""), false);
-        src.sendFeedback(() -> Text.translatable("ai.status.config_file", rt.getLoader().getConfigPath()), false);
-        src.sendFeedback(() -> Text.translatable("ai.status.change_hint"), false);
-        src.sendFeedback(() -> Text.translatable("ai.status.divider"), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.status.config_file", rt.getLoader().getConfigPath()), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.status.change_hint"), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.status.divider"), false);
 
         return Command.SINGLE_SUCCESS;
     }
@@ -69,42 +70,42 @@ public final class AiStatusHandler {
 
     private static void displayGenerationSettings(ServerCommandSource src, AiConfig cfg) {
         src.sendFeedback(() -> Text.literal(""), false);
-        src.sendFeedback(() -> Text.translatable("ai.status.section.gen"), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.status.section.gen"), false);
 
         double temp = cfg.getTemperature();
         String tempKey = temp < 0.3 ? "ai.status.temp.accurate" : temp < 0.7 ? "ai.status.temp.balanced" : "ai.status.temp.creative";
-        src.sendFeedback(() -> Text.translatable("ai.status.temp",
-                String.format("%.1f", temp), Text.translatable(tempKey)), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.status.temp",
+                String.format("%.1f", temp), LocalizationService.translated(tempKey)), false);
 
         int tokens = cfg.getMaxTokens();
         String tokKey = tokens < 512 ? "ai.status.tokens.small"
                 : tokens < 1024 ? "ai.status.tokens.medium"
                 : tokens < 2048 ? "ai.status.tokens.large"
                 : "ai.status.tokens.xlarge";
-        src.sendFeedback(() -> Text.translatable("ai.status.tokens", tokens, Text.translatable(tokKey)), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.status.tokens", tokens, LocalizationService.translated(tokKey)), false);
     }
 
     private static void displayIntelligenceFeatures(ServerCommandSource src, AiConfig cfg) {
         src.sendFeedback(() -> Text.literal(""), false);
-        src.sendFeedback(() -> Text.translatable("ai.status.section.intel"), false);
-        src.sendFeedback(() -> Text.translatable("ai.status.cot",
-                Text.translatable(cfg.isEnableChainOfThought() ? "ai.status.enabled" : "ai.status.disabled")), false);
-        src.sendFeedback(() -> Text.translatable("ai.status.fewshot",
-                Text.translatable(cfg.isEnableFewShot() ? "ai.status.enabled" : "ai.status.disabled")), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.status.section.intel"), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.status.cot",
+                LocalizationService.translated(cfg.isEnableChainOfThought() ? "ai.status.enabled" : "ai.status.disabled")), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.status.fewshot",
+                LocalizationService.translated(cfg.isEnableFewShot() ? "ai.status.enabled" : "ai.status.disabled")), false);
     }
 
     private static void displayExecutionSettings(ServerCommandSource src, AiConfig cfg, int pendingCount) {
         src.sendFeedback(() -> Text.literal(""), false);
-        src.sendFeedback(() -> Text.translatable("ai.status.section.exec"), false);
-        src.sendFeedback(() -> Text.translatable("ai.status.auto",
-                Text.translatable(cfg.isAutoExecute() ? "ai.status.auto.on" : "ai.status.auto.off")), false);
-        src.sendFeedback(() -> Text.translatable("ai.status.pending", pendingCount), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.status.section.exec"), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.status.auto",
+                LocalizationService.translated(cfg.isAutoExecute() ? "ai.status.auto.on" : "ai.status.auto.off")), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.status.pending", pendingCount), false);
     }
 
     private static void displayCacheSettings(ServerCommandSource src, AiConfig cfg) {
         src.sendFeedback(() -> Text.literal(""), false);
-        src.sendFeedback(() -> Text.translatable("ai.status.section.cache"), false);
-        src.sendFeedback(() -> Text.translatable("ai.status.cache_ttl", cfg.getLocalModelsCacheTtlSeconds()), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.status.section.cache"), false);
+        src.sendFeedback(() -> LocalizationService.translated("ai.status.cache_ttl", cfg.getLocalModelsCacheTtlSeconds()), false);
     }
 }
 

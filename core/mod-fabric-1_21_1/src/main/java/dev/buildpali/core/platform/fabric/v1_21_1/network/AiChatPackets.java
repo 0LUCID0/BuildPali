@@ -1,6 +1,5 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.network;
 
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.network.ServerPlayerEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,7 +21,7 @@ public final class AiChatPackets {
      */
     public static boolean canSend(ServerPlayerEntity player) {
         try {
-            return player != null && ServerPlayNetworking.canSend(player, AiChatEventPayload.ID);
+            return player != null && ModClients.takes(player, AiChatEventPayload.ID);
         } catch (Throwable t) {
             return false;
         }
@@ -54,7 +53,7 @@ public final class AiChatPackets {
                 pendingApproval,
                 jobId
             );
-            ServerPlayNetworking.send(player, payload);
+            ModClients.send(player, payload);
             return true;
         } catch (Throwable t) {
             LOGGER.debug("Failed to send AiChatEventPayload ({}) to player", kind, t);

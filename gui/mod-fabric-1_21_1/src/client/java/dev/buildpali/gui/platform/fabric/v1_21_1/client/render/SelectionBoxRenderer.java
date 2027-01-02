@@ -291,8 +291,8 @@ public final class SelectionBoxRenderer {
             }
 
             // 12. Builder stack preview
-            // (12-15: the boxes only while the dragged blocks have not come: then the ghost of the blocks shows where)
-            boolean dragGhost = !dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.getDragBlocks().isEmpty();
+            // (12-15: the boxes only while the dragged blocks have not come or some are missing: else their ghost shows where)
+            boolean dragGhost = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.isDragWhole();
             int stackN = SelectionGrabHandler.builderStackCount();
             if (f.ghostPreview && !dragGhost && stackN > 0 && f.selectionPos1 != null && f.selectionPos2 != null) {
                 int[] step = SelectionGrabHandler.builderStackStep();
@@ -305,8 +305,8 @@ public final class SelectionBoxRenderer {
                 }
             }
 
-            // 13. Builder clone preview
-            int[] cloneOffset = SelectionGrabHandler.builderCloneOffset();
+            // 13. Builder move and clone preview
+            int[] cloneOffset = SelectionGrabHandler.builderGhostOffset();
             if (f.ghostPreview && !dragGhost && cloneOffset != null && f.selectionPos1 != null && f.selectionPos2 != null) {
                 VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
                 BlockPos p1 = f.selectionPos1.add(cloneOffset[0], cloneOffset[1], cloneOffset[2]);

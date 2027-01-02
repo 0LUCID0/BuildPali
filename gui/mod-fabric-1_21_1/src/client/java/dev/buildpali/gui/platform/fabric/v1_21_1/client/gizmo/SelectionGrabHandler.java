@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
@@ -9,6 +10,7 @@ import net.minecraft.util.math.Vec3d;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
@@ -383,6 +385,7 @@ public final class SelectionGrabHandler {
     /** The builder tools that show the selection's blocks while dragged ask the server for them as the drag starts. */
     private static void snapshotFor(String tool) {
         if (Set.of("move", "clone", "stack", "rotate", "flip", "extrude").contains(tool)) {
+            ClipboardGhostStore.setDragBlocks(Map.of(), false);   // those of the selection before are not this one's
             GuiEditorPackets.builderSnapshot();
         }
     }
@@ -409,10 +412,6 @@ public final class SelectionGrabHandler {
 
     public static int[] builderStackStep() {
         return SelectionGrabDragController.builderStackStep(grabbedAxis);
-    }
-
-    public static int[] builderCloneOffset() {
-        return SelectionGrabDragController.builderCloneOffset(grabbedAxis);
     }
 
     public static int[] builderGhostOffset() {

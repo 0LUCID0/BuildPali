@@ -5,7 +5,7 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.VersionPayload;
 import net.fabricmc.fabric.api.command.v2.ArgumentTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.ModClients;
 import net.minecraft.command.argument.BlockPosArgumentType;
 import net.minecraft.command.argument.ScoreHolderArgumentType;
 import net.minecraft.command.argument.serialize.ConstantArgumentSerializer;
@@ -56,7 +56,7 @@ public final class ArgumentTypeRegistration {
         RequiredArgumentBuilder<ServerCommandSource, ?> ours = (RequiredArgumentBuilder<ServerCommandSource, ?>) node;
         Supplier<ArgumentType<?>> other = FOR_OTHERS.get(ours.getType().getClass());
         ServerPlayerEntity player = source.getPlayer();
-        if (other == null || player == null || ServerPlayNetworking.canSend(player, VersionPayload.ID)) return argument;
+        if (other == null || player == null || ModClients.takes(player, VersionPayload.ID)) return argument;
         // a provider the game does not know by name is sent as "ask the server"
         return RequiredArgumentBuilder.<ServerCommandSource, Object>argument(ours.getName(), (ArgumentType<Object>) other.get())
             .suggests((context, typed) -> typed.buildFuture())

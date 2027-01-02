@@ -71,8 +71,7 @@ final class BuildPaliNetworking {
      */
     private static void registerFromClients(Logger logger) {
         ClientPackets.register(VisualizerHandshakePayload.ID, VisualizerHandshakePayload.CODEC,
-            ClientPackets.Access.own("mark as a player with the mod"), 4, 0.5, (player, payload) -> {
-                VisualizerNetworkHandler.markPlayerAsMod(player.getUuid());
+            ClientPackets.Access.own("ask for what the player may do"), 4, 0.5, (player, payload) -> {
                 PermissionSyncService.sendTo(player, true);
                 logger.debug("Visualizer handshake from {} (v{}, ts={}, flags={})",
                     player.getName().getString(), payload.version(), payload.timestamp(), payload.flags());

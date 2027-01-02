@@ -134,10 +134,6 @@ public final class SelectionGrabDragController {
         return SelectionGrabPreviewHelper.builderStackStep(grabbedAxis, builderPendingBlocks);
     }
 
-    public static int[] builderCloneOffset(Axis grabbedAxis) {
-        return SelectionGrabPreviewHelper.builderCloneOffset(grabbedAxis, builderPendingBlocks);
-    }
-
     public static int[] builderGhostOffset(Axis grabbedAxis) {
         return SelectionGrabPreviewHelper.builderGhostOffset(grabbedAxis, builderPendingBlocks);
     }

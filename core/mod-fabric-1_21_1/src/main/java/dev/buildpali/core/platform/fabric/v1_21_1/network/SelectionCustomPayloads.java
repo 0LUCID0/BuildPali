@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.network;
 
+import dev.buildpali.core.logic.network.ProtectionPreviewLimit;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
@@ -64,8 +65,10 @@ public final class SelectionCustomPayloads {
                         }
                     }
                     buf.writeBoolean(payload == null || payload.clipboard());
+                    buf.writeBoolean(payload == null || payload.whole());
                 } catch (Throwable t) {
                     buf.writeInt(0);
+                    buf.writeBoolean(true);
                     buf.writeBoolean(true);
                 }
             },
@@ -79,7 +82,7 @@ public final class SelectionCustomPayloads {
                         map.put(p, id);
                     }
                     boolean clipboard = !buf.isReadable() || buf.readBoolean();
-                    return new GhostPacketPayload(map, clipboard);
+                    return new GhostPacketPayload(map, clipboard, !buf.isReadable() || buf.readBoolean());
                 } catch (Throwable t) {
                     return new GhostPacketPayload(Map.of());
                 }
@@ -95,10 +98,11 @@ public final class SelectionCustomPayloads {
      *                  false: a transient snapshot of the selection for a move/clone
      *                  drag. Both used to share one store, so a drag replaced what
      *                  the paste preview showed.
+     * @param whole     false when blocks are missing: too many, or in chunks that are not loaded
      */
-    public record GhostPacketPayload(Map<BlockPos, Integer> blocks, boolean clipboard) implements CustomPayload {
+    public record GhostPacketPayload(Map<BlockPos, Integer> blocks, boolean clipboard, boolean whole) implements CustomPayload {
         public GhostPacketPayload(Map<BlockPos, Integer> blocks) {
-            this(blocks, true);
+            this(blocks, true, true);
         }
 
         @Override public Id<? extends CustomPayload> getId() { return GHOST_ID; }
@@ -564,7 +568,8 @@ public final class SelectionCustomPayloads {
     public static final CustomPayload.Id<ProtectionPreviewPayload> PROTECTION_PREVIEW_ID =
         new CustomPayload.Id<>(WireFormat.id("protection_preview"));
 
-    private static final int MAX_PROTECTION_BYTES = 65536;
+    private static final int MAX_PROTECTION_BYTES =
+        ProtectionPreviewLimit.MAX_SIDE * ProtectionPreviewLimit.MAX_SIDE * ProtectionPreviewLimit.MAX_SIDE / 8;
 
     public static final PacketCodec<PacketByteBuf, ProtectionPreviewPayload> PROTECTION_PREVIEW_CODEC =
         PacketCodec.of(
@@ -590,9 +595,9 @@ public final class SelectionCustomPayloads {
             buf -> {
                 try {
                     BlockPos origin = buf.readBlockPos();
-                    int sx = Math.max(0, Math.min(64, buf.readVarInt()));
-                    int sy = Math.max(0, Math.min(64, buf.readVarInt()));
-                    int sz = Math.max(0, Math.min(64, buf.readVarInt()));
+                    int sx = Math.max(0, Math.min(ProtectionPreviewLimit.MAX_SIDE, buf.readVarInt()));
+                    int sy = Math.max(0, Math.min(ProtectionPreviewLimit.MAX_SIDE, buf.readVarInt()));
+                    int sz = Math.max(0, Math.min(ProtectionPreviewLimit.MAX_SIDE, buf.readVarInt()));
                     int len = Math.max(0, Math.min(MAX_PROTECTION_BYTES, buf.readVarInt()));
                     byte[] bits = new byte[len];
                     if (len > 0) buf.readBytes(bits);

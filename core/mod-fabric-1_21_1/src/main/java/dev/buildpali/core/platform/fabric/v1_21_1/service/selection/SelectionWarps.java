@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.selection;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.network.ModClients;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.worldedit.WorldEditCommandsHelper;
@@ -115,7 +116,7 @@ public final class SelectionWarps {
             sorted.sort((a, b) -> Integer.compare(b.getValue(), a.getValue()));
             List<String> lines = new ArrayList<>();
             for (var e : sorted) lines.add(e.getKey() + " " + e.getValue());
-            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+            ModClients.send(player,
                 new SelectionCustomPayloads.RegistryIdsPayload("palette_count", lines));
             return null;
         });

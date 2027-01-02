@@ -1,4 +1,5 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiAgentHandler;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiAnalysisHandler;
@@ -24,7 +25,6 @@ import dev.buildpali.api.platform.PermissionUtil;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
 
 import java.util.List;
 
@@ -66,7 +66,7 @@ public final class AiCommands {
                 .requires(source -> PermissionUtil.hasPermission(source, "buildpali.config", 4))
                 .executes(ctx -> {
                     getRuntime().reload();
-                    ctx.getSource().sendFeedback(() -> Text.translatable("ai.cmd.reloaded"), false);
+                    ctx.getSource().sendFeedback(() -> LocalizationService.translated("ai.cmd.reloaded"), false);
                     return Command.SINGLE_SUCCESS;
                 }));
 
@@ -74,7 +74,7 @@ public final class AiCommands {
                 .executes(ctx -> {
                     ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
                     getRuntime().resetSession(player.getUuidAsString());
-                    ctx.getSource().sendFeedback(() -> Text.translatable("ai.cmd.cleared"), false);
+                    ctx.getSource().sendFeedback(() -> LocalizationService.translated("ai.cmd.cleared"), false);
                     return Command.SINGLE_SUCCESS;
                 }));
 
@@ -88,10 +88,10 @@ public final class AiCommands {
                     AiRuntime runtime = getRuntime();
                     String turnId = runtime.consumePendingTurnId(playerId);
                     runtime.setPending(playerId, List.of());
-                    String discarded = Text.translatable("ai.cmd.pending_discarded").getString();
+                    String discarded = LocalizationService.translated("ai.cmd.pending_discarded").getString();
                     boolean sentStructured = AiChatEventBridge.sendDone(player, turnId, 0, 0, discarded);
                     if (!sentStructured) {
-                        ctx.getSource().sendFeedback(() -> Text.translatable("ai.cmd.pending_discarded"), false);
+                        ctx.getSource().sendFeedback(() -> LocalizationService.translated("ai.cmd.pending_discarded"), false);
                     }
                     return Command.SINGLE_SUCCESS;
                 }));
@@ -111,7 +111,7 @@ public final class AiCommands {
 
         ai.then(CommandManager.literal("history")
                 .executes(ctx -> {
-                    ctx.getSource().sendFeedback(() -> Text.translatable("ai.cmd.history_usage"), false);
+                    ctx.getSource().sendFeedback(() -> LocalizationService.translated("ai.cmd.history_usage"), false);
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(CommandManager.literal("undo")
@@ -208,7 +208,7 @@ public final class AiCommands {
 
         ai.then(CommandManager.literal("plan")
                 .executes(ctx -> {
-                    ctx.getSource().sendFeedback(() -> Text.translatable("ai.cmd.plan_usage"), false);
+                    ctx.getSource().sendFeedback(() -> LocalizationService.translated("ai.cmd.plan_usage"), false);
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(CommandManager.literal("start")

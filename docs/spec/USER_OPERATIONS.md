@@ -922,6 +922,9 @@
 | ADM-MOD-01 | WorldEdit과 함께 설치하면 WorldEdit이 이미 가진 명령 이름의 BuildPali 별칭은 루트 명령으로 등록하지 않고 `/bp <이름>`으로만 실행된다 | 수동 | `DynamicRootCommandManager` |
 | ADM-MOD-02 | Litematica가 저장한 `.litematic`을 3D I/O 모듈이 블록 상태와 상자 내용까지 읽는다 | `schem.reads_real_litematic` | `LitematicIO` |
 | ADM-MOD-03 | BuildPali가 저장한 `.nbt`는 게임의 구조물 코드가 블록 방향과 상자 내용을 유지해 놓는다 | `schem.vanilla_places_our_nbt` | `SchematicManagerState` |
+| ADM-MOD-04 | 모드가 없는 클라이언트에는 BuildPali 메시지를 보내지 않는다. 모드가 있는지는 그 클라이언트가 받을 수 있다고 알린 것으로만 판단한다 | `staticAudit`, 수동 | `ModClients` |
+| ADM-MOD-05 | 서버가 보내는 글은 모드가 없는 클라이언트에서 번역 키가 아니라 서버의 말로 보인다. AI 접속 안내는 `buildpali.ai` 권한이 있는 플레이어에게만 나온다 | `staticAudit`, 수동 | `LocalizationService`, `BuildPaliAiFabricMod` |
+| ADM-MOD-06 | 결과를 에디터로만 볼 수 있는 명령(`/bp system gui`, `/bp schematic verify`)은 모드가 없는 플레이어에게 모드가 필요하다고 답하고 아무것도 하지 않는다 | 수동 | `ModClients`, `SysCommands`, `SchematicCommands` |
 
 ### 로그
 

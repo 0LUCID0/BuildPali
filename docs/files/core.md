@@ -538,6 +538,7 @@ Maps historical material identifiers to current block states.
 
 Exchanges editor messages across the platform boundary.
 
+- `ProtectionPreviewLimit.java` — How much one look at protected land may ask: its largest box and how often, decided here for the editor that asks and the server that answers, since every cell is a question to a claim mod on the server thread.
 - `RateLimiter.java` — How many requests a sender may make: a burst at once, then so many a second.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/object
@@ -626,6 +627,7 @@ Looks up named editing services.
 Selection helpers without Minecraft types, such as named directional offset parsing.
 
 - `DirectionalOffset.java` — Parses named directional selection offsets for selection expand|contract north=10 south=3 ...
+- `LoadedCells.java` — Which cells of a box a preview reads, so that looking at a selection never loads land and never holds the server: only chunks already loaded, no section that is empty, and a bounded number of the rest.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/shape
 
@@ -998,6 +1000,7 @@ Regression tests for core logic history behavior.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/network
 
+- `ProtectionPreviewLimitTest.java` — A changed client cannot make the server ask claim mods all day; the editor's own looks are never dropped.
 - `RateLimiterTest.java` — A flood gets the burst and then the rate, whatever it sends; a normal sender is never refused.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/object
@@ -1054,6 +1057,7 @@ Regression tests for core logic pos behavior.
 ## core/logic/src/test/java/dev/buildpali/core/logic/selection
 
 - `DirectionalOffsetTest.java` — Verifies DirectionalOffset parsing for named directional expansions and horizontal/vertical sides.
+- `LoadedCellsTest.java` — Looking at a large, mostly empty selection reads what is there and nothing else.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/shape
 
@@ -1499,6 +1503,7 @@ Exchanges editor messages across the platform boundary.
 - `BlueprintInstallPayload.java` — C2S: install a blueprint from a share code (Axiom's Clipboard Installation) — the editor found a bpstruct1: code on the OS clipboard and the player chose to install it.
 - `ClientPackets.java` — The one way in for what clients send: each packet is registered with who may send it and how many, so a handler never runs for a player without permission or for a flood.
 - `EditorActionPayload.java` — C2S payload for the editor GUI's interactive tools (AXIOM-style: no chat commands).
+- `ModClients.java` — Sends our messages, and only to a client that said it takes them: the one place that decides whether a player has the mod, by what their game announced and not by what they did.
 - `NbtEditPayload.java` — C2S: the NBT editor.
 - `NbtViewPayload.java` — S2C: the NBT editor's target as it is now, SNBT; empty when it can't be edited (the player was told why in chat).
 - `ObjectThumbRequestPayload.java` — S2C: asks a connected BuildPali client to render a real block-textured BPT1 thumbnail for a freshly saved .bpobj archive and upload it back via ObjectThumbUploadPayload.

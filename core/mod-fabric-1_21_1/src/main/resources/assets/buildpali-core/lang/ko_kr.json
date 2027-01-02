@@ -1578,6 +1578,7 @@
   "msg.sys.config.invalid": "{prefix} §c설정 오류 ({key} = {value}): {reason}",
   "msg.sys.config.set": "{prefix} §a{key} = §f{value}§a (저장됨)",
   "msg.sys.config.unknown": "{prefix} §c{key}(이)라는 설정이 없습니다. 설정 목록: {keys}",
+  "msg.sys.needs_mod": "{prefix} §c빌드빨리 에디터로만 볼 수 있습니다. 내 게임에도 모드를 설치하세요",
   "msg.sys.gui_open": "{prefix} §aGUI 열기: {screen}",
   "msg.sys.info": "{prefix} §6BuildPali §f{version}§7 · Minecraft §f{mc}§7 · Java §f{java}§7 · 메모리 §f{used}§7/§f{max}§7 MB · 실행 중인 편집 작업 §f{jobs}",
   "msg.sys.reloaded": "{prefix} §a설정을 다시 불러왔습니다 (조준 거리 {distance}, 최대 선택 {volume})",
