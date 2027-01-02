@@ -211,7 +211,7 @@ public class PatternParser {
             Matcher pct = PERCENT_WEIGHT.matcher(p);
             if (pct.matches()) return true;
             if (WorldEditPatterns.splitTrailingRatio(p) != null) return true;
-            if (WorldEditPatterns.hasBlockData(p)) return true;
+            if (WorldEditPatterns.hasBlockData(p) || WorldEditPatterns.isSlotFormulaOrNumber(p)) return true;
         }
         return false;
     }

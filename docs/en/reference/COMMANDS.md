@@ -11,11 +11,11 @@ Every `/bp` command with its arguments and the description shown by the in-game 
 | `/bp clipboard apply center` | `<pattern>` | Fill the clipboard's center with a pattern |
 | `/bp clipboard apply hollow` | `<thickness>` | Hollow the clipboard out, keeping a shell |
 | `/bp clipboard clear` |  | Clear clipboard |
-| `/bp clipboard copy` | `<opts>` | Copy selection (mask=: only these blocks, entities=decor\|all: entities too, lazy=true copies by reference at paste time) |
-| `/bp clipboard cut` | `<opts>` | Cut selection (mask=: only these blocks, fill=: what to leave behind, entities=decor\|all: entities too) |
+| `/bp clipboard copy` | `<opts>` | Copy selection (mask=: only these blocks, entities=decor\|all: entities too, biomes=true: biomes too, lazy=true copies by reference at paste time) |
+| `/bp clipboard cut` | `<opts>` | Cut selection (mask=: only these blocks, fill=: what to leave behind, entities=decor\|all: entities too, biomes=true: biomes too, which also stay) |
 | `/bp clipboard flip` | `<axis>` | Flip clipboard |
 | `/bp clipboard info` |  | Clipboard info |
-| `/bp clipboard paste` | `<opts>` | Paste the clipboard as it lay around you when copying (corner=true: its smallest corner at your block, origin=true: where it was copied from) |
+| `/bp clipboard paste` | `<opts>` | Paste the clipboard as it lay around you when copying (corner=true: its smallest corner at your block, origin=true: where it was copied from, mask=: only these blocks, biomes=true: the copied biomes too, selectonly=true: only select the place) |
 | `/bp clipboard received` | `<index>` | List or load clipboards shared by other players |
 | `/bp clipboard rotate` | `<angle> <axis>` | Rotate clipboard |
 | `/bp clipboard scale` | `<factor>` | Scale the clipboard (0.25 to 4 times) |

@@ -64,12 +64,12 @@ public final class AliasSuggestions {
         }
         List<CompletableFuture<Suggestions>> found = new ArrayList<>();
         for (AliasTemplate.Param p : AliasArgs.next(alias, words, game)) {
-            if (p.kind == AliasTemplate.Kind.REST || p.kind == AliasTemplate.Kind.WE_BRUSH) found.add(rest(source, alias, p, template, words, partial, builder.createOffset(start), dispatcher));
+            if (p.kind == AliasTemplate.Kind.REST || p.kind == AliasTemplate.Kind.WE_LINE) found.add(rest(source, alias, p, template, words, partial, builder.createOffset(start), dispatcher));
             else values(source, p, partial, b);
         }
         String lower = partial.toLowerCase(Locale.ROOT);
         for (AliasTemplate.Param p : alias.params) {
-            if (p.kind == AliasTemplate.Kind.REST || p.kind == AliasTemplate.Kind.WE_BRUSH || filled.contains(p)) continue;
+            if (p.kind == AliasTemplate.Kind.REST || p.kind == AliasTemplate.Kind.WE_LINE || filled.contains(p)) continue;
             String key = p.name + "=";
             if (key.toLowerCase(Locale.ROOT).startsWith(lower)) b.suggest(key, Text.literal(p.label()));
         }
@@ -81,7 +81,7 @@ public final class AliasSuggestions {
         });
     }
 
-    /** {@code $...} or a brush, when it ends the command: what the command filled so far would complete there. */
+    /** {@code $...} or a place for the rest of the line, when it ends the command: what the command filled so far would complete there. */
     private static CompletableFuture<Suggestions> rest(ServerCommandSource source, AliasTemplate alias, AliasTemplate.Param place, String template, List<String> words,
                                                        String partial, SuggestionsBuilder builder, CommandDispatcher<ServerCommandSource> dispatcher) {
         if (!alias.body.endsWith("$" + place.name)) return Suggestions.empty();

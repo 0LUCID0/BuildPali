@@ -131,6 +131,7 @@ final class HarnessRegistry {
         "clipboard.waits_for_edits",
         "clipboard.apply_center",
         "clipboard.slots_rotate_axis_flip_paste_opts",
+        "clipboard.paste_part_and_biomes",
         "clipboard.paste_where_i_stood",
         "clipboard.paste_needs_a_preview",
         "clipboard.stored_panel", "clipboard.mask_and_fill",

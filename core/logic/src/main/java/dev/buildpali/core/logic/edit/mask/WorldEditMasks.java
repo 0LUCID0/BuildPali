@@ -2,6 +2,7 @@ package dev.buildpali.core.logic.edit.mask;
 
 import dev.buildpali.api.command.syntax.QuotedLiteral;
 import dev.buildpali.core.logic.expression.WorldEditExpressions;
+import dev.buildpali.core.logic.materials.NumberIds;
 
 import dev.buildpali.api.msg.InputException;
 
@@ -33,10 +34,11 @@ public final class WorldEditMasks {
         Map<String, String> m = new HashMap<>();
         m.put("existing", "notair()");
         for (String n : new String[]{"solid", "fullcube", "air", "surface", "wall", "underground", "natural",
-                                     "liquid", "leaves", "hotbar"}) {
+                                     "liquid", "leaves", "hotbar", "clipboard"}) {
             m.put(n, n + "()");
         }
         m.put("exposed", "surface()");
+        m.put("copy", "clipboard()");
         for (String n : new String[]{"region", "sel", "selection", "dregion", "dsel", "dselection"}) m.put(n, "region()");
         m.put("ore", "ores()");
         m.put("ores", "ores()");
@@ -212,8 +214,16 @@ public final class WorldEditMasks {
                 List<String> a = FaweMaskSyntax.richArgs(rest);
                 return a.size() == 2 ? "radius(" + a.get(0) + ".." + a.get(1) + ")" : i;
             }
-            default: return i;
+            default: return numberId(i);
         }
+    }
+
+    /** {@code 35:14} as {@code red_wool}; a number alone ({@code 53}) is the block in any state. */
+    private static String numberId(String i) {
+        String block = NumberIds.block(i);
+        if (block == null) return i;
+        int states = block.indexOf('[');
+        return states < 0 || i.indexOf(':') >= 0 ? block : block.substring(0, states);
     }
 
     /** After a #: a tag ({@code ##logs}), a named mask ({@code #solid}) or a bracketed FAWE mask ({@code #angle[..]}). */

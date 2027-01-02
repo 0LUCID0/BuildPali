@@ -44,7 +44,7 @@ public final class MaskFunctions {
     static {
         Map<String, String> u = new LinkedHashMap<>();
         for (String n : new String[]{"notair", "solid", "fullcube", "air", "surface", "wall", "underground", "region",
-                                     "natural", "ores", "logs", "leaves", "liquid", "hotbar"}) {
+                                     "natural", "ores", "logs", "leaves", "liquid", "hotbar", "clipboard"}) {
             u.put(n, n + "()");
         }
         u.put("y", "y(min..max)");
@@ -269,6 +269,7 @@ public final class MaskFunctions {
             case "underground": return new SurfaceMask(SurfaceMask.Exposure.NONE);
             case "region": return new SelectionRegionMask();
             case "hotbar": return new HotbarMask();
+            case "clipboard": return new ClipboardMask();
             case "liquid": return new BlockMask("water", "lava", "flowing_water", "flowing_lava") {
                 @Override public String toString() { return "liquid()"; }
             };

@@ -252,7 +252,7 @@ final class BlockPatternCodec {
         if (trimmed.startsWith("#") || trimmed.startsWith("$")) return true;
         return lower.equals("same()") || lower.equals("hand()") || lower.equals("hotbar()")
             || lower.equals("biomesurface()") || lower.equals("darken()") || lower.equals("lighten()")
-            || lower.equals("anglecolor()")
+            || lower.startsWith("anglecolor(") || lower.startsWith("slot(") || lower.startsWith("expr(")
             || lower.startsWith("clipboard(") || lower.startsWith("biome(") || lower.startsWith("color(")
             || lower.startsWith("desaturate(") || lower.startsWith("saturate(") || lower.startsWith("averagecolor(")
             || lower.startsWith("if(") || lower.startsWith("offset(") || lower.startsWith("relative(")

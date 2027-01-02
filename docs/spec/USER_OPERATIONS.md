@@ -223,7 +223,7 @@
 | CMD-PAT-04 | 사용자 함수는 `mask`, `pattern`, `number`, `position`, `offset`을 인자와 반환 타입으로 사용하고 뒤쪽 선택 인자에는 기본값을 적용한다. 중복 이름, 내장 이름 재정의, 잘못된 인자 수·타입과 재귀 호출은 거절한다 | `UserFunctionsTest` | `UserFunctions`, `FunctionValues`, `PatternParser`, `MaskParser` |
 | CMD-PAT-05 | 숫자 식은 사칙연산과 괄호, 오프셋은 합·차·부호 반전·정수 배율을 지원한다. x/y/z는 위치·오프셋의 성분을 숫자로 돌려준다. 숫자 자리에는 수식과 같은 상수·함수(`pi`, `sqrt(16)`, `max(2,3)`)를 쓸 수 있다(수식 엔진이 읽음). 정의되지 않은 타입 조합, 0 나누기, 유한 범위를 벗어난 결과, 위치·우연·월드를 읽는 이름(`x`, `rand`, 노이즈, `is`)과 산술에 없는 연산자(`^` 등)는 거절한다 | `UserFunctionsTest` | `ValueArithmetic`, `FunctionValues`, `ExpressionParser`, `MaskFunctions` |
 | CMD-PAT-06 | WorldEdit/FAWE 패턴 표기(`50%stone`, `#simplex[...]`, `$desert` 등)는 `/bp`에서 바꿔 쓴 표기를 보여 주며 거절되고, `we_compat`의 `wepattern` 인자만 그 표기를 변환한다. 바꿀 때 뜻이 달라지는 표기는 바꾸지 않고 거절한다(목록과 이유: [WorldEdit에서 오신 분께](../guides/user-guides/FROM_WORLDEDIT.md) 1.3) | `WorldEditNotationTest`, `FawePatternSyntaxTest`, `AliasArgsTest` | `WorldEditPatterns`, `PatternParser`, `AliasArgs` |
-| CMD-PAT-07 | 아직 없는 패턴 함수(`slot()`, `fullcopy()`, `expr()`)는 "아직 지원하지 않음"으로 거절된다. 괄호 없이 쓴 함수 이름(`hand`)은 괄호를 붙인 형태(`hand()`)를 알려 주며 거절된다 | `FawePatternSyntaxTest` | `PatternParser`, `PatternFunctions` |
+| CMD-PAT-07 | 넣지 않은 패턴 함수 `fullcopy()`는 이유와 대신할 브러시(`scatterclipboard`)를 알려 주며 거절된다. 괄호 없이 쓴 함수 이름(`hand`)은 괄호를 붙인 형태(`hand()`)를 알려 주며 거절된다 | `FawePatternSyntaxTest` | `PatternParser`, `PatternFunctions` |
 | CMD-PAT-08 | 블록을 맞춰 보는 자리(`mask` 인자, `edit replace`·`near replace`·`object replace`의 `<from>`)는 마스크 인자 타입이다. 패턴처럼 괄호 밖 공백까지가 한 인자라 뒤에 옵션을 붙일 수 있고(`#solid&!stone`, 괄호 안 공백은 그대로), Tab은 마스크 함수(`above(`, `solid()`)와 블록 id를 낸다 | `MaskCompletionTest` | `MaskArgumentType`, `MaskCompletion`, `PatternArgumentType`, `PatternSuggestionProvider` |
 | CMD-PAT-09 | `height(min..max,패턴,...)`은 높이 구간마다 그 패턴을 놓는다: 양 끝 포함, 음수 Y 허용, 겹치면 먼저 적은 구간, 어느 구간에도 없는 높이는 그대로 둔다. 역순 범위와 짝이 안 맞는 인자는 거절한다 | `HeightPatternTest`, `SelectionAndEnvCommandsTest` | `HeightPattern`, `PatternFunctions` |
 | CMD-PAT-10 | `surfacepaint(프리셋,seed=,depth=1~4,shade=)`(shade는 off 또는 compensate)은 덮은 범위의 겉 땅만 모양(경사·오목함·깊이·노이즈·빛)에 따라 프리셋의 블록 줄로 다시 칠한다. 프리셋은 `natural_hill`, `mossy_stone`, `sandstone_mesa`이고 이름을 쓸 때만 쓰인다. 차 있는 칸은 바뀌지 않고, 식물·나무·유체·블록 엔티티는 그대로 둔다. 없는 프리셋과 범위 밖 옵션은 거절한다. 경계는 블루 노이즈로 흩어져 계단 가장자리를 따르지 않는다 | `SurfacePaintTest` | `SurfacePaint`, `PaintPreset`, `BlueNoise`, `SurfacePaintPattern`, `PatternFunctions` |
@@ -243,6 +243,8 @@
 | CMD-PAT-21 | `gradient`의 `dither=`는 섞는 방식이다: `none`(기본), `blue`(고르게 흩어짐), `bayer`(8칸마다 되풀이되는 규칙 무늬). `blend=`(0 초과 1 이하, 기본 1)은 띠에서 섞이는 폭이고, `blend=`만 쓰면 `blue`로 섞는다. 위치만으로 정해지며 바닥과 두 방향 벽에서 비율이 같다. `true`나 수를 쓰면 쓰는 법을 보여 주며 거절한다 | `DitherTest`, `GradientPatternTest`, `BlockPatternModelShareTest` | `Dither`, `GradientPattern`, `BlueNoise`, `BlockPatternModel` |
 | CMD-PAT-22 | `anystate(oak_stairs[half=bottom])`은 적은 속성이 모두 같은 상태 중에서 고른다. 나머지 속성은 칸과 시드에 따라 달라진다 | `MaskPatternSyntaxTest` | `PatternFunctions`, `RandomPattern` |
 | CMD-PAT-23 | `nbt(...)`·`sign(...)`의 값에 `이름=pick(1..9)`나 `이름=pick(a,b)`를 쓰면 칸마다 하나를 위치와 명령 시드로 고른다. 범위(`이름=1..9`)와 달리 목록 원소 수를 늘리지 않는다. 고를 것이 하나뿐이거나 비면 거절한다 | `NbtFunctionsTest` | `NbtFunctions`, `PositionChoices` |
+| CMD-PAT-27 | `slot(n)`은 인벤토리 칸 0~35(0~8이 핫바)에 든 블록이고 비었으면 칸을 그대로 둔다. `expr(식)`은 식의 값을 1.12 숫자 ID로 읽은 블록이고, 블록이 아니던 번호면 칸을 그대로 둔다. `anglecolor(거리)`는 양옆 거리(1~64)칸에 걸친 경사를 쓴다 | `PatternCellsTest`, `FawePatternSyntaxTest` | `HandPattern`, `ExpressionPattern`, `SlopeMask`, `PatternFunctions` |
+| CMD-PAT-28 | 숫자 블록 ID(`35:14`)는 별칭 묶음에서 지금 이름으로 바뀌고, `/bp`에 직접 쓰면 그 이름을 보여 주며 거절된다. 표의 블록 이름은 모두 게임에 있는 블록이다 | `WorldEditNotationTest`, `NumberIdsInGameTest` | `NumberIds`, `WorldEditPatterns`, `WorldEditMasks` |
 
 #### 마스크 (Mask) — 편집 필터
 
@@ -260,6 +262,7 @@
 | CMD-MASK-10 | `region()`은 내 선택 영역 안의 칸이다. 선택이 없으면 `!region()`을 포함해 그 마스크를 쓰는 명령, 붓질, 도구 클릭이 쓰기 전에 거절되고 선택이 없다고 알린다. 플레이어 없이 실행되면 아무 칸도 고르지 않는다. 패턴 안의 마스크도 같은 선택을 읽는다 | `MaskCellsTest`, `PatternCellsTest` | `SelectionRegionMask`, `MaskBinding`, `MaskedPattern`, `SessionEditRunner`, `BrushApplyExecutor`, `ToolTrace` |
 | CMD-MASK-11 | 이웃을 보는 마스크(`surface`, `wall`, `underground`, `beside`, `touching`, `around`, `near`, `above`, `below`, `angle`, `surfaceangle` 등)에게 월드 맨 아래층 밑은 공기가 아니고, 맨 위층 위는 공기다. 불러오지 않은 청크는 불러와서 읽는다 | `MaskCellsTest`, `MaskCombinationTest` | `MaskBinding`, `WorldAccess`, `SurfaceMask`, `AdjacentMask` |
 | CMD-MASK-12 | `bend(범위)`는 경사가 꺾이는 정도로 칸을 고른다(오르막이 시작되면 0보다 크고, 꺾여 내려가면 0보다 작다). `peaks(범위)`는 양쪽이 모두 낮은 봉우리, `pits(범위)`는 양쪽이 모두 높은 구덩이이고, 둘 다 수는 0 이상이며 끝을 생략할 수 있다(`peaks(1..)`). 평평한 땅은 어느 쪽도 아니다. FAWE의 `#extrema[a][b]`는 부호와 끝 값의 뜻을 그대로 지킨다 | `FaweMaskSyntaxTest`, `MaskCellsTest` | `SlopeMask`, `MaskFunctions`, `WorldEditMasks` |
+| CMD-MASK-13 | `clipboard()`는 클립보드를 복사한 그 자리에서 견주어, 복사했을 때와 블록과 상태가 같은 칸에 맞는다. 복사한 상자 밖과 클립보드가 없을 때는 맞는 칸이 없다 | `MaskCellsTest`, `clipboard.paste_part_and_biomes` | `ClipboardMask`, `PatternBindings` |
 
 ### 도형과 지형 생성
 
@@ -401,7 +404,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-CLIP-01 | `clipboard copy`는 선택 영역의 블록을 복사하고, 그때 플레이어가 서 있던 자리도 함께 기억한다. 붙여넣기가 이 자리를 기준으로 삼는다(CLG-PASTE-01). `-e`면 엔티티도, `entities=decor`면 액자·갑옷 거치대 같은 장식만 함께 복사한다 | `clipboard.copy_paste`, `entities.clipboard_follows_blocks` | `BasicClipboardActionHandler`, `ClipboardEngine`, `EntityCopies` |
+| CMD-CLIP-01 | `clipboard copy`는 선택 영역의 블록을 복사하고, 그때 플레이어가 서 있던 자리도 함께 기억한다. 붙여넣기가 이 자리를 기준으로 삼는다(CLG-PASTE-01). `-e`면 엔티티도, `entities=decor`면 액자·갑옷 거치대 같은 장식만 함께 복사한다. `biomes=true`(`-b`)면 상자의 바이옴도 담고, `lazy=true`와는 함께 쓸 수 없다 | `clipboard.copy_paste`, `entities.clipboard_follows_blocks` | `BasicClipboardActionHandler`, `ClipboardEngine`, `EntityCopies` |
 | CMD-CLIP-02 | `clipboard copy lazy=true`는 붙여넣는 순간의 원본을 읽는다. 선택 영역이 없거나 너무 크면 거절 | `clip.lazycopy_reads_at_paste`, `OptionsSiblingOrderingTest` | `ClipboardEngine`, `ClipCommands` |
 | CMD-CLIP-03 | `clipboard cut`은 복사한 뒤 원본을 공기로 바꾼다. 엔티티는 그대로 남고, `entities=true`(`-e`)를 주면 엔티티도 잘라내며 되돌리기 한 번으로 함께 돌아온다. `entities=decor`면 장식만 잘라낸다. 편집기의 잘라내기 버튼과 키는 좌측 도크의 '엔티티 포함'을 따른다 | `entities.go_with_edits` | `ClipboardEngine`, `BasicClipboardActionHandler`, `ClipboardCommandHelper` |
 
@@ -410,6 +413,7 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-CLIP-05 | `clipboard paste`는 `-a`(공기 건너뜀), `-o`(복사한 원래 자리에 배치), `-s`(붙여넣은 범위로 선택 이동) 옵션을 적용한다 | `clipboard.slots_rotate_axis_flip_paste_opts`, `CommandOptionsTest` | `BasicClipboardActionHandler`, `ClipCommands` |
+| CMD-CLIP-12 | `clipboard paste mask=<마스크>`는 클립보드의 블록 중 맞는 것만 놓고, `biomes=true`(`-b`)는 함께 복사한 바이옴도 칠한다(회전·반전·크기 조절을 따르고, 되돌리기 한 번으로 블록과 함께 돌아온다). `selectonly=true`는 블록을 놓지 않고 붙여넣을 자리를 선택한다 | `clipboard.paste_part_and_biomes` | `ClipboardEngine`, `ClipboardBiomes`, `BasicClipboardActionHandler` |
 
 #### 3. 클립보드 변형 및 관리 (Transform & Manage)
 
@@ -515,7 +519,7 @@
 | CMD-SYS-ALIAS-05 | 별칭은 재시작 후에도 남는다 | `AliasStoreTest` | `CommandAliasRegistry`, `AliasCommands` |
 | CMD-SYS-PRESET-01 | `config/buildpali/presets/`의 팩 JSON은 별칭으로 읽히고 `custom preset list`에 나온다. 목록·정보는 권한 없이도 된다 | `CommandAliasRegistryTest`, `PresetCommandsTest` | `PresetPackCodec`, `PresetCommands`, `CommandAliasRegistry` |
 | CMD-SYS-PRESET-02 | 묶음을 끄면 그 묶음의 루트 명령(`/set`, `//set`)이 바로 없어지고, 켜면 돌아온다. 가져오기와 지우기도 같다 | `commands.we_compat_built_in` | `RootAliasCommands`, `PresetCommands`, `DynamicRootCommandManager` |
-| CMD-SYS-PRESET-03 | `we_compat`의 명령은 WorldEdit·FAWE에서 자주 쓰는 줄(`//set 50%stone,50%dirt`, `//stack 3 north -ae`, `//paste -a`)을 받아 정식 명령으로 실행하고, `/brush`의 브러시 이름이 다르면 우리 이름으로 바꾸고(`butcher`→`removemobs`, `dilate`→`fillgaps`, `populateschematic`→`scatterclipboard`, `splatter`→`scatter … cells=all edge=<반지름>`), 실행한 정식 명령을 `output.alias_expand`에 따라 한 줄로 보여 준다 | `PresetPackManagerTest`, `commands.we_compat_built_in` | `core/logic/src/main/resources/presets/we_compat.json`, `AliasArgs`, `PlayerOutput` |
+| CMD-SYS-PRESET-03 | `we_compat`의 명령은 WorldEdit·FAWE에서 자주 쓰는 줄(`//set 50%stone,50%dirt`, `//stack 3 north -ae`, `//paste -a`)을 받아 정식 명령으로 실행하고, `/brush`의 브러시 이름이 다르면 우리 이름으로 바꾸고(`butcher`→`removemobs`, `dilate`→`fillgaps`, `populateschematic`→`scatterclipboard`, `splatter`→`scatter … cells=all edge=<반지름>`, 짧은 이름 `s` `cyl` `grav` 등), 낱말이 다른 명령(`/tool`, `//sel`, `//curve`, `//expand vert`, `//copy -m`, `//cut <패턴>`, `//paste -n`)은 나머지 줄을 우리 낱말로 바꾸고, 실행한 정식 명령을 `output.alias_expand`에 따라 한 줄로 보여 준다 | `PresetPackManagerTest`, `commands.we_compat_built_in` | `core/logic/src/main/resources/presets/we_compat.json`, `WorldEditLines`, `AliasArgs`, `PlayerOutput` |
 | CMD-SYS-PRESET-04 | 묶음의 이름은 플레이어 별칭에는 막힌 이름(`set` `copy` `undo`)도 루트 명령이 된다. `/bp` 뒤의 탭 완성에는 루트 명령으로 쓰는 묶음 이름이 나오지 않아 분류가 묻히지 않는다(실행은 된다) | `commands.we_compat_built_in` | `DynamicRootCommandManager`, `AliasCommands` |
 
 #### 사용자 정의 매개변수 (`$변수`)
@@ -661,11 +665,11 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-AI-06 | `ai configuration`은 설정 요약을, `ai configuration <키> <값>`은 그 설정을 바꾼다 | 수동 | `AiConfigHandler`, `AiCommands` |
+| CMD-AI-08 | 모드에 적힌 모델 이름은 없다. `localmodel`은 설정한 로컬 서버(Ollama, LM Studio)가 가진 모델을 제안하고, 고르지 않았으면 하나뿐일 때 그 모델을 쓴다. 여럿이면 목록을, 없으면 받으라는 말을 보이고 멈춘다. 클라우드 모델은 고르기 전에는 쓰지 않는다 | `AiModelsTest`, `AiErrorTextTest` | `AiModels`, `LocalModelCache`, `AiErrorText` |
 
 #### 6. 건축 분석 및 품질 평가
 
 | ID | 서술 | 증거 | 관련 코드 |
-| CMD-AI-08 | 모드에 적힌 모델 이름은 없다. `localmodel`은 설정한 로컬 서버(Ollama, LM Studio)가 가진 모델을 제안하고, 고르지 않았으면 하나뿐일 때 그 모델을 쓴다. 여럿이면 목록을, 없으면 받으라는 말을 보이고 멈춘다. 클라우드 모델은 고르기 전에는 쓰지 않는다 | `AiModelsTest`, `AiErrorTextTest` | `AiModels`, `LocalModelCache`, `AiErrorText` |
 |----|------|------|-----------|
 | CMD-AI-07 | `ai evaluate/colorvariance/analyzetree`는 선택 영역 건축물을 분석해 알려 준다 | 수동 | `AiCommands` |
 

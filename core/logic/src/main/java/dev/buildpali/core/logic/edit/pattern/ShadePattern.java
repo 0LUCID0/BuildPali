@@ -25,7 +25,7 @@ import java.util.Locale;
  *   <li>{@code #saturate[r][g][b]}: multiplied by the colour (tinted, as the game tints);</li>
  *   <li>{@code #averagecolor[r][g][b]}: halfway to the colour, as the eye sees it;</li>
  *   <li>{@code #anglecolor[distance]}: darker the steeper the ground (a slope of 45 degrees and up
- *       has half the lightness).</li>
+ *       has half the lightness), measured over that many blocks to each side.</li>
  * </ul>
  * Steps and nearness are {@link Oklab}'s. Colours are the blocks' top faces in the player's pack
  * ({@link dev.buildpali.core.logic.edit.BlockColorTable}); the choice keeps to
@@ -43,13 +43,13 @@ public class ShadePattern implements Pattern {
     private final SlopeMask slope;
     private volatile WorldAccess slopeWorld;
 
-    /** {@code color} for SATURATE / AVERAGE; {@code amount}: DESATURATE's fraction. */
+    /** {@code color} for SATURATE / AVERAGE; {@code amount}: DESATURATE's fraction, ANGLE's distance in blocks. */
     public ShadePattern(Op op, int color, double amount, PatternParser.BlockResolver resolver) {
         this.op = op;
         this.color = color;
         this.amount = amount;
         this.resolver = resolver;
-        this.slope = op == Op.ANGLE ? new SlopeMask(SlopeMask.Kind.ANGLE, 0, Double.MAX_VALUE, false) : null;
+        this.slope = op == Op.ANGLE ? new SlopeMask(SlopeMask.Kind.ANGLE, 0, Double.MAX_VALUE, false, (int) amount) : null;
     }
 
     @Override

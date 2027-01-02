@@ -76,10 +76,10 @@ BP의 인자 변수(`/bp custom arguments add`, `$name`)는 이름 붙인 값을
 | 분류 | 함수 | 뜻 | WorldEdit·FAWE 형식 | BP 지금 |
 |---|---|---|---|---|
 | 출처 | `hand()`, `offhand()`, `pos1()` | 손·다른 손에 든 블록, 첫 점의 블록(상태와 데이터까지). `hand([facing=east])`처럼 상태를 덧씌움 | `hand`, `offhand`, `pos1`, `hand[facing=east]` | ✓ |
-| 출처 | `slot(n)` | 그 칸의 블록 | `slot5` | ✗ |
+| 출처 | `slot(n)` | 인벤토리 칸(0~35)의 블록([CMD-PAT-27](../spec/USER_OPERATIONS.md)) | `slot5` | ✓ |
 | 출처 | `hotbar()` | 핫바 블록 중 하나 | `#hotbar` | ✓ (BP 추가) |
 | 출처 | `clipboard()`, `clipboard(x,y,z)` | 클립보드 블록 | `#clipboard@[x,y,z]`, `#copy` | ✓ |
-| 출처 | `fullcopy(...)` | 스키매틱·폴더·주소의 블록 | FAWE `#fullcopy` | ✗ |
+| 출처 | `fullcopy(...)` | 스키매틱·폴더·주소의 블록 | FAWE `#fullcopy` | ✗ (하지 않음) |
 | 유지 | `same()` | 있던 블록 그대로 | `##`, `#existing` | ✓ |
 | 바꾸기 | `keep(stairs)`, `keep([waterlogged=false])` | 종류나 상태만 바꾸고 나머지 유지 | `^acacia_stairs`, `^[..]` | ✓ |
 | 바꾸기 | `typeswap(a, b)` | 이름의 일부를 바꿔 같은 계열로 | FAWE `#typeswap`, `#ts` | ✓ |
@@ -100,8 +100,8 @@ BP의 인자 변수(`/bp custom arguments add`, `$name`)는 이름 붙인 값을
 | 조건 | `if(마스크, 참일 때, 거짓일 때)` | 마스크로 갈라 놓기 | FAWE `#mask` | ✓ |
 | 바이옴 | `biome(plains)` | 바이옴 칠하기(블록 유지) | `$plains`, `#biome[plains]` | ✓ |
 | 바이옴 | `biomesurface()` | 그 바이옴에 맞는 표면 블록 | BP `#biome`(인자 없음) | ✓ (BP 추가, 이름이 FAWE `#biome[..]`와 겹침) |
-| 색 | `color(c)`, `lighten()`, `darken()`, `anglecolor()`, `saturate(r,g,b)`, `desaturate(%)`, `averagecolor(r,g,b)` | 색 기반 블록 고르기 | FAWE 색 함수 | ✓ |
-| 식 | `expr(...)` | 식으로 값 | `=...` | ✗ (패턴에는 없음) |
+| 색 | `color(c)`, `lighten()`, `darken()`, `anglecolor([거리])`, `saturate(r,g,b)`, `desaturate(%)`, `averagecolor(r,g,b)` | 색 기반 블록 고르기 | FAWE 색 함수 | ✓ |
+| 식 | `expr(...)` | 식의 값을 1.12 숫자 ID로 읽은 블록([CMD-PAT-27](../spec/USER_OPERATIONS.md)) | `=...` | ✓ |
 | 블록 데이터 | `nbt(블록, '틀', i=1..20)`, `sign(표지판, '줄', ...)` | 데이터가 든 블록, 범위의 수마다 하나, 범위가 여럿이면 조합마다 하나([CMD-PAT-16](../spec/USER_OPERATIONS.md)). 고정된 데이터는 바닐라처럼 블록의 `{NBT}`로도 씀 | WorldEdit `oak_sign|글` | ✓ (`|` 형식 없음) |
 
 무작위로 고르는 패턴(섞기 목록, `weight`, `scatter`, `spread` 무리, `hotbar()`)은 칸의 위치와 명령의 시드로 고릅니다(`PositionRandom`). 그래서 같은 시드면 같은 칸에 같은 블록이 나오고, 어느 스레드가 어떤 순서로 칸을 처리해도 결과가 같습니다. 시드는 패턴 문법이 아니라 명령 단어 `seed=`로 줍니다(사양은 [USER_OPERATIONS](../spec/USER_OPERATIONS.md)의 `CMD-SEED-01`).
@@ -142,7 +142,7 @@ BP의 인자 변수(`/bp custom arguments add`, `$name`)는 이름 붙인 값을
 
 - **이름 정리가 필요한 곳**: BP의 `#biome`(인자 없이 표면 블록)은 FAWE의 `#biome[plains]`(바이옴 칠하기)와 이름이 같습니다. 정규형에서는 `biomesurface()`와 `biome(plains)`로 나눕니다.
 - **BP가 이미 정규형 쪽으로 와 있는 것**: 마스크의 `&`, `|`, 높이 마스크. 정규형으로 옮기는 비용이 작습니다.
-- **없는 것 [정함: 정규형에 넣고 구현은 나중]**: 패턴의 `slot`, `#fullcopy`, 패턴의 식, 마스크의 `#id`·`#data`. 문법과 이름은 지금 정해 두고, 구현 전까지는 읽을 때 "아직 지원하지 않음"으로 거절합니다(조용히 무시하지 않음).
+- **없는 것**: 마스크의 `#id`·`#data`. 패턴의 `#fullcopy`는 넣지 않기로 했고, 쓰면 대신할 브러시를 알려 주며 거절합니다.
 - **BP만 있는 것**: `scatter`, `gradient`, `hotbar`, `biomesurface`, `height`, `natural`·`ores` 같은 이름 마스크. 정규형 함수 이름을 위 표대로 붙입니다.
 
 표지판·머리·스포너의 `|` 데이터(`oak_sign|글`)는 `sign(...)`이나 `nbt(...)`로 씁니다. 함수 이름은 영어 하나로 두고, GUI에는 번역된 이름으로 보입니다.
@@ -237,7 +237,7 @@ EBNF 밖의 패턴 규칙(읽은 뒤 거절):
 
 - 괄호 없는 함수 이름(`hand`, `clipboard` 등)이 블록이 아니면 `hand()`처럼 고친 형태를 보여 주며 거절합니다.
 - WorldEdit·FAWE 형식(`50%stone`, `stone:3`, `##`, `^`, `*`, `$plains`, `%2%stone`, `#simplex[...]`, `#gradient[...]`, `#hand`, `#color:...` 등)은 `WorldEditPatterns`가 바꾼 형태를 보여 주며 거절합니다.
-- 예약 함수(`slot()`, `fullcopy()`, `expr()`)는 "아직 지원하지 않음"으로 거절합니다.
+- `fullcopy()`는 넣지 않은 이유와 대신할 브러시를 알려 주며 거절합니다.
 
 `block`, `tag`, `range`, `number`, `mask`는 위 마스크 문법의 것과 같습니다.
 

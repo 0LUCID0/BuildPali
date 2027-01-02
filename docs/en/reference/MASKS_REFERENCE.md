@@ -51,6 +51,7 @@ BuildPali enforces **one symbol per operator**, evaluated in precedence order **
 | `ores()` | Ore blocks |
 | `logs()` / `leaves()` | Log / leaf blocks |
 | `hotbar()` | Any block type currently on your hotbar |
+| `clipboard()` | Cells that still hold what your clipboard copied there |
 | `region()` | Positions inside your active selection (without one the edit is refused) |
 
 ### 3.2 Position, Surface & Biome

@@ -50,9 +50,12 @@ public final class PatternFunctions {
         NAMED_ARGS = Collections.unmodifiableMap(m);
     }
 
-    /** Planned pattern functions rejected explicitly as not supported yet. */
+    /** The farthest {@code anglecolor(distance)} compares the ground. */
+    private static final int MAX_SLOPE_DISTANCE = 64;
+
+    /** FAWE's whole-clipboard pattern, left out on purpose: one cell would change cells outside the edit. */
     private static final Set<String> RESERVED = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-        "slot", "fullcopy", "expr"
+        "fullcopy"
     )));
 
     /** Canonical usage signatures shown in refusal messages and pattern syntax help. */
@@ -63,6 +66,7 @@ public final class PatternFunctions {
         u.put("hand", "hand([state])");
         u.put("offhand", "offhand([state])");
         u.put("pos1", "pos1([state])");
+        u.put("slot", "slot(0..35[,[state]])");
         u.put("hotbar", "hotbar()");
         u.put("clipboard", "clipboard([x,y,z])");
         u.put("weight", "weight(ratio,pattern)");
@@ -94,12 +98,13 @@ public final class PatternFunctions {
         u.put("ignore", "ignore(x|y|z,pattern)");
         u.put("if", "if(mask,then[,else])");
         u.put("height", "height(min..max,pattern,...)");
+        u.put("expr", "expr(expression)");
         u.put("biome", "biome(name)");
         u.put("biomesurface", "biomesurface()");
         u.put("color", "color(hex|name|r,g,b)");
         u.put("lighten", "lighten()");
         u.put("darken", "darken()");
-        u.put("anglecolor", "anglecolor()");
+        u.put("anglecolor", "anglecolor([distance])");
         u.put("desaturate", "desaturate(amount)");
         u.put("saturate", "saturate(hex|name|r,g,b)");
         u.put("averagecolor", "averagecolor(hex|name|r,g,b)");
@@ -117,12 +122,17 @@ public final class PatternFunctions {
     public static Pattern call(String name, String argsText, String token, PatternParser.BlockResolver r) {
         String fn = name.trim().toLowerCase(Locale.ROOT);
         if (RESERVED.contains(fn)) {
-            throw new InputException("msg.parse.pattern.not_supported_yet",
-                "Pattern function '" + fn + "()' is not supported yet", "name", fn, "token", token);
+            throw new InputException("msg.parse.pattern.left_out",
+                "'" + fn + "()' is left out: one cell would write outside the edit; /bp tool brush scatterclipboard places whole clipboards", "name", fn, "token", token);
         }
         if (!USAGE.containsKey(fn)) {
             throw new InputException("msg.parse.pattern.unknown_function",
                 "Unknown pattern function '" + name + "()' in " + token, "name", name, "token", token);
+        }
+
+        if ("expr".equals(fn)) {   // its commas belong to the formula: min(x,z)
+            if (argsText.trim().isEmpty()) throw usage(fn, token);
+            return new ExpressionPattern(argsText.trim(), r);
         }
 
         if (NbtFunctions.isFunction(fn)) {
@@ -161,13 +171,14 @@ public final class PatternFunctions {
             case "offhand":
             case "pos1": {
                 requireCount(fn, a, 0, 1, token);
-                Map<String, String> states = Collections.emptyMap();
-                if (!a.isEmpty()) {
-                    Matcher m = TYPE_AND_STATE.matcher(a.get(0));
-                    if (!m.matches() || !m.group(1).isEmpty() || m.group(2) == null) throw usage(fn, token);
-                    states = writtenProperties(m.group(2));
-                }
-                return new HandPattern(HandPattern.Source.valueOf(fn.toUpperCase(Locale.ROOT)), states);
+                return new HandPattern(HandPattern.Source.valueOf(fn.toUpperCase(Locale.ROOT)),
+                    a.isEmpty() ? Collections.<String, String>emptyMap() : stateOnly(a.get(0), fn, token));
+            }
+            case "slot": {
+                requireCount(fn, a, 1, 2, token);
+                int slot = MaskFunctions.intArg(a.get(0), token);
+                if (slot < 0 || slot >= HandPattern.SLOTS) throw usage(fn, token);
+                return new HandPattern(slot, a.size() < 2 ? Collections.<String, String>emptyMap() : stateOnly(a.get(1), fn, token));
             }
             case "hotbar":
                 requireCount(fn, a, 0, 0, token);
@@ -361,8 +372,12 @@ public final class PatternFunctions {
                 requireCount(fn, a, 0, 0, token);
                 return new ShadePattern(ShadePattern.Op.DARKEN, 0, 0, r);
             case "anglecolor":
-                requireCount(fn, a, 0, 0, token);
-                return new ShadePattern(ShadePattern.Op.ANGLE, 0, 0, r);
+{
+                requireCount(fn, a, 0, 1, token);
+                int distance = a.isEmpty() ? 1 : MaskFunctions.intArg(a.get(0), token);
+                if (distance < 1 || distance > MAX_SLOPE_DISTANCE) throw usage(fn, token);
+                return new ShadePattern(ShadePattern.Op.ANGLE, 0, distance, r);
+            }
             case "desaturate": {
                 requireCount(fn, a, 1, 1, token);
                 double amt = MaskFunctions.num(a.get(0), MaskFunctions.Quantity.FRACTION, token);
@@ -382,6 +397,13 @@ public final class PatternFunctions {
             default:
                 throw usage(fn, token);
         }
+    }
+
+    /** The {@code [facing=east]} of {@code hand([facing=east])}. */
+    private static Map<String, String> stateOnly(String text, String fn, String token) {
+        Matcher m = TYPE_AND_STATE.matcher(text);
+        if (!m.matches() || !m.group(1).isEmpty() || m.group(2) == null) throw usage(fn, token);
+        return writtenProperties(m.group(2));
     }
 
     /** One item of a list as its entries: {@code nbt(...,i=1..20)} is twenty of them, everything else one. */

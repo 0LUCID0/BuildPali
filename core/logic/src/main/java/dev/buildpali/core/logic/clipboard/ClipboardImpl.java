@@ -21,6 +21,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -59,6 +60,7 @@ public class ClipboardImpl implements Clipboard {
     private int lastId = -1;
 
     private List<ClipboardEntity> entities = Collections.emptyList();
+    private Function<BlockPos3i, String> biomes;
 
     // bounds of every cell set
     private int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
@@ -107,6 +109,7 @@ public class ClipboardImpl implements Clipboard {
         this.cellData = from.cellData == null ? null : new HashMap<>(from.cellData);
         this.denseCount = from.denseCount;
         this.entities = from.entities;
+        this.biomes = from.biomes;
         this.copyPoint = from.copyPoint;
         this.minX = from.minX; this.minY = from.minY; this.minZ = from.minZ;
         this.maxX = from.maxX; this.maxY = from.maxY; this.maxZ = from.maxZ;
@@ -119,6 +122,15 @@ public class ClipboardImpl implements Clipboard {
 
     public void setEntities(List<ClipboardEntity> entities) {
         this.entities = Collections.unmodifiableList(new ArrayList<>(entities));
+    }
+
+    /** The biome at a cell of the copied box; null unless the copy was asked for the biomes. */
+    public Function<BlockPos3i, String> biomes() {
+        return biomes;
+    }
+
+    public void setBiomes(Function<BlockPos3i, String> biomes) {
+        this.biomes = biomes;
     }
 
     @Override
@@ -143,11 +155,14 @@ public class ClipboardImpl implements Clipboard {
         this.copyPoint = copyPoint;
     }
 
-    /** Takes over what {@code from} holds beside its blocks: entities, origin and copy point (the same cells, edited). */
+    /** Takes over what {@code from} holds beside its blocks: entities, biomes, origin and copy point (the same cells, edited). */
     public void carryOver(Clipboard from) {
         if (from.getOrigin() != null) origin = from.getOrigin();
         copyPoint = from.getCopyPoint();
-        if (from instanceof ClipboardImpl) entities = ((ClipboardImpl) from).entities;
+        if (from instanceof ClipboardImpl) {
+            entities = ((ClipboardImpl) from).entities;
+            biomes = ((ClipboardImpl) from).biomes;
+        }
     }
 
     @Override

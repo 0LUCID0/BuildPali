@@ -43,13 +43,17 @@ public final class ClipCommands {
 
         // ========== BASIC CLIPBOARD OPERATIONS ==========
 
-        // /bp clipboard copy [entities=off|decor|all|-e] [lazy=true] [mask=]
+        // /bp clipboard copy [entities=off|decor|all|-e] [biomes=true|-b] [lazy=true] [mask=]
         clip.then(OptionsArgument.attach(CommandManager.literal("copy"),
             OptionsArgument.declare("entities", CommandOptions.Kind.VALUE, "lazy", CommandOptions.Kind.BOOLEAN,
-                "mask", CommandOptions.Kind.VALUE),
+                "biomes", CommandOptions.Kind.BOOLEAN, "mask", CommandOptions.Kind.VALUE),
             Map.of("entities", new String[]{"off", "decor", "all"}),
             (ctx, o) -> {
                 if (o.flag("lazy")) {
+                    if (o.flag("biomes")) {
+                        ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.not_together", "word", "lazy, biomes"));
+                        return 0;
+                    }
                     var player = ctx.getSource().getPlayer();
                     if (player == null) return 0;
                     String mask = o.value("mask", null);
@@ -69,15 +73,14 @@ public final class ClipCommands {
                 return BasicClipboardActionHandler.executeCopy(ctx, o);
             }));
 
-        // /bp clipboard cut [entities=off|decor|all|-e] [mask=] [fill=]
+        // /bp clipboard cut [entities=off|decor|all|-e] [biomes=true|-b] [mask=] [fill=]
         clip.then(OptionsArgument.attach(CommandManager.literal("cut"),
             OptionsArgument.declare("entities", CommandOptions.Kind.VALUE, "mask", CommandOptions.Kind.VALUE,
-                "fill", CommandOptions.Kind.VALUE),
+                "biomes", CommandOptions.Kind.BOOLEAN, "fill", CommandOptions.Kind.VALUE),
             Map.of("entities", new String[]{"off", "decor", "all"}),
             BasicClipboardActionHandler::executeCut));
-        // cut's -b and paste's -n were accepted and did nothing; they are refused until they work
 
-        // /bp clipboard paste [skipair=true|-a] [origin=true|-o] [corner=true] [moveselection=true|-s] [at=]
+        // /bp clipboard paste [skipair=true|-a] [origin=true|-o] [corner=true] [moveselection=true|-s] [selectonly=true] [biomes=true|-b] [mask=] [at=]
         clip.then(OptionsArgument.attach(CommandManager.literal("paste"),
             BasicClipboardActionHandler.PASTE_OPTIONS,
             (ctx, o) -> BasicClipboardActionHandler.executePaste(ctx, o)));

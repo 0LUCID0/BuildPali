@@ -233,6 +233,12 @@ class FawePatternSyntaxTest {
             < BlockColors.luminance(PlatformBlockInfo.get().colorOf("white_wool")),
             "darker: " + steep);
         assertThrows(IllegalArgumentException.class, () -> parse("averagecolor(1,2)"));
+
+        MapWorld cliff = new MapWorld();   // one drop of four blocks between x 0 and x 1
+        for (int x = -8; x <= 8; x++) for (int z = -8; z <= 8; z++) for (int y = 0; y <= (x > 0 ? 4 : 0); y++) cliff.put(x, y, z, "white_wool");
+        assertNull(at(parse("anglecolor()"), ctx(cliff), 3, 4, 0), "its neighbours are level");
+        assertNotNull(at(parse("anglecolor(3)"), ctx(cliff), 3, 4, 0), "three blocks away the ground drops");
+        assertThrows(IllegalArgumentException.class, () -> parse("anglecolor(0)"));
     }
 
     @Test
@@ -286,10 +292,8 @@ class FawePatternSyntaxTest {
 
     @Test
     void reservedBareFunctionsAndWorldEditConversions() {
-        assertEquals("msg.parse.pattern.not_supported_yet",
-            assertThrows(dev.buildpali.api.msg.InputException.class, () -> parse("slot()")).getKey());
-        assertEquals("msg.parse.pattern.not_supported_yet",
-            assertThrows(dev.buildpali.api.msg.InputException.class, () -> parse("expr(x+1)")).getKey());
+        assertEquals("msg.parse.pattern.left_out",
+            assertThrows(dev.buildpali.api.msg.InputException.class, () -> parse("fullcopy()")).getKey());
 
         dev.buildpali.api.msg.InputException bare = assertThrows(dev.buildpali.api.msg.InputException.class, () -> parse("hand"));
         assertEquals("msg.parse.pattern.function_needs_brackets", bare.getKey());

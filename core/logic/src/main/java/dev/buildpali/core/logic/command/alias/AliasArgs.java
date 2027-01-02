@@ -381,7 +381,7 @@ public final class AliasArgs {
             int end = next + 1;
             switch (p.kind) {
                 case REST:
-                case WE_BRUSH:
+                case WE_LINE:
                     end = loose.size();
                     break;
                 case WE_MASK:   // the words up to the ones the later places need
@@ -402,7 +402,7 @@ public final class AliasArgs {
                     break;
             }
             List<String> taken = new ArrayList<String>(loose.subList(next, end));
-            if (p.kind == AliasTemplate.Kind.REST || p.kind == AliasTemplate.Kind.WE_BRUSH) for (int k = 0; k < taken.size(); k++) taken.set(k, requote(taken.get(k)));
+            if (p.kind == AliasTemplate.Kind.REST || p.kind == AliasTemplate.Kind.WE_LINE) for (int k = 0; k < taken.size(); k++) taken.set(k, requote(taken.get(k)));
             given.put(p, String.join(p.element() == null ? " " : ",", taken));
             next = end;
         }
@@ -415,7 +415,7 @@ public final class AliasArgs {
             case WE_MASK: return WorldEditMasks.convert(value);
             case WE_PATTERN: return WorldEditPatterns.convert(value);
             case WE_POINT: return value.replace(',', ' ');
-            case WE_BRUSH: return WorldEditBrushes.convert(value);
+            case WE_LINE: return WorldEditLines.convert(p.typeName, value);
             case WE_EXPRESSION: {
                 String ours = WorldEditExpressions.convert(value);
                 return last ? ours : requote(ours);
