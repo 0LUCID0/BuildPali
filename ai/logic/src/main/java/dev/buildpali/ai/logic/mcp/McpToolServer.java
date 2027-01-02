@@ -177,8 +177,8 @@ public final class McpToolServer {
         try {
             String refusal = caller.refusal();
             if (refusal != null) throw new McpToolException("PERMISSION_DENIED", refusal, -32003);
-            // these two wait for edits to end, so they must not hold the world's thread
-            boolean waits = "command.run".equals(toolName) || "edit.apply".equals(toolName);
+            // these wait for edits to end, which need the world's thread: holding it meanwhile, they would wait for ever
+            boolean waits = "command.run".equals(toolName) || "edit.apply".equals(toolName) || "history.undo".equals(toolName);
             JsonObject result = waits ? dispatchTool(toolName, safeArgs, caller)
                     : worldAccess.onWorldThread(() -> dispatchTool(toolName, safeArgs, caller));
             JsonObject structured = structuredResult(toolName, result);

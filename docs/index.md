@@ -22,6 +22,8 @@ hide:
 <span class="bp-hero-links" markdown>[전체 명령어 표](spec/COMMANDS.md) · [GitHub](https://github.com/0LUCID0/BuildPali)</span>
 </div>
 
+<div class="bp-commands"></div>
+
 <figure class="bp-shot" markdown>
 ![빌드빨리 통합 에디터 GUI — 좌측 도구 작업공간, 중앙 3D 선택 상자와 기즈모, 우측 월드·작업 도크, 하단 상태바](assets/images/shot-editor-hero.png#only-dark)
 ![빌드빨리 통합 에디터 GUI — 좌측 도구 작업공간, 중앙 3D 선택 상자와 기즈모, 우측 월드·작업 도크, 하단 상태바](assets/images/shot-editor-hero-light.png#only-light)
@@ -284,7 +286,7 @@ WorldEdit은 명령어만, Axiom은 화면 조작만 제공합니다. 빌드빨�
 
     [:octicons-arrow-right-24: WorldEdit 안내](guides/user-guides/FROM_WORLDEDIT.md) · [Axiom 안내](guides/user-guides/FROM_AXIOM.md)
 
--   :material-robot-outline:{ .lg .middle } **AI · 로컬 LLM · MCP 연동**
+-   :material-robot-outline:{ .lg .middle } **AI · 로컬 LLM · MCP 연동** <small>준비 중</small>
 
     ---
 
@@ -416,7 +418,7 @@ WorldEdit은 명령어만, Axiom은 화면 조작만 제공합니다. 빌드빨�
 
     [:octicons-arrow-right-24: 자동화·월드 가이드](guides/user-guides/AUTOMATION_AND_WORLD_GUIDE.md#3-월드-관리-bp-world)
 
--   :material-console:{ .lg .middle } <span class="bp-cat">ai</span> **AI 에이전트 · MCP 서버**
+-   :material-console:{ .lg .middle } <span class="bp-cat">ai</span> **AI 에이전트 · MCP 서버** <small>준비 중</small>
 
     ---
 

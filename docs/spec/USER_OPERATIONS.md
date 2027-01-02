@@ -454,6 +454,7 @@
 | CMD-HISTORY-18 | 디스크의 되돌리기 기록이 깨졌으면(파일마다 검사합이 있음) 그 편집은 바꾸지 않은 채 건너뛰고 설명과 파일 이름을 알린다. 다음 `undo`·`redo`는 그 앞뒤 편집으로 이어지고, 그 앞 편집은 칸마다 지금 블록을 비교해 건너뛴 편집의 블록을 덮지 않는다. 다른 사람의 깨진 기록은 내 되돌리기를 막지 않는다 | `KeptHistoryTest`, `HistoryDimensionTest`, `수동` | `HistoryServiceImpl`, `SealedFile`, `DiskBackedChangeSet`, `HistoryCommandHandler` |
 | CMD-HISTORY-19 | 서버를 다시 켜기 전에 만든 단계를 되돌리거나 다시 하거나 롤백하면 칸마다 지금 블록을 먼저 비교해, 그 편집이 남긴 블록이 그대로인 칸만 바꾸고 그 뒤에 바뀐 칸은 둔다. 알리는 블록 수는 실제로 바꾼 칸이고, 남겨 둔 칸 수도 따로 알린다. 게임이 스스로 바꾸는 상태(울타리 연결, 전원, 불빛)는 바뀐 것으로 치지 않고, 상자는 내용이 달라졌으면 바뀐 것으로 친다. 엔티티·생물 군계·빛 편집도 함께 남는다 | `KeptHistoryTest`, `수동` | `CheckedSteps`, `ShapeCommandExecutor`, `LiveBlocks`, `KeptSteps`, `HistoryServiceImpl`, `HistoryRollback`, `EntityHistory`, `BiomeEdits`, `LightEdits` |
 | CMD-HISTORY-20 | 서버가 갑자기 꺼져 월드가 기록보다 오래됐거나 일부 구역만 저장됐어도, 끝까지 되돌리면 편집 전 상태가 되고 편집이 닿지 않은 칸은 바뀌지 않는다 | `KeptHistoryTest`, `수동` | `CheckedSteps`, `HistoryStore` |
+| CMD-HISTORY-22 | 큰 되돌리기나 다시 하기가 도는 동안 그 사람의 기록을 읽거나(`history list`·`distribution`·`branch list`, `query history`) 새 편집을 기록해도 서버는 기다리지 않는다: 목록은 되돌리기 전 상태이고, 그사이의 편집은 되돌리기 뒤에 순서대로 들어간다. `rollback`과 `branch use`, 외부 프로그램의 되돌리기는 앞선 작업이 끝난 뒤 실행한다. 서버를 끄면 도는 되돌리기를 기다려 모두 저장한다 | `HistoryDuringUndoTest` | `HistoryServiceImpl`, `HistoryPersistence`, `HistoryCommands`, `FabricMcpWorldAccess` |
 
 #### 스냅샷
 

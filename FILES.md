@@ -30,6 +30,8 @@ Globs are relative to this folder. A `FILES.md` in a deeper folder is checked fi
 - `docs/stylesheets/extra.css` — Custom CSS tweaks (hero banner, scrollable frames, carousels, CLI-GUI symmetry panels, lightbox) for the MkDocs Material docs site.
 - `docs/javascripts/bp-docs.js` — Client-side native dialog lightbox, horizontal carousel navigation, and 1:1 KO/EN language switcher for the MkDocs Material docs site.
 - `docs/javascripts/bp-playground.js` — Interactive animated BuildPali Left Dock and real-time 1:1 `/bp` CLI mirror playground embedded in the MkDocs Material docs site.
+- `docs/stylesheets/command-search.css` — Look of the command search on the docs site: the star map, its field and its list, in light and dark mode.
+- `docs/javascripts/bp-command-search.js` — Command search on the docs site's front page and command reference: a star map whose words build one `/bp` command.
 - `docs/assets/logo.svg` — Vector BuildPali cube logo and favicon for the MkDocs Material documentation header.
 - `docs/assets/images/*.svg` — Korean architectural and workflow diagrams embedded in the official user guides.
 - `docs/assets/images/en/*.svg` — English architectural and workflow diagrams embedded in the English user guides.

@@ -16,7 +16,6 @@ import dev.buildpali.api.command.model.CommandSpec;
 import dev.buildpali.api.history.HistoryService;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.KnownBuilders;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.OwnedBuilder;
-import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -35,6 +34,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 
 /**
@@ -131,19 +131,14 @@ public class FabricMcpService {
         KnownBuilders.forget(entry.id());
     }
 
-    /** Takes back the program's last edits for its owner, wherever they are. */
-    public int undo(AccessKeys.Entry entry, int times) {
+    /** Takes back the program's last edits for its owner, wherever they are: how many, once it is done; null while the program works. */
+    public CompletableFuture<Integer> undo(AccessKeys.Entry entry, int times) {
         MinecraftServer s = server;
         HistoryService history = coreServices.getHistoryService();
         OwnedBuilder builder = s == null ? null : OwnedBuilder.of(s, entry.id());
-        if (builder == null || history == null || !KnownBuilders.settle(entry.id())) return -1;
+        if (builder == null || history == null || !KnownBuilders.settle(entry.id())) return null;
         KnownBuilders.approve(entry.id());
-        try {
-            return history.undoChangeSets(entry.id().toString(), times,
-                FabricWorldAccess.forPlayer(builder.getServerWorld(), entry.id().toString())).size();
-        } finally {
-            KnownBuilders.settle(entry.id());
-        }
+        return FabricMcpWorldAccess.undoInTurn(builder, times, history).thenApply(List::size);
     }
 
     /** Who calls with {@code key}, or null: the level and the owner's rights are the ones of this moment. */

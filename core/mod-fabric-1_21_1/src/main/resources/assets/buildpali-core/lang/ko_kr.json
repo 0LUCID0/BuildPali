@@ -687,7 +687,7 @@
   "help.syntax.mask.6": "y(65..)  y(64..128)|높이",
   "help.syntax.mask.7": "expr(y>64 && x<0)|x, y, z에 대한 식",
   "help.syntax.mask.8": "existing()  solid()  fullcube()  air()|공기가 아닌 블록 / 이동을 막는 블록 / 한 칸을 꽉 채운 블록 / 공기",
-  "help.syntax.mask.9": "surface()  wall()  underground()|공기에 드러남 / 옆면만 드러남 / 드러나지 않음",
+  "help.syntax.mask.9": "surface()  wall()  underground()|공기에 드러난 블록 / 옆면이 드러난 블록 / 드러나지 않은 블록",
   "help.syntax.mask.desc": "마스크 문법: 편집이나 브러시가 바꿀 수 있는 블록",
   "help.syntax.pattern.1": "stone|블록 하나",
   "help.syntax.pattern.10": "linear(a,b)  linear2d(a,b,x=2,z=2)  linear3d(a,b,x=2,y=2,z=2)|목록을 차례로 / 줄무늬로",

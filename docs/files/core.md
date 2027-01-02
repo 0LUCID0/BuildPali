@@ -341,7 +341,7 @@ Decides which positions an edit may affect.
 - `SelectionRegionMask.java` — WorldEdit's #region / #selection / #sel (and the #dregion family): inside the current selection's box.
 - `SlopeMask.java` — FastAsyncWorldEdit's terrain masks, all read from the height of the ground around a block: #angle[min][max] (also /[min][max]): the slope — the steepest rise over the neighbouring columns, along x, z and both diagonal...
 - `SurfaceAngleMask.java` — FastAsyncWorldEdit's #surfaceangle[min][max][size]: surface blocks (not air, touching air) whose face points between min and max degrees from straight up — 0 a flat top, 90 a wall.
-- `SurfaceMask.java` — A mask that passes only for blocks that are exposed to air — i.e.
+- `SurfaceMask.java` — A mask that sorts blocks by whether they are exposed to air — i.e.
 - `TagMask.java` — WorldEdit's block-tag mask, ##wool: any block in the tag (the game answers).
 - `WorldAwareMask.java` — Extension of Mask that requires access to the surrounding world blocks to evaluate its condition.
 - `WorldEditMasks.java` — Rewrites a mask written the WorldEdit or FAWE way into BuildPali's spelling (Minecraft's notation, logic operators and functions), so their habits keep working through the we_compat aliases while /bp has one spelling...
@@ -973,6 +973,7 @@ Regression tests for core logic history behavior.
 - `CrossSourceUndoTest.java` — Pins undo and redo across players editing the same cells: an undo takes back only its own edit, a redo is a new edit.
 - `EditSessionImplTest.java` — Pins that an edit session refuses changes before begin() and hands committed changes on to its change set.
 - `HistoryDimensionTest.java` — An undo goes to the world the edit was made in, and an edit whose saved history is broken is refused, not skipped.
+- `HistoryDuringUndoTest.java` — While a worker undoes a large edit the server thread can read that player's history and add to it without waiting, and nothing added is lost.
 - `HistoryServiceImplTest.java` — Pins per-player undo/redo stacks, compound groups undone as one step, and the data a selective job rollback reads.
 - `HistoryStorageModeTest.java` — Verifies MEMORY, HYBRID, and DISK history modes, async spillover, sphere culling, and file cleanup.
 - `KeptHistoryTest.java` — Undo over a restart: the steps come back, go only over blocks that are still theirs, and survive a stop at any moment with a world that was saved whole, not at all or in part.
