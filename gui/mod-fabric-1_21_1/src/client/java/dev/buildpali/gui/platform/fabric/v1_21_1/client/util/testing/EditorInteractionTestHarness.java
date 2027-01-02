@@ -116,7 +116,7 @@ public final class EditorInteractionTestHarness {
 
     // --------------------------------------------------------------- registration
     public static void register() {
-        if (!Boolean.getBoolean("buildpali.editorTest")) return;
+        if (!InputGate.harnessRequested()) return;
         LOGGER.info("[EditorTest] Editor Interaction Regression Harness ENABLED (-Dbuildpali.editorTest=true)");
         // the real mouse and keyboard left out for the run: someone at the computer does not move its cursor, press
         // its buttons or hold its keys
