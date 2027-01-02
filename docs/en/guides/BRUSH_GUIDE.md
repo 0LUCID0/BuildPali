@@ -76,12 +76,15 @@ Configure the brush currently held in your hand without retyping the brush comma
 
 # Mirror brush strokes across X/Y/Z axes (off to disable)
 /bp tool symmetry x
+/bp tool symmetry r6                   # Repeat in 6 slices around you (r2 to r64; xr6 mirrors each slice too)
 /bp tool symmetry off
 
 # Save and reload named brush presets
 /bp custom brush save cliff_sculpt
 /bp custom brush load cliff_sculpt
 ```
+
+With slices, blocks that have a direction (stairs, logs, doors) turn with their place in every slice that is a whole number of quarter turns away: build a round tower in 4 slices and all its stairs face outwards. With 8 slices, straight stairs in the slices in between (45 degrees) become corner stairs that point along the diagonal, and corner stairs become straight ones. Whether it is an inner or an outer corner follows from the stairs beside it. A corner with no matching stair beside it goes back to straight when a block next to it changes later: the game does that. Standing signs, banners and heads have 16 directions and turn to the nearest one for every number of slices. All other blocks, and stairs at angles that are no multiple of 45 degrees (5 slices, 72 degrees), keep the direction you typed. The shape itself is not turned.
 
 ---
 

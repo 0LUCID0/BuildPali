@@ -107,19 +107,8 @@ public final class SweepBrush implements BrushTool {
 
     /** {@code block} turned clockwise (from above) by {@code degrees}, a quarter-turn multiple. */
     private static Block turn(Block block, int degrees, Map<String, Block> cache) {
-        if (block.getProperties() == null || block.getProperties().isEmpty()) return block;
-        Identifier id = Identifier.tryParse(block.getId());
-        if (id == null || !Registries.BLOCK.containsId(id)) return block;
-        String state = FabricBlockStates.toStateString(
-            FabricBlockStates.withProperties(Registries.BLOCK.get(id).getDefaultState(), block.getProperties()));
-        return cache.computeIfAbsent(state + "@" + degrees, k -> {
-            String rotated = MinecraftStateTransformer.INSTANCE.rotate(state, ClipboardTransform.Rotation.fromDegrees(degrees));
-            try {
-                return ShapeBlockResolver.resolveBlock(rotated);
-            } catch (RuntimeException e) {
-                return block;
-            }
-        });
+        return cache.computeIfAbsent(block.getId() + block.getProperties() + block.getDataKey() + "@" + degrees,
+            k -> MinecraftStateTransformer.INSTANCE.rotate(block, ClipboardTransform.Rotation.fromDegrees(degrees)));
     }
 
     /** Forgets the points clicked so far. */

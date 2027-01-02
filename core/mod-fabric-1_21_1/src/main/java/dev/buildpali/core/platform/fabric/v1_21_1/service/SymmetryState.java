@@ -1,6 +1,9 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.world.SliceTurn;
+import java.util.Comparator;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.edit.RevolveMath;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -10,6 +13,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.UnaryOperator;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Per-player symmetry (Axiom's mirror planes): brush dabs and shape placements from the
@@ -19,24 +24,39 @@ import java.util.function.UnaryOperator;
 public final class SymmetryState {
 
     /**
-     * Which axes are mirrored, where the planes cross, and the rotational symmetry around the
-     * origin's vertical axis (1 = none, 2 = half turns, 4 = quarter turns).
+     * Which axes are mirrored, where the planes cross, and into how many slices the circle around the
+     * origin's vertical axis is divided (1 = none, 2 = half turns, 4 = quarter turns).
      */
     public record Mirror(boolean x, boolean y, boolean z, int rot, BlockPos3i origin) {
         boolean any() { return x || y || z || rot > 1; }
     }
 
-    /** A placement centre and whether it is a mirror image across Y (upside down). */
-    public record Center(BlockPos3i pos, boolean flippedY) {}
+    /**
+     * A placement centre, whether it is a mirror image across Y (upside down), and how blocks with a direction turn there.
+     */
+    public record Center(BlockPos3i pos, boolean flippedY, SliceTurn turn) {}
+
+    /** The most slices: with three mirrors, one dab is repeated 512 times. */
+    public static final int MAX_SLICES = 64;
+
+    private static final Pattern AXES = Pattern.compile("x?y?z?(?:r(\\d{1,3}))?");
 
     private static final Map<UUID, Mirror> BY_PLAYER = new ConcurrentHashMap<>();
 
     private SymmetryState() {}
 
-    /** {@code axes} is any of "x", "y", "z" run together, plus "r2" or "r4" for rotation; none turns it off. */
+    /** The slices {@code axes} asks for (1 without any), or 0 when it is no symmetry. */
+    public static int slices(String axes) {
+        Matcher m = AXES.matcher(axes);
+        if (axes.isEmpty() || !m.matches()) return 0;
+        int n = m.group(1) == null ? 1 : Integer.parseInt(m.group(1));
+        return m.group(1) != null && n < 2 || n > MAX_SLICES ? 0 : n;
+    }
+
+    /** {@code axes} is any of "x", "y", "z" run together, plus "r6" for six slices; none turns it off. */
     public static void set(UUID player, String axes, BlockPos3i origin) {
         String a = axes == null ? "" : axes;
-        int rot = a.contains("r4") ? 4 : a.contains("r2") ? 2 : 1;
+        int rot = Math.max(1, slices(a));
         Mirror m = new Mirror(a.indexOf('x') >= 0, a.indexOf('y') >= 0, a.indexOf('z') >= 0, rot, origin);
         if (m.any() && origin != null) BY_PLAYER.put(player, m);
         else BY_PLAYER.remove(player);
@@ -52,26 +72,32 @@ public final class SymmetryState {
         else BY_PLAYER.remove(player);
     }
 
-    /** {@code pos} and its mirror images (up to eight), {@code pos} first. */
+    /** {@link #centers(Mirror, BlockPos3i)} with the symmetry {@code player} has on. */
     public static List<Center> centers(UUID player, BlockPos3i pos) {
-        Mirror m = BY_PLAYER.get(player);
+        return centers(BY_PLAYER.get(player), pos);
+    }
+
+    /** {@code pos} and its mirror images (up to eight, each once in every slice), {@code pos} first. */
+    public static List<Center> centers(Mirror m, BlockPos3i pos) {
         List<Center> out = new ArrayList<>();
-        out.add(new Center(pos, false));
+        out.add(new Center(pos, false, SliceTurn.NONE));
         if (m == null || !m.any()) return out;
         BlockPos3i o = m.origin();
-        if (m.x()) mirror(out, c -> new Center(BlockPos3i.of(2 * o.getX() - c.pos().getX(), c.pos().getY(), c.pos().getZ()), c.flippedY()));
-        if (m.y()) mirror(out, c -> new Center(BlockPos3i.of(c.pos().getX(), 2 * o.getY() - c.pos().getY(), c.pos().getZ()), !c.flippedY()));
-        if (m.z()) mirror(out, c -> new Center(BlockPos3i.of(c.pos().getX(), c.pos().getY(), 2 * o.getZ() - c.pos().getZ()), c.flippedY()));
+        if (m.x()) mirror(out, c -> new Center(BlockPos3i.of(2 * o.getX() - c.pos().getX(), c.pos().getY(), c.pos().getZ()), c.flippedY(), c.turn()));
+        if (m.y()) mirror(out, c -> new Center(BlockPos3i.of(c.pos().getX(), 2 * o.getY() - c.pos().getY(), c.pos().getZ()), !c.flippedY(), c.turn()));
+        if (m.z()) mirror(out, c -> new Center(BlockPos3i.of(c.pos().getX(), c.pos().getY(), 2 * o.getZ() - c.pos().getZ()), c.flippedY(), c.turn()));
         if (m.rot() > 1) {
-            // copies turned about the origin's vertical axis: quarter turns for 4, a half turn for 2
-            int n = out.size(), step = 4 / m.rot();
-            for (int i = 0; i < n; i++) {
-                Center c = out.get(i);
-                int dx = c.pos().getX() - o.getX(), dz = c.pos().getZ() - o.getZ();
-                for (int q = step; q < 4; q += step) {
-                    int rx = q == 1 ? -dz : q == 2 ? -dx : dz;
-                    int rz = q == 1 ? dx : q == 2 ? -dz : -dx;
-                    out.add(new Center(BlockPos3i.of(o.getX() + rx, c.pos().getY(), o.getZ() + rz), c.flippedY()));
+            // the centres go round; the shape placed at them is not turned itself, only blocks with a direction
+            List<Center> images = new ArrayList<>(out);
+            List<Double> angles = RevolveMath.copyAnglesRadians(m.rot());
+            // the turns blocks follow best first: near the middle two slices can fall on one cell, and there the first counts
+            List<Integer> slices = new ArrayList<>();
+            for (int slice = 1; slice < m.rot(); slice++) slices.add(slice);
+            slices.sort(Comparator.comparingInt(slice -> slice * 4 % m.rot() == 0 ? 0 : slice * 8 % m.rot() == 0 ? 1 : 2));
+            for (int slice : slices) {
+                for (Center c : images) {
+                    BlockPos3i to = RevolveMath.rotateOffset(c.pos().getX() - o.getX(), 0, c.pos().getZ() - o.getZ(), angles.get(slice - 1));
+                    out.add(new Center(BlockPos3i.of(o.getX() + to.getX(), c.pos().getY(), o.getZ() + to.getZ()), c.flippedY(), SliceTurn.of(slice, m.rot())));
                 }
             }
         }

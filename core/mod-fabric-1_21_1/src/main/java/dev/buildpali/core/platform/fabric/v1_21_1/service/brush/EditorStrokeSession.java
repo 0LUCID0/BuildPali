@@ -1,5 +1,8 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.brush;
 
+import net.minecraft.util.math.BlockPos;
+import java.util.Set;
+import java.util.HashSet;
 import dev.buildpali.api.history.HistoryService;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -32,6 +35,7 @@ public final class EditorStrokeSession {
     private static final class Stroke {
         final long startMs = System.currentTimeMillis();
         volatile long endMs = 0L;
+        final Set<BlockPos> corners = new HashSet<>();
     }
 
     public static void begin(ServerPlayerEntity player) {
@@ -44,6 +48,12 @@ public final class EditorStrokeSession {
         if (h == null) return;
         h.startCompound(id, "Brush stroke");
         ACTIVE.put(id, new Stroke());
+    }
+
+    /** The corner stairs a symmetry's slices made in the stroke so far (a set of its own outside a stroke): later dabs can shape them. */
+    public static Set<BlockPos> corners(ServerPlayerEntity player) {
+        Stroke s = ACTIVE.get(player.getUuidAsString());
+        return s == null ? new HashSet<>() : s.corners;
     }
 
     public static void end(ServerPlayerEntity player) {

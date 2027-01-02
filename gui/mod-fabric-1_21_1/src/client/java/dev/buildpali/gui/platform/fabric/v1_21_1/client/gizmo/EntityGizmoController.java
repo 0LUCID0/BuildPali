@@ -12,7 +12,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.MarkerEntity;
 import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.entity.decoration.DisplayEntity;
 import net.minecraft.util.hit.HitResult;
@@ -28,7 +27,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Viewport click-to-select & gizmo drag controller for Display, ArmorStand, and Marker entities (§9.12).
+ * Viewport click-to-select & gizmo drag controller for displays and armor stands; the game never sends markers to a client (§9.12).
  *
  * <p>Parts:
  * <ul>
@@ -66,7 +65,7 @@ public final class EntityGizmoController {
     private EntityGizmoController() {}
 
     public static boolean isManageable(Entity e) {
-        return e instanceof DisplayEntity || e instanceof ArmorStandEntity || e instanceof MarkerEntity;
+        return e instanceof DisplayEntity || e instanceof ArmorStandEntity;
     }
 
     public static boolean hasSelection() {
@@ -129,13 +128,15 @@ public final class EntityGizmoController {
         return e != null && picked.contains(e.getUuid());
     }
 
-    /** Real world-space rotation of a single {@code BlockDisplayEntity} (yaw, pitch, and {@code left_rotation}). */
-    static org.joml.Quaternionf blockDisplayRotation(Entity e) {
-        if (!(e instanceof DisplayEntity.BlockDisplayEntity bd)) return null;
-        var tr = DisplayEntity.getTransformation(bd.getDataTracker());
+    /**
+     * The directions of {@code e}'s own axes: a display's as its model is turned (yaw, pitch and left rotation), an
+     * armor stand's as its body faces, which only ever turns about the world's y.
+     */
+    static org.joml.Quaternionf ownRotation(Entity e) {
+        if (!(e instanceof DisplayEntity d)) return new org.joml.Quaternionf().rotationY((float) Math.toRadians(-e.getYaw()));
         return new org.joml.Quaternionf()
-            .rotationYXZ((float) Math.toRadians(-bd.getYaw()), (float) Math.toRadians(bd.getPitch()), 0f)
-            .mul(tr.getLeftRotation());
+            .rotationYXZ((float) Math.toRadians(-d.getYaw()), (float) Math.toRadians(d.getPitch()), 0f)
+            .mul(DisplayEntity.getTransformation(d.getDataTracker()).getLeftRotation());
     }
 
     /** Real world-space transformed corners of a {@code BlockDisplayEntity} (follows rotation & per-axis scale). */
@@ -168,10 +169,6 @@ public final class EntityGizmoController {
     }
 
     public static Box entityBox(Entity e) {
-        if (e instanceof MarkerEntity) {
-            return new Box(e.getX() - 0.35, e.getY() - 0.35, e.getZ() - 0.35,
-                e.getX() + 0.35, e.getY() + 0.35, e.getZ() + 0.35);
-        }
         Vec3d[] corners = blockDisplayCorners(e);
         if (corners != null) {
             double minX = Double.POSITIVE_INFINITY, minY = Double.POSITIVE_INFINITY, minZ = Double.POSITIVE_INFINITY;
@@ -206,30 +203,28 @@ public final class EntityGizmoController {
         return still ? entityBox(e) : entityBox(e).offset(EntityGizmoPreview.offset(e));
     }
 
-    /** Active rotation frame for move arrows and rotation rings: entity local rotation in Local mode, null in World mode. */
+    /** The axes of the move arrows and rings: one entity's own, or null for the world's (chosen so, or several picked). */
     static org.joml.Quaternionf activeGizmoRotation(List<Entity> all) {
         if (EditorState.get().gizmoWorldSpace || all.size() != 1) return null;
-        return blockDisplayRotation(all.get(0));
+        return ownRotation(all.get(0));
     }
 
-    /** The gizmo box matching the entity's own local extents (for wireframe and face scale plates). */
+    /** The axes sizes go along, whatever the arrows follow: one entity's own; null for several. */
+    static org.joml.Quaternionf sizeRotation(List<Entity> all) {
+        return all.size() == 1 ? ownRotation(all.get(0)) : null;
+    }
+
+    /** The gizmo box along the entity's own axes (for the wireframe and the face plates). */
     static GizmoLayout localLayout(List<Entity> all, Vec3d cam) {
-        if (all.size() == 1 && all.get(0) instanceof DisplayEntity.BlockDisplayEntity bd) {
-            Vec3d[] obb = blockDisplayCorners(bd);
-            if (obb != null) {
-                double cx = 0, cy = 0, cz = 0;
-                for (Vec3d c : obb) { cx += c.x; cy += c.y; cz += c.z; }
-                cx /= 8.0; cy /= 8.0; cz /= 8.0;
-                var s = DisplayEntity.getTransformation(bd.getDataTracker()).getScale();
-                double hx = Math.max(0.25, Math.abs(s.x) * 0.5);
-                double hy = Math.max(0.25, Math.abs(s.y) * 0.5);
-                double hz = Math.max(0.25, Math.abs(s.z) * 0.5);
-                boolean still = grabbedHit != null && !"axis".equals(grabbedHit.kind());
-                Vec3d off = still ? Vec3d.ZERO : EntityGizmoPreview.offset(bd);
-                return GizmoLayout.ofBox(
-                    cx + off.x - hx, cy + off.y - hy, cz + off.z - hz,
-                    cx + off.x + hx, cy + off.y + hy, cz + off.z + hz, cam);
-            }
+        if (all.size() == 1 && all.get(0) instanceof DisplayEntity d) {
+            DisplayModelBox model = DisplayModelBox.of(d);
+            Vec3d mid = model.middle(d);
+            boolean still = grabbedHit != null && !"axis".equals(grabbedHit.kind());
+            if (!still) mid = mid.add(EntityGizmoPreview.offset(d));
+            double hx = Math.max(0.25, model.length(d, 0) * 0.5);
+            double hy = Math.max(0.25, model.length(d, 1) * 0.5);
+            double hz = Math.max(0.25, model.length(d, 2) * 0.5);
+            return GizmoLayout.ofBox(mid.x - hx, mid.y - hy, mid.z - hz, mid.x + hx, mid.y + hy, mid.z + hz, cam);
         }
         Box b = shownBox(all.get(0));
         for (Entity e : all) b = b.union(shownBox(e));
@@ -292,7 +287,7 @@ public final class EntityGizmoController {
     }
 
     /** Transforms a world ray into the gizmo's rotated local frame around {@code lay.center}. */
-    private static Vec3d[] localRay(Vec3d[] ray, GizmoLayout lay, org.joml.Quaternionf localRot) {
+    static Vec3d[] localRay(Vec3d[] ray, GizmoLayout lay, org.joml.Quaternionf localRot) {
         if (localRot == null) return ray;
         org.joml.Quaternionf inv = new org.joml.Quaternionf(localRot).conjugate();
         Vec3d center = new Vec3d(lay.center[0], lay.center[1], lay.center[2]);
@@ -327,7 +322,8 @@ public final class EntityGizmoController {
                     hoveredHit = jLay.hit(jr[0], jr[1], true, false, false, reach);
                 } else {
                     GizmoLayout lay = currentLayout(selected, ray[0]);
-                    GizmoLayout.Hit hit = lay.hit(ray[0], ray[1], true, true, false, reach);
+                    Vec3d[] own = localRay(ray, lay, activeGizmoRotation(selected));
+                    GizmoLayout.Hit hit = lay.hit(own[0], own[1], true, true, false, reach);
                     // Armor stands only visually rotate about Y; ignore X/Z body rings.
                     if (hit != null && "ring".equals(hit.kind()) && hit.axis() != 1) hit = null;
                     hoveredHit = hit;
@@ -341,8 +337,7 @@ public final class EntityGizmoController {
                 GizmoLayout.Hit faceHit = null;
                 if (canResize(selected)) {
                     GizmoLayout localLay = localLayout(selected, ray[0]);
-                    org.joml.Quaternionf localRot = selected.size() == 1 ? blockDisplayRotation(selected.get(0)) : null;
-                    Vec3d[] lr = localRay(ray, localLay, localRot);
+                    Vec3d[] lr = localRay(ray, localLay, sizeRotation(selected));
                     faceHit = localLay.hit(lr[0], lr[1], false, false, true, reach);
                 }
                 if (faceHit != null && (frameHit == null || "axis".equals(frameHit.kind()) || faceHit.t() < frameHit.t())) {
@@ -410,9 +405,7 @@ public final class EntityGizmoController {
             }
             boolean isFace = "face".equals(grabbedHit.kind());
             GizmoLayout lay = isFace ? localLayout(selectedList, ray[0]) : currentLayout(selectedList, ray[0]);
-            org.joml.Quaternionf frameRot = isFace
-                ? (selectedList.size() == 1 ? blockDisplayRotation(selected) : null)
-                : activeGizmoRotation(selectedList);
+            org.joml.Quaternionf frameRot = isFace ? sizeRotation(selectedList) : activeGizmoRotation(selectedList);
             if ("ring".equals(grabbedHit.kind())) {
                 Vec3d[] rr = localRay(ray, lay, frameRot);
                 ringStartAngle = lay.ringAngle(grabbedHit.axis(), rr[0], rr[1]);
@@ -570,20 +563,16 @@ public final class EntityGizmoController {
             previewDz = grabLineDir.z * snapped;
         } else if ("face".equals(grabbedHit.kind())) {
             double signed = delta * (grabbedHit.sign() == 0 ? 1 : grabbedHit.sign());
-            if (selected.size() == 1 && !Screen.hasShiftDown()
-                    && selected.get(0) instanceof DisplayEntity.BlockDisplayEntity bd) {
-                var sc = DisplayEntity.getTransformation(bd.getDataTracker()).getScale();
-                double cur = grabbedHit.axis() == 0 ? sc.x : (grabbedHit.axis() == 1 ? sc.y : sc.z);
-                if (cur > 1e-4) {
-                    // One-way face drag keeps the opposite face fixed, so dragging by `signed` changes size by `signed`.
-                    double target = EntityGizmoMath.takeScale(cur + signed, st.gizmoSizeStep, marks);
-                    previewScaleMul = target / cur;
-                } else {
-                    previewScaleMul = EntityGizmoMath.takeScale(1.0 + signed * 0.5, st.gizmoSizeStep, marks);
-                }
-            } else {
-                previewScaleMul = EntityGizmoMath.takeScale(1.0 + signed * 0.5, st.gizmoSizeStep, marks);
+            // what grows is the way from the point that stays to the dragged face: the face follows the mouse
+            double reach = 0;
+            double cur = 1;
+            if (selected.size() == 1 && !Screen.hasShiftDown() && selected.get(0) instanceof DisplayEntity d) {
+                cur = DisplayEntity.getTransformation(d.getDataTracker()).getScale().get(grabbedHit.axis());
+                reach = DisplayModelBox.of(d).growing(grabbedHit.axis(), grabbedHit.sign());
             }
+            previewScaleMul = cur > 1e-4 && reach > 0.05
+                ? EntityGizmoMath.takeScale(cur + signed / reach, st.gizmoSizeStep, marks) / cur
+                : EntityGizmoMath.takeScale(1.0 + signed * 0.5, st.gizmoSizeStep, marks);
         }
         preview(selected, false);
         return true;
@@ -608,14 +597,7 @@ public final class EntityGizmoController {
                     && (Math.abs(previewDx) > 1e-5 || Math.abs(previewDy) > 1e-5 || Math.abs(previewDz) > 1e-5)) {
                 send(EntityGizmoMath.formatMoveDeltaSpec(previewDx, previewDy, previewDz));
             } else if ("ring".equals(hit.kind()) && Math.abs(previewRotDeg) > 1e-4) {
-                org.joml.Quaternionf frameRot = activeGizmoRotation(getSelected());
-                if (frameRot != null) {
-                    org.joml.Quaternionf target = new org.joml.Quaternionf(frameRot)
-                        .mul(EntityGizmoMath.worldTurn(hit.axis(), previewRotDeg));
-                    sendAbout(EntityGizmoMath.formatAbsTurnSpec(target));
-                } else {
-                    sendAbout(EntityGizmoMath.formatRotateDeltaSpec(hit.axis(), previewRotDeg));
-                }
+                sendTurn(hit.axis(), previewRotDeg);
             } else if ("face".equals(hit.kind()) && Math.abs(previewScaleMul - 1.0) > 1e-4) {
                 boolean uniform = Screen.hasShiftDown() || getSelected().size() > 1;
                 int anchorSign = uniform ? 0 : hit.sign();
@@ -656,6 +638,18 @@ public final class EntityGizmoController {
     private static void sendAbout(String spec) {
         Vec3d pivot = pivot(getSelected());
         send(pivot == null ? spec : spec + EntityGizmoMath.formatPivot(pivot));
+    }
+
+    /** Turns the picked ones about the axis as the gizmo shows it: one entity's own, or the world's. */
+    private static void sendTurn(int axis, double degrees) {
+        List<Entity> all = getSelected();
+        org.joml.Quaternionf own = activeGizmoRotation(all);
+        // without a model there is only a yaw and a pitch, and each is added to as it is
+        if (own == null || !(all.get(0) instanceof DisplayEntity)) {
+            sendAbout(EntityGizmoMath.formatRotateDeltaSpec(axis, degrees));
+            return;
+        }
+        sendAbout(EntityGizmoMath.formatAbsTurnSpec(own.mul(EntityGizmoMath.worldTurn(axis, degrees))));
     }
 
     public static void cancelGrab() {
@@ -717,7 +711,7 @@ public final class EntityGizmoController {
             ClientPermissionStore.notifyDenied("buildpali.edit");
             return;
         }
-        sendAbout(EntityGizmoMath.formatRotateDeltaSpec(1, degrees));
+        sendTurn(1, degrees);
         List<Entity> all = getSelected();
         EntityGizmoPreview.show(all, Vec3d.ZERO, 1, degrees, 1.0, -1, pivot(all), true);
     }
