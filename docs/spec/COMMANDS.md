@@ -182,7 +182,7 @@
 | `/bp generate image` | `<file> <opts>`<br>`<file> <width> <opts>` | 블록으로 그린 그림 |
 | `/bp generate maze` | `<pattern> <width> <depth> <opts>`<br>`<pattern> <width> <depth> <room> <opts>`<br>`<pattern> <width> <depth> <room> <thickness> <opts>` | 선택 영역 없이 기준점에 사각형·원형·반원·사분원 미로 생성 (at=, dir=, mask=, height=) |
 | `/bp generate path clear` |  | 점 지우기 |
-| `/bp generate path line` | `<pattern> <opts>`<br>`<pattern> <tension> <opts>`<br>`<pattern> <tension> <thickness> <opts>` | 점들을 잇는 곡선 (또는 points=x,y,z;...) |
+| `/bp generate path line` | `<pattern> <opts>`<br>`<pattern> <tension> <opts>`<br>`<pattern> <tension> <thickness> <opts>` | 점들을 잇는 길 (또는 points=x,y,z;...): width=5나 7..3은 납작하게, ground=true는 땅을 따라, smooth=true는 반 블록·계단으로 |
 | `/bp generate path list` |  | 점 목록 |
 | `/bp generate path point` | `<point>` | 점 추가 (서 있는 곳 또는 준 점) |
 | `/bp generate path surface` | `<type> <pattern> <opts>`<br>`<type> <pattern> <thickness> <opts>` | 점들을 지나는 곡면 (또는 points=x,y,z;...) |

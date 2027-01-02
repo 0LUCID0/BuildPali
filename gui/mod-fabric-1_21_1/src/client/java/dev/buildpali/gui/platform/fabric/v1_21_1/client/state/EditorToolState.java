@@ -238,6 +238,19 @@ public class EditorToolState extends EditorToolInteractionState {
     public final List<BlockPos> pathPoints = new ArrayList<>();
     public int pathThickness = 0;
     public double pathTension = 0.5;
+    /** A flat path: its widths at both ends, on the ground or at the points' height, and smoothed or not. */
+    public boolean pathFlat = false;
+    public int pathWidth = 3;
+    public int pathEndWidth = 3;
+    public boolean pathGround = true;
+    public boolean pathSmooth = false;
+
+    /** The flat path's options as {@code /bp generate path line} takes them; empty for a round one. */
+    public String pathOptions() {
+        if (!pathFlat) return "";
+        return "width=" + (pathWidth == pathEndWidth ? pathWidth : pathWidth + ".." + pathEndWidth)
+            + (pathGround ? " ground=true" : "") + (pathSmooth ? " smooth=true" : "");
+    }
 
     public void activatePathTool() {
         deactivateActiveTool();

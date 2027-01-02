@@ -48,7 +48,7 @@ A **Pattern** defines *what blocks to place* across every block-placing category
 | Function | Signature & Example | Behavior |
 |---|---|---|
 | `noise` | `noise(perlin,stone,andesite,cobblestone,size=8)` | 3D procedural noise (`perlin`, `simplex`, `ridged`, `voronoi`) clusters |
-| `gradient` | `gradient(y,deepslate_bricks,stone_bricks,andesite,calcite,dither=blue)` | Axis gradient (`x`, `y`, `z`) with `dither=blue` (organic blue noise), `dither=bayer` (ordered), and `blend=0..1` |
+| `gradient` | `gradient(y,deepslate_bricks,stone_bricks,andesite,calcite,dither=blue)` | Axis gradient (`x`, `y`, `z`; `path` along the path in `generate path line`) with `dither=blue` (organic blue noise), `dither=bayer` (ordered), and `blend=0..1` |
 | `height` | `height(-60..0,deepslate,1..64,stone,65..120,calcite)` | World Y-coordinate bands |
 | `if` | `if(surface(),grass_block,stone)` | Conditional branch evaluated against any [Mask](MASKS_REFERENCE.md) |
 | `keep` | `keep(#terracotta)` | Swaps block type while preserving existing block-state properties |

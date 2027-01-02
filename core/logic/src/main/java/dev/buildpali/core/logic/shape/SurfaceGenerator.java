@@ -31,14 +31,15 @@ public final class SurfaceGenerator {
 
     private SurfaceGenerator() {}
 
-    public static Set<BlockPos3i> generate(String type, List<BlockPos3i> points, int thickness) {
+    /** The surface's blocks; null when there are more than {@code limit}, or it is too large to sample. */
+    public static Set<BlockPos3i> generate(String type, List<BlockPos3i> points, int thickness, int limit) {
         if (points == null || points.size() < 3) return Collections.emptySet();
         String t = type == null ? "smart" : type.trim().toLowerCase(Locale.ROOT);
         int[] grid = grid(points.size());
         if (("bezier".equals(t) || "catmull".equals(t) || "catmull-rom".equals(t)) && grid != null) {
-            return patch(points, grid[0], grid[1], "bezier".equals(t), Math.max(1, thickness));
+            return patch(points, grid[0], grid[1], "bezier".equals(t), Math.max(1, thickness), limit);
         }
-        return planar(points, "flat".equals(t), Math.max(1, thickness));
+        return planar(points, "flat".equals(t), Math.max(1, thickness), limit);
     }
 
     /** rows × cols with rows as close to √n as divides it, both ≥ 2; null when n isn't a grid. */
@@ -51,7 +52,7 @@ public final class SurfaceGenerator {
 
     // ------------------------------------------------------------------ flat and smart
 
-    private static Set<BlockPos3i> planar(List<BlockPos3i> points, boolean flat, int thickness) {
+    private static Set<BlockPos3i> planar(List<BlockPos3i> points, boolean flat, int thickness, int limit) {
         int n = points.size();
         double[] c = new double[3];
         for (BlockPos3i p : points) { c[0] += p.getX() + 0.5; c[1] += p.getY() + 0.5; c[2] += p.getZ() + 0.5; }
@@ -77,8 +78,9 @@ public final class SurfaceGenerator {
         double step = 0.35;
         Set<BlockPos3i> out = new LinkedHashSet<BlockPos3i>();
         long samples = (long) ((maxU - minU) / step + 1) * (long) ((maxV - minV) / step + 1) * thickness;
-        if (samples > MAX_SAMPLES) return out;
+        if (samples < 0 || samples > MAX_SAMPLES) return null;
         for (double a = minU; a <= maxU + 1e-9; a += step) {
+            if (out.size() > limit) return null;
             for (double b = minV; b <= maxV + 1e-9; b += step) {
                 if (!inside(hull, a, b)) continue;
                 double h = spline == null ? 0 : evalThinPlate(spline, pu, pv, a, b);
@@ -169,7 +171,7 @@ public final class SurfaceGenerator {
 
     // ------------------------------------------------------------------ Bézier and Catmull-Rom patches
 
-    private static Set<BlockPos3i> patch(List<BlockPos3i> points, int rows, int cols, boolean bezier, int thickness) {
+    private static Set<BlockPos3i> patch(List<BlockPos3i> points, int rows, int cols, boolean bezier, int thickness, int limit) {
         double[][][] net = new double[rows][cols][];
         double span = 0;
         for (int r = 0; r < rows; r++) {
@@ -182,9 +184,10 @@ public final class SurfaceGenerator {
         }
         int steps = (int) Math.min(2000, Math.ceil(span * 3) + 2);
         Set<BlockPos3i> out = new LinkedHashSet<BlockPos3i>();
-        if ((long) steps * steps * thickness > MAX_SAMPLES) return out;
+        if ((long) steps * steps * thickness > MAX_SAMPLES) return null;
         double e = 1.0 / steps;
         for (int i = 0; i <= steps; i++) {
+            if (out.size() > limit) return null;
             for (int j = 0; j <= steps; j++) {
                 double s = (double) i / steps, t = (double) j / steps;
                 double[] p = bezier ? bezierAt(net, s, t) : catmullAt(net, s, t);

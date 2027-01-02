@@ -182,7 +182,7 @@ Every `/bp` command with its arguments and the description shown by the in-game 
 | `/bp generate image` | `<file> <opts>`<br>`<file> <width> <opts>` | Picture in blocks |
 | `/bp generate maze` | `<pattern> <width> <depth> <opts>`<br>`<pattern> <width> <depth> <room> <opts>`<br>`<pattern> <width> <depth> <room> <thickness> <opts>` | Generate a rect, circle, half or quarter maze at a point without a selection (at=, dir=, mask=, height=) |
 | `/bp generate path clear` |  | Clear the points |
-| `/bp generate path line` | `<pattern> <opts>`<br>`<pattern> <tension> <opts>`<br>`<pattern> <tension> <thickness> <opts>` | A curved line through the points (or points=x,y,z;...) |
+| `/bp generate path line` | `<pattern> <opts>`<br>`<pattern> <tension> <opts>`<br>`<pattern> <tension> <thickness> <opts>` | A path through the points (or points=x,y,z;...): width=5 or 7..3 lays it flat, ground=true follows the ground, smooth=true uses slabs and stairs |
 | `/bp generate path list` |  | The points |
 | `/bp generate path point` | `<point>` | Add a point (where you stand, or the one given) |
 | `/bp generate path surface` | `<type> <pattern> <opts>`<br>`<type> <pattern> <thickness> <opts>` | A surface through the points (or points=x,y,z;...) |

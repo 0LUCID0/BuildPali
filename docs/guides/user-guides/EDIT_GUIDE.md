@@ -147,7 +147,7 @@
 | 함수 | 문법과 예시 | 설명 |
 |---|---|---|
 | `noise` | `noise(perlin,stone,andesite,cobblestone,size=8)` | 3D 노이즈(`perlin`, `simplex`, `ridged`, `voronoi`) 기반 자연스러운 덩어리 분포 |
-| `gradient` | `gradient(y,deepslate_bricks,stone_bricks,andesite,calcite,dither=blue)` | 축(`x`, `y`, `z`) 방향 그라디언트. `dither=blue\|bayer`, `blend=0..1` 지원 |
+| `gradient` | `gradient(y,deepslate_bricks,stone_bricks,andesite,calcite,dither=blue)` | 축(`x`, `y`, `z`) 방향 그라디언트. `generate path line`에서는 `path`로 길을 따라. `dither=blue\|bayer`, `blend=0..1` 지원 |
 | `height` | `height(-60..0,deepslate,1..64,stone,65..120,calcite)` | 월드 Y 좌표 구간별 패턴 분기 |
 | `if` | `if(surface(),grass_block,stone)` | 첫째 인자 마스크가 참이면 둘째 패턴, 거짓이면 셋째 패턴 배치 |
 | `keep` | `keep(#terracotta)` | 기존 블록의 상태 속성(방향·물잠김 등)을 유지한 채 블록 종류만 교체 |
