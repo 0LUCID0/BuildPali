@@ -1491,6 +1491,7 @@ Hooks game events and rendering for editor behavior.
 - `ScrollSlotMixin.java` — FastAsyncWorldEdit's /scroll: the mouse wheel reaches the server only as a hotbar change.
 - `ServerChunkLoadingManagerCameraMixin.java` — The chunks a player is sent, and their chunk tickets, centred on their editor camera while it is away from them (EditorCameraChunks): where the player's position is read to place them, the camera's is given instead.
 - `SkyLightProviderAccess.java` — Lets the light thread write sky cells below a new roof or a reopened sky and queue Vanilla's own decrease or increase (see SkyShadowPrezero, SkyOpenFill).
+- `StairsBlockInvoker.java` — The game's own rule for the shape stairs take from the stairs beside them, for the slices of a symmetry.
 - `TrampleFarmlandRuleMixin.java` — With buildpaliDoTrampleFarmland off, nothing tramples farmland.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/network
@@ -1674,6 +1675,7 @@ Reads and writes world blocks and their states.
 - `FabricBlockStates.java` — Converts between Minecraft block states and the API's id + name→value property maps — the one place both directions live.
 - `MinecraftStateTransformer.java` — Rotates and mirrors block states with Minecraft's own per-block rules (BlockState#rotate, BlockState#mirror) — the same ones structure blocks use.
 - `OverlayStructureWorld.java` — A world for vanilla features and structures to generate into without touching the real one: reads see the real world under whatever was written, and every write stays in this overlay.
+- `SliceTurn.java` — How a block turns with its slice of a symmetry, as far as it has directions for it; the edit and its ghost both ask here.
 
 ## core/mod-fabric-1_21_1/src/main/resources
 

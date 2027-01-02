@@ -575,7 +575,7 @@ Draws editing overlays and structure previews.
 - `SelectionSkin.java` — A shaped selection (sphere, cylinder, ellipsoid, their unions and differences...) drawn as Minecraft draws blocks: its outer block faces, see-through, worked out on a thread of its own (a sphere of radius 120 takes a...
 - `SlopePreview.java` — The slope tool's ghost while its second point is picked: the blocks the click would put in and, in red, those it would take away, worked out from the client's world by the plan the server runs (TerrainSlope).
 - `SlotRenderer.java` — 슬롯 렌더링 유틸리티 클래스
-- `SymmetryMirrorRenderer.java` — Renders symmetry mirror planes, rotation axes, and mirror origin markers.
+- `SymmetryMirrorRenderer.java` — Renders symmetry mirror planes, the rotation axis with the borders of its slices, and mirror origin markers.
 - `TextToolPreview.java` — The text tool's ghost: the letters where a click puts them, in the material, laid out by the same BlockText#placed the server uses (the block aimed at, the camera's facing, the panel's text, scale, depth, standing or...
 - `ToolTargetPreviews.java` — What the click tools take before the click, where they showed nothing: magic select: the blocks it would select (the same search the server runs, from the block aimed at), as one see-through body in the selection's co...
 - `TreePreviewRenderer.java` — Renders tree silhouette previews deterministic with the server-side tree generator.
@@ -790,7 +790,7 @@ Resolves key combinations and editor input preferences.
 - `KeyComboParser.java` — Parses human-readable keybind combo strings (e.g.
 - `KeymapPresetManager.java` — The control schemes, each with its keys and its mouse buttons, and the user's own saved key set.
 - `LargeNumberFormatter.java` — Formats counts, volumes, and large numbers according to configurable notation preferences.
-- `MirrorModeManager.java` — X/Y/Z 미러(대칭) 빌딩 모드 관리자.
+- `MirrorModeManager.java` — The editor's symmetry: tells the server which axes are mirrored, into how many slices the circle is divided and where the middle is.
 - `ModuleAvailabilityRegistry.java` — 런타임에 어떤 BuildPali 선택적 모듈이 로드되어 있는지 확인하는 레지스트리.
 - `ServerResponseParser.java` — BuildPali 서버 응답 메시지 파싱.
 - `ToolPresetManager.java` — : 도구 프리셋 관리자.
@@ -884,6 +884,7 @@ Brush, tool, tool-sweep, generator/maze, schematic, clipboard, and format regres
 - `PathCases.java` — Editor harness cases: the flat path, on the ground, smoothed and with a gradient along it.
 - `SchemCases.java` — Editor harness cases: schematics and their browser, WorldEdit interop, block entities, NBT, objects and display entities.
 - `SlopeCases.java` — Editor harness cases: the slope between two points, by its command and with the mouse.
+- `SymmetryCases.java` — Editor harness cases: blocks with a direction in the slices of the symmetry, its ghost against what is placed, and its number in the panel.
 - `ToolCases.java` — Editor harness cases: Bound tools, far clicks, wand and the tool panel.
 - `ToolSweepCases.java` — Editor harness cases: every tool-row tool picked and used by mouse alone, and its exact result checked against a twin.
 
