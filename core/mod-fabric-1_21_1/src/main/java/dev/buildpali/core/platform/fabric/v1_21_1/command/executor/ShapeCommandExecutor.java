@@ -6,6 +6,7 @@ import dev.buildpali.api.concurrency.Scheduler;
 import dev.buildpali.api.edit.operation.BatchQueue;
 import dev.buildpali.api.history.HistoryService;
 import dev.buildpali.core.logic.history.HistoryServiceImpl;
+import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.worldedit.BlockProvider;
 import dev.buildpali.core.logic.command.worldedit.CommandResult;
