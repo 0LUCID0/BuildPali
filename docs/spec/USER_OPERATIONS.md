@@ -255,6 +255,7 @@
 | CMD-MASK-07 | 이웃을 세는 마스크는 `beside`(옆 4칸), `touching`(면이 닿는 6칸), `around`(모서리와 꼭짓점까지 26칸)이고 뒤에 개수 범위를 붙인다(생략하면 하나 이상). `near(마스크,거리)`는 맞는 블록이 거리(1~10블록, 직선) 안에 있는 칸이며 맞는 칸 자신도 든다. 편집이 쓰기 전의 블록으로 판단한다 | `MaskTest`, `NeighbourReadOrderTest`, `command.list_file` | `AdjacentMask`, `NearMask`, `MaskFunctions` |
 | CMD-MASK-08 | 화면과 기록에 보이는 마스크 글은 문법의 표준형이다: 그대로 다시 읽으면 같은 마스크가 된다(`above(stone)`, `y(60..70)`, `offset(1,-2,3,stone)`) | `MaskTest` | `Mask`, `CompositeMask`, `MaskParser` |
 | CMD-MASK-09 | `brightness(범위[,sky])`는 편집하기 전의 블록 빛이나 하늘 빛(`sky`)으로 칸을 고른다: 편집이 놓는 빛은 자기 마스크를 바꾸지 않는다. 밝기를 알 수 없는 칸은 고르지 않는다. 옛 밝기는 기억하지 않으므로 200만 칸이 넘게 바꾸는 편집은 아무것도 쓰지 않고 거절한다 | `BrightnessEditTest`, `MaskCellsTest`, `mask.brightness_rooms` | `BrightnessMask`, `PreEditWorldView`, `AsyncEditSession`, `FabricWorldAccess` |
+| CMD-MASK-10 | `region()`은 내 선택 영역 안의 칸이다. 선택이 없으면 `!region()`을 포함해 그 마스크를 쓰는 명령, 붓질, 도구 클릭이 쓰기 전에 거절되고 선택이 없다고 알린다. 플레이어 없이 실행되면 아무 칸도 고르지 않는다. 패턴 안의 마스크도 같은 선택을 읽는다 | `MaskCellsTest`, `PatternCellsTest` | `SelectionRegionMask`, `MaskBinding`, `MaskedPattern`, `SessionEditRunner`, `BrushApplyExecutor`, `ToolTrace` |
 
 ### 도형과 지형 생성
 
