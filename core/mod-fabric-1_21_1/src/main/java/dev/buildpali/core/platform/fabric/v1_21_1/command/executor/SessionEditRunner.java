@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
+import dev.buildpali.api.msg.InputException;
 import java.util.function.ToIntFunction;
 import java.util.function.IntSupplier;
 import java.util.function.IntConsumer;
@@ -30,7 +31,6 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBindings;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.EditLimits;
-import dev.buildpali.core.logic.edit.operation.BlockLimitException;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -125,7 +125,7 @@ public final class SessionEditRunner {
         with(LET_IN, () -> apply(player, filler, null, true));
     }
 
-    private static void tellRefused(ServerPlayerEntity player, BlockLimitException e) {
+    private static void tellRefused(ServerPlayerEntity player, InputException e) {
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message",
             BuildPaliCoreFabricMod.getLocalizedString(e.getKey(), e.getArgs())), false);
     }
@@ -263,7 +263,7 @@ public final class SessionEditRunner {
             int count;
             try {
                 count = plan.applyAsInt(session);
-            } catch (BlockLimitException e) {
+            } catch (InputException e) {
                 tellRefused(player, e);
                 if (issuing[0]) now[0] = 0;
                 return null;
@@ -314,7 +314,7 @@ public final class SessionEditRunner {
                             }
                             done.complete(null);
                         });
-                    } catch (BlockLimitException e) {
+                    } catch (InputException e) {
                         tellRefused(player, e);
                         done.complete(null);
                     } catch (Throwable t) {
@@ -434,7 +434,7 @@ public final class SessionEditRunner {
                         with(LET_IN, () -> done[0] = edit.get());
                         if (done[0] == null) slot.release();
                         else done[0].whenComplete((r, e) -> slot.release());
-                    } catch (BlockLimitException e) {
+                    } catch (InputException e) {
                         tellRefused(player, e);
                         slot.release();
                     } catch (Throwable t) {

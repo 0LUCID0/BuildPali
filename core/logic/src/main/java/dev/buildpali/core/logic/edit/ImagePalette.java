@@ -3,6 +3,7 @@ package dev.buildpali.core.logic.edit;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.mask.Mask;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
+import dev.buildpali.api.msg.InputException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -101,10 +102,14 @@ public final class ImagePalette {
         return IDS.contains(id);
     }
 
-    /** The blocks a {@code palette=} mask names, by id alone; null for no text. */
+    /** The blocks a {@code palette=} mask names, by id alone; null for no text. Refuses a mask that asks about a place. */
     public static Predicate<String> named(String mask) {
         if (mask == null || mask.trim().isEmpty()) return null;
         final Mask parsed = MaskParser.parse(mask);
+        if (!parsed.needsOnlyTheBlockId()) {
+            throw new InputException("msg.engine.palette_mask", "A palette only chooses blocks: '" + mask
+                + "' asks about a place, a state or the player. Use block ids, tags or masks such as solid()", "mask", mask);
+        }
         return id -> parsed.test(BlockPos3i.ZERO, id);
     }
 

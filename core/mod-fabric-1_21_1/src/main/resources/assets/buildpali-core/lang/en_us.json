@@ -962,6 +962,7 @@
   "msg.engine.missing_pattern": "Missing block/pattern. Usage: /bp {cmd} <block> ...",
   "msg.engine.missing_replace": "Missing block/pattern. Usage: /bp edit replace <from> <to>",
   "msg.engine.missing_size": "Missing values. Usage: /bp {cmd} <block> <size>, e.g. /bp generate sphere stone 10",
+  "msg.engine.palette_mask": "A palette only chooses blocks: '{mask}' asks about a place, a state or the player. Use block ids, tags or masks such as solid()",
   "msg.engine.no_selection": "No selection: set pos1 and pos2 first (/bp selection pos1, /bp selection pos2 or the wand)",
   "msg.engine.smooth_too_large": "The area is too large to smooth (at most about {max} blocks in 3D): select a smaller area",
   "msg.engine.nothing_to_redo": "Nothing to redo",

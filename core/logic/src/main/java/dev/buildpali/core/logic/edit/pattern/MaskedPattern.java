@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.pattern;
 
+import dev.buildpali.core.logic.edit.PlayerEditState;
 import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
@@ -62,7 +63,10 @@ public class MaskedPattern implements Pattern {
         if (world != null && (boundTo != world || boundContext != ctx || boundSeed != seed)) {
             synchronized (this) {
                 if (boundTo != world || boundContext != ctx || boundSeed != seed) {
-                    MaskBinding.bind(mask, world, null, null, null, null, () -> PositionRandom.seedOf(ctx));   // a %50 inside picks with the edit's seed
+                    String playerId = ctx.getPlayer() == null ? null : ctx.getPlayer().getUniqueId().toString();
+                    BlockPos3i[] box = PlayerEditState.selection(playerId);   // as it was when the edit started
+                    MaskBinding.bind(mask, world, box == null ? null : box[0], box == null ? null : box[1], null, playerId,
+                        () -> PositionRandom.seedOf(ctx));   // a %50 inside picks with the edit's seed
                     boundContext = ctx;
                     boundSeed = seed;
                     boundTo = world;

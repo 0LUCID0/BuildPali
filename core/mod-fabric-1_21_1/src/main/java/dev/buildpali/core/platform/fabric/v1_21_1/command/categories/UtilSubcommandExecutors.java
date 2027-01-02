@@ -62,8 +62,7 @@ final class UtilSubcommandExecutors {
             allowed = ids::contains;
         } else {
             try {
-                var mask = MaskParser.parse(v);
-                allowed = blockId -> mask.test(BlockPos3i.ZERO, blockId);
+                allowed = ImagePalette.named(v);
             } catch (Exception e) {
                 ctx.getSource().sendError(BuildPaliCoreFabricMod.msg(
                     "msg.error", "message", e));

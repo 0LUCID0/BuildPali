@@ -5,21 +5,8 @@ import dev.buildpali.api.math.MathUtil;
 
 
 /**
- * A mask that passes blocks whose light level (block light or sky light)
- * falls within [minBrightness, maxBrightness].
- *
- * <p>Equivalent to FAWE's {@code #brightness[min][max]} mask.
- * Requires a {@link WorldAwareMask.WorldAccessor} to query the light level;
- * without a world the mask falls back to pass-all.</p>
- *
- * <h3>Usage</h3>
- * <pre>
- * /bp edit gmask "#brightness[0][4]"    // only dark areas (mob spawn spots)
- * /bp edit gmask "#brightness[12][15]"  // only well-lit areas
- * </pre>
- *
- * @author BuildPali
- * @since 0.7.0
+ * brightness(): blocks whose block light, or sky light, was within a range before the edit.
+ * A cell whose light the world cannot tell is never taken: this mask may decide what an edit removes.
  */
 public class BrightnessMask implements WorldAwareMask {
 
@@ -53,22 +40,13 @@ public class BrightnessMask implements WorldAwareMask {
 
     @Override
     public int readDistance() {
-        return ReadDistance.UNBOUNDED;   // light at a cell changes as writes elsewhere land
+        return ReadDistance.UNBOUNDED;   // light at a cell changes as writes elsewhere land: the edit decides every cell first
     }
 
     @Override
     public boolean test(BlockPos3i pos, String currentBlockId) {
-        if (world == null) return true; // safe fallback: pass-all
-
-        // Retrieve the light level via a special sentinel convention:
-        // World accessors normally return block IDs, so we use a side-channel
-        // via the LightAccessor sub-interface if the world supports it.
-        // Otherwise fall back to pass-all.
-        if (!(world instanceof LightAccessor)) return true;
-
-        int level = useSkyLight
-            ? ((LightAccessor) world).getSkyLight(pos)
-            : ((LightAccessor) world).getBlockLight(pos);
+        if (world == null) return false;
+        int level = useSkyLight ? world.getSkyLight(pos) : world.getBlockLight(pos);
         return level >= minLevel && level <= maxLevel;
     }
 
@@ -76,18 +54,4 @@ public class BrightnessMask implements WorldAwareMask {
     public String toString() {
         return "brightness(" + minLevel + ".." + maxLevel + (useSkyLight ? ",sky" : "") + ")";
     }
-
-    // ─── Extended world accessor with light queries ──────────────────────────
-
-    /**
-     * Extended world accessor interface that also exposes light levels.
-     * Platform adapters (Fabric) implement this alongside {@link WorldAccessor}.
-     */
-    public interface LightAccessor extends WorldAccessor {
-        /** Returns the block-light level at {@code pos} (0–15). */
-        int getBlockLight(BlockPos3i pos);
-        /** Returns the sky-light level at {@code pos} (0–15). */
-        int getSkyLight(BlockPos3i pos);
-    }
 }
-

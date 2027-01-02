@@ -319,7 +319,7 @@ Decides which positions an edit may affect.
 - `BlockIdRegexMask.java` — Matches a quoted Java regular expression against complete namespaced block IDs, caching one result per ID.
 - `BlockMask.java` — A mask that matches specific block types.
 - `BlockStateMask.java` — Masks that look at block states, written the way Minecraft writes them, so a state test reads like a block id.
-- `BrightnessMask.java` — A mask that passes blocks whose light level (block light or sky light) falls within [minBrightness, maxBrightness].
+- `BrightnessMask.java` — brightness(): blocks whose block light, or sky light, was within a range before the edit.
 - `CompositeMask.java` — AND, OR, XOR and NOT over other masks.
 - `DynamicTagMask.java` — Mask that dynamically prioritises checking platform tag keys (e.g.
 - `ExpressionMask.java` — The expression mask expr(y>64 && x<0): matches where the expression is above zero, with x, y, z the block's world coordinates; is('mask', dx, dy, dz) reads the bound world.
@@ -338,7 +338,7 @@ Decides which positions an edit may affect.
 - `PercentMask.java` — FAWE's % mask: passes a share of cells picked by a hash of the cell and the edit's seed, so the same seed= picks the same cells and the result does not depend on processing order or thread.
 - `RadiusMask.java` — FastAsyncWorldEdit's radius mask {[min][max]}: blocks between min and max blocks from where the edit starts — a brush's clicked block, so a sphere brush with {[3][5]} paints a shell.
 - `ReadDistance.java` — Arithmetic on declared read distances of masks and patterns, so a composite or an offset never overflows past #UNBOUNDED and an edit can tell whether it must decide its whole area before writing.
-- `SelectionRegionMask.java` — WorldEdit's #region / #selection / #sel (and the #dregion family): inside the current selection's box.
+- `SelectionRegionMask.java` — region(): inside the selection's box, which comes with the world binding.
 - `SlopeMask.java` — FastAsyncWorldEdit's terrain masks, all read from the height of the ground around a block: #angle[min][max] (also /[min][max]): the slope — the steepest rise over the neighbouring columns, along x, z and both diagonal...
 - `SurfaceAngleMask.java` — FastAsyncWorldEdit's #surfaceangle[min][max][size]: surface blocks (not air, touching air) whose face points between min and max degrees from straight up — 0 a flat top, 90 a wall.
 - `SurfaceMask.java` — A mask that sorts blocks by whether they are exposed to air — i.e.
@@ -432,7 +432,7 @@ Selects which block an edit places at a position.
 - `SingleBlockPattern.java` — Simple single-block pattern implementation.
 - `SpacedPattern.java` — spaced(distance,pattern): scattered cells that are never closer than distance to each other, where scatter rolls every cell alone and leaves clumps and gaps.
 - `SpreadPattern.java` — FastAsyncWorldEdit's spread patterns: another pattern taken from a place nearby, chosen from the position and seed.
-- `SurfaceLayerPattern.java` — A surface-layer pattern that places blocks only at the top-most non-air position in each XZ column — up to depth layers deep.
+- `SurfaceLayerPattern.java` — surfacelayer(depth,pattern): the pattern on the top depth blocks of every floor, a cave's too.
 - `SurfacePaintPattern.java` — surfacepaint(preset, seed=, depth=, shade=): paints the surface of whatever the edit covers with SurfacePaint, keeping one painter per edit so its tiles are read once and the player's colours apply.
 - `TypeOrStateApplyPattern.java` — WorldEdit's ^ patterns, which change what is there instead of replacing it: ^spruce_stairs — the type changes, the state (facing, half...) stays; ^[facing=north] — those properties change, the type stays; ^spruce_stai...
 - `TypeSwapPattern.java` — FastAsyncWorldEdit's #typeswap[from][to] (also #ts, #swaptype): each block's id with from changed to to, its state kept — #typeswap[oak][spruce] turns oak stairs into spruce stairs facing the same way.
@@ -869,6 +869,7 @@ Regression tests for core logic clipboard transform behavior.
 - `MaskPatternSyntaxTest.java` — WorldEdit's mask and pattern syntax through BP's parsers, on a small fake world.
 - `NoiseKindTest.java` — Checks that the height-field noise kinds come from one set and that the command and the brush sample the same field.
 - `OklabTest.java` — Pins the Oklab conversion against published values and the hue-first block picking that colour patterns rely on.
+- `PaletteMaskTest.java` — A palette takes masks that ask for the block alone and refuses the ones that need a cell, a world, a selection or a player.
 - `RevolveMathTest.java` — Verifies RevolveMath radial angles, coordinate rotation, radial sampling distance, and quarter-turn snapping.
 - `SelectionRefineTest.java` — Reshaping a selection: grow, shrink, smooth, distort, bounding box, convex hull.
 - `SnowSmootherTest.java` — Snowsmooth on a small fake world: a stone floor, snow layers on it.
@@ -886,6 +887,8 @@ Regression tests for core logic edit mask behavior.
 - `ExpressionWorldFunctionsTest.java` — Proves the expression functions that read the world (is()) and the noise functions: is() reads the block at an offset through the mask parser, refuses where there is no world, and a mask that uses it passes everything...
 - `FaweMaskSyntaxTest.java` — FastAsyncWorldEdit's extra masks, on small made-up worlds.
 - `InputExceptionKeysTest.java` — Refused input carries a lang key the player's language can show, and keeps its English message for logs.
+- `MaskCellsTest.java` — Every mask function against one small ground: which cells it takes, drawn by hand from what the help says about it (help.syntax.mask.*), never copied from the code's answer.
+- `MaskCombinationTest.java` — What masks give together, on the ground of MaskCellsTest: the signs as set arithmetic, one function inside another, WorldEdit's spellings next to ours, and one parsed mask used by many threads or bound again.
 - `MaskCompletionTest.java` — Checks that mask completion starts a word after operators and brackets, and offers functions as the parser reads them.
 - `MaskTest.java` — Unit tests for the Mask system.
 
@@ -898,6 +901,7 @@ Regression tests for core logic edit operation behavior.
 - `BatchQueuePumpTimingTest.java` — Checks when the batch pump writes: a batch handed over from another thread is written by a server task as soon as the server can run one, not only at the next tick end, and the pump still runs once however many ways i...
 - `BlockLimitTest.java` — An edit over its player's block limit writes nothing, whichever way its blocks come in; one at the limit is whole.
 - `BoxFillFastPathTest.java` — Verifies the box-by-single-block fast path: chunk-and-section slicing, direct dispatch through BulkBlockWriter#fillBoxBulk, full undo history recording, fallbacks, and cancellation.
+- `BrightnessEditTest.java` — An edit that places lamps where it is dark takes the cells that were dark before it, not those its own lamps left dark.
 - `ChunkUpdatePacerTest.java` — Verifies ClientUpdateBudget limits and ChunkUpdatePacer closest-first ordering, per-tick chunk/byte caps, light-busy deferral with bounded wait, and unwatched chunk dropping.
 - `ClientUpdateBudgetTest.java` — Checks that edit resends follow the slowest client's reported chunk rate within the floor and the ceiling.
 - `CompressedBatchOperationTest.java` — Pins that compressed batches decode losslessly, keeping block properties and extreme coordinates, at over 20x on a cuboid.
@@ -928,6 +932,7 @@ Regression tests for core logic edit pattern behavior.
 - `GradientPatternTest.java` — #gradient: equal bands of its list across the selection box, an axis range or out from the centre.
 - `HeightPatternTest.java` — height(): each band's pattern at the Y it covers, ends included, first band wins, other heights left alone.
 - `NbtFunctionsTest.java` — Proves nbt(...) and sign(...) fill their quoted template per value, become list entries, and refuse what cannot be data.
+- `PatternCellsTest.java` — Every pattern function on one small ground: what stands there after the edit, drawn by hand from what the help says about it (help.syntax.pattern.*), never copied from the code's answer; for the random ones, their sha...
 - `PatternCompletionTest.java` — Checks where pattern completion types and that it offers only the canonical weighted form for a number.
 - `PatternDeterminismTest.java` — Random patterns pick from the cell's position and the seed: the same seed repeats a result, and threads or the order cells are processed in do not change it.
 - `PickPatternTest.java` — Proves pick() chooses one entry by weight for a whole edit, repeats it for the same seed, and prints what it parses.
@@ -1707,6 +1712,7 @@ Checks the availability of localized core messages.
 
 - `BlockCountEstimatorOverflowTest.java` — Verifies 64-bit overflow safety in BlockCountEstimator and property-aware equality in FabricBlockImpl.
 - `ChunkAndToolCommandsTest.java` — Command-tree coverage for selection info (SEL-04), chunk selection (SEL-05), chunk info (UT-09), flood tool (TL-05), clipboard clear (CLIP-01) and the edit/history commands behind REG-03, UT-05, HIS-02, UT-07.
+- `GrammarPreviewTest.java` — Computes what the docs site's pattern and mask previews show with the real patterns and masks and checks docs/assets/grammar-preview.json holds it, so the pages cannot show what the mod would not do.
 - `JobFootprintTest.java` — Which jobs of different players have to wait for one another.
 - `MazeBlockEstimateTest.java` — The maze's block count before it runs (for the limit check and the progress bar) against what the generators really place: within a third for the box, the round shapes and levels; the box-only estimate the shapes used...
 
@@ -1722,7 +1728,7 @@ Checks the availability of localized core messages.
 - `CommandPermissionTest.java` — Who may run each /bp command, read off the tree the game registers: a source with no permission and no operator level reaches only the commands listed here, each with the reason it is harmless.
 - `CommandTreeDocTest.java` — Checks that docs/spec/command-tree.txt lists exactly the commands the core registers (ModCommandRegister), so the hand-kept tree the command reference is made from cannot drift from the code.
 - `FormReaderTest.java` — Checks that every argument of the /bp tree has a registry type, and that a parsed command's standard form prints a canonical line that reads back to the same form.
-- `GivenCommandsTest.java` — Checks the commands BuildPali itself hands out (help examples, AI prompt, messages, code) against the live tree and parsers, so a renamed command or an old spelling cannot stay behind in a text.
+- `GivenCommandsTest.java` — Checks the commands BuildPali itself hands out (help examples, AI prompt, messages, code, the docs site's command search) against the live tree and parsers, so a renamed command or an old spelling cannot stay behind i...
 - `HelpTreeResolverTest.java` — Pins how help splits command text into words and treats on/off/flags as option words only at depth two or deeper.
 - `LineVariablesTest.java` — A typed /bp line with $names against the real command tree: not red, positions kept, wrong words still wrong.
 - `OptionsSiblingOrderingTest.java` — Verifies that typed optional arguments route ahead of OptionsArgument.slot, legacy forms are rejected, and moved commands parse at their canonical paths.

@@ -475,7 +475,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 #      지도 한 장에 꼭 맞추려면 폭 128로, 지도의 북서쪽 끝 칸을 at=으로 줍니다
 # 예시
 /bp generate image sunset 128 wall=true dither=diffuse
-/bp generate image portrait 64 palette=#wool,#planks dither=diffuse
+/bp generate image portrait 64 palette=#wool|#planks dither=diffuse
 /bp generate image sunset 128 map=steps dither=diffuse at=-64,70,-64
 /bp tool brush image logo 10 dither=blue
 ```

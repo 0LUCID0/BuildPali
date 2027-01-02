@@ -31,6 +31,10 @@ Globs are relative to this folder. A `FILES.md` in a deeper folder is checked fi
 - `docs/javascripts/bp-playground.js` — Interactive animated BuildPali Left Dock and real-time 1:1 `/bp` CLI mirror playground embedded in the MkDocs Material docs site.
 - `docs/stylesheets/command-search.css` — Look of the command search on the docs site: the star map, its field and its list, in light and dark mode.
 - `docs/javascripts/bp-command-search.js` — Command search on the docs site's front page and command reference: a star map whose words build one `/bp` command.
+- `docs/stylesheets/grammar-preview.css` — Look of the pattern and mask previews on the docs site, in light and dark mode.
+- `docs/javascripts/bp-grammar-preview.js` — Pattern and mask previews on the docs site's grammar pages: options on one side, the computed picture and its command on the other.
+- `docs/assets/grammar-preview.json` — What the docs site's pattern and mask previews show, computed by GrammarPreviewTest with the real patterns and masks (copied from its output, never edited).
+- `docs/spec/command-examples.json` — Example values for every command argument, which the docs site's command search offers; GivenCommandsTest puts each through the command tree.
 - `docs/assets/logo.svg` — Vector BuildPali cube logo and favicon for the MkDocs Material documentation header.
 - `docs/assets/images/*.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
 - `docs/assets/images/en/*.svg` — English architectural and workflow diagrams embedded in the English user guides.

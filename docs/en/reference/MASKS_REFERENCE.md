@@ -2,6 +2,8 @@
 
 A **Mask** is a boolean filter that controls *which blocks may be modified* across edit options (`mask=`), brushes (`/bp tool mask`), and session-wide filters (`/bp mask set`).
 
+<div class="bp-preview" data-grammar="mask"></div>
+
 ---
 
 ## 1. Operators & Precedence
@@ -49,13 +51,13 @@ BuildPali enforces **one symbol per operator**, evaluated in precedence order **
 | `ores()` | Ore blocks |
 | `logs()` / `leaves()` | Log / leaf blocks |
 | `hotbar()` | Any block type currently on your hotbar |
-| `region()` | Positions inside your active selection |
+| `region()` | Positions inside your active selection (without one the edit is refused) |
 
 ### 3.2 Position, Surface & Biome
 
 | Function | Example | Matches |
 |---|---|---|
-| `surface()` | `surface()` | Exposed blocks touching air on at least one face |
+| `surface()` | `surface()` | Exposed blocks touching air on at least one face; below the lowest layer of the world does not count as air |
 | `wall()` | `wall()` | Blocks with at least one side touching air (the top may be open too) |
 | `underground()` | `underground()` | Blocks, not air, with no face touching air (cave walls are left out) |
 | `y(range)` | `y(64..128)`, `y(65..)`, `y(..0)` | Inclusive Y-height interval |
@@ -81,7 +83,7 @@ BuildPali enforces **one symbol per operator**, evaluated in precedence order **
 |---|---|---|
 | `angle(range)` / `surfaceangle(range)` | `angle(40..90)` | Terrain slope / surface normal angle in degrees |
 | `roc(range)` / `extrema(range)` | `roc(..)` / `extrema(..)` | Rate of curvature / ridges & valleys |
-| `brightness(range[,sky])` | `brightness(0..7)`, `brightness(15..15,sky)` | Block light or sky light (`0..15`) |
+| `brightness(range[,sky])` | `brightness(0..7)`, `brightness(15..15,sky)` | Block light or sky light (`0..15`), as it was before the edit |
 | `chance(p)` | `chance(0.5)`, `chance(percent(25))` | Position/seed-deterministic probability |
 | `noise(type,range,size=n)` | `noise(simplex,0.3..0.7,size=16)` | 3D noise (`simplex`, `perlin`, `ridged`, `voronoi`) in range |
 | `expr(expression)` | `expr(y>64 && x<10)` | Math expression evaluates to true (non-zero) |

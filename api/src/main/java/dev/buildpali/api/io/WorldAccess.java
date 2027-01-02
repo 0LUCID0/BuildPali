@@ -40,6 +40,21 @@ public interface WorldAccess {
         return null;
     }
 
+    /** The y of the world's lowest layer, or {@link Integer#MIN_VALUE} when this world can't tell. */
+    default int lowestY() {
+        return Integer.MIN_VALUE;
+    }
+
+    /** The light lamps and lava give the cell at {@code pos} (0-15), or -1 when this world can't tell. */
+    default int getBlockLight(BlockPos3i pos) {
+        return -1;
+    }
+
+    /** The light the sky gives the cell at {@code pos} (0-15, whatever the time of day), or -1 when this world can't tell. */
+    default int getSkyLight(BlockPos3i pos) {
+        return -1;
+    }
+
     /**
      * Set the block at the specified position.
      */

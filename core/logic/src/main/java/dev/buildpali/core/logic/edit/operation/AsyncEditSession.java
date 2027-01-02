@@ -53,6 +53,8 @@ public class AsyncEditSession {
     // > 0 while a mask or pattern of this edit reads neighbouring cells: writes are held until commit
     private volatile int readDistance;
     private int heldWritesLimit = DEFAULT_HELD_WRITES_LIMIT;
+    // a mask of this edit read light: only blocks are remembered past the hold limit, so the edit is refused there
+    private volatile boolean readsLight;
     // whether this edit already handed changes to the queue (a later neighbour read could no longer be pre-edit)
     private boolean flushedAny;
     // past the hold limit with a world to read: changes go to the queue, each cell's old block remembered first, and
@@ -266,7 +268,7 @@ public class AsyncEditSession {
      */
     private void afterAdd(boolean whole) {
         if (readDistance > 0 && !spilling) {
-            if (buffer.size() > heldWritesLimit && preEditWorld != null) {
+            if (buffer.size() > heldWritesLimit && preEditWorld != null && !readsLight) {
                 spilling = true;
                 LOGGER.debug("Edit {} holds more than {} changes; writing on, reads take remembered old blocks", sourceId, heldWritesLimit);
             } else if (buffer.size() > heldWritesLimit) {
@@ -290,8 +292,8 @@ public class AsyncEditSession {
      * ({@link dev.buildpali.core.logic.edit.mask.ReadDistance}). Such reads must see the world as it was before
      * the edit, whatever order cells are processed in, so from then on the session holds every change until
      * {@link #commit} instead of handing full buffers to the queue. Past the limit it goes on writing when a
-     * {@link #preEditView} was made (reads through it take the cells' remembered old blocks), and otherwise refuses the
-     * edit ({@link HeldWritesLimitException}). Distance 0 changes nothing.
+     * {@link #preEditView} was made (reads through it take the cells' remembered old blocks), and otherwise, or when
+     * light was read (old light is not remembered), refuses the edit ({@link HeldWritesLimitException}). Distance 0 changes nothing.
      */
     public void declareReads(int distance) {
         if (distance <= readDistance) return;   // the common case, per cell: no lock
@@ -312,7 +314,7 @@ public class AsyncEditSession {
         if (world == null) return null;
         if (world instanceof PreEditWorldView) world = ((PreEditWorldView) world).world();
         preEditWorld = world;
-        return new PreEditWorldView(world, preEdit);
+        return new PreEditWorldView(world, preEdit, () -> readsLight = true);
     }
 
     /** Whether this edit holds its changes until commit because something in it reads neighbouring cells. */
@@ -512,6 +514,7 @@ public class AsyncEditSession {
             spilling = false;
             preEdit.clear();
             preEditWorld = null;
+            readsLight = false;
         }
         return flushed.thenCompose(v -> {
             LOGGER.trace("AsyncEditSession flush complete, waiting for " + pendingBatches.size() + " batches");
