@@ -8,6 +8,15 @@ import static org.junit.jupiter.api.Assertions.*;
 class LocalizationServiceTest {
 
     @Test
+    void whateverIsFilledInTheMessageCanBeSent() {
+        var name = net.minecraft.text.Text.literal("x");
+        var text = LocalizationService.translated("ai.status.config_file", java.nio.file.Path.of("config.json"), null, 3, true, name);
+        var filled = ((net.minecraft.text.TranslatableTextContent) text.getContent()).getArgs();
+        // the game's own codec takes these four kinds and throws the message away over any other
+        assertArrayEquals(new Object[]{"config.json", "null", 3, true, name}, filled);
+    }
+
+    @Test
     void quantitiesAreGroupedFromFourDigits() {
         assertEquals("1,000,000", LocalizationService.display("count", "1000000"));
         assertEquals("2,400", LocalizationService.display("blocks", "2400"));
