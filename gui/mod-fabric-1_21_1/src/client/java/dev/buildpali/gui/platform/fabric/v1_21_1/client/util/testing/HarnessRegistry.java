@@ -40,6 +40,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.SlopeCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.PathCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.SchemCases;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.SymmetryCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.ToolCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.ToolSweepCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.ClientStateCases;
