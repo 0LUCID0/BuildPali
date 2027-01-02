@@ -9,6 +9,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.SliceTurn;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.SymmetryState;
 import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiInputBridge;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostBlockRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
@@ -177,6 +178,7 @@ public final class SymmetryCases {
                     st.activateShapeTool("sphere", "oak_stairs", 1, 1);
                     st.alwaysShowAllOptions = true;
                 });
+                scrolledToSlices();
                 for (int press = 0; press < 5; press++) {
                     MouseCases.step(3, () -> {
                         String[] at = slices().split(" ");
@@ -203,6 +205,7 @@ public final class SymmetryCases {
                             LayoutAudit.setLanguage(MC, language);
                             ((EditorUiSurface) MC.currentScreen).setLeftDockWidth(width);
                         });
+                        scrolledToSlices();
                         MouseCases.step(20, () -> screenshot("editor-test-slices-" + language + "-" + width + ".png"));
                     }
                 }
@@ -220,6 +223,20 @@ public final class SymmetryCases {
             MouseCases::run,
             () -> problems.isEmpty() ? "PASS five clicks on + gave the server six slices about the middle of the selection, one slice turned it off"
                 : "FAIL " + problems, 0);
+    }
+
+    /** Turns the wheel over the tool options until the number of slices is well inside the window, which may be low. */
+    private static void scrolledToSlices() {
+        for (int turn = 0; turn < 12; turn++) {
+            MouseCases.step(2, () -> {
+                String[] at = slices().split(" ");
+                if (at.length != 3) return;   // not drawn yet
+                float x = Float.parseFloat(at[1]), y = Float.parseFloat(at[2]), high = imgui.ImGui.getIO().getDisplaySizeY();
+                double s = (double) MC.getWindow().getFramebufferWidth() / imgui.ImGui.getIO().getDisplaySizeX();
+                SelectionCases.moveCursor((x - 40) * s, high * 0.75 * s);
+                if (y > high * 0.85) ImGuiInputBridge.onMouseScroll(0, -1);
+            });
+        }
     }
 
     /** Stairs of one ring as the brush leaves them, then after the game's update of every block beside them. */
@@ -261,11 +278,9 @@ public final class SymmetryCases {
         }, " no server;");
     }
 
-    private static final int[] SIDE = {-3, 3};
-
     /**
-     * Rings of eight stairs for a person to look at, high side out on the left and in on the right: as the slices make them, and
-     * below as eight stairs with the corners left straight. And how many corners the game takes back at a neighbour's update.
+     * Rings of eight stairs for a person to look at, high side out in one picture and in in the other: on the left as the slices
+     * make them, on the right with the corners left straight. And how many corners the game takes back at a neighbour's update.
      */
     private static Case rings() {
         return new Case("tool.symmetry_rings", 476,
@@ -278,36 +293,20 @@ public final class SymmetryCases {
                     for (int[] ra : new int[][]{{1, 0}, {2, 0}, {3, 0}, {4, 0}, {2, 1}, {3, 1}, {4, 1}, {4, 2}, {5, 2}}) counts.append(updated(ra[0], ra[1], facing));
                 }
                 ringCounts = counts.toString();
-                MouseCases.step(4, () -> onServer(sv -> {
-                    for (boolean turned : new boolean[]{true, false}) {
-                        for (int side = 0; side < 2; side++) {
-                            BlockPos o = middle().add(SIDE[side], 0, turned ? -3 : 3);
-                            BlockState stairs = Blocks.OAK_STAIRS.getDefaultState().with(StairsBlock.FACING,
-                                side == 0 ? Direction.EAST : Direction.WEST);
-                            Map<BlockPos, BlockState> ring = new HashMap<>();
-                            for (int i = 0; i < 8; i++) {
-                                var turn = SliceTurn.of(i, 8);
-                                BlockPos p = o.add((int) Math.round(Math.cos(i * Math.PI / 4)), 0, (int) Math.round(Math.sin(i * Math.PI / 4)));
-                                ring.put(p, turned || !turn.diagonal() ? turn.turn(stairs) : stairs);
-                            }
-                            if (turned) {
-                                Map<BlockPos, BlockState> before = new HashMap<>(ring);
-                                ring.replaceAll((p, s) -> SliceTurn.isCorner(s)
-                                    ? SliceTurn.beside(s, p, q -> before.getOrDefault(q, Blocks.AIR.getDefaultState())) : s);
-                            }
-                            ring.forEach((p, s) -> sv.getOverworld().setBlockState(p, s, Block.NOTIFY_LISTENERS | Block.FORCE_STATE));
-                        }
-                    }
-                    BlockPos o = middle();
-                    sv.getPlayerManager().getPlayer(MC.player.getUuid()).networkHandler.requestTeleport(o.getX() + 0.5, o.getY() + 6, o.getZ() + 9.5, 180f, 45f);
-                    return null;
-                }, null));
-                MouseCases.step(30, () -> screenshot("editor-test-slices-rings.png"));
+                for (int side = 0; side < 2; side++) {
+                    String high = side == 0 ? "out" : "in";
+                    Direction facing = side == 0 ? Direction.EAST : Direction.WEST;
+                    MouseCases.step(4, () -> onServer(sv -> {
+                        layRing(sv.getOverworld(), middle().add(-2, 0, 0), facing, true);
+                        layRing(sv.getOverworld(), middle().add(2, 0, 0), facing, false);
+                        BlockPos o = middle();
+                        sv.getPlayerManager().getPlayer(MC.player.getUuid()).networkHandler.requestTeleport(o.getX() + 0.5, o.getY() + 2.6, o.getZ() + 4.2, 180f, 48f);
+                        return null;
+                    }, null));
+                    MouseCases.step(30, () -> screenshot("editor-test-slices-ring-" + high + ".png"));
+                }
                 MouseCases.step(10, () -> onServer(sv -> {
-                    BlockPos r = regionMin(476);
-                    for (BlockPos p : BlockPos.iterate(r, r.add(REGION - 1, REGION - 1, REGION - 1))) {
-                        if (sv.getOverworld().getBlockState(p).isOf(Blocks.OAK_STAIRS)) sv.getOverworld().setBlockState(p, Blocks.AIR.getDefaultState());
-                    }
+                    for (BlockPos p : BlockPos.iterate(middle().add(-4, -1, -2), middle().add(4, 0, 2))) sv.getOverworld().setBlockState(p, Blocks.AIR.getDefaultState(), QUIET);
                     return null;
                 }, null));
             },
@@ -315,6 +314,23 @@ public final class SymmetryCases {
             MouseCases::run,
             () -> ringCounts.contains("r1 out: 8 stairs, 4 corners, 0 go straight, 0 others change;")
                 && ringCounts.contains("r1 in: 8 stairs, 4 corners, 0 go straight, 0 others change;") ? "PASS" + ringCounts : "FAIL" + ringCounts, 0);
+    }
+
+    private static final int QUIET = Block.NOTIFY_LISTENERS | Block.FORCE_STATE;
+
+    /** Eight stairs about {@code o} on a white plate: as the slices make them, or with those between the quarter turns left straight. */
+    private static void layRing(net.minecraft.server.world.ServerWorld world, BlockPos o, Direction facing, boolean turned) {
+        BlockState stairs = Blocks.OAK_STAIRS.getDefaultState().with(StairsBlock.FACING, facing), air = Blocks.AIR.getDefaultState();
+        Map<BlockPos, BlockState> ring = new HashMap<>();
+        for (int i = 0; i < 8; i++) {
+            SliceTurn turn = SliceTurn.of(i, 8);
+            BlockPos p = o.add((int) Math.round(Math.cos(i * Math.PI / 4)), 0, (int) Math.round(Math.sin(i * Math.PI / 4)));
+            ring.put(p, turned || !turn.diagonal() ? turn.turn(stairs) : stairs);
+        }
+        Map<BlockPos, BlockState> before = new HashMap<>(ring);
+        if (turned) ring.replaceAll((p, s) -> SliceTurn.isCorner(s) ? SliceTurn.beside(s, p, q -> before.getOrDefault(q, air)) : s);
+        for (BlockPos p : BlockPos.iterate(o.add(-2, -1, -2), o.add(2, -1, 2))) world.setBlockState(p, Blocks.WHITE_CONCRETE.getDefaultState(), QUIET);
+        ring.forEach((p, s) -> world.setBlockState(p, s, QUIET));
     }
 
     private static String ringCounts = "";

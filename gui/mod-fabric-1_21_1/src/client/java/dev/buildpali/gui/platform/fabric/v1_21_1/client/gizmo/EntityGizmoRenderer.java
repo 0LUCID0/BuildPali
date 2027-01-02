@@ -83,7 +83,7 @@ public final class EntityGizmoRenderer {
         BufferBuilder bb = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
         boolean drewAnything = false;
 
-        // Subtle clickable center dots on nearby Display / ArmorStand / Marker entities
+        // Subtle clickable center dots on nearby displays and armor stands
         for (Entity e : mc.world.getEntities()) {
             if (!EntityGizmoController.isManageable(e)) continue;
             if (e.squaredDistanceTo(cam) > MARKER_RANGE_SQ) continue;

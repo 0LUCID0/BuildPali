@@ -1,77 +1,38 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.history;
 
+import dev.buildpali.api.region.Region;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.object.VoxelObjectSessionManager;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
 
-import dev.buildpali.api.world.BlockPos3i;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Deque;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import dev.buildpali.api.world.BlockPos3i;
-import dev.buildpali.api.region.Region;
-import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 
 /**
- * Unified history service that tracks both block edits and selection changes.
- * Provides smart undo/redo that prioritizes the most recent operation type.
+ * Each player's block edits and selection changes in one order, so that undo and redo go one step at a time through
+ * both, and the selection each of them goes back to. The blocks themselves are in the history service.
  */
 public final class UnifiedHistoryService {
     private UnifiedHistoryService() {}
 
-    private static final int MAX_HISTORY_SIZE = 50;
+    /** What an undo or redo takes next. */
+    public enum Type { BLOCK_EDIT, SELECTION_CHANGE }
 
-    // Per-player unified history
-    private static final Map<String, UnifiedHistory> playerHistories = new ConcurrentHashMap<>();
+    private static final Map<String, HistorySteps<SelSnapshot>> PLAYERS = new ConcurrentHashMap<>();
 
-    /**
-     * History entry that can be either a block edit or selection change.
-     */
-    public static class HistoryEntry {
-        public enum Type {
-            BLOCK_EDIT,
-            SELECTION_CHANGE
-        }
-
-        private final Type type;
-        private final SelectionState selectionState;  // null for block edits
-        /** A block edit's selection as it was when the edit was issued (put back by its undo), and as undo found it. */
-        SelSnapshot before, after;
-
-        private HistoryEntry(Type type, SelectionState selectionState) {
-            this.type = type;
-            this.selectionState = selectionState;
-        }
-
-        public Type getType() { return type; }
-
-        public static HistoryEntry createBlockEdit() {
-            return new HistoryEntry(Type.BLOCK_EDIT, null);
-        }
-
-        public static HistoryEntry createSelectionChange(SelectionState state) {
-            return new HistoryEntry(Type.SELECTION_CHANGE, state);
-        }
+    private static HistorySteps<SelSnapshot> steps(String playerId) {
+        return PLAYERS.computeIfAbsent(playerId, k -> new HistorySteps<>());
     }
 
-    /**
-     * Records a selection change in the unified history.
-     */
-    public static void recordSelectionChange(String playerId, BlockPos3i pos1, BlockPos3i pos2) {
-        UnifiedHistory history = playerHistories.computeIfAbsent(playerId, k -> new UnifiedHistory());
-        SelectionState state = new SelectionState(pos1, pos2);
-        history.push(HistoryEntry.createSelectionChange(state));
+    /** The player's selection is about to change: undoing that goes back to the selection as it is now. */
+    public static void recordSelectionChange(String playerId) {
+        steps(playerId).add(HistorySteps.Kind.SELECTION, snapshot(playerId));
     }
 
-    /**
-     * Records a block edit operation in the unified history.
-     */
+    /** An edit of the player's is in the history. */
     public static void recordBlockEdit(String playerId) {
-        UnifiedHistory history = playerHistories.computeIfAbsent(playerId, k -> new UnifiedHistory());
-        HistoryEntry entry = HistoryEntry.createBlockEdit();
-        entry.before = jobSelection.remove(playerId);
-        history.push(entry);
+        steps(playerId).add(HistorySteps.Kind.EDIT, jobSelection.remove(playerId));
     }
 
     /**
@@ -95,7 +56,7 @@ public final class UnifiedHistoryService {
     public static SelSnapshot snapshot(String playerId, boolean withObjects) {
         SelectionService s = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         Object objects = withObjects
-            ? dev.buildpali.core.platform.fabric.v1_21_1.object.VoxelObjectSessionManager.getInstance().snapshot(playerId)
+            ? VoxelObjectSessionManager.getInstance().snapshot(playerId)
             : null;
         if (s == null) return objects == null ? null : new SelSnapshot(null, null, null, objects, null);
         return new SelSnapshot(s.getPos1(), s.getPos2(), s.getActiveRegion(), objects, s.getWorld());
@@ -109,14 +70,14 @@ public final class UnifiedHistoryService {
         }
         // the objects as they are now: a scan or an object edit ahead of this one has changed them since it was issued
         jobSelection.put(playerId, before.objects() == null ? before : new SelSnapshot(before.pos1(), before.pos2(), before.region(),
-            dev.buildpali.core.platform.fabric.v1_21_1.object.VoxelObjectSessionManager.getInstance().snapshot(playerId), before.world()));
+            VoxelObjectSessionManager.getInstance().snapshot(playerId), before.world()));
     }
 
     /** {@code s} as the player's selection again. */
     public static void restore(String playerId, SelSnapshot s) {
         if (s == null) return;
         if (s.objects() != null) {
-            dev.buildpali.core.platform.fabric.v1_21_1.object.VoxelObjectSessionManager.getInstance().restore(playerId, s.objects());
+            VoxelObjectSessionManager.getInstance().restore(playerId, s.objects());
         }
         if (s.pos1() == null && s.pos2() == null && s.region() == null && s.objects() != null) return;
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
@@ -127,61 +88,44 @@ public final class UnifiedHistoryService {
         sel.setWorld(s.world());
     }
 
-    /**
-     * Gets the most recent undo entry.
-     */
-    public static HistoryEntry peekUndo(String playerId) {
-        UnifiedHistory history = playerHistories.get(playerId);
-        if (history == null || history.undoStack.isEmpty()) return null;
-        return history.undoStack.peek();
+    /** What the next undo ({@code redo}: redo) takes back, or null when that isn't known (the history of before a restart). */
+    public static Type next(String playerId, boolean redo) {
+        HistorySteps.Kind kind = steps(playerId).next(redo, snapshot(playerId));
+        return kind == null ? null : kind == HistorySteps.Kind.EDIT ? Type.BLOCK_EDIT : Type.SELECTION_CHANGE;
+    }
+
+    /** How many edits in a row the next undos (redos) take before they come to a selection change. */
+    public static int editsInARow(String playerId, boolean redo) {
+        return steps(playerId).editsInARow(redo);
+    }
+
+    /** Puts back the selection of before the newest change of it ({@code redo}: of after the one undone last); false: none. */
+    public static boolean moveSelection(String playerId, boolean redo) {
+        SelSnapshot now = snapshot(playerId);
+        HistorySteps.Step<SelSnapshot> step = steps(playerId).move(HistorySteps.Kind.SELECTION, redo, now);
+        if (step == null) return false;
+        if (!redo) step.after = now;
+        restore(playerId, redo ? step.after : step.before);
+        return true;
     }
 
     /**
-     * Gets the type of the most recent undo entry.
+     * The player's newest {@code times} edits are undone ({@code redo}: redone), and with them the selection they were
+     * issued on comes back - unless the selection was changed since and that change stands.
      */
-    public static HistoryEntry.Type getUndoType(String playerId) {
-        HistoryEntry entry = peekUndo(playerId);
-        return entry != null ? entry.type : null;
-    }
-
-    /**
-     * Performs undo and returns the type of operation that was undone.
-     */
-    public static HistoryEntry.Type getRedoType(String playerId) {
-        UnifiedHistory history = playerHistories.get(playerId);
-        if (history == null || history.redoStack.isEmpty()) return null;
-        return history.redoStack.peek().type;
-    }
-
-    public static HistoryEntry.Type undo(String playerId) {
-        UnifiedHistory history = playerHistories.get(playerId);
-        if (history == null || history.undoStack.isEmpty()) return null;
-
-        HistoryEntry entry = history.undoStack.pop();
-        history.redoStack.push(entry);
-        return entry.type;
-    }
-
-    /**
-     * Performs redo and returns the type of operation that was redone.
-     */
-    /**
-     * A block undo of {@code times} edits: moves up to that many BLOCK_EDIT entries
-     * from the undo stack to the redo stack (stopping at a selection change), so the
-     * next auto undo sees what actually came before.
-     */
-    public static void undoBlockEdits(String playerId, int times) {
-        UnifiedHistory history = playerHistories.get(playerId);
-        if (history == null) return;
-        for (int i = 0; i < times && !history.undoStack.isEmpty()
-                && history.undoStack.peek().type == HistoryEntry.Type.BLOCK_EDIT; i++) {
-            HistoryEntry e = history.undoStack.pop();
-            // the selection back to what the edit was issued on, kept as undo found it for the redo
-            if (e.before != null) {
-                e.after = snapshot(playerId, e.before.objects() != null);
-                restore(playerId, e.before);
+    public static void moveBlockEdits(String playerId, int times, boolean redo) {
+        HistorySteps<SelSnapshot> steps = steps(playerId);
+        for (int i = 0; i < times; i++) {
+            boolean newest = steps.editsInARow(redo) > 0;
+            HistorySteps.Step<SelSnapshot> step = steps.move(HistorySteps.Kind.EDIT, redo, null);
+            if (step == null) return;
+            if (!newest || step.before == null) continue;
+            if (!redo) {
+                step.after = snapshot(playerId, step.before.objects() != null);
+                restore(playerId, step.before);
+            } else if (step.after != null) {
+                restore(playerId, step.after);
             }
-            history.redoStack.push(e);
         }
     }
 
@@ -190,81 +134,16 @@ public final class UnifiedHistoryService {
      * its place adds its own entry. The answer puts it back where it was.
      */
     public static Runnable takeLastBlockEdit(String playerId) {
-        UnifiedHistory history = playerHistories.get(playerId);
-        if (history == null) return () -> { };
-        List<HistoryEntry> undo = new ArrayList<>(history.undoStack), redo = new ArrayList<>(history.redoStack);
-        for (HistoryEntry e : undo) {
-            if (e.type != HistoryEntry.Type.BLOCK_EDIT) continue;
-            history.undoStack.removeFirstOccurrence(e);
-            break;
-        }
-        return () -> {
-            history.undoStack.clear();
-            history.undoStack.addAll(undo);
-            history.redoStack.clear();
-            history.redoStack.addAll(redo);
-        };
+        return steps(playerId).takeNewestEdit();
     }
 
-    /** Mirror of {@link #undoBlockEdits} for a block redo. */
-    public static void redoBlockEdits(String playerId, int times) {
-        UnifiedHistory history = playerHistories.get(playerId);
-        if (history == null) return;
-        for (int i = 0; i < times && !history.redoStack.isEmpty()
-                && history.redoStack.peek().type == HistoryEntry.Type.BLOCK_EDIT; i++) {
-            HistoryEntry e = history.redoStack.pop();
-            if (e.after != null) restore(playerId, e.after);
-            history.undoStack.push(e);
-        }
+    /** Selection changes that can be undone ({@code redo}: redone). */
+    public static int selectionChanges(String playerId, boolean redo) {
+        return steps(playerId).count(HistorySteps.Kind.SELECTION, redo);
     }
 
-    public static HistoryEntry.Type redo(String playerId) {
-        UnifiedHistory history = playerHistories.get(playerId);
-        if (history == null || history.redoStack.isEmpty()) return null;
-
-        HistoryEntry entry = history.redoStack.pop();
-        history.undoStack.push(entry);
-        return entry.type;
-    }
-
-
-    /**
-     * Per-player unified history stacks.
-     */
-    private static class UnifiedHistory {
-        final Deque<HistoryEntry> undoStack = new ArrayDeque<>();
-        final Deque<HistoryEntry> redoStack = new ArrayDeque<>();
-
-        void push(HistoryEntry entry) {
-            undoStack.push(entry);
-            // Limit undo stack size
-            while (undoStack.size() > MAX_HISTORY_SIZE) {
-                undoStack.removeLast();
-            }
-            // Clear redo stack on new action
-            redoStack.clear();
-        }
-    }
-
-    /**
-     * Selection state snapshot.
-     */
-    public static class SelectionState {
-        private final BlockPos3i pos1;
-        private final BlockPos3i pos2;
-
-        public SelectionState(BlockPos3i pos1, BlockPos3i pos2) {
-            this.pos1 = pos1 != null ? new BlockPos3i(pos1.getX(), pos1.getY(), pos1.getZ()) : null;
-            this.pos2 = pos2 != null ? new BlockPos3i(pos2.getX(), pos2.getY(), pos2.getZ()) : null;
-        }
-
-        public BlockPos3i getPos1() { return pos1; }
-        public BlockPos3i getPos2() { return pos2; }
-
-        public boolean isComplete() {
-            return pos1 != null && pos2 != null;
-        }
+    /** Forgets the player's steps of {@code type}. */
+    public static void clear(String playerId, Type type) {
+        steps(playerId).clear(type == Type.BLOCK_EDIT ? HistorySteps.Kind.EDIT : HistorySteps.Kind.SELECTION);
     }
 }
-
-

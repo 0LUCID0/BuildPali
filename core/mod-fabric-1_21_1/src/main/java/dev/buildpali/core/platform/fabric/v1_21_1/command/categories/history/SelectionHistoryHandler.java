@@ -2,7 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history;
 
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionHistoryService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 
@@ -17,8 +17,8 @@ public final class SelectionHistoryHandler {
         if (player == null) return 0;
         String playerId = player.getUuidAsString();
 
-        int undoCount = SelectionHistoryService.getUndoCount(playerId);
-        int redoCount = SelectionHistoryService.getRedoCount(playerId);
+        int undoCount = UnifiedHistoryService.selectionChanges(playerId, false);
+        int redoCount = UnifiedHistoryService.selectionChanges(playerId, true);
 
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.sel.info",
             "undo", String.valueOf(undoCount), "redo", String.valueOf(redoCount)), false);
@@ -30,46 +30,15 @@ public final class SelectionHistoryHandler {
         if (player == null) return 0;
         String playerId = player.getUuidAsString();
 
-        SelectionHistoryService.clearHistory(playerId);
+        UnifiedHistoryService.clear(playerId, UnifiedHistoryService.Type.SELECTION_CHANGE);
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.sel.cleared"), false);
         return 1;
     }
 
-    public static int undoSelection(CommandContext<ServerCommandSource> ctx, String playerId, ServerPlayerEntity player) {
-        SelectionHistoryService.SelectionState prevState = SelectionHistoryService.undo(playerId);
-        if (prevState == null) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.undo.none"), false);
-            return 0;
-        }
-
-        if (prevState.getPos1() != null) {
-            BuildPaliCoreFabricMod.setPlayerPos1(playerId, prevState.getPos1());
-        }
-        if (prevState.getPos2() != null) {
-            BuildPaliCoreFabricMod.setPlayerPos2(playerId, prevState.getPos2());
-        }
-        BuildPaliCoreFabricMod.getPlayerSelection(playerId).setWorld(prevState.getWorld());
-
-        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.undo.success"), false);
-        return 1;
-    }
-
-    public static int redoSelection(CommandContext<ServerCommandSource> ctx, String playerId, ServerPlayerEntity player) {
-        SelectionHistoryService.SelectionState nextState = SelectionHistoryService.redo(playerId);
-        if (nextState == null) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.redo.none"), false);
-            return 0;
-        }
-
-        if (nextState.getPos1() != null) {
-            BuildPaliCoreFabricMod.setPlayerPos1(playerId, nextState.getPos1());
-        }
-        if (nextState.getPos2() != null) {
-            BuildPaliCoreFabricMod.setPlayerPos2(playerId, nextState.getPos2());
-        }
-        BuildPaliCoreFabricMod.getPlayerSelection(playerId).setWorld(nextState.getWorld());
-
-        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.redo.success"), false);
-        return 1;
+    /** Takes back the player's newest selection change, or with {@code redo} does the one undone last again. */
+    public static int moveSelection(ServerPlayerEntity player, boolean redo) {
+        boolean moved = UnifiedHistoryService.moveSelection(player.getUuidAsString(), redo);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel." + (redo ? "redo" : "undo") + (moved ? ".success" : ".none")), false);
+        return moved ? 1 : 0;
     }
 }

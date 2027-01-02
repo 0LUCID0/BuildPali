@@ -101,13 +101,13 @@ markdown_extensions:
       custom_checkbox: true
 
 extra:
-  alternate:
-    - name: 한국어
-      link: /BuildPali/
-      lang: ko
+  alternate: # by language code; the same order on every page
     - name: English
       link: /BuildPali/en/
       lang: en
+    - name: 한국어
+      link: /BuildPali/
+      lang: ko
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/0LUCID0/BuildPali

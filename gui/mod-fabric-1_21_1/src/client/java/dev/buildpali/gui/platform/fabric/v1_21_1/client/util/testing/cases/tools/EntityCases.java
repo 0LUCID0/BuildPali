@@ -553,7 +553,7 @@ public final class EntityCases {
                 });
                 for (boolean world : new boolean[]{false, true}) {
                     // the tilted item comes last: its size is changed below
-                    for (int i : new int[]{0, 2, 3, 4, 1}) dragAlongX(TURNED[i][0], TURNED[i][1], world);
+                    for (int i : new int[]{0, 2, 3, 1}) dragAlongX(TURNED[i][0], TURNED[i][1], world);
                 }
                 // the axes chosen for the arrows change nothing about a size: it grows along the item's own x
                 MouseCases.step(6, () -> {
@@ -562,7 +562,7 @@ public final class EntityCases {
                     Vec3d x = ownX(true), mid = before.get(0);
                     way = x.multiply(cam.subtract(mid).dotProduct(x) > 0 ? 1 : -1);
                     // off the arrow, which starts at the middle of the plate
-                    grip = mid.add(way.multiply(0.5)).add(new Vec3d(0, 0, 0.12).rotateY((float) Math.toRadians(-30)));
+                    grip = mid.add(way.multiply(0.5)).add(new Vec3d(0, 0, 0.12).rotateY((float) Math.toRadians(-22.5)));
                     MouseCases.cursorAt(grip);
                 });
                 MouseCases.step(4, () -> MouseCases.button(0, true));
@@ -589,7 +589,7 @@ public final class EntityCases {
             },
             () -> { },
             MouseCases::run,
-            () -> result("a tilted block, item and text and a turned armor stand and marker move and turn along their own axes, along the"
+            () -> result("a tilted block, item and text and a turned armor stand move and turn along their own axes, along the"
                 + " world's when chosen so, as shown and undone; an item grows along its own x with its far side staying"), 0));
 
         // A slider dragged by the mouse holds its value a few pixels past a mark and follows the mouse away from it.
@@ -1202,17 +1202,16 @@ public final class EntityCases {
 
     /** One of each kind the gizmo takes, its body turned by a yaw of 30 and the displays' models tilted by 30 more. */
     private static final String[][] TURNED = {
-        {"block_display", "{Rotation:[30f,0f],block_state:{Name:\"minecraft:gold_block\"},transformation:{"
+        {"block_display", "{Rotation:[22.5f,0f],block_state:{Name:\"minecraft:gold_block\"},transformation:{"
             + TILTED + ",translation:[-0.5f,-0.5f,-0.5f],scale:[1f,1f,1f]}}"},
-        {"item_display", "{Rotation:[30f,0f],item:{id:\"minecraft:gold_block\",count:1},transformation:{" + TILTED + PLAIN},
-        {"text_display", "{Rotation:[30f,0f],billboard:\"fixed\",text:'\"own axes\"',transformation:{" + TILTED + PLAIN},
-        {"armor_stand", "{Rotation:[30f,0f],NoGravity:1b}"},
-        {"marker", "{Rotation:[30f,0f]}"}};
+        {"item_display", "{Rotation:[22.5f,0f],item:{id:\"minecraft:gold_block\",count:1},transformation:{" + TILTED + PLAIN},
+        {"text_display", "{Rotation:[22.5f,0f],billboard:\"fixed\",text:'\"own axes\"',transformation:{" + TILTED + PLAIN},
+        {"armor_stand", "{Rotation:[22.5f,0f],NoGravity:1b}"}};
 
-    /** The x axis of one of {@link #TURNED}: the game's turn by a yaw of 30, and the tilt of a display's model inside it. */
+    /** The x axis of one of {@link #TURNED}: the game's turn by a yaw of 22.5 (a client knows yaws in 256 steps, this is one), and the tilt of a display's model inside it. */
     private static Vec3d ownX(boolean tilted) {
         double up = Math.toRadians(tilted ? 30 : 0);
-        return new Vec3d(Math.cos(up), Math.sin(up), 0).rotateY((float) Math.toRadians(-30));
+        return new Vec3d(Math.cos(up), Math.sin(up), 0).rotateY((float) Math.toRadians(-22.5));
     }
 
     private static Quaternionf turnBefore;

@@ -150,6 +150,11 @@ class Client:
         USER32.PostMessageW(self.window(), 0x0200, 0, y << 16 | x)
         time.sleep(0.2)
 
+    def focused(self):
+        """Tells the game its window has the focus, which it needs to count how far the mouse moved; the real focus stays where it is."""
+        USER32.PostMessageW(self.window(), 0x0007, 0, 0)
+        time.sleep(0.2)
+
     def click(self, x, y):
         self.point(x, y)
         for message, held in ((0x0201, 1), (0x0202, 0)):
@@ -396,6 +401,7 @@ def two(c, s):
             who.click(409, 474)   # "Start" in the window that asks for the controls when the editor opens for the first time
         time.sleep(1)
         for who in (c, d):
+            who.focused()   # only one of two windows really has it
             who.point(640, 360)
             who.key("g")
             who.key("x")

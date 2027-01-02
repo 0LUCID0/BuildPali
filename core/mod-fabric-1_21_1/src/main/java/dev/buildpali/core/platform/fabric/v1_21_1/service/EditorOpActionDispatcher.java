@@ -15,6 +15,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelConnectedHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelLassoHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelMaskFilterHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionFilter;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.EditorActionPayload;
@@ -241,8 +242,8 @@ final class EditorOpActionDispatcher {
             }
             return;
         }
-        if ("sel_filter".equals(action)) {
-            SelTransformHandler.filterSelection(player, p.block(), 500_000);
+        if (SelectionFilter.ACTION.equals(action)) {
+            SelectionFilter.ask(player, p.block());
             return;
         }
         if ("lasso".equals(action)) {

@@ -293,6 +293,10 @@ public class ChangeSetImpl implements ChangeSet {
     private static void revertSectionCellByCell(WorldAccess world, BlockChangeTable.SectionEntry sec,
                                                 Block[] bPal, short[] bIdx, Block[] aPal, short[] aIdx) {
         int bx = sec.sectionX << 4, by = sec.sectionY << 4, bz = sec.sectionZ << 4;
+        // read at once: reading a cell waits for every write queued so far, this section's own among them
+        world.flush();
+        Block[] now = new Block[4096];
+        world.readBox(bx, by, bz, 16, 16, 16, now);
         // Walk top-down so removed columns update heightmaps sequentially down to the surface below.
         for (int ly = 15; ly >= 0; ly--) {
             int rowBase = ly << 8;
@@ -304,7 +308,7 @@ public class ChangeSetImpl implements ChangeSet {
                     Block after = aIdx == null ? aPal[0] : aPal[aIdx[idx] & 0xFFFF];
                     if (BlockChangeTable.sameBlock(before, after)) continue;
                     BlockPos3i pos = new BlockPos3i(bx + lx, by + ly, bz + lz);
-                    Block live = world.getBlock(pos);
+                    Block live = now[(lx << 8) | (ly << 4) | lz];
                     if (live == null || BlockChangeTable.sameBlock(live, after)) {
                         world.setBlock(pos, before);
                     }

@@ -12,7 +12,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.MarkerEntity;
 import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.entity.decoration.DisplayEntity;
 import net.minecraft.util.hit.HitResult;
@@ -28,7 +27,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Viewport click-to-select & gizmo drag controller for Display, ArmorStand, and Marker entities (§9.12).
+ * Viewport click-to-select & gizmo drag controller for displays and armor stands; the game never sends markers to a client (§9.12).
  *
  * <p>Parts:
  * <ul>
@@ -66,7 +65,7 @@ public final class EntityGizmoController {
     private EntityGizmoController() {}
 
     public static boolean isManageable(Entity e) {
-        return e instanceof DisplayEntity || e instanceof ArmorStandEntity || e instanceof MarkerEntity;
+        return e instanceof DisplayEntity || e instanceof ArmorStandEntity;
     }
 
     public static boolean hasSelection() {
@@ -131,7 +130,7 @@ public final class EntityGizmoController {
 
     /**
      * The directions of {@code e}'s own axes: a display's as its model is turned (yaw, pitch and left rotation), an
-     * armor stand's or a marker's as its body faces, which only ever turns about the world's y.
+     * armor stand's as its body faces, which only ever turns about the world's y.
      */
     static org.joml.Quaternionf ownRotation(Entity e) {
         if (!(e instanceof DisplayEntity d)) return new org.joml.Quaternionf().rotationY((float) Math.toRadians(-e.getYaw()));
@@ -170,10 +169,6 @@ public final class EntityGizmoController {
     }
 
     public static Box entityBox(Entity e) {
-        if (e instanceof MarkerEntity) {
-            return new Box(e.getX() - 0.35, e.getY() - 0.35, e.getZ() - 0.35,
-                e.getX() + 0.35, e.getY() + 0.35, e.getZ() + 0.35);
-        }
         Vec3d[] corners = blockDisplayCorners(e);
         if (corners != null) {
             double minX = Double.POSITIVE_INFINITY, minY = Double.POSITIVE_INFINITY, minZ = Double.POSITIVE_INFINITY;
