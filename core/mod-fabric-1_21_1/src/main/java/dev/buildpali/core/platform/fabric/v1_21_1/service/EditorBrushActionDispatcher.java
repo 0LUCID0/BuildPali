@@ -490,10 +490,10 @@ public final class EditorBrushActionDispatcher {
                 if (diagonals.contains(pattern) && SliceTurn.isCorner(state)) corners.add(where);
             }));
             ServerWorld world = player.getServerWorld();
-            for (BlockPos pos : corners) {
-                BlockState is = stairs.get(pos), now = SliceTurn.beside(is, pos, p2 -> written.contains(p2)
-                    ? stairs.getOrDefault(p2, Blocks.AIR.getDefaultState()) : world.getBlockState(p2));
-                if (now != is) session.setBlock(BlockPos3i.of(pos.getX(), pos.getY(), pos.getZ()), blockOf(now));
+            for (BlockPos at : corners) {
+                BlockState is = stairs.get(at), now = SliceTurn.beside(is, at, near -> written.contains(near)
+                    ? stairs.getOrDefault(near, Blocks.AIR.getDefaultState()) : world.getBlockState(near));
+                if (now != is) session.setBlock(BlockPos3i.of(at.getX(), at.getY(), at.getZ()), blockOf(now));
             }
         }));
     }

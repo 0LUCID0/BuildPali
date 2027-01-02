@@ -29,6 +29,7 @@ import java.util.Map;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
 
 /**
  * Editor harness cases: blocks with a direction in the slices of the symmetry, its ghost against what is placed, and its number in the panel.
