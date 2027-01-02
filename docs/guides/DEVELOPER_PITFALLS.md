@@ -181,7 +181,8 @@
 - **상태가 있는 블록을 씁니다.** 예: `oak_stairs[facing=east,half=top]`. 상태 없는 블록만 쓴 케이스들은 모든 쓰기가 속성을 잃는 버그를 숨겼습니다.
 - **케이스를 추가할 때:**
   - 영역 `*Cases.java`(`client/util/testing/cases/<core|tools|ui|system>/`)에 정의합니다.
-  - `HarnessRegistry.RUN_ORDER`에 이름을 넣습니다.
+  - `HarnessRegistry.RUN_ORDER`에 이름을 넣습니다. 빠지거나 겹치면 staticAudit 31번과 하네스 실행이 게임을 켜기 전에 실패합니다.
+  - 이름으로 지정한 케이스가 돌지 않으면 실행이 실패로 끝납니다(`specVerify`).
   - 필요하면 레벨 목록에도 넣습니다.
 - **고친 영역의 묶음만 돌립니다:** `-PeditorTestOnly=a.*,b.c` 또는 도메인 스위트 `-PeditorTestSuite=contract,ai-mcp`. 전체 실행은 넓은 변경에만 합니다.
 - **전체 392+ 케이스를 단일 클라이언트로 1시간 이상 연속 실행하지 않습니다.** 장시간 단일 세션에서는 MC 1.21.1 `BitmapFont$BitmapFontGlyph$1.upload`가 `IllegalStateException: Image is not allocated.`로 크래시할 수 있습니다(단독 실행 시 정상 통과). 전체 회귀는 `-PeditorTestShard=k/N`과 `-PeditorTestLane=(k-1)%8`, 또는 `tools/scripts/run-editor-tests-sharded.ps1 -Shards 4`로 새 JVM과 독립 레인으로 분할 실행합니다.
