@@ -147,9 +147,9 @@ class SameBlockUndoTest {
     void aRollbackLeavesWhatAnotherPlayerSetAgain() {
         set(A, 0, 4, GOLD);
         set(B, 2, 4, GOLD);
-        HistoryServiceImpl.RollbackPlan plan = history.rollbackPlan(null, A, 0L, Long.MAX_VALUE, p -> true, null);
-        assertEquals(2, plan.kept);
-        assertEquals(new HashSet<>(Arrays.asList(at(0), at(1))), plan.writes.keySet());
+        RollbackPlan plan = RollbackPlanTest.rollback(history, null, A);
+        assertEquals(2, plan.kept());
+        assertEquals(new HashSet<>(Arrays.asList(at(0), at(1))), RollbackPlanTest.writes(plan).keySet());
     }
 
     @Test

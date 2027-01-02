@@ -409,9 +409,9 @@ class KeptHistoryTest {
         w.setBlock(at(1), DIAMOND);
         h = open(dir, HistoryStorageMode.HYBRID);
         edit(h, w, P, 2, 4, GOLD);
-        HistoryServiceImpl.RollbackPlan plan = h.rollbackPlan("minecraft:overworld", P, 0, Long.MAX_VALUE, p -> true, null);
-        assertEquals(1, HistoryServiceImpl.dropChangedSince(plan.writes, plan.left, w::getBlock));
-        plan.writes.forEach(w::setBlock);
+        RollbackPlan plan = RollbackPlanTest.rollback(h, "minecraft:overworld", P);
+        assertEquals(1, plan.leaveChangedSince(w::getBlock));
+        RollbackPlanTest.writes(plan).forEach(w::setBlock);
         assertEquals("adaa", row(w, 4));
         h.close();
     }

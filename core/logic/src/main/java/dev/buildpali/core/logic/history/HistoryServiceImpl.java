@@ -18,6 +18,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -687,135 +688,78 @@ public class HistoryServiceImpl implements BranchHistoryService {
         return h.read(() -> new ArrayList<>(h.lastSkipped), was -> was.skipped);
     }
 
-    /** What a rollback of one source writes: each cell's block, how many entries it takes back, how many cells it left. */
-    public static final class RollbackPlan {
-        public final Map<BlockPos3i, Block> writes = new LinkedHashMap<>();
-        /** Of {@link #writes}: what steps from before a restart left there, to be compared with the world first. */
-        public final Map<BlockPos3i, Block> left = new HashMap<>();
-        public int entries;
-        public int kept;
-    }
-
     /**
-     * Takes the cells out of {@code writes} whose block in the world is no longer the one {@code left} says an edit from
-     * before a restart left there; how many of them held something else than what is to be written too.
+     * What taking back {@code sourceId}'s edits still in the world writes, made from {@code since} to before
+     * {@code until} (ms), as if they had never been made; with {@code again} what making them once more writes. Only the
+     * cells {@code where} takes, and only edits made in {@code worldName} (null: any). Nothing is written here. It reads millions of cells for a large edit: not for the server thread, and
+     * to be written in the same job, or an edit made in between would be written over.
+     *
+     * @throws InputException when it would take too much of the server's memory
+     * @throws java.util.concurrent.CancellationException once {@code stop} says so
      */
-    public static int dropChangedSince(Map<BlockPos3i, Block> writes, Map<BlockPos3i, Block> left,
-                                       java.util.function.Function<BlockPos3i, Block> live) {
-        int[] changed = {0};
-        left.forEach((p, block) -> {
-            if (!writes.containsKey(p)) return;
-            Block now = live.apply(p);
-            if (LiveBlocks.same(block, now)) return;
-            if (!LiveBlocks.same(writes.remove(p), now)) changed[0]++;
-        });
-        return changed[0];
-    }
-
-    /**
-     * Takes back {@code sourceId}'s edits still in the world, made from {@code since} to before {@code until} (ms),
-     * as if they had never been made, on the cells {@code where} takes ({@code mayTouch} may skip a whole edit). A
-     * cell another source changed after the last of them keeps that change; one another source changed between them
-     * gets that change back; any other gets what it held before the first of them. Nothing is written here. Only edits
-     * made in {@code worldName} (null: any) count, the world the caller writes the plan into.
-     */
-    public RollbackPlan rollbackPlan(String worldName, String sourceId, long since, long until,
-                                     java.util.function.Predicate<BlockPos3i> where,
-                                     java.util.function.Predicate<ChangeSet> mayTouch) {
-        RollbackPlan plan = new RollbackPlan();
-        SourceHistory h = histories.get(sourceId);
-        if (h == null) return plan;
+    public RollbackPlan rollbackPlan(String worldName, String sourceId, long since, long until, boolean again,
+                                     Predicate<BlockPos3i> where, BooleanSupplier stop) {
+        RollbackPlan plan = new RollbackPlan(worldName, where, again, RollbackPlan.MAX_TILES, stop);
         synchronized (crossLock) {
             List<Node> mine = new ArrayList<>();
-            synchronized (h.lock) {
-                for (Node n = h.cursor; n != null && n != h.root && n.changeSet != null; n = n.parent) {
-                    long t = n.changeSet.getTimestampMillis();
-                    if (t < since) break;
-                    if (t >= until || (mayTouch != null && !mayTouch.test(n.changeSet))) continue;
-                    mine.add(n);
-                }
+            for (Node n : stepsOf(sourceId)) {
+                long t = n.changeSet.getTimestampMillis();
+                if (t < since) break;
+                if (t < until) mine.add(n);
             }
-            if (mine.isEmpty()) return plan;
             Collections.reverse(mine);   // oldest first
-            // per cell: the first entry's before, and the first and last entry orders that touched it
-            Map<BlockPos3i, Block> firstBefore = new LinkedHashMap<>();
-            Map<BlockPos3i, long[]> span = new HashMap<>();
-            for (Node n : mine) {
-                List<ChangeSetImpl> leaves = leavesOrNull(n.changeSet);
-                if (leaves == null) continue;
-                boolean[] touched = {false};
-                for (ChangeSetImpl leaf : leaves) {
-                    if (!leaf.isIn(worldName)) continue;
-                    leaf.getBlockChangesInternal().forEach((p, ch) -> {
-                        if (!where.test(p)) return;
-                        touched[0] = true;
-                        if (n.isChecked()) plan.left.put(p, ch.getAfter());
-                        else plan.left.remove(p);
-                        long[] sp = span.get(p);
-                        if (sp == null) {
-                            span.put(p, new long[]{n.order, n.order});
-                            firstBefore.put(p, beforeOf(n, leaves, p));
-                        } else {
-                            sp[1] = n.order;
-                        }
-                    });
-                    // written with the block already there: its own like the others, but alone nothing to take back,
-                    // unless an older edit was undone under it
-                    leaf.kept().forEach((p, block) -> {
-                        long[] sp = span.get(p);
-                        if (sp != null) sp[1] = n.order;
-                        else if (n.beforeAt != null && n.beforeAt.containsKey(p) && where.test(p)) {
-                            touched[0] = true;
-                            span.put(p, new long[]{n.order, n.order});
-                            firstBefore.put(p, n.beforeAt.get(p));
-                        }
-                    });
-                }
-                if (touched[0]) plan.entries++;
-            }
-            if (span.isEmpty()) return plan;
-            // other sources' edits still in the world, newer than the first entry: per cell, the last one after the
-            // last entry (the cell stays theirs), else the last one between the entries (its block comes back)
-            Map<BlockPos3i, Block> between = new HashMap<>();
-            Set<BlockPos3i> keep = new HashSet<>();
-            long first = mine.get(0).order;
-            List<Node> later = new ArrayList<>();
-            for (Map.Entry<String, SourceHistory> e : histories.entrySet()) {
-                if (e.getKey().equals(sourceId)) continue;
-                SourceHistory other = e.getValue();
-                synchronized (other.lock) {
-                    for (Node x = other.cursor; x != null && x != other.root && x.order > first; x = x.parent) {
-                        if (x.changeSet != null) later.add(x);
-                    }
-                }
-            }
-            later.sort(Comparator.comparingLong(x -> x.order));
-            for (Node x : later) {
-                List<ChangeSetImpl> xs = leavesOrNull(x.changeSet);
-                if (xs == null) continue;
-                for (ChangeSetImpl leaf : xs) {
-                    if (!leaf.isIn(worldName)) continue;
-                    java.util.function.BiConsumer<BlockPos3i, Block> theirs = (p, block) -> {
-                        long[] sp = span.get(p);
-                        if (sp == null || x.order < sp[0]) return;
-                        if (x.order > sp[1]) keep.add(p);
-                        else between.put(p, block);
-                    };
-                    leaf.kept().forEach(theirs);
-                    leaf.getBlockChangesInternal().forEach((p, ch) -> theirs.accept(p, ch.getAfter()));
-                }
-            }
-            Block air = SimpleBlock.of("minecraft:air");
-            for (Map.Entry<BlockPos3i, Block> e : firstBefore.entrySet()) {
-                BlockPos3i p = e.getKey();
-                if (keep.contains(p)) {
-                    plan.kept++;
+            take(plan, mine);
+            if (!mine.isEmpty() && !again) theirs(plan, laterByOthers(sourceId, mine.get(0)));
+        }
+        return plan;
+    }
+
+    /**
+     * {@link #rollbackPlan} of one edit of {@code sourceId}, the newest that {@code pick} takes: the cells changed
+     * since, by its maker or anybody else, stay. Null when there is no such edit.
+     */
+    public RollbackPlan rollbackPlanOfOne(String worldName, String sourceId, Predicate<ChangeSet> pick, BooleanSupplier stop) {
+        RollbackPlan plan = new RollbackPlan(worldName, p -> true, false, RollbackPlan.MAX_TILES, stop);
+        synchronized (crossLock) {
+            List<Node> newer = new ArrayList<>();
+            for (Node n : stepsOf(sourceId)) {
+                if (!pick.test(n.changeSet)) {
+                    newer.add(n);
                     continue;
                 }
-                Block b = between.containsKey(p) ? between.get(p) : e.getValue();
-                plan.writes.put(p, b != null ? b : air);
+                take(plan, Collections.singletonList(n));
+                newer.addAll(laterByOthers(sourceId, n));
+                newer.sort(Comparator.comparingLong(x -> x.order));
+                theirs(plan, newer);
+                return plan;
             }
-            return plan;
+        }
+        return null;
+    }
+
+    /** The source's edits still in the world, newest first. */
+    private List<Node> stepsOf(String sourceId) {
+        List<Node> steps = new ArrayList<>();
+        SourceHistory h = histories.get(sourceId);
+        if (h == null) return steps;
+        synchronized (h.lock) {
+            for (Node n = h.cursor; n != null && n != h.root && n.changeSet != null; n = n.parent) steps.add(n);
+        }
+        return steps;
+    }
+
+    private static void take(RollbackPlan plan, List<Node> mine) {
+        for (Node n : mine) {
+            List<ChangeSetImpl> leaves = leavesOrNull(n.changeSet);
+            if (leaves != null) plan.take(n, leaves);
+        }
+    }
+
+    private static void theirs(RollbackPlan plan, List<Node> later) {
+        for (Node x : later) {
+            if (!plan.mayMeet(boundsOf(x.changeSet))) continue;   // not read from the disk for nothing
+            List<ChangeSetImpl> leaves = leavesOrNull(x.changeSet);
+            if (leaves != null) plan.theirs(x.order, leaves);
         }
     }
 

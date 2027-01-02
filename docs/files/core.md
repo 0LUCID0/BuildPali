@@ -519,6 +519,7 @@ Tracks changes for undo, redo and branching, and keeps them with the world over 
 - `LiveBlocks.java` — Whether a cell still holds the block an edit left there: what a person changed counts, what the game changes by itself (a fence's arms, a lamp going on) does not.
 - `OthersReach.java` — Where each source's kept steps, undone ones too, lie: an edit asks it whether another's undo or redo could ever come to its cells.
 - `PlatformChangeSet.java` — A step made of something only the platform knows (entities, biomes, light levels), with how to write it to a history file, so that it is kept over a restart like a step of blocks.
+- `RollbackPlan.java` — What taking a player's edits back, or making them again, writes: worked out one edit at a time, so that its memory goes by the cells they touch and not by how many edits there are.
 - `SealedFile.java` — A history file with a checksum at its end, so that one whose content was spoiled is refused instead of read as something else.
 - `SnapshotFiles.java` — The files named snapshots are kept in, one per snapshot in a folder per player: a short head to list them by, then the packed blocks, read only when a snapshot is put back.
 - `SnapshotManager.java` — Per-player named snapshots: kept with the world until their player deletes them.
@@ -977,6 +978,7 @@ Regression tests for core logic history behavior.
 - `HistoryServiceImplTest.java` — Pins per-player undo/redo stacks, compound groups undone as one step, and the data a selective job rollback reads.
 - `HistoryStorageModeTest.java` — Verifies MEMORY, HYBRID, and DISK history modes, async spillover, sphere culling, and file cleanup.
 - `KeptHistoryTest.java` — Undo over a restart: the steps come back, go only over blocks that are still theirs, and survive a stop at any moment with a world that was saved whole, not at all or in part.
+- `RollbackPlanTest.java` — A rollback leaves the world as if the player's edits had never been made, and refuses or stops instead of taking all the memory.
 - `SameBlockUndoTest.java` — Cells a player set to the block another player had put there are theirs too: every order of undoing leaves each cell to the newest edit still in the world.
 - `SectionHistoryTest.java` — Pins compressed section snapshots, hybrid per-cell/section history tracking, and optimistic whole-section undo/redo with automatic per-cell fallback when a section changes externally.
 - `SnapshotSelectionTest.java` — WorldEdit's /snap use, sel, before, after and /tz over BuildPali's named snapshots.

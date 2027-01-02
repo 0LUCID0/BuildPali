@@ -54,6 +54,8 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistory
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BooleanSupplier;
+import java.util.function.IntConsumer;
 import java.util.function.LongSupplier;
 import java.util.regex.Pattern;
 
@@ -70,6 +72,40 @@ public final class ShapeCommandExecutor {
     private static final AtomicLong SESSION_SEQUENCE = new AtomicLong();
 
     private ShapeCommandExecutor() {}
+
+    /** An edit worked out by code instead of an engine command line. It runs on the job's own thread, not the server's. */
+    @FunctionalInterface
+    public interface Work {
+        /**
+         * @param cancelled whether the job was cancelled: nothing may be handed over any more
+         * @param total     told how many blocks it will write, for the progress shown
+         * @return its result once the session is committed
+         */
+        CompletableFuture<CommandResult> run(AsyncEditSession session, WorldAccess world, BooleanSupplier cancelled,
+                                             IntConsumer total);
+    }
+
+    /**
+     * Takes earlier edits back by {@code work} as the player's next job, like an undo: after every edit asked for
+     * before it and before any asked for later, with its progress, cancelling and land protection, and without the
+     * limits of a group. {@code name} is what the job is called.
+     */
+    public static int takeBack(ServerCommandSource source, String name, Work work) {
+        ServerPlayerEntity player = source.getPlayer();
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+        IssuedSelection issued = IssuedSelection.capture(BuildPaliCoreFabricMod.getPlayerSelection(playerId), null);
+        var selectionBefore = UnifiedHistoryService.snapshot(playerId);
+        BlockPos3i issuedPos = Placement.resolve(player);
+        ServerWorld world = source.getWorld();
+        PlayerWorkQueue workQueue = PlayerWorkQueue.getOrCreate(playerId);
+        HeldResult held = HeldResult.startOf(source);
+        workQueue.startJob(JobFootprint.UNKNOWN, name, -1, slot -> {
+            UnifiedHistoryService.jobStarting(playerId, selectionBefore);
+            executeAsync(source, player, world, playerId, name, null, work, slot, issued, issuedPos, workQueue, null, held);
+        });
+        return Command.SINGLE_SUCCESS;
+    }
 
     public static int execute(CommandContext<ServerCommandSource> ctx, String command) {
         return executePrepared(ctx, command, null, null, null);
@@ -155,7 +191,7 @@ public final class ShapeCommandExecutor {
             HeldResult held = HeldResult.startOf(source);   // /execute store gets the blocks changed, once they are
             workQueue.startJob(footprint, word, volume, slot -> {
                 UnifiedHistoryService.jobStarting(playerId, selectionBefore);
-                executeAsync(source, player, world, playerId, finalCmd, finalCoords, slot,
+                executeAsync(source, player, world, playerId, finalCmd, finalCoords, null, slot,
                     issued, issuedPos, workQueue, onComplete, held);
             });
 
@@ -174,6 +210,7 @@ public final class ShapeCommandExecutor {
             String playerId,
             String command,
             int[] coords,
+            Work work,
             PlayerWorkQueue.Slot slot,
             IssuedSelection issued,
             BlockPos3i issuedPos,
@@ -230,9 +267,9 @@ public final class ShapeCommandExecutor {
                         scheduler, player, workQueue, sessionId, jobName, totalBlocksRef));
 
                 AsyncEditSession session = new AsyncEditSession(playerId, batchQueue)
-                    .setBlockLimit(EditLimits.of(source).maxBlocksPerEdit());
+                    .setBlockLimit(work != null ? Integer.MAX_VALUE : EditLimits.of(source).maxBlocksPerEdit());
                 // FastAsyncWorldEdit's //gtransform: each write moved (about where the command places)
-                var gtransform = BrushExtras.globalTransform(playerId);
+                var gtransform = work != null ? null : BrushExtras.globalTransform(playerId);
                 if (gtransform != null) {
                     Random random = new Random();
                     session.setWriteTransform(p -> gtransform.apply(issuedPos, p, random));
@@ -259,7 +296,7 @@ public final class ShapeCommandExecutor {
 
                 // the box it was issued on (the live one may be the next command's by now); an undo or redo: the
                 // blocks of the edits it goes over, which were counted as the selection's volume
-                int estimatedBlocks = historyBlocks(histSvc, playerId, resolvedCommand);
+                int estimatedBlocks = work != null ? 0 : historyBlocks(histSvc, playerId, resolvedCommand);
                 if (estimatedBlocks < 0) estimatedBlocks = BlockCountEstimator.estimate(resolvedCommand, issued.pos1(), issued.pos2());
                 totalBlocksRef.set(estimatedBlocks);
 
@@ -303,7 +340,8 @@ public final class ShapeCommandExecutor {
                 @SuppressWarnings("deprecation")
                 CompletableFuture<CommandResult> executionFuture;
                 try {
-                    executionFuture = commands.execute("/bp " + cmdWithCoords);
+                    executionFuture = work != null ? work.run(session, worldAccess, isCancelled::get, totalBlocksRef::set)
+                        : commands.execute("/bp " + cmdWithCoords);
                 } finally {
                     ExpressionBudget.end();
                 }
