@@ -127,6 +127,11 @@ public class EditorToolInteractionState extends EditorSelectionState {
     /** 3-state entity carry filter for clipboard and selection edits: "off", "decor", or "all". */
     public String entityMode = "off";
 
+    /** Only the blocks it matches go with a copy and a cut; blank for all. */
+    public String copyMask = "";
+    /** What a cut leaves behind, a pattern; blank for air. */
+    public String cutFill = "";
+
     public String effectiveEntityMode() {
         return ("decor".equals(entityMode) || "all".equals(entityMode)) ? entityMode : "off";
     }

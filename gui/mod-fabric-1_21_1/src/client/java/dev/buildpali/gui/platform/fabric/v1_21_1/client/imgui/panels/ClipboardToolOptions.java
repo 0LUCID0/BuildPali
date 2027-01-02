@@ -4,6 +4,7 @@ import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import imgui.ImGui;
+import imgui.type.ImString;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.actionTile;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.activeToolBanner;
@@ -14,6 +15,8 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGu
 
 /** The left dock's clipboard options: what goes with a copy or cut while an area is selected, and how a paste is placed. */
 final class ClipboardToolOptions {
+
+    private static final ImString MASK = new ImString(256), FILL = new ImString(256);
 
     private ClipboardToolOptions() {}
 
@@ -26,6 +29,15 @@ final class ClipboardToolOptions {
         String mode = ImGuiWidgets.choice("cp_ent_mode", new String[]{"off", "decor", "all"},
             st.effectiveEntityMode(), m -> tr("gui.panel.clip.entities_mode." + m));
         if (mode != null) st.setEntityMode(mode);
+        st.copyMask = blocks("cp_mask", "gui.panel.clip.only_blocks", "gui.panel.clip.only_blocks.empty", MASK, st.copyMask, "|");
+        st.cutFill = blocks("cp_fill", "gui.panel.clip.cut_fill", "gui.panel.clip.cut_fill.empty", FILL, st.cutFill, ",");
+    }
+
+    /** A named field of blocks; its text, {@code now} when nothing was typed. */
+    private static String blocks(String id, String label, String empty, ImString text, String now, String more) {
+        if (!text.get().equals(now)) text.set(now);
+        ImGuiWidgets.note(tr(label));
+        return BlockField.draw(id, tr(empty), text, ImGui.getContentRegionAvail().x, more) ? text.get() : now;
     }
 
     /** How the next paste lies, while its preview is up. */

@@ -14,14 +14,18 @@ public final class ClipboardCommandHelper {
 
     private ClipboardCommandHelper() {}
 
-    /** The left dock's choices of what a copy and a cut take, as their command's options ("" with none). */
-    public static String copyOptions() {
-        String entities = EditorState.get().effectiveEntityMode();
-        return "off".equals(entities) ? "" : " entities=" + entities;
+    /** The left dock's choices of what a copy or a cut takes, as the command's options ("" with none). */
+    public static String copyOptions(boolean cut) {
+        EditorState state = EditorState.get();
+        String entities = state.effectiveEntityMode();
+        String mask = CommandContextHelper.patternToken(state.copyMask);
+        String fill = cut ? CommandContextHelper.patternToken(state.cutFill) : "";
+        return ("off".equals(entities) ? "" : " entities=" + entities)
+            + (mask.isEmpty() ? "" : " mask=" + mask) + (fill.isEmpty() ? "" : " fill=" + fill);
     }
 
     private static void send(String op) {
-        String options = copyOptions();
+        String options = copyOptions("cut".equals(op));
         if (options.isEmpty()) GuiEditorPackets.op(op);
         else GuiEditorPackets.bpCommand("clipboard " + op + options);
     }

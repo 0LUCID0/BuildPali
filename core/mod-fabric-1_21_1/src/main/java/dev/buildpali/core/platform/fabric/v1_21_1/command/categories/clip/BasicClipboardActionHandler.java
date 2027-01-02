@@ -3,10 +3,14 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip;
 import net.minecraft.text.Texts;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.Command;
+import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
+import dev.buildpali.core.logic.edit.mask.MaskParser;
+import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandExecutionHelper;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
@@ -73,9 +77,22 @@ public final class BasicClipboardActionHandler {
         String which = OptionsArgument.choice(ctx, options, "entities", "off", ENTITY_WORDS);
         if (which == null) return 0;
         EntityFilter entities = EntityFilter.parse(which);
+        String maskText = options.value("mask", null), fillText = options.value("fill", null);
+        if (maskText != null && CommandExecutionHelper.prepareMask(source, maskText) == null) return 0;
+        Pattern fill;
+        try {
+            fill = fillText == null ? null : PatternParser.parse(fillText, ShapeBlockResolver::resolveBlock);
+        } catch (IllegalArgumentException e) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.tool.bad_pattern", "pattern", fillText));
+            return 0;
+        }
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
-            java.util.function.IntConsumer report = count -> {
+            IntConsumer report = count -> {
+                if (count == ClipboardEngine.ERR_NO_MATCH) {
+                    source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_match"));
+                    return;
+                }
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(
                     cut ? "msg.cut.success" : "msg.copy.success", "count", String.valueOf(count)), false);
                 if (entities != EntityFilter.OFF) {
@@ -84,7 +101,8 @@ public final class BasicClipboardActionHandler {
                 }
                 syncGhost(player);
             };
-            int n = SessionEditRunner.reporting(report, () -> ClipboardEngine.copy(player, cut, entities));
+            int n = SessionEditRunner.reporting(report, () -> ClipboardEngine.copy(player, cut, entities,
+                maskText == null ? null : MaskParser.parse(maskText), fill));
             if (n == ClipboardEngine.ERR_NO_SELECTION) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
                 return 0;
@@ -97,8 +115,8 @@ public final class BasicClipboardActionHandler {
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.edit.queued"), false);
                 return 1;
             }
-            report.accept(n);
-            return 1;
+            if (n != 0) report.accept(n);   // 0: a limit refused it, and the player has been told
+            return n > 0 ? 1 : 0;
         } catch (Exception e) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;

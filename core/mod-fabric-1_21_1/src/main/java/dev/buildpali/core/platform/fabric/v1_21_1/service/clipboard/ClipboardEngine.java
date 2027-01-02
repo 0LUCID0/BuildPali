@@ -35,9 +35,11 @@ import dev.buildpali.api.clipboard.ClipboardBounds;
 import dev.buildpali.api.clipboard.ClipboardMetadata;
 import dev.buildpali.api.region.Region;
 import dev.buildpali.core.logic.clipboard.EntityFilter;
+import dev.buildpali.core.logic.edit.mask.CompositeMask;
 import dev.buildpali.core.logic.edit.mask.Mask;
 import dev.buildpali.core.logic.edit.mask.MaskBinding;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
+import dev.buildpali.api.edit.pattern.Pattern;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -52,6 +54,10 @@ import java.util.stream.Stream;
  *
  * <p>Writes go through {@link SessionEditRunner}, so cut and paste land in the undo
  * history like every other edit.</p>
+ *
+ * <p>Parts: reading the selection ({@link #copy}, {@link #lazyCopy}, {@link #selectionReader}), placing it
+ * ({@link #paste}, {@link #pasteWithEntities}), turning the clipboard ({@link #rotate}, {@link #flip}, {@link #scale}),
+ * edits of the selection in place ({@link #rotateSelectionInPlace}, {@link #flipSelectionInPlace}, {@link #extrude}).</p>
  */
 public final class ClipboardEngine {
 
@@ -66,14 +72,19 @@ public final class ClipboardEngine {
     /** The limits of the player's group forbid it; they have been told which. */
     public static final int REFUSED = -9;
 
+    /** Nothing in the selection matches the mask; the clipboard stays as it was. */
+    public static final int ERR_NO_MATCH = -3;
+
     /**
      * Reads the player's selection into their clipboard.
      *
-     * @param cut when true, the source region is cleared to air afterwards
+     * @param cut when true, what was copied is taken out of the world afterwards
      * @param entities which of the entities standing in it go along: copied, or taken out of the world by a cut
-     * @return blocks captured, or a negative {@code ERR_*} code
+     * @param mask only the blocks it matches are copied or cut, or null for all
+     * @param fill what a cut leaves behind, or null for air
+     * @return blocks captured, a negative {@code ERR_*} code, or 0 when it was refused and the player has been told
      */
-    public static int copy(ServerPlayerEntity player, boolean cut, EntityFilter entities) {
+    public static int copy(ServerPlayerEntity player, boolean cut, EntityFilter entities, Mask mask, Pattern fill) {
         if (player == null) return ERR_NO_SELECTION;
 
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
@@ -84,20 +95,50 @@ public final class ClipboardEngine {
         if (volumeOf(min, max) > maxVolume()) return ERR_TOO_LARGE;
 
         Region shape = sel.getActiveRegion();   // non-cuboid selection, or null
-        Mask keep = globalSourceMask(player);
+        String id = player.getUuidAsString();
         ServerWorld world = (ServerWorld) player.getWorld();
-        BlockPos3i stood = standing(player);
-        if (entities == EntityFilter.OFF) return copyCells(player, cut, min, max, shape, keep, stood, List::of);
-        if (!cut) return copyCells(player, false, min, max, shape, keep, stood, () -> EntityCopies.read(world, min, max, shape, entities));
-        List<ClipboardEntity> taken = new ArrayList<>();
-        try (var edit = PlayerWorkQueue.getOrCreate(player.getUuidAsString()).oneEdit("Cut")) {
-            // before the blocks: a painting whose wall has gone drops
-            SessionEditRunner.inOrder(player, () -> {
-                taken.addAll(EntityCopies.asNew(EntityCopies.take(player, min, max, shape, "Cut entities", entities)));
-                return null;
-            });
-            return copyCells(player, true, min, max, shape, keep, stood, () -> taken);
+        BlockPos3i stood = from(min, standing(player));
+        Supplier<ClipboardImpl> cells = cellReader(player, min, max, shape, mask);
+        // read (and for a cut, cleared) as the player's next job, after the edits issued before this one have written:
+        // read at issue, a copy right after a set took the blocks from before the set, and a cut cleared the new ones
+        if (!cut) {
+            return SessionEditRunner.reading(player, () -> hold(id, cells.get(), stood,
+                entities == EntityFilter.OFF ? List.of() : EntityCopies.read(world, min, max, shape, entities)));
         }
+        if (entities == EntityFilter.OFF) return cutCells(player, cells, min, stood, fill, List::of);
+        if (!SessionEditRunner.allows(player, 0)) return 0;
+        List<ClipboardEntity> taken = new ArrayList<>();
+        int[] result = {0};
+        boolean[] held = {false};
+        try (var edit = PlayerWorkQueue.getOrCreate(id).oneEdit("Cut")) {
+            SessionEditRunner.click(() -> {
+                // before the blocks: a painting whose wall has gone drops
+                SessionEditRunner.uncounted(player, () -> {
+                    taken.addAll(EntityCopies.take(player, min, max, shape, "Cut entities", entities));
+                    return null;
+                });
+                result[0] = cutCells(player, cells, min, stood, fill, () -> {
+                    held[0] = true;
+                    return EntityCopies.asNew(taken);
+                });
+                // a cut that took no blocks (over the group's limit, nothing matched) takes no entities either
+                SessionEditRunner.uncounted(player, () -> {
+                    if (!held[0]) EntityCopies.place(player, taken, List.of(min), "Cut entities");
+                    return null;
+                });
+            });
+            return result[0];
+        }
+    }
+
+    /** Makes {@code clipboard} the player's; how many blocks it has. With none the one they have stays. */
+    private static int hold(String playerId, ClipboardImpl clipboard, BlockPos3i stood, List<ClipboardEntity> entities) {
+        if (clipboard.getBlockCount() == 0) return ERR_NO_MATCH;
+        clipboard.setEntities(entities);
+        clipboard.setCopyPoint(stood);
+        BuildPaliCoreFabricMod.setPlayerClipboard(playerId, clipboard);
+        ClipboardHistory.push(playerId, clipboard);
+        return clipboard.getBlockCount();
     }
 
     /** The block the player stands in. */
@@ -116,35 +157,35 @@ public final class ClipboardEngine {
         return stood == null ? here : from(stood, here);
     }
 
-    private static int copyCells(ServerPlayerEntity player, boolean cut, BlockPos3i min, BlockPos3i max, Region shape, Mask keep,
-                                 BlockPos3i stood, Supplier<List<ClipboardEntity>> entities) {
-        // read (and for a cut, cleared) as the player's next job, after the edits issued before this one have written:
-        // read at issue, a copy right after a set took the blocks from before the set, and a cut cleared the new ones
-        String id = player.getUuidAsString();
+    /** Cuts exactly the cells {@code cells} reads: what is not copied stays where it is. */
+    private static int cutCells(ServerPlayerEntity player, Supplier<ClipboardImpl> cells, BlockPos3i min, BlockPos3i stood,
+                                Pattern fill, Supplier<List<ClipboardEntity>> entities) {
         return SessionEditRunner.applyReading(player, session -> {
-            ClipboardImpl clipboard = readRegion((ServerWorld) player.getWorld(), min, max, shape, keep);
-            clipboard.setEntities(entities.get());
-            clipboard.setCopyPoint(from(min, stood));
-            BuildPaliCoreFabricMod.setPlayerClipboard(id, clipboard);
-            ClipboardHistory.push(id, clipboard);
-            if (cut) {
-                WorldAccess access = keep == null ? null : new FabricWorldAccess((ServerWorld) player.getWorld());
-                Block air = new FabricBlockImpl("minecraft:air");
-                for (int x = min.getX(); x <= max.getX(); x++)
-                    for (int y = min.getY(); y <= max.getY(); y++)
-                        for (int z = min.getZ(); z <= max.getZ(); z++) {
-                            BlockPos3i p = BlockPos3i.of(x, y, z);
-                            if (shape != null && !shape.contains(p)) continue;
-                            // with a //gsmask, only what was copied is cut
-                            if (keep != null) {
-                                Block b = access.getBlock(p);
-                                if (b == null || !keep.test(p, b.getId())) continue;
-                            }
-                            session.setBlock(p, air);
-                        }
-            }
-            return clipboard.getBlockCount();
+            ClipboardImpl clipboard = cells.get();
+            if (clipboard.getBlockCount() == 0) return ERR_NO_MATCH;
+            Block air = new FabricBlockImpl("minecraft:air");
+            clipboard.forEachBySection(min.getX(), min.getY(), min.getZ(), (x, y, z, block, data) -> {
+                BlockPos3i p = BlockPos3i.of(x, y, z);
+                if (fill == null) session.setBlock(p, air);
+                else session.setBlockWithPattern(p, fill);
+            });
+            // only now: over the group's block limit, the writes have thrown and nothing was cut
+            return hold(player.getUuidAsString(), clipboard, stood, entities.get());
         });
+    }
+
+    /** Reads min..max each time it is asked: the blocks {@code mask} and the player's //gsmask match, as both are now. */
+    private static Supplier<ClipboardImpl> cellReader(ServerPlayerEntity player, BlockPos3i min, BlockPos3i max, Region shape,
+                                                      Mask mask) {
+        Mask source = globalSourceMask(player);
+        Mask keep = mask == null ? source : source == null ? mask : CompositeMask.and(mask, source);
+        String id = player.getUuidAsString();
+        long seed = SessionEditRunner.seedFor(id);   // one for every read: a lazy copy keeps its random cells
+        ServerWorld world = (ServerWorld) player.getWorld();
+        return () -> {
+            WorldAccess access = new FabricWorldAccess(world);
+            return readRegion(access, min, max, shape, MaskBinding.bind(keep, access, min, max, min, id, seed));
+        };
     }
 
     /**
@@ -152,21 +193,21 @@ public final class ClipboardEngine {
      * paste (or anything else that reads the clipboard) reads the region as it is then, so a
      * lazy copy of a farm pastes the farm as it has grown since.
      *
+     * @param mask only the blocks it matches when read, or null for all
      * @return the region's volume, or a negative {@code ERR_*} code
      */
-    public static int lazyCopy(ServerPlayerEntity player) {
+    public static int lazyCopy(ServerPlayerEntity player, Mask mask) {
         if (player == null) return ERR_NO_SELECTION;
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
         if (sel == null || !sel.isComplete()) return ERR_NO_SELECTION;
         BlockPos3i min = sel.getMin(), max = sel.getMax();
         long volume = volumeOf(min, max);
         if (volume > maxVolume()) return ERR_TOO_LARGE;
-        ServerWorld world = (ServerWorld) player.getWorld();
-        Region shape = sel.getActiveRegion();
+        Supplier<ClipboardImpl> cells = cellReader(player, min, max, sel.getActiveRegion(), mask);
         BlockPos3i stood = from(min, standing(player));
         inTurn(player, () -> {
             BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(),
-                new LazyClipboard(() -> readRegion(world, min, max, shape), stood));
+                new LazyClipboard(cells, stood));
             return 1;
         });
         return (int) volume;
@@ -203,10 +244,10 @@ public final class ClipboardEngine {
 
     /** A clipboard that reads its region each time it is read. */
     private static final class LazyClipboard implements Clipboard {
-        private final Supplier<Clipboard> read;
+        private final Supplier<? extends Clipboard> read;
         private final BlockPos3i copyPoint;
 
-        LazyClipboard(Supplier<Clipboard> read, BlockPos3i copyPoint) {
+        LazyClipboard(Supplier<? extends Clipboard> read, BlockPos3i copyPoint) {
             this.read = read;
             this.copyPoint = copyPoint;
         }
@@ -234,20 +275,10 @@ public final class ClipboardEngine {
         ServerWorld world = (ServerWorld) player.getWorld();
         Region shape = sel.getActiveRegion();
         return () -> {
-            ClipboardImpl captured = readRegion(world, min, max, shape, null);
+            ClipboardImpl captured = readRegion(new FabricWorldAccess(world), min, max, shape, null);
             captured.setEntities(EntityCopies.read(world, min, max, shape, entities));
             return captured;
         };
-    }
-
-    /**
-     * Region min..max, positions relative to min. With {@code shape} (a union /
-     * intersection / difference of boxes), cells outside it are left out, so a paste
-     * doesn't overwrite what lay in the gaps.
-     */
-    private static Clipboard readRegion(ServerWorld world, BlockPos3i min, BlockPos3i max,
-                                        Region shape) {
-        return readRegion(world, min, max, shape, null);
     }
 
     static BlockPos3i[] normalizeBox(BlockPos3i[] box) {
@@ -267,7 +298,7 @@ public final class ClipboardEngine {
     static Clipboard captureRegion(ServerPlayerEntity player, BlockPos3i min, BlockPos3i max, Region shape) {
         if (player == null) return null;
         if (volumeOf(min, max) > maxVolume()) return null;
-        return readRegion((ServerWorld) player.getWorld(), min, max, shape, globalSourceMask(player));
+        return cellReader(player, min, max, shape, null).get();
     }
 
     /**
@@ -284,10 +315,12 @@ public final class ClipboardEngine {
         }
     }
 
-    private static ClipboardImpl readRegion(ServerWorld world, BlockPos3i min, BlockPos3i max,
+    /**
+     * Region min..max, positions relative to min. Cells outside {@code shape} (a union, intersection or difference of
+     * boxes) and those {@code keep} does not match are left out, so a paste leaves what lies there alone.
+     */
+    private static ClipboardImpl readRegion(WorldAccess access, BlockPos3i min, BlockPos3i max,
                                             Region shape, Mask keep) {
-        WorldAccess access = new FabricWorldAccess(world);
-        if (keep != null) MaskBinding.bind(keep, access, min, max);
         ClipboardImpl clipboard = new ClipboardImpl(new ClipboardMetadataImpl(), min, BlockPos3i.of(
             max.getX() - min.getX() + 1, max.getY() - min.getY() + 1, max.getZ() - min.getZ() + 1));
         for (int x = min.getX(); x <= max.getX(); x++) {
