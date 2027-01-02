@@ -26,7 +26,7 @@ A **Pattern** defines *what blocks to place* across every block-placing category
 | Modded block | `create:cogwheel` | Any registered third-party mod block ID |
 | Block state | `oak_stairs[facing=north,half=top]` | Block with explicit properties |
 | Block tag | `#planks`, `#wool`, `#terracotta` | Uniform random pick across all blocks in the tag |
-| Variable / GUI Preset | `$wall`, `$roof.2`, `$(wood)_stairs` | Expands `/bp custom arguments` variables and saved GUI pattern presets |
+| Variable / GUI Preset | `$wall`, `$roof[1]`, `$(wood)_stairs` | Expands `/bp custom arguments` variables and saved GUI pattern presets |
 
 ---
 

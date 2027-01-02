@@ -67,20 +67,20 @@ class ValueListFilesTest {
     @Test
     void aLineOfTheFileIsAValue() {
         assertEquals(Arrays.asList("bp edit set stone", "bp edit set dirt", "bp edit set gold_block"), lines("bp edit set $b for=(b=list(blocks))"));
-        assertEquals(Arrays.asList("bp edit set dirt", "bp edit set gold_block"), lines("bp edit set $b for=(b=list(blocks,2..9))"));
+        assertEquals(Arrays.asList("bp edit set dirt", "bp edit set gold_block"), lines("bp edit set $b for=(b=list(blocks,1..9))"));
         assertEquals(Arrays.asList("bp edit set sign(oak_sign,'Kim','101')", "bp edit set sign(oak_sign,'Lee','102')",
-            "bp edit set sign(oak_sign,'Park''s $$1','103')"), lines("bp edit set sign(oak_sign,'$n.1','$n.2') for=(n=list(names))"));
+            "bp edit set sign(oak_sign,'Park''s $$1','103')"), lines("bp edit set sign(oak_sign,'$n[0]','$n[1]') for=(n=list(names))"));
     }
 
     @Test
     void aNumberPicksTheLineAndTheEndOfTheListEndsTheRange() {
         assertEquals(Arrays.asList("bp edit set stone at=11,64,0", "bp edit set dirt at=12,64,0", "bp edit set gold_block at=13,64,0"),
-            lines("bp edit set $b at=10+$i,64,0 for=(i=1..50,b=list(blocks,$i))"));
+            lines("bp edit set $b at=11+$i,64,0 for=(i=0..50,b=list(blocks,$i))"));
     }
 
     @Test
     void aSignForEachLine() {
-        Pattern signs = PatternParser.parse("cycle(sign(oak_sign,'$n.1',n=list(names)))", ValueListFilesTest::block);
+        Pattern signs = PatternParser.parse("cycle(sign(oak_sign,'$n[0]',n=list(names)))", ValueListFilesTest::block);
         String[] texts = {"Kim", "Lee", "$1"};   // a line is a text, not a template
         for (int x = 0; x < 3; x++) {
             String data = signs.apply(null, BlockPos3i.of(x, 0, 0), null).getDataKey();
@@ -105,8 +105,8 @@ class ValueListFilesTest {
 
     @Test
     void whatCannotBeUsedIsRefused() throws IOException {
-        assertEquals("msg.parse.template.first_line", refusal("bp edit set $b for=(b=list(blocks,0))"));
-        assertEquals("msg.parse.template.nothing_left", refusal("bp edit set $b for=(b=list(blocks,7))"));
+        assertEquals("msg.parse.template.first_line", refusal("bp edit set $b for=(b=list(blocks,-1))"));
+        assertEquals("msg.parse.template.nothing_left", refusal("bp edit set $b for=(b=list(blocks,3))"));
         assertEquals("msg.parse.template.bad_range", refusal("bp edit set $b for=(b=list(blocks,x))"));
         file("words", "stone mask=air\n");
         assertEquals("msg.parse.template.several_words", refusal("bp edit set $b for=(b=list(words))"));
