@@ -1,6 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command;
 
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import dev.buildpali.core.logic.history.HistoryServiceImpl;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
@@ -71,6 +72,7 @@ public class PlayerWorkQueue {
      * ended or was taken off the queue, so nothing is open while they wait and nothing stays open when they are cancelled.
      */
     public final class OneEdit implements AutoCloseable {
+        private final ServerPlayerEntity by;
         private final String description;
         /** An edit around this one, which its jobs belong to. */
         private final OneEdit outer = ISSUING.get();
@@ -79,7 +81,8 @@ public class PlayerWorkQueue {
         /** Its jobs that had ended already are taken back once the last one has. */
         private volatile boolean cancelled;
 
-        private OneEdit(String description) {
+        private OneEdit(ServerPlayerEntity by, String description) {
+            this.by = by;
             this.description = description;
             if (outer == null) ISSUING.set(this);
         }
@@ -118,7 +121,7 @@ public class PlayerWorkQueue {
             if (history == null) return;
             if (cancelled && history instanceof HistoryServiceImpl kept) {
                 HistoryServiceImpl.Dropped done = kept.dropCompound(playerId);
-                if (done != null) takeBack(kept, done);
+                if (done != null) takeBack(kept, done, by);
             } else {
                 history.endCompound(playerId);
             }
@@ -129,10 +132,10 @@ public class PlayerWorkQueue {
      * Undoes what the jobs of a cancelled edit had written before it was cancelled, as the player's next job: others may
      * have built there since those ended, and their cells stay.
      */
-    private void takeBack(HistoryServiceImpl history, HistoryServiceImpl.Dropped done) {
+    private void takeBack(HistoryServiceImpl history, HistoryServiceImpl.Dropped done, ServerPlayerEntity by) {
         MinecraftServer server = BuildPaliCoreFabricMod.getServer();
         if (server == null) return;
-        var world = FabricWorldAccess.forPlayer(server.getOverworld(), playerId);   // each step goes to the world it was made in
+        var world = FabricWorldAccess.forPlayer(server.getOverworld(), by);   // each step goes to the world it was made in
         issue(JobFootprint.UNKNOWN, "cancel", -1, slot -> CompletableFuture
             .supplyAsync(() -> history.takeBack(playerId, done, world))
             .whenComplete((blocks, e) -> {
@@ -157,9 +160,9 @@ public class PlayerWorkQueue {
         });
     }
 
-    /** Until it is closed, the jobs this thread issues for this player are one edit to undo. */
-    public OneEdit oneEdit(String description) {
-        return new OneEdit(description);
+    /** Until it is closed, the jobs this thread issues for {@code player} are one edit to undo. */
+    public static OneEdit oneEdit(ServerPlayerEntity player, String description) {
+        return getOrCreate(player.getUuidAsString()).new OneEdit(player, description);
     }
 
     // Instance state

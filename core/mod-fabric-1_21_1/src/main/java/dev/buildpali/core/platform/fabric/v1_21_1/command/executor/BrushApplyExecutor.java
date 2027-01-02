@@ -105,7 +105,7 @@ public final class BrushApplyExecutor {
         try {
             String playerId = player.getUuidAsString();
             ServerWorld world = (ServerWorld) player.getWorld();
-            WorldAccess worldAccess = FabricWorldAccess.forPlayer(world, playerId);
+            WorldAccess worldAccess = FabricWorldAccess.forPlayer(world, player);
 
             // one seed for the dab's masks and patterns: the player's pinned /bp tool seed, else a fresh one
             final long seed = SessionEditRunner.seedFor(playerId);

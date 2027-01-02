@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1;
 
+import net.fabricmc.fabric.api.event.Event;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.LastToolEdit;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.EditorBrushActionDispatcher;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.*;
@@ -9,10 +10,13 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionFil
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionSyncService;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerConfigurationNetworking;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.util.Identifier;
 import org.slf4j.Logger;
 import dev.buildpali.core.logic.edit.BlockColorTable;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.BlockColorsPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.object.VoxelObjectArchiveService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 
 /**
  * Handles C2S and S2C networking packet registration for BuildPali Core.
@@ -113,7 +117,12 @@ final class BuildPaliNetworking {
             (player, payload) -> ServerWandActionHandler.handleWandAction(player, payload.action()));
 
         ClientPackets.registerForgetting();
-        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+        // first of all: once they have gone, a permission mod no longer knows what they may do
+        Identifier leaving = Identifier.of("buildpali-core", "leaving");
+        ServerPlayConnectionEvents.DISCONNECT.addPhaseOrdering(leaving, Event.DEFAULT_PHASE);
+        ServerPlayConnectionEvents.DISCONNECT.register(leaving, (handler, server) -> PermissionSyncService.leaving(handler.getPlayer()));
+        ServerPlayConnectionEvents.INIT.register((handler, server) -> PermissionService.back(handler.getPlayer().getUuid()));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             String playerUuid = handler.getPlayer().getUuidAsString();
             BlockColorTable.forget(playerUuid);
             VoxelObjectArchiveService.getInstance().forgetPendingRequests(playerUuid);

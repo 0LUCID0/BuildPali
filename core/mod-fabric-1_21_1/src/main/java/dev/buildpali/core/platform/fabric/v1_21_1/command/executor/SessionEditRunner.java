@@ -206,7 +206,7 @@ public final class SessionEditRunner {
     public static AsyncEditSession newSession(ServerPlayerEntity player, long seed) {
         String playerId = player.getUuidAsString();
         ServerWorld world = (ServerWorld) player.getWorld();
-        WorldAccess worldAccess = FabricWorldAccess.forPlayer(world, playerId);
+        WorldAccess worldAccess = FabricWorldAccess.forPlayer(world, player);
         BatchQueue batchQueue = newBatchQueue(player, worldAccess);
         // patterns see the block they replace and the player (hand, #clipboard, ^type)
         PatternBindings.bindFor(player);
@@ -229,7 +229,7 @@ public final class SessionEditRunner {
         if (!allows(player, totalBlocks)) return -1;
 
         start(player, false, () -> {
-            FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), player.getUuidAsString());
+            FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), player);
             BatchQueue queue = newBatchQueue(player, worldAccess);
             List<CompletableFuture<?>> futures = new ArrayList<>(batches.size());
             for (PackedBatchOperation batch : batches) {
@@ -254,7 +254,7 @@ public final class SessionEditRunner {
         BlockPos3i pos1 = PatternBindings.firstCorner(player);   // the selection may move before the job starts
         inOrder(player, () -> {
             String playerId = player.getUuidAsString();
-            FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), playerId);
+            FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), player);
             BatchQueue batchQueue = newBatchQueue(player, worldAccess);
             PatternBindings.bindFor(player, pos1);
             AsyncEditSession session = withPreEditReads(limited(player, batchQueue), worldAccess, playerId,
@@ -306,7 +306,7 @@ public final class SessionEditRunner {
         if (overJobs(player)) return 0;
         start(player, false, () -> {
             String playerId = player.getUuidAsString();
-            FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), playerId);
+            FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), player);
             BatchQueue batchQueue = newBatchQueue(player, worldAccess);
             PatternBindings.bindFor(player, pos1);
             AsyncEditSession session = withPreEditReads(limited(player, batchQueue), worldAccess, playerId,
@@ -362,7 +362,7 @@ public final class SessionEditRunner {
         inOrder(player, () -> {
             CompletableFuture<Object> done = new CompletableFuture<>();
             String playerId = player.getUuidAsString();
-            FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), playerId);
+            FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), player);
             BatchQueue batchQueue = newBatchQueue(player, worldAccess);   // now: a cancel may come while it decides
             decide.get().whenComplete((writes, err) -> {
                 Runnable write = () -> {
@@ -412,7 +412,7 @@ public final class SessionEditRunner {
         ServerWorld world = player.getServerWorld();   // and the player to another dimension
         inOrder(player, () -> {
             String playerId = player.getUuidAsString();
-            FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer(world, playerId);
+            FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer(world, player);
             BatchQueue batchQueue = newBatchQueue(player, worldAccess);
             PatternBindings.bindFor(player, pos1);
             AsyncEditSession session = withPreEditReads(limited(player, batchQueue), worldAccess, playerId, seedFor(playerId));
