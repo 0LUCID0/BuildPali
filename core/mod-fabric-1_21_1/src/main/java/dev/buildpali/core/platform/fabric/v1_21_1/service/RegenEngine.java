@@ -5,14 +5,21 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionSer
 import dev.buildpali.api.region.Region;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.HeldResult;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.JobFootprint;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.EditJob;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
 import net.minecraft.block.BlockState;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKeys;
+import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
@@ -27,10 +34,9 @@ import net.minecraft.world.gen.chunk.ChunkGenerator;
 import net.minecraft.world.gen.chunk.NoiseChunkGenerator;
 import net.minecraft.world.gen.noise.NoiseConfig;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.locks.LockSupport;
 import java.util.HashMap;
 
 /**
@@ -50,94 +56,136 @@ public final class RegenEngine {
     /** The player's group forbids it; they are told. */
     public static final int REFUSED = -3;
 
-    /** Generation runs on the server thread; keep one command to a bounded amount of it. */
     private static final int MAX_CHUNKS = 64;
 
     private RegenEngine() {}
 
-    /** @return cells written, or a negative {@code ERR_*} code */
-    public static int regenerate(ServerPlayerEntity player) {
-        return regenerate(player, null);
+    /** The cells to put back: a box, and when {@code shape} isn't null only those in it. */
+    private record Area(BlockPos3i min, BlockPos3i max, Region shape) {
+        boolean has(BlockPos3i pos) {
+            return shape == null || shape.contains(pos);
+        }
     }
 
-    /** @return cells written over {@code boxOverride} (or selection when null), or a negative {@code ERR_*} code */
-    public static int regenerate(ServerPlayerEntity player, BlockPos3i[] boxOverride) {
-        BlockPos3i min, max;
-        Region shape;
-        if (boxOverride != null && boxOverride.length == 2) {
-            min = BlockPos3i.of(
-                Math.min(boxOverride[0].getX(), boxOverride[1].getX()),
-                Math.min(boxOverride[0].getY(), boxOverride[1].getY()),
-                Math.min(boxOverride[0].getZ(), boxOverride[1].getZ()));
-            max = BlockPos3i.of(
-                Math.max(boxOverride[0].getX(), boxOverride[1].getX()),
-                Math.max(boxOverride[0].getY(), boxOverride[1].getY()),
-                Math.max(boxOverride[0].getZ(), boxOverride[1].getZ()));
-            shape = null;
-        } else {
-            SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
-            if (sel == null || !sel.isComplete()) return ERR_NO_SELECTION;
-            min = sel.getMin();
-            max = sel.getMax();
-            shape = sel.getActiveRegion();
-        }
-        int chunks = ((max.getX() >> 4) - (min.getX() >> 4) + 1) * ((max.getZ() >> 4) - (min.getZ() >> 4) + 1);
-        if (chunks > MAX_CHUNKS) return ERR_TOO_LARGE;
-
+    /**
+     * Starts or queues the edit over {@code box} (the selection when null).
+     *
+     * @return 0, or a negative {@code ERR_*} code; the player reads the number of cells when it is done
+     */
+    public static int regenerate(ServerCommandSource source, ServerPlayerEntity player, BlockPos3i[] box) {
         ServerWorld world = player.getServerWorld();
-        ChunkGenerator generator = world.getChunkManager().getChunkGenerator();
-        NoiseConfig noise = world.getChunkManager().getNoiseConfig();
-        Registry<Biome> biomes = world.getRegistryManager().get(RegistryKeys.BIOME);
-        StructureAccessor structures = world.getStructureAccessor();
-        int minY = Math.max(min.getY(), world.getBottomY());
-        int maxY = Math.min(max.getY(), world.getTopY() - 1);
+        String playerId = player.getUuidAsString();
+        Area area;
+        if (box != null && box.length == 2) {
+            area = area(world, box[0], box[1], null);
+        } else {
+            SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+            if (sel == null || !sel.isComplete()) return ERR_NO_SELECTION;
+            area = area(world, sel.getMin(), sel.getMax(), sel.getActiveRegion());
+        }
+        BlockPos3i min = area.min, max = area.max;
+        long chunks = ((max.getX() >> 4) - (min.getX() >> 4) + 1L) * ((max.getZ() >> 4) - (min.getZ() >> 4) + 1L);
+        if (chunks > MAX_CHUNKS) return ERR_TOO_LARGE;
+        long cells = (max.getX() - min.getX() + 1L) * (max.getZ() - min.getZ() + 1L) * Math.max(0, max.getY() - min.getY() + 1L);
+        if (!SessionEditRunner.allows(player, area.shape == null ? (int) cells : 0)) return REFUSED;
 
-        Map<BlockPos3i, Block> writes = new LinkedHashMap<>();
+        int limit = EditLimits.of(player).maxBlocksPerEdit();
+        long seed = SessionEditRunner.seedFor(playerId);
+        var selectionBefore = UnifiedHistoryService.snapshot(playerId);
+        HeldResult held = HeldResult.startOf(source);
+        PlayerWorkQueue jobs = PlayerWorkQueue.getOrCreate(playerId);
+        JobFootprint footprint = JobFootprint.box(world.getRegistryKey().getValue().toString(), min.getX(), min.getY(), min.getZ(),
+            max.getX(), max.getY(), max.getZ(), 0);
+        jobs.startJob(footprint, "regenerate", cells, slot -> {
+            UnifiedHistoryService.jobStarting(playerId, selectionBefore);
+            CompletableFuture.runAsync(() -> {
+                EditJob job;
+                try {
+                    job = EditJob.start(source, player, world, jobs, slot, EditJob.newId(player), held, "regenerate");
+                } catch (Throwable e) {   // an Error too: a job that never frees its place stops the player's queue
+                    slot.release();
+                    throw e;
+                }
+                try {
+                    run(job, SessionEditRunner.session(playerId, job.queue, job.world, seed), world, area, (int) cells, limit);
+                } catch (CancellationException e) {
+                    job.done(0, null);
+                } catch (Throwable e) {
+                    job.failed(e);
+                }
+            });
+        });
+        return 0;
+    }
+
+    private static Area area(ServerWorld world, BlockPos3i a, BlockPos3i b, Region shape) {
+        return new Area(
+            BlockPos3i.of(Math.min(a.getX(), b.getX()), Math.max(Math.min(a.getY(), b.getY()), world.getBottomY()), Math.min(a.getZ(), b.getZ())),
+            BlockPos3i.of(Math.max(a.getX(), b.getX()), Math.min(Math.max(a.getY(), b.getY()), world.getTopY() - 1), Math.max(a.getZ(), b.getZ())),
+            shape);
+    }
+
+    /** Makes the chunks one after the other and writes each one's cells; off the server thread. */
+    private static void run(EditJob job, AsyncEditSession session, ServerWorld world, Area area, int cells, int limit) {
+        BlockPos3i min = area.min, max = area.max;
+        if (area.shape != null) {
+            int count = 0;
+            for (int x = min.getX(); x <= max.getX(); x++) {
+                job.stopIfCancelled();
+                for (int z = min.getZ(); z <= max.getZ(); z++) {
+                    for (int y = min.getY(); y <= max.getY(); y++) if (area.has(BlockPos3i.of(x, y, z))) count++;
+                }
+            }
+            cells = count;
+            if (cells > limit) {
+                job.refused(BuildPaliCoreFabricMod.msg("msg.limit.blocks", "blocks", String.valueOf(cells), "max", String.valueOf(limit)));
+                return;
+            }
+        }
+        job.expect(cells);
         Map<BlockState, Block> blocks = new HashMap<>();
         for (int cx = min.getX() >> 4; cx <= max.getX() >> 4; cx++) {
             for (int cz = min.getZ() >> 4; cz <= max.getZ() >> 4; cz++) {
-                ProtoChunk proto = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.NO_UPGRADE_DATA, world, biomes, null);
-                await(world, generator.populateBiomes(noise, Blender.getNoBlending(), structures, proto));
-                await(world, generator.populateNoise(Blender.getNoBlending(), noise, structures, proto));
-                if (generator instanceof NoiseChunkGenerator noiseGen) {
-                    noiseGen.buildSurface(proto, new HeightContext(noiseGen, world), noise, structures,
-                            world.getBiomeAccess(), biomes, Blender.getNoBlending());
-                }
-                int x0 = Math.max(min.getX(), cx << 4), x1 = Math.min(max.getX(), (cx << 4) + 15);
-                int z0 = Math.max(min.getZ(), cz << 4), z1 = Math.min(max.getZ(), (cz << 4) + 15);
+                job.stopIfCancelled();
+                ProtoChunk made = generate(world, new ChunkPos(cx, cz));
                 BlockPos.Mutable at = new BlockPos.Mutable();
-                for (int x = x0; x <= x1; x++) {
-                    for (int z = z0; z <= z1; z++) {
-                        for (int y = minY; y <= maxY; y++) {
+                for (int x = Math.max(min.getX(), cx << 4); x <= Math.min(max.getX(), (cx << 4) + 15); x++) {
+                    for (int z = Math.max(min.getZ(), cz << 4); z <= Math.min(max.getZ(), (cz << 4) + 15); z++) {
+                        for (int y = min.getY(); y <= max.getY(); y++) {
                             BlockPos3i pos = BlockPos3i.of(x, y, z);
-                            if (shape != null && !shape.contains(pos)) continue;
-                            BlockState state = proto.getBlockState(at.set(x, y, z));
-                            writes.put(pos, blocks.computeIfAbsent(state, s -> new FabricBlockImpl(
+                            if (!area.has(pos)) continue;
+                            session.setBlock(pos, blocks.computeIfAbsent(made.getBlockState(at.set(x, y, z)), s -> new FabricBlockImpl(
                                     Registries.BLOCK.getId(s.getBlock()).toString(), FabricBlockStates.propertiesOf(s))));
                         }
                     }
                 }
             }
         }
-
-        if (!SessionEditRunner.allows(player, writes.size())) return REFUSED;
-        SessionEditRunner.apply(player, session -> writes.forEach(session::setBlock));
-        return writes.size();
+        int written = cells;
+        session.commit().whenComplete((r, e) -> {
+            if (e != null) job.failed(e);
+            else job.done(written, BuildPaliCoreFabricMod.msg("msg.count.result", "count", String.valueOf(written)));
+        });
     }
 
     /**
-     * Waits for a generation step without blocking the server thread. The step runs on a worker, and noise asks the
-     * world for the structure starts around the chunk (StructureWeightSampler -> World.getChunk); from a worker that
-     * request is queued back to the server thread, so a plain join() here deadlocked the server whenever those chunks
-     * weren't loaded yet (a regen out in fresh terrain). Runs the chunk manager's queued tasks meanwhile, the way
-     * vanilla's own main-thread getChunk waits.
+     * One chunk as the world's generator makes it. It waits, so never on the server thread: noise asks the world for the
+     * structure starts around the chunk, and the surface for the biomes beside it; both are answered by the server
+     * thread, which has to be free for that. The surface is made there, one chunk at a time between its other work, as
+     * it reads the world block by block.
      */
-    private static <T> T await(ServerWorld world, CompletableFuture<T> step) {
-        if (world.getServer().isOnThread()) {
-            while (!step.isDone()) {
-                if (!world.getChunkManager().executeQueuedTasks()) LockSupport.parkNanos(100_000L);
-            }
+    private static ProtoChunk generate(ServerWorld world, ChunkPos at) {
+        ChunkGenerator generator = world.getChunkManager().getChunkGenerator();
+        NoiseConfig noise = world.getChunkManager().getNoiseConfig();
+        Registry<Biome> biomes = world.getRegistryManager().get(RegistryKeys.BIOME);
+        StructureAccessor structures = world.getStructureAccessor();
+        ProtoChunk chunk = new ProtoChunk(at, UpgradeData.NO_UPGRADE_DATA, world, biomes, null);
+        generator.populateBiomes(noise, Blender.getNoBlending(), structures, chunk).join();
+        generator.populateNoise(Blender.getNoBlending(), noise, structures, chunk).join();
+        if (generator instanceof NoiseChunkGenerator noiseGen) {
+            world.getServer().submit(() -> noiseGen.buildSurface(chunk, new HeightContext(noiseGen, world), noise, structures,
+                world.getBiomeAccess(), biomes, Blender.getNoBlending())).join();
         }
-        return step.join();
+        return chunk;
     }
 }

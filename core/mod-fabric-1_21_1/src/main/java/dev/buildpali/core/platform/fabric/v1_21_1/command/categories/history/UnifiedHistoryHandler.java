@@ -5,7 +5,6 @@ import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.BasicClipboardActionHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.ToolHistoryService;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionHistoryService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService;
 import java.util.Locale;
 import java.util.function.IntSupplier;
@@ -36,26 +35,10 @@ public final class UnifiedHistoryHandler {
         if (times < 1) return 0;
 
         switch (type.toLowerCase(Locale.ROOT)) {
-            case "auto": {
-                // an edit still running or waiting is the latest thing done, though its history isn't written until it
-                // ends: "edit set" then "history undo" at once undid the selection before it, and left the edit. The
-                // block undo waits in the job queue behind it.
-                var queue = PlayerWorkQueue.get(playerId);
-                if (queue != null && (queue.getActiveCount() > 0 || queue.getQueuedCount() > 0)) return undoBlock(ctx, times);
-                // Smart detection: try in order: sel, block
-                UnifiedHistoryService.HistoryEntry.Type lastType = UnifiedHistoryService.getUndoType(playerId);
-                if (lastType == UnifiedHistoryService.HistoryEntry.Type.SELECTION_CHANGE) {
-                    return SelectionHistoryHandler.undoSelection(ctx, playerId, player);
-                } else if (lastType == UnifiedHistoryService.HistoryEntry.Type.BLOCK_EDIT) {
-                    return undoBlock(ctx, times);
-                } else if (SelectionHistoryService.hasSelectionUndo(playerId)) {
-                    return SelectionHistoryHandler.undoSelection(ctx, playerId, player);
-                } else {
-                    return undoBlock(ctx, times);
-                }
-            }
+            case "auto":
+                return step(ctx, player, times, false);
             case "selection":
-                return repeat(times, () -> SelectionHistoryHandler.undoSelection(ctx, playerId, player));
+                return repeat(times, () -> SelectionHistoryHandler.moveSelection(player, false));
             case "clipboard":
                 return BasicClipboardActionHandler.inTurn(ctx, c -> repeat(times, () -> BasicClipboardActionHandler.executeHistoryUndo(ctx)));
             case "tool":
@@ -64,8 +47,8 @@ public final class UnifiedHistoryHandler {
                 return undoBlock(ctx, times);
             case "all": {
                 int result = 0;
-                if (SelectionHistoryService.hasSelectionUndo(playerId)) {
-                    result = SelectionHistoryHandler.undoSelection(ctx, playerId, player);
+                if (UnifiedHistoryService.selectionChanges(playerId, false) > 0) {
+                    result = SelectionHistoryHandler.moveSelection(player, false);
                     if (result > 0 && times > 1) {
                         undoBlock(ctx, times - 1);
                     }
@@ -95,27 +78,10 @@ public final class UnifiedHistoryHandler {
         if (times < 1) return 0;
 
         switch (type.toLowerCase(Locale.ROOT)) {
-            case "auto": {
-                // a block undo still running or waiting is what was undone last (see executeUnified)
-                var queue = PlayerWorkQueue.get(playerId);
-                if (queue != null && (queue.getActiveCount() > 0 || queue.getQueuedCount() > 0)) return redoBlock(ctx, times);
-                // Redo what was undone last — the top of the *redo* stack.
-                UnifiedHistoryService.HistoryEntry.Type lastType = UnifiedHistoryService.getRedoType(playerId);
-                if (lastType != null) {
-                    if (lastType == UnifiedHistoryService.HistoryEntry.Type.SELECTION_CHANGE) {
-                        return SelectionHistoryHandler.redoSelection(ctx, playerId, player);
-                    } else if (lastType == UnifiedHistoryService.HistoryEntry.Type.BLOCK_EDIT) {
-                        return redoBlock(ctx, times);
-                    }
-                }
-                if (SelectionHistoryService.hasSelectionRedo(playerId)) {
-                    return SelectionHistoryHandler.redoSelection(ctx, playerId, player);
-                } else {
-                    return redoBlock(ctx, times);
-                }
-            }
+            case "auto":
+                return step(ctx, player, times, true);
             case "selection":
-                return repeat(times, () -> SelectionHistoryHandler.redoSelection(ctx, playerId, player));
+                return repeat(times, () -> SelectionHistoryHandler.moveSelection(player, true));
             case "clipboard":
                 return BasicClipboardActionHandler.inTurn(ctx, c -> repeat(times, () -> BasicClipboardActionHandler.executeHistoryRedo(ctx)));
             case "tool":
@@ -124,8 +90,8 @@ public final class UnifiedHistoryHandler {
                 return redoBlock(ctx, times);
             case "all": {
                 int result = 0;
-                if (SelectionHistoryService.hasSelectionRedo(playerId)) {
-                    result = SelectionHistoryHandler.redoSelection(ctx, playerId, player);
+                if (UnifiedHistoryService.selectionChanges(playerId, true) > 0) {
+                    result = SelectionHistoryHandler.moveSelection(player, true);
                     if (result > 0 && times > 1) {
                         redoBlock(ctx, times - 1);
                     }
@@ -149,16 +115,51 @@ public final class UnifiedHistoryHandler {
         return done > 0 ? 1 : 0;
     }
 
+    /**
+     * Takes the player's last {@code times} steps back ({@code redo}: does them again), newest first, be they edits or
+     * selection changes.
+     */
+    private static int step(CommandContext<ServerCommandSource> ctx, ServerPlayerEntity player, int times, boolean redo) {
+        String playerId = player.getUuidAsString();
+        int result = 0;
+        for (int left = times; left > 0; ) {
+            // an edit still running or waiting is the latest thing done, though its step isn't written until it ends
+            var queue = PlayerWorkQueue.get(playerId);
+            boolean toCome = queue != null && (redo ? queue.ahead().undone() : queue.ahead().edits()) > 0;
+            UnifiedHistoryService.Type next = toCome ? null : UnifiedHistoryService.next(playerId, redo);
+            if (next == UnifiedHistoryService.Type.SELECTION_CHANGE) {
+                result |= SelectionHistoryHandler.moveSelection(player, redo);
+                left--;
+                continue;
+            }
+            int edits = next == null ? left : Math.min(left, UnifiedHistoryService.editsInARow(playerId, redo));
+            result |= block(ctx, edits, redo);
+            left -= edits;
+        }
+        return result;
+    }
+
     public static int undoBlock(CommandContext<ServerCommandSource> ctx, int times) {
-        ServerPlayerEntity player = ctx.getSource().getPlayer();
-        if (player != null) UnifiedHistoryService.undoBlockEdits(player.getUuidAsString(), times);
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "undo " + times);
+        return block(ctx, times, false);
     }
 
     public static int redoBlock(CommandContext<ServerCommandSource> ctx, int times) {
+        return block(ctx, times, true);
+    }
+
+    private static int block(CommandContext<ServerCommandSource> ctx, int times, boolean redo) {
+        String command = (redo ? "redo " : "undo ") + times;
         ServerPlayerEntity player = ctx.getSource().getPlayer();
-        if (player != null) UnifiedHistoryService.redoBlockEdits(player.getUuidAsString(), times);
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "redo " + times);
+        if (player == null) return BuildPaliCoreFabricMod.executeShapeCommand(ctx, command);
+        String playerId = player.getUuidAsString();
+        var queue = PlayerWorkQueue.get(playerId);
+        boolean toCome = queue != null && (redo ? queue.ahead().undone() : queue.ahead().edits()) > 0;
+        if (toCome) {   // its step is there when this has had its turn
+            return BuildPaliCoreFabricMod.executeShapeCommand(ctx, command, () -> ctx.getSource().getServer().execute(
+                () -> UnifiedHistoryService.moveBlockEdits(playerId, times, redo)));
+        }
+        UnifiedHistoryService.moveBlockEdits(playerId, times, redo);
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, command);
     }
 
     public static int executeHistoryInfo(CommandContext<ServerCommandSource> ctx) {
@@ -169,8 +170,8 @@ public final class UnifiedHistoryHandler {
         }
         String playerId = player.getUuidAsString();
 
-        int selUndo = SelectionHistoryService.getUndoCount(playerId);
-        int selRedo = SelectionHistoryService.getRedoCount(playerId);
+        int selUndo = UnifiedHistoryService.selectionChanges(playerId, false);
+        int selRedo = UnifiedHistoryService.selectionChanges(playerId, true);
         int toolUndo = ToolHistoryService.getUndoCount(playerId);
         int toolRedo = ToolHistoryService.getRedoCount(playerId);
 
@@ -193,7 +194,7 @@ public final class UnifiedHistoryHandler {
         if (player == null) return 0;
         String playerId = player.getUuidAsString();
 
-        SelectionHistoryService.clearHistory(playerId);
+        UnifiedHistoryService.clear(playerId, UnifiedHistoryService.Type.SELECTION_CHANGE);
         ToolHistoryService.clearHistory(playerId);
         BuildPaliCoreFabricMod.executeShapeCommand(ctx, "clearhistory");
         ClipboardEngine.inTurn(player, () -> {

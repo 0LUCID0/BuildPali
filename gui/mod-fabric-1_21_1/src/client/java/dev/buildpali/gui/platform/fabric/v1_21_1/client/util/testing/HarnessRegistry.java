@@ -312,6 +312,7 @@ final class HarnessRegistry {
         "help.covers_every_command",
         "help.bare_equals_help",
         "history.undo_big_chunk_edit",
+        "history.undo_through_selection",
         "light.fast_matches_vanilla",
         "edit.section_fill",
         "edit.section_fill_undo",
