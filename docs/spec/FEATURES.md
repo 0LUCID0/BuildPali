@@ -305,5 +305,6 @@ AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱�
 | FAWE 오프라인 리전 파일 작업 | FAWE anvil | 되돌릴 수 없음 |
 | FAWE 기록 가져오기·웹 업로드 | FAWE history import, web download | 웹 서비스 없음 |
 | 제작자가 디자인한 건축물 | (BP) 구조 레시피(기둥·아치·나선 계단·성벽) | [제품 원칙](#제품-원칙-정함) 2. 모양은 도형·편집 명령을 조합해 사용자가 정합니다 |
-| FAWE 식 패턴·전체 복사 패턴 | `=expr`, `#fullcopy` | 블록 단위 패턴 구조 밖 |
+| FAWE 식 패턴 | `=expr` | 블록 단위 패턴 구조 밖 |
+| FAWE 전체 복사 패턴 | `#fullcopy` | 한 칸이 선택 밖까지 바꿔 되돌리기·작업 크기·보호 구역 검사와 맞지 않음. 클립보드 흩뿌리기 브러시가 대신함 |
 | 다른 로더·버전 | Forge, 1.21.1 밖 | [ROADMAP](../ROADMAP.md) 9번에서 다룸 |
