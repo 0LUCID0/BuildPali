@@ -251,7 +251,7 @@ final class HarnessRegistry {
         "tool.symmetry_turns_corner_back8", "tool.symmetry_turns_stairs5", "tool.symmetry_turns_ring_out_brush",
         "tool.symmetry_turns_ring_in_brush", "tool.symmetry_turns_sign8", "tool.symmetry_turns_sign5",
         "tool.symmetry_turns_log8", "tool.symmetry_turns_door8",
-        "tool.symmetry_rings", "tool.symmetry_panel",
+        "tool.symmetry_mirror_states", "tool.symmetry_rings", "tool.symmetry_panel",
         "capabilities.reach_replace_angel_tinker",
         "capabilities.force_place",
         "world.block_rules",
