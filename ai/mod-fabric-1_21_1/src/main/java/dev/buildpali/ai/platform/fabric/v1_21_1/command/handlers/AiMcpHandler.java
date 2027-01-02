@@ -27,6 +27,7 @@ import net.minecraft.util.Formatting;
 import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * {@code /bp ai mcp ...}: turning the local connection on, letting outside programs in with a key and a level, and
@@ -230,13 +231,17 @@ public final class AiMcpHandler {
         return withKeys(ctx, (svc, owner) -> {
             AccessKeys.Entry e = named(ctx, svc, owner);
             if (e == null) return 0;
-            int undone = svc.undo(e, times);
-            if (undone < 0) {
+            CompletableFuture<Integer> undo = svc.undo(e, times);
+            if (undo == null) {
                 ctx.getSource().sendError(Text.translatable("ai.mcp.undo.busy", e.program()));
                 return 0;
             }
-            ctx.getSource().sendFeedback(() -> Text.translatable("ai.mcp.undone", e.program(), String.valueOf(undone)), false);
-            return undone > 0 ? Command.SINGLE_SUCCESS : 0;
+            ServerCommandSource src = ctx.getSource();
+            undo.whenComplete((undone, failure) -> src.getServer().execute(() -> {
+                if (failure != null) src.sendError(AiErrorText.of(failure));
+                else src.sendFeedback(() -> Text.translatable("ai.mcp.undone", e.program(), String.valueOf(undone)), false);
+            }));
+            return Command.SINGLE_SUCCESS;
         });
     }
 

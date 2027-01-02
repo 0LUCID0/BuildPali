@@ -973,6 +973,7 @@ Regression tests for core logic history behavior.
 - `CrossSourceUndoTest.java` — Pins undo and redo across players editing the same cells: an undo takes back only its own edit, a redo is a new edit.
 - `EditSessionImplTest.java` — Pins that an edit session refuses changes before begin() and hands committed changes on to its change set.
 - `HistoryDimensionTest.java` — An undo goes to the world the edit was made in, and an edit whose saved history is broken is refused, not skipped.
+- `HistoryDuringUndoTest.java` — While a worker undoes a large edit the server thread can read that player's history and add to it without waiting, and nothing added is lost.
 - `HistoryServiceImplTest.java` — Pins per-player undo/redo stacks, compound groups undone as one step, and the data a selective job rollback reads.
 - `HistoryStorageModeTest.java` — Verifies MEMORY, HYBRID, and DISK history modes, async spillover, sphere culling, and file cleanup.
 - `KeptHistoryTest.java` — Undo over a restart: the steps come back, go only over blocks that are still theirs, and survive a stop at any moment with a world that was saved whole, not at all or in part.

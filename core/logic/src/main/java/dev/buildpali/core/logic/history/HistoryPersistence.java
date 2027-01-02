@@ -19,6 +19,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
@@ -45,6 +46,8 @@ final class HistoryPersistence {
     private volatile int maxInMemoryEntries;
     private volatile long maxInMemoryBytes;
     private volatile ExecutorService spillExecutor;
+    /** The lists are being written for the last time: none leaves it to one asked for later. */
+    private volatile boolean closing;
 
     HistoryPersistence(Map<String, SourceHistory> histories,
                        Object crossLock,
@@ -81,9 +84,10 @@ final class HistoryPersistence {
         this.maxInMemoryEntries = Math.max(1, maxInMemoryEntries);
         this.maxInMemoryBytes = Math.max(1024L, maxInMemoryBytes);
         for (SourceHistory h : histories.values()) {
-            synchronized (h.lock) {
+            h.change(() -> {
                 enforceStoragePolicy(h);
-            }
+                return false;
+            });
         }
     }
 
@@ -121,8 +125,12 @@ final class HistoryPersistence {
     }
 
     void close() {
-        for (SourceHistory h : histories.values()) saveListSoon(h);
+        synchronized (crossLock) {   // after an undo that runs: it moves its list's place and what others' steps give back
+            closing = true;
+            for (SourceHistory h : histories.values()) saveListSoon(h);
+        }
         shutdown();
+        closing = false;
         histories.clear();
         reach.clear();
         store = null;
@@ -130,7 +138,6 @@ final class HistoryPersistence {
 
     void shutdown() {
         ExecutorService exec = this.spillExecutor;
-        this.spillExecutor = null;
         if (exec != null) {
             exec.shutdown();
             try {
@@ -140,6 +147,8 @@ final class HistoryPersistence {
             } catch (InterruptedException ignored) {
                 Thread.currentThread().interrupt();
             }
+            // only now: a second writer beside this one could put an older list over a newer
+            this.spillExecutor = null;
         }
     }
 
@@ -350,7 +359,7 @@ final class HistoryPersistence {
                 synchronized (h.lock) {
                     if (histories.get(h.id) != h) return;   // cleared meanwhile
                     long now = System.currentTimeMillis();
-                    if (asked != h.listsAsked && now - h.listWrittenAt < 1000L) return;
+                    if (!closing && asked != h.listsAsked && now - h.listWrittenAt < 1000L) return;
                     h.listWrittenAt = now;
                     list.sourceId = h.id;
                     for (Node n : h.root.children) listSteps(n, 0L, list, befores);
@@ -399,16 +408,21 @@ final class HistoryPersistence {
     }
 
     private void onWriter(final Runnable work) {
-        getOrCreateSpillExecutor().execute(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    work.run();
-                } catch (RuntimeException e) {
-                    logger.error("Could not keep the undo history", e);
+        try {
+            getOrCreateSpillExecutor().execute(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        work.run();
+                    } catch (RuntimeException e) {
+                        logger.error("Could not keep the undo history", e);
+                    }
                 }
-            }
-        });
+            });
+        } catch (RejectedExecutionException closed) {
+            // the history closes and every list has been asked for already: an undo that just ended has nothing to add
+            logger.debug("A write came after the history was closed");
+        }
     }
 
     private ExecutorService getOrCreateSpillExecutor() {
