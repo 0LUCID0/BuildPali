@@ -38,7 +38,7 @@ public final class PatternBiomes {
                 return;
             }
             if (player == null) return;
-            var change = BiomeEdits.paintAt(player.getServerWorld(), playerId, biomes);
+            var change = BiomeEdits.paintAt(player.getServerWorld(), player, playerId, biomes);
             if (change == null) return;
             var history = CommandServices.getHistoryService();
             if (history != null) history.record(playerId, change);

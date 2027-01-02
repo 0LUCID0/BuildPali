@@ -1439,6 +1439,7 @@
   "msg.protection.no_foothold": "{prefix} §cThis place is protected: a glass block to stand on cannot be placed here.",
   "msg.protection.opac_unconnected": "{prefix} §eOpen Parties and Claims is installed, but its claims are not connected to BuildPali: edits do not skip them. Until they are, give building permissions only to people you trust.",
   "msg.protection.skipped_blocks": "{prefix} §eSkipped {count} block(s) in protected land.",
+  "msg.biome.protected": "{prefix} §eLeft {count} biome cell(s) as they were: they reach into protected land.",
   "msg.protection.skipped_entities": "{prefix} §eLeft {count} entity(ies) on protected land alone.",
   "msg.protection.turned_off": "{prefix} §eLand protection is turned off in BuildPali although a protection mod is installed: edits do not skip its claims. Turn it on with /bp system configuration landProtection true",
   "msg.remove.complete": "{prefix} §aRemoved §f{count}§a {type}",

@@ -1439,6 +1439,7 @@
   "msg.protection.no_foothold": "{prefix} §c남의 땅이라 딛고 설 유리 블록을 놓을 수 없습니다.",
   "msg.protection.opac_unconnected": "{prefix} §eOpen Parties and Claims가 있지만 BuildPali와 연결되어 있지 않아, 편집이 그 모드가 지키는 땅을 건너뛰지 않습니다. 연결될 때까지 건축 권한은 믿는 사람에게만 주세요.",
   "msg.protection.skipped_blocks": "{prefix} §e남의 땅이라 {count}개 블록을 건너뜀",
+  "msg.biome.protected": "{prefix} §e남의 땅에 걸쳐 바이옴 칸 {count}개를 그대로 둠",
   "msg.protection.skipped_entities": "{prefix} §e남의 땅이라 엔티티 {count}개를 건너뜀",
   "msg.protection.turned_off": "{prefix} §e땅 보호 모드가 있는데 BuildPali의 땅 보호가 꺼져 있어, 편집이 남의 땅을 건너뛰지 않습니다. 켜기: /bp system configuration landProtection true",
   "msg.remove.complete": "{prefix} §a{type} §f{count}§a개를 제거했습니다",

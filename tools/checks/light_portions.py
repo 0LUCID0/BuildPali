@@ -157,7 +157,7 @@ def wide_light(args):
         base.check("wide.light_" + step.replace(" ", "_"), not differ, f"{len(differ)} of {len(one[step])} squares differ: {differ[:8]}")
         if step.startswith("history undo"):
             base.check("wide.back_" + step.replace(" ", "_"), usual[step] == usual["start"])
-    base.check("wide.floor_changes_light", one["start"] != one["edit set stone_bricks 1"])
+    base.check("wide.floor_changes_light", one["start"] != one[args.command + " 1"])
 
 
 def wide_run(args, portion, heap, read=False):
@@ -166,21 +166,26 @@ def wide_run(args, portion, heap, read=False):
     with open(os.path.join(args.work_dir, "server.properties"), "a", encoding="utf-8") as f:
         # A village's people change its light while the steps run.
         f.write("generate-structures=false\n")
+        if args.void:
+            f.write('generator-settings={"layers"\\:[],"biome"\\:"minecraft\\:the_void"}\n')
     s = start(args, portion, heap)
     try:
         land(s, 1440)
         p = s.player("Alice", op=True)
         result = {"start": tiles(s)} if read else {}
         for k in range(args.times):
-            for box, command in (((70, 100, 6), (70 + args.width - 1, 100, 1254)), "edit set stone_bricks"), (None, "history undo"):
+            for box, command in (((70, args.y, 6), (70 + args.width - 1, args.y, 1254)), args.command), (None, "history undo"):
                 if box:
                     base.select(p, *box)
                 before, began = len(p.messages()), time.time()
                 p.bp(command)
                 answered = longest_wait(s, lambda: len(p.messages()) > before and "block" in str(p.messages()[before:]), 120)
                 lit = longest_wait(s, lambda: '"idle":true' in s.rc.cmd("bpbench idle") or "OutOfMemory" in s.text(), 300)
-                dead = "OutOfMemory" in s.text()
-                print(f"{command} {k + 1}: longest wait {max(answered, lit)} ms, light after {time.time() - began:.1f} s", flush=True)
+                dead = "OutOfMemory" in s.text() or '"idle":true' not in s.rc.cmd("bpbench idle")
+                said = re.sub("§.", "", " ".join(str(m) for _, m in p.messages()[before:]))
+                if "Error" in said or "blocks in" not in said.replace(" a ", " "):
+                    sys.exit(f"{command} changed nothing: {said}")
+                print(f"{command} {k + 1}: longest wait {max(answered, lit)} ms, light after {time.time() - began:.1f} s{' (not finished)' if dead else ''}; {said[-90:]}", flush=True)
                 if dead:
                     break
                 if read:
@@ -205,6 +210,9 @@ def main():
     p.add_argument("--width", type=int, default=1300)
     p.add_argument("--times", type=int, default=4)
     p.add_argument("--portion", type=int, default=0, help="cells of one portion for the wide floor; 0: as shipped")
+    p.add_argument("--y", type=int, default=100, help="height of the wide floor")
+    p.add_argument("--command", default="edit set stone_bricks", help="what makes the wide floor, e.g. one with holes")
+    p.add_argument("--void", action="store_true", help="a world without any block for the wide floor")
     p.add_argument("--pass-heap", default="10g", help="memory for wide_light, whose single pass does not fit in 4 GB")
     p.add_argument("--accept-eula", action="store_true")
     args = p.parse_args()

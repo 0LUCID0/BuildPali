@@ -46,7 +46,7 @@ class EditorOpCommandTest {
         {"clentaminate", "carrots:grown", "crops", "", 80, 3, AT}, {"clentaminate", "", "clear", "", 100, 2, AT},
         {"text", "Hi \"there\"", "floor:east:suit", "stone_bricks", 2, 3, AT}, {"state_flip", "", "half", "", 1, 1, AT},
         {"sign_text", "one\ntwo words\n\nfour", "", "", 1, 1, AT}, {"sign_text", "", "", "", 1, 1, AT},
-        {"symmetry", "", "xzr4", "", 1, 1, AT}, {"symmetry", "", "", "", 1, 1, AT},
+        {"symmetry", "", "xzr4", "", 1, 1, AT}, {"symmetry", "", "r12", "", 1, 1, AT}, {"symmetry", "", "", "", 1, 1, AT},
     };
 
     private static String line(String op, String block, String dir, String mask, int amount) {

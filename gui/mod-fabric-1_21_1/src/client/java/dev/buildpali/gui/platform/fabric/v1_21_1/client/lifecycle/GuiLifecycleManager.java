@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.lifecycle;
 
+import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGizmoStyleManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionOverlapPolicyManager;
@@ -62,8 +63,8 @@ public class GuiLifecycleManager {
                 editorState.mirrorX = config.settings.mirrorX;
                 editorState.mirrorY = config.settings.mirrorY;
                 editorState.mirrorZ = config.settings.mirrorZ;
-                // restored axes mean nothing until the server hears them
-                MirrorModeManager.sync();
+                // restored axes mean nothing until the server hears them; not a command the player gave
+                GuiEditorPackets.unrecorded(MirrorModeManager::sync);
                 editorState.overlapResolutionPolicy =
                         SelectionOverlapPolicyManager.normalize(config.settings.overlapResolutionPolicy);
                 leftSidebarCollapsed = config.settings.leftSidebarCollapsed;

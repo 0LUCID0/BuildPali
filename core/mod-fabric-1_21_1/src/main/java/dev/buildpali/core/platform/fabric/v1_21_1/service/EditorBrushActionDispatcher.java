@@ -1,5 +1,23 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
+import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
+import net.minecraft.util.math.Direction;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.block.StairsBlock;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import java.util.Set;
+import java.util.IdentityHashMap;
+import java.util.HashSet;
+import java.util.HashMap;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.SliceTurn;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.MinecraftStateTransformer;
+import dev.buildpali.api.world.Block;
+import java.util.WeakHashMap;
+import java.util.LinkedHashMap;
+import java.util.Collections;
 import dev.buildpali.core.logic.edit.terrain.TerrainScatter;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.LastToolEdit;
 import dev.buildpali.core.logic.edit.ImagePalette;
@@ -186,10 +204,17 @@ public final class EditorBrushActionDispatcher {
             if (mask == null && "replace".equals(p.brushType())) mask = "notair()";
             brush.setMask(mask);
             mgr.bindBrush(player.getUuidAsString(), BrushCommandExecutor.GUI_BRUSH_ITEM, brush);
+            MADE_FROM.put(brush, new Turns(p, new HashMap<>()));
         }
     }
 
     static BrushTool makeBrush(ServerPlayerEntity player, EditorActionPayload p) {
+        return makeBrush(player, p, SliceTurn.NONE);
+    }
+
+    /** The brush {@code p} asks for; the blocks its pattern names are turned by {@code turn}. */
+    private static BrushTool makeBrush(ServerPlayerEntity player, EditorActionPayload p, SliceTurn turn) {
+        PatternParser.BlockResolver blocks = turned(turn);
         int r = Math.clamp(p.radius(), 0, EditLimits.of(player).maxBrushRadius());   // the server's brush limit (config)
         int amt = Math.clamp(p.amount(), 1, 32);
         String block = p.block() == null || p.block().isBlank() ? "stone" : p.block();
@@ -199,15 +224,15 @@ public final class EditorBrushActionDispatcher {
             case "raise"   -> new RaiseBrush(r, amt);
             case "lower"   -> new RaiseBrush(r, -amt);
             case "flatten" -> new FlattenBrush(r, amt);
-            case "paint"   -> new PaintBrush(r, new FabricBlockImpl(block));
+            case "paint"   -> new PaintBrush(r, named(block, turn));
             case "scatter"  -> {   // ground|all : edge : pattern
                 String[] sp = block.split(":", 3);
                 TerrainScatter.Cells cells = TerrainScatter.Cells.of(sp[0]);
                 if (cells == null || sp.length < 3 || !sp[1].matches("\\d{1,4}")) yield null;
-                yield new ScatterBrush(r, new FabricBlockImpl(sp[2]), Math.clamp(p.amount(), 1, 100) / 100.0, cells, Integer.parseInt(sp[1]));
+                yield new ScatterBrush(r, named(sp[2], turn), Math.clamp(p.amount(), 1, 100) / 100.0, cells, Integer.parseInt(sp[1]));
             }
-            case "fill"     -> new FillBrush(r, new FabricBlockImpl(block), Math.clamp(p.amount(), 1, 32));
-            case "cyl"      -> new CylinderBrush(r, Math.clamp(p.amount(), 1, 64), new FabricBlockImpl(block), false);
+            case "fill"     -> new FillBrush(r, named(block, turn), Math.clamp(p.amount(), 1, 32));
+            case "cyl"      -> new CylinderBrush(r, Math.clamp(p.amount(), 1, 64), named(block, turn), false);
             case "snow"     -> {   // a layer of snow on what is open to the sky (it had no snow block: it placed nothing)
                 SnowBrush b = new SnowBrush(r);
                 b.setMaterial(new FabricBlockImpl("minecraft:snow"));
@@ -220,7 +245,7 @@ public final class EditorBrushActionDispatcher {
                 b.setHeight(amt);
                 yield b;
             }
-            case "layer"    -> new LayerBrush(r, new FabricBlockImpl(block));
+            case "layer"    -> new LayerBrush(r, named(block, turn));
             case "blend" -> new BlendBrush(r);
             case "weld" -> new WeldBrush(r);
             case "melt" -> new MeltBrush(r);
@@ -230,7 +255,7 @@ public final class EditorBrushActionDispatcher {
             case "stencil" -> {
                 String[] sp = block.split("\\|");
                 try {
-                    yield new StencilBrush(r, PatternParser.parsePerCell(sp[0].trim(), ShapeBlockResolver::resolveBlock),
+                    yield new StencilBrush(r, PatternParser.parsePerCell(sp[0].trim(), blocks),
                         sp.length > 1 ? sp[1].trim() : "", Heightmaps.load(sp.length > 1 ? sp[1].trim() : ""),
                         sp.length > 2 && "white".equalsIgnoreCase(sp[2].trim()));
                 } catch (Exception e) {
@@ -239,14 +264,14 @@ public final class EditorBrushActionDispatcher {
             }
             case "surface" -> {
                 try {
-                    yield new SurfaceBrush(r, PatternParser.parsePerCell(block, ShapeBlockResolver::resolveBlock));
+                    yield new SurfaceBrush(r, PatternParser.parsePerCell(block, blocks));
                 } catch (Exception e) {
                     yield null;
                 }
             }
             case "catenary" -> {
                 try {
-                    yield new CatenaryBrush(PatternParser.parsePerCell(block, ShapeBlockResolver::resolveBlock),
+                    yield new CatenaryBrush(PatternParser.parsePerCell(block, blocks),
                         Math.clamp(p.amount(), 100, 1000) / 100.0, r - 1, false, false);
                 } catch (Exception e) {
                     yield null;
@@ -254,7 +279,7 @@ public final class EditorBrushActionDispatcher {
             }
             case "shatter" -> {
                 try {
-                    yield new ShatterBrush(r, PatternParser.parsePerCell(block, ShapeBlockResolver::resolveBlock),
+                    yield new ShatterBrush(r, PatternParser.parsePerCell(block, blocks),
                         Math.clamp(p.amount(), 2, 64));
                 } catch (Exception e) {
                     yield null;
@@ -273,7 +298,7 @@ public final class EditorBrushActionDispatcher {
             case "sweep" -> new SweepBrush(-1);
             case "surfacespline" -> {
                 try {
-                    yield new SurfaceSplineBrush(PatternParser.parsePerCell(block, ShapeBlockResolver::resolveBlock),
+                    yield new SurfaceSplineBrush(PatternParser.parsePerCell(block, blocks),
                         r - 1, 0.5);
                 } catch (Exception e) {
                     yield null;
@@ -282,7 +307,7 @@ public final class EditorBrushActionDispatcher {
             case "structure" -> new StructureBrush(r, p.block());
             case "recursive" -> {
                 try {
-                    yield new RecursiveBrush(r, PatternParser.parsePerCell(block, ShapeBlockResolver::resolveBlock));
+                    yield new RecursiveBrush(r, PatternParser.parsePerCell(block, blocks));
                 } catch (Exception e) {
                     yield null;
                 }
@@ -320,7 +345,7 @@ public final class EditorBrushActionDispatcher {
                 r, p.block() == null || p.block().isBlank() ? "minecraft:oak" : p.block(), Math.clamp(p.amount(), 1, 100));
             case "draw" -> {
                 try {
-                    yield new DrawBrush(r, PatternParser.parsePerCell(block, ShapeBlockResolver::resolveBlock));
+                    yield new DrawBrush(r, PatternParser.parsePerCell(block, blocks));
                 } catch (Exception e) {
                     yield null;
                 }
@@ -332,20 +357,50 @@ public final class EditorBrushActionDispatcher {
                 if (ScriptBrush.check(expr) != null) yield null;
                 try {
                     yield new ScriptBrush(r,
-                        PatternParser.parsePerCell(pat.isEmpty() ? "stone" : pat, ShapeBlockResolver::resolveBlock), expr);
+                        PatternParser.parsePerCell(pat.isEmpty() ? "stone" : pat, blocks), expr);
                 } catch (Exception e) {
                     yield null;
                 }
             }
             case "pattern", "sphere" -> {
                 try {
-                    yield new SphereBrush(r, PatternParser.parsePerCell(block, ShapeBlockResolver::resolveBlock), false);
+                    yield new SphereBrush(r, PatternParser.parsePerCell(block, blocks), false);
                 } catch (Exception e) {
-                    yield new SphereBrush(r, new FabricBlockImpl(block), false);
+                    yield new SphereBrush(r, named(block, turn), false);
                 }
             }
-            default -> new SphereBrush(r, new FabricBlockImpl(block), false);
+            default -> new SphereBrush(r, named(block, turn), false);
         };
+    }
+
+    /** The blocks a pattern names, turned by {@code turn}. What a pattern reads from the world is left as it stands. */
+    private static PatternParser.BlockResolver turned(SliceTurn turn) {
+        return name -> turn == SliceTurn.NONE ? ShapeBlockResolver.resolveBlock(name)
+            : MinecraftStateTransformer.change(ShapeBlockResolver.resolveBlock(name), turn::turn);
+    }
+
+    /** The one block of a brush that takes no pattern. */
+    private static Block named(String block, SliceTurn turn) {
+        if (turn == SliceTurn.NONE) return new FabricBlockImpl(block);
+        try {
+            return turned(turn).resolve(block);
+        } catch (IllegalArgumentException e) {
+            return new FabricBlockImpl(block);
+        }
+    }
+
+    /** What a brush was made from, and the same brush with its blocks turned, for the slices of a symmetry. */
+    private record Turns(EditorActionPayload from, Map<SliceTurn, BrushTool> made) {}
+
+    private static final Map<BrushTool, Turns> MADE_FROM = Collections.synchronizedMap(new WeakHashMap<>());
+
+    private static BrushTool turned(ServerPlayerEntity player, BrushTool brush, SliceTurn turn) {
+        Turns turns = turn == SliceTurn.NONE ? null : MADE_FROM.get(brush);
+        if (turns == null) return brush;
+        BrushTool same = turns.made().computeIfAbsent(turn, t -> makeBrush(player, turns.from(), t));
+        if (same == null) return brush;
+        same.setMask(brush.getMask());
+        return same;
     }
 
     static void applyBrush(ServerPlayerEntity player, EditorActionPayload p) {
@@ -355,9 +410,37 @@ public final class EditorBrushActionDispatcher {
         BrushTool brush = mgr.getPlayerBrush(playerId, BrushCommandExecutor.GUI_BRUSH_ITEM);
         if (brush == null) return;
         BlockPos c = p.center() != null ? p.center() : BlockPos.ORIGIN;
-        for (SymmetryState.Center at : SymmetryState.centers(player.getUuid(), BlockPos3i.of(c.getX(), c.getY(), c.getZ()))) {
-            BrushApplyExecutor.applyAt(player, brush, at.pos(), p.mask());
+        List<SymmetryState.Center> centers = SymmetryState.centers(player.getUuid(), BlockPos3i.of(c.getX(), c.getY(), c.getZ()));
+        boolean anyDiagonal = centers.stream().anyMatch(at -> at.turn().diagonal());
+        Set<BlockPos> corners = EditorStrokeSession.corners(player), near = new HashSet<>();
+        for (SymmetryState.Center at : centers) {
+            BrushTool turned = turned(player, brush, at.turn());
+            boolean diagonal = turned != brush && at.turn().diagonal();
+            BrushApplyExecutor.applyAt(player, turned, at.pos(), p.mask(), !anyDiagonal ? null : (pos, block) -> {
+                BlockPos where = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
+                corners.remove(where);
+                BlockState state = FabricWorldAccess.stateOf(block, pos);
+                if (!(state.getBlock() instanceof StairsBlock)) return;
+                if (diagonal && SliceTurn.isCorner(state)) corners.add(where);
+                near.add(where);
+            });
         }
+        if (anyDiagonal) SessionEditRunner.click(() -> SessionEditRunner.apply(player, session -> settle(session, player.getServerWorld(), corners, near)));
+    }
+
+    /** Gives those of {@code corners} that are at or beside {@code near} the shape the stairs beside them call for, once all stairs are there. */
+    private static void settle(AsyncEditSession session, ServerWorld world, Set<BlockPos> corners, Set<BlockPos> near) {
+        for (BlockPos pos : corners) {
+            if (!near.contains(pos) && Direction.Type.HORIZONTAL.stream().noneMatch(side -> near.contains(pos.offset(side)))) continue;
+            BlockState is = world.getBlockState(pos);
+            if (!SliceTurn.isCorner(is)) continue;
+            BlockState now = SliceTurn.beside(is, pos, world::getBlockState);
+            if (now != is) session.setBlock(BlockPos3i.of(pos.getX(), pos.getY(), pos.getZ()), blockOf(now));
+        }
+    }
+
+    private static Block blockOf(BlockState state) {
+        return ShapeBlockResolver.resolveBlock(FabricBlockStates.toStateString(state));
     }
 
     static void applyShape(ServerPlayerEntity player, EditorActionPayload p) {
@@ -367,20 +450,51 @@ public final class EditorBrushActionDispatcher {
         String shapeType = p.brushType() == null ? "sphere" : p.brushType();
 
         // the same shapes the client's ghost previews (EditorShapes: one place for both)
-        List<Shape> shapes = new ArrayList<>();
-        for (SymmetryState.Center at : SymmetryState.centers(player.getUuid(), pos)) {
-            shapes.add(EditorShapes.at(shapeType, Math.clamp(p.radius(), 1, EditLimits.of(player).maxShapeRadius()), p.amount(), at.pos(), at.flippedY()));
-        }
-
-        Pattern pattern;
+        Map<Shape, Pattern> shapes = new LinkedHashMap<>();
+        Map<SliceTurn, Pattern> patterns = new HashMap<>();
         try {
-            pattern = PatternParser.parse(block, ShapeBlockResolver::resolveBlock);
+            for (SymmetryState.Center at : SymmetryState.centers(player.getUuid(), pos)) {
+                shapes.put(EditorShapes.at(shapeType, Math.clamp(p.radius(), 1, EditLimits.of(player).maxShapeRadius()), p.amount(), at.pos(), at.flippedY()),
+                    patterns.computeIfAbsent(at.turn(), turn -> PatternParser.parse(block, turned(turn))));
+            }
         } catch (IllegalArgumentException e) {
             return;
         }
-        final Pattern fp = pattern;
+        Set<Pattern> diagonals = Collections.newSetFromMap(new IdentityHashMap<>());
+        patterns.forEach((turn, pattern) -> {
+            if (turn.diagonal()) diagonals.add(pattern);
+        });
+        boolean anyDiagonal = !diagonals.isEmpty() && block.contains("stairs");
         SessionEditRunner.click(() -> SessionEditRunner.apply(player, session -> {
-            for (Shape shape : shapes) shape.generatePositions().forEach(sp -> session.setBlockWithPattern(sp, fp));
+            if (!anyDiagonal) {
+                shapes.forEach((shape, pattern) -> shape.generatePositions().forEach(sp -> session.setBlockWithPattern(sp, pattern)));
+                return;
+            }
+            // stairs of the slices between two quarter turns take their shape from the stairs beside them: those of this edit, or the world's
+            Map<BlockPos, BlockState> stairs = new HashMap<>();
+            Set<BlockPos> written = new HashSet<>(), corners = new HashSet<>();
+            shapes.forEach((shape, pattern) -> shape.generatePositions().forEach(sp -> {
+                Block b = session.patternBlock(sp, pattern);
+                if (b == null) {   // what is there stays, or the pattern needs every cell first
+                    session.setBlockWithPattern(sp, pattern);
+                    return;
+                }
+                session.setBlock(sp, b);
+                BlockPos where = new BlockPos(sp.getX(), sp.getY(), sp.getZ());
+                BlockState state = FabricWorldAccess.stateOf(b, sp);
+                written.add(where);
+                corners.remove(where);
+                stairs.remove(where);
+                if (!(state.getBlock() instanceof StairsBlock)) return;
+                stairs.put(where, state);
+                if (diagonals.contains(pattern) && SliceTurn.isCorner(state)) corners.add(where);
+            }));
+            ServerWorld world = player.getServerWorld();
+            for (BlockPos at : corners) {
+                BlockState is = stairs.get(at), now = SliceTurn.beside(is, at, near -> written.contains(near)
+                    ? stairs.getOrDefault(near, Blocks.AIR.getDefaultState()) : world.getBlockState(near));
+                if (now != is) session.setBlock(BlockPos3i.of(at.getX(), at.getY(), at.getZ()), blockOf(now));
+            }
         }));
     }
 }

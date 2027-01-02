@@ -1499,6 +1499,7 @@ Hooks game events and rendering for editor behavior.
 - `ScrollSlotMixin.java` — FastAsyncWorldEdit's /scroll: the mouse wheel reaches the server only as a hotbar change.
 - `ServerChunkLoadingManagerCameraMixin.java` — The chunks a player is sent, and their chunk tickets, centred on their editor camera while it is away from them (EditorCameraChunks): where the player's position is read to place them, the camera's is given instead.
 - `SkyLightProviderAccess.java` — Lets the light thread write sky cells below a new roof or a reopened sky and queue Vanilla's own decrease or increase (see SkyShadowPrezero, SkyOpenFill).
+- `StairsBlockInvoker.java` — The game's own rule for the shape stairs take from the stairs beside them, for the slices of a symmetry.
 - `TrampleFarmlandRuleMixin.java` — With buildpaliDoTrampleFarmland off, nothing tramples farmland.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/network
@@ -1684,6 +1685,7 @@ Reads and writes world blocks and their states.
 - `FabricBlockStates.java` — Converts between Minecraft block states and the API's id + name→value property maps — the one place both directions live.
 - `MinecraftStateTransformer.java` — Rotates and mirrors block states with Minecraft's own per-block rules (BlockState#rotate, BlockState#mirror) — the same ones structure blocks use.
 - `OverlayStructureWorld.java` — A world for vanilla features and structures to generate into without touching the real one: reads see the real world under whatever was written, and every write stays in this overlay.
+- `SliceTurn.java` — How a block turns with its slice of a symmetry, as far as it has directions for it; the edit and its ghost both ask here.
 
 ## core/mod-fabric-1_21_1/src/main/resources
 
@@ -1798,6 +1800,7 @@ Checks live-world edit services and wand settings.
 - `EditorApplyPaceTest.java` — How many brush applies the server takes from one editor: a stroke's last dab always, a flood never.
 - `EditorOpCommandTest.java` — Checks that every /bp line the GUI editor's operation buttons send parses in the live command tree, so a GUI action meets the same type, range and permission checks as the command typed in chat.
 - `PacketActionNodesTest.java` — The actions inside the editor's and the wand's packets: each names its permission node, and unknown ones do nothing.
+- `SymmetryStateTest.java` — SymmetryState: where a dab is repeated, for any number of slices and with mirrors.
 - `UtilEditEngineTest.java` — Verifies non-air filters, exact IDs, alternatives and rejection of the obsolete star selector.
 - `WandItemsTest.java` — Checks identifier normalization, air/invalid fallbacks, and wand/nav-wand item configuration properties.
 

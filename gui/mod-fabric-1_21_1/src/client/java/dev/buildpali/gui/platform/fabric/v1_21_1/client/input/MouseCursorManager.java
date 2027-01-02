@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
 import net.minecraft.client.MinecraftClient;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * 마우스 커서 관리
@@ -17,9 +18,7 @@ public class MouseCursorManager {
             return;
         }
 
-        long window = client.getWindow().getHandle();
-        org.lwjgl.glfw.GLFW.glfwSetInputMode(window, org.lwjgl.glfw.GLFW.GLFW_CURSOR,
-                                            org.lwjgl.glfw.GLFW.GLFW_CURSOR_DISABLED);
+        setCursorMode(client, GLFW.GLFW_CURSOR_DISABLED);
         stateManager.isMouseLocked = true;
     }
 
@@ -31,10 +30,14 @@ public class MouseCursorManager {
             return;
         }
 
-        long window = client.getWindow().getHandle();
-        org.lwjgl.glfw.GLFW.glfwSetInputMode(window, org.lwjgl.glfw.GLFW.GLFW_CURSOR,
-                                            org.lwjgl.glfw.GLFW.GLFW_CURSOR_NORMAL);
+        setCursorMode(client, GLFW.GLFW_CURSOR_NORMAL);
         stateManager.isMouseLocked = false;
+    }
+
+    private static void setCursorMode(MinecraftClient client, int mode) {
+        if (!InputGate.blocksCursorChanges()) {
+            GLFW.glfwSetInputMode(client.getWindow().getHandle(), GLFW.GLFW_CURSOR, mode);
+        }
     }
 }
 

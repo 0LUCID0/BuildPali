@@ -7,7 +7,6 @@ import dev.buildpali.core.logic.clipboard.ClipboardImpl;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.BiomeEdits;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 
@@ -41,12 +40,11 @@ final class ClipboardBiomes {
         return p -> cells.get(BlockPos3i.of((min.getX() + p.getX()) >> 2, (min.getY() + p.getY()) >> 2, (min.getZ() + p.getZ()) >> 2));
     }
 
-    /** Paints them where {@code clipboard} went, as a step of the player's history; not where their land protection forbids. */
+    /** Paints them where {@code clipboard} went, as a step of the player's history; {@link BiomeEdits} leaves protected land. */
     static void paste(ServerPlayerEntity player, Clipboard clipboard, BlockPos3i target) {
         Function<BlockPos3i, String> biomes = of(clipboard);
         if (biomes == null) return;
         ServerWorld world = player.getServerWorld();
-        var land = FabricLandProtectionService.checkerFor(world, player);
         ClipboardBounds box = ((ClipboardImpl) clipboard).biomeBox();
         BlockPos3i low = box.getMin(), high = box.getMax();
         int x0 = target.getX() + low.getX(), y0 = target.getY() + low.getY(), z0 = target.getZ() + low.getZ();
@@ -56,11 +54,10 @@ final class ClipboardBiomes {
             for (int qy = y0 >> 2; qy <= y1 >> 2; qy++)
                 for (int qz = z0 >> 2; qz <= z1 >> 2; qz++) {
                     int x = middle(qx, x0, x1), y = middle(qy, y0, y1), z = middle(qz, z0, z1);
-                    if (!land.canModify(x, y, z)) continue;
                     String biome = biomes.apply(BlockPos3i.of(x - target.getX(), y - target.getY(), z - target.getZ()));
                     if (biome != null) painted.put(BlockPos3i.of(x, y, z), biome);
                 }
-        var change = BiomeEdits.paintAt(world, player.getUuidAsString(), painted);
+        var change = BiomeEdits.paintAt(world, player, player.getUuidAsString(), painted);
         var history = CommandServices.getHistoryService();
         if (change != null && history != null) history.record(player.getUuidAsString(), change);
     }

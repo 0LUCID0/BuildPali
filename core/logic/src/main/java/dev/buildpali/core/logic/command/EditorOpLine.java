@@ -83,7 +83,7 @@ public final class EditorOpLine {
             case "text": return block.isEmpty() ? null : text(typed, mask, amount, radius, dir) + at(at);
             case "state_flip": return dir.matches("[a-z_]+") ? "near state " + dir + at(at) : null;
             case "sign_text": return sign(typed) + at(at);
-            case "symmetry": return dir.matches("x?y?z?(r2|r4)?") ? "tool symmetry " + or(dir, "off") + at(at) : null;
+            case "symmetry": return dir.matches("x?y?z?(r\\d{1,3})?") ? "tool symmetry " + or(dir, "off") + at(at) : null;
             default: return null;
         }
     }
