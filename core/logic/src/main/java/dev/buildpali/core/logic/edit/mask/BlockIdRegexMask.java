@@ -36,6 +36,11 @@ public final class BlockIdRegexMask implements Mask {
     }
 
     @Override
+    public boolean needsOnlyTheBlockId() {
+        return true;
+    }
+
+    @Override
     public boolean isPositionIndependent() {
         return true;
     }

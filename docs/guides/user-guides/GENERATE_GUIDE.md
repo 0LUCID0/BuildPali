@@ -189,7 +189,7 @@
 /bp generate image sunset 128 wall=true dither=diffuse
 
 # 양털·판자 팔레트로만 픽셀아트 생성
-/bp generate image portrait 64 palette=#wool,#planks dither=bayer
+/bp generate image portrait 64 palette=#wool|#planks dither=bayer
 
 # 128×128 지도 한 장에 꼭 맞는 계단 명암 지도 아트 (북서쪽 모서리를 at=으로 지정)
 /bp generate image sunset 128 map=steps dither=diffuse at=-64,70,-64
@@ -200,7 +200,7 @@
 | `폭` | `1..256`칸 (생략 시 이미지 픽셀 1:1) |
 | `wall=true` | 바닥에 눕히지 않고 수직 벽면으로 세움 |
 | `dither=` | `none`(픽셀아트), `bayer`(규칙 패턴), `blue`(자연 블루 노이즈), `diffuse`(사진·그라디언트 오차 확산) |
-| `palette=` | 사용할 블록 마스크 (생략 시 콘크리트·양털·테라코타) |
+| `palette=` | 사용할 블록 마스크 (생략 시 콘크리트·양털·테라코타). 블록만 보는 마스크를 받습니다 |
 | `map=` | `flat`(평평한 지도 색), `steps`(높낮이 단차로 지도 명암 3단계까지 구현) |
 
 ### 5.2 높이맵 지형 (`/bp generate heightmap`)

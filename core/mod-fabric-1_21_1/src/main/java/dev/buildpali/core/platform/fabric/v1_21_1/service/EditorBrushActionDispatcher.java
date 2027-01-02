@@ -163,6 +163,13 @@ public final class EditorBrushActionDispatcher {
         if (brush == null && "heightmap".equals(p.brushType())) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.brush.heightmap.no_image", "name", p.block().split("\\|")[0]), true);
         }
+        if (brush == null && "image".equals(p.brushType())) {
+            try {
+                ImagePalette.named(p.block().split("\\|", 3)[2]);
+            } catch (RuntimeException e) {   // the palette is what was wrong
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", e), true);
+            }
+        }
         if ("image".equals(p.brushType())) {   // what it will paint, for the editor's options; no lines when it can't
             sendImagePreview(player, brush instanceof ImageBrush image ? image : null);
         }

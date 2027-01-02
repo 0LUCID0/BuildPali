@@ -87,6 +87,24 @@ public final class PatternMaskCases {
         runCommand("edit replace chance(percent(50)) glass seed=7");
     }
 
+    /** mask.tags_in_edit_and_palette: the block of one cell, as the server has it. */
+    private static String tagCell(int x, int y, int z) {
+        return onServer(server -> Registries.BLOCK.getId(
+            server.getOverworld().getBlockState(regionMin(472).add(x, y, z)).getBlock()).getPath(), "?");
+    }
+
+    /** mask.tags_in_edit_and_palette: the blocks of one layer, all of them or those whose name ends with {@code end}. */
+    private static int picture(int y, String end) {
+        return onServer(server -> {
+            int n = 0;
+            for (BlockPos p : BlockPos.iterate(regionMin(472).add(0, y, 0), regionMin(472).add(REGION - 1, y, REGION - 1))) {
+                String id = Registries.BLOCK.getId(server.getOverworld().getBlockState(p).getBlock()).getPath();
+                if (!id.equals("air") && (end == null || id.endsWith(end))) n++;
+            }
+            return n;
+        }, -1);
+    }
+
     /** mask.brightness_rooms: the block light of one cell, as the server has it. */
     private static int roomLight(int x, int y, int z) {
         return onServer(server -> server.getOverworld().getLightLevel(LightType.BLOCK, regionMin(470).add(x, y, z)), -1);
@@ -159,6 +177,55 @@ public final class PatternMaskCases {
                     ? "PASS 80 lamps in the dark room, only its own in the lit one"
                     : "FAIL lamps: lit room " + lit + " (1), dark room " + dark + " (80)";
             }, 5));
+
+        // Tags as masks, in an edit and in palette=: four rows of log, wool, planks, stone, one mask each. A tag the game
+        // does not have is refused by name in both places, and so is a palette that asks about a place.
+        CASES.add(new Case("mask.tags_in_edit_and_palette", 472,
+            () -> {
+                HarnessFiles.writeBetweenPng();
+                BlockPos r = regionMin(472);
+                runCommand("mask set none");
+                String[] row = {"oak_log", "white_wool", "oak_planks", "stone"};
+                for (int x = 0; x < 4; x++) {
+                    runCommand("edit set " + row[x] + " box=" + xyz(r.add(1 + x, 1, 1)) + ".." + xyz(r.add(1 + x, 1, 4)));
+                }
+            },
+            () -> {
+                chatMark = CHAT.size();
+                BlockPos r = regionMin(472);
+                String[] masks = {"#logs", "#minecraft:logs", "#wool|#planks", "#no_such_tag"};
+                for (int z = 0; z < 4; z++) {
+                    runCommand("edit replace " + masks[z] + " gold_block box=" + xyz(r.add(1, 1, 1 + z)) + ".." + xyz(r.add(4, 1, 1 + z)));
+                }
+                String[] palettes = {"#no_such_tag", "stone|surface()", "#wool|#planks"};   // the one that paints comes last
+                for (int i = 0; i < 3; i++) {
+                    runCommand("generate image bp_test_between palette=" + palettes[i] + " at=" + xyz(r.add(2, 3 + 3 * i, 2)));
+                }
+            },
+            () -> { },
+            () -> picture(9, null) > 0,
+            () -> {
+                StringBuilder rows = new StringBuilder();
+                for (int z = 1; z <= 4; z++) {
+                    for (int x = 1; x <= 4; x++) rows.append(tagCell(x, 1, z).equals("gold_block") ? 'g' : '.');
+                    rows.append(' ');
+                }
+                int noTag = 0;
+                boolean place;
+                synchronized (CHAT) {
+                    for (String line : CHAT.subList(Math.min(chatMark, CHAT.size()), CHAT.size())) {
+                        if (line.contains("tag: #no_such_tag") || line.contains("태그: #no_such_tag")) noTag++;
+                    }
+                    place = chatSince(chatMark, "'stone|surface()'");
+                }
+                int painted = picture(9, null), fromTags = picture(9, "_wool") + picture(9, "_planks");
+                int refused = picture(3, null) + picture(6, null);
+                return rows.toString().equals("g... g... .gg. .... ") && noTag == 2 && place && refused == 0
+                    && painted == 64 && fromTags == 64
+                    ? "PASS each tag's blocks only; the unknown tag and the mask about a place are refused with the reason"
+                    : "FAIL rows " + rows + "(g... g... .gg. ....), unknown tag told " + noTag + " (2), place told " + place
+                        + ", refused pictures placed " + refused + ", painted " + painted + " from the tags " + fromTags + " (64)";
+            }, 8));
 
         // WorldEdit 마스크 문법 — above(stone) 은 "돌 위의 블록". 예전엔 블록 이름 ">stone" 으로 읽혀
         //     아무것도 안 맞았다(gmask 로 걸면 set 이 아무 일도 안 함). 돌 위 세 칸만 금이 돼야 한다.

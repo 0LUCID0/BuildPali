@@ -13,6 +13,11 @@ public final class TagMask implements Mask {
     }
 
     @Override
+    public boolean needsOnlyTheBlockId() {
+        return true;
+    }
+
+    @Override
     public boolean isPositionIndependent() {
         return true;
     }

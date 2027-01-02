@@ -135,7 +135,7 @@ Every generated maze guarantees a valid connected path between every room (inclu
 
 # Image & Map Art (files placed in buildpali/heightmaps/, PNG/JPG/BMP/GIF)
 /bp generate image sunset 128 wall=true dither=diffuse
-/bp generate image portrait 64 palette=#wool,#planks dither=bayer
+/bp generate image portrait 64 palette=#wool|#planks dither=bayer
 /bp generate image sunset 128 map=steps dither=diffuse at=-64,70,-64
 
 # Greyscale Heightmap Terrain
