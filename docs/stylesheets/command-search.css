@@ -372,22 +372,21 @@
   color: var(--bp-piece-argument);
 }
 
-/* The star map: a daytime star chart on the light site, the night sky on the dark one. */
+/* The star map: a printed star chart on the light site, the night sky on the dark one. */
 .sky {
   --sky: #f4f7fc;
-  --sky-near: rgba(96, 140, 220, 0.16);
-  --sky-far: rgba(70, 160, 170, 0.09);
+  --sky-near: rgba(96, 140, 220, 0.1);
+  --sky-far: transparent;
+  --chart: 1;
+  --field-glow: transparent;
   --star-group: 29, 78, 216;
   --star-action: 22, 101, 52;
   --star-argument: 146, 64, 14;
   --star-hub: 71, 85, 105;
   --star-far: 86, 112, 160;
-  --star-core: rgb(var(--star));
-  /* drifting text is drawn thinner, which shows on a light ground */
-  --name-weight: 700;
+  --name-weight: 500;
   --kind: var(--bp-text-primary);
-  --line: 0.5;
-  --glow: 0.5;
+  --line: 0.36;
   --bp-piece-group: #1d4ed8;
   --bp-piece-group-bg: #eff4ff;
   --bp-piece-action: #166534;
@@ -416,11 +415,11 @@
   --star-argument: 252, 211, 77;
   --star-hub: 226, 232, 240;
   --star-far: 214, 226, 255;
-  --star-core: #fff;
   --name-weight: 500;
   --kind: var(--bp-text-secondary);
   --line: 0.42;
-  --glow: 1;
+  --chart: 0;
+  --field-glow: rgba(147, 176, 230, 0.2);
   --bp-bg-card: #10141f;
   --bp-bg-raised: #1b2130;
   --bp-hairline-strong: rgba(226, 232, 240, 0.34);
@@ -444,7 +443,7 @@
 }
 
 .sky .cs-box {
-  box-shadow: 0 0 34px 6px rgba(147, 176, 230, 0.2);
+  box-shadow: 0 0 34px 6px var(--field-glow);
 }
 
 .sky .cs-box:focus-within {
@@ -504,33 +503,61 @@
   will-change: transform;
 }
 
-/* The star itself: a core, its colour around it, and a wide faint glow */
+/* The star itself, around the middle of its place: the script gives its size and its rays */
 .star i {
+  position: relative;
   width: 8px;
   height: 8px;
-  margin: 2px 0 9px;
+  margin: 2px 0 10px;
+}
+
+.star i::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(17px * var(--size));
+  height: calc(17px * var(--size));
+  background: rgb(var(--star));
+  -webkit-mask: var(--rays) center / contain no-repeat;
+  mask: var(--rays) center / contain no-repeat;
+  transform: translate(-50%, -50%);
+  transition: transform 0.25s;
+}
+
+.star[data-rays="ring"] {
+  --rays: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Cpath fill-rule=%27evenodd%27 d=%27M50 16a34 34 0 1 0 .1 0zM50 27a23 23 0 1 1-.1 0z%27/%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%279%27/%3E%3C/svg%3E");
+}
+
+.star[data-rays="four"] {
+  --rays: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Cpath d=%27M50 50L50 0L60.6 39.4ZM50 50L100 50L60.6 60.6ZM50 50L50 100L39.4 60.6ZM50 50L0 50L39.4 39.4Z%27/%3E%3Cpath d=%27M50 50L50 0L39.4 39.4ZM50 50L100 50L60.6 39.4ZM50 50L50 100L60.6 60.6ZM50 50L0 50L39.4 60.6Z%27 opacity=%27.45%27/%3E%3C/svg%3E");
+}
+
+.star[data-rays="six"] {
+  --rays: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Cpath d=%27M50 50L50 0L60.5 31.8ZM50 50L93.3 25L71 50ZM50 50L93.3 75L60.5 68.2ZM50 50L50 100L39.5 68.2ZM50 50L6.7 75L29 50ZM50 50L6.7 25L39.5 31.8Z%27/%3E%3Cpath d=%27M50 50L50 0L39.5 31.8ZM50 50L93.3 25L60.5 31.8ZM50 50L93.3 75L71 50ZM50 50L50 100L60.5 68.2ZM50 50L6.7 75L39.5 68.2ZM50 50L6.7 25L29 50Z%27 opacity=%27.45%27/%3E%3C/svg%3E");
+}
+
+.star[data-rays="eight"] {
+  --rays: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Cpath d=%27M50 50L73.3 26.7L62 50ZM50 50L73.3 73.3L50 62ZM50 50L26.7 73.3L38 50ZM50 50L26.7 26.7L50 38Z%27/%3E%3Cpath d=%27M50 50L73.3 26.7L50 38ZM50 50L73.3 73.3L62 50ZM50 50L26.7 73.3L50 62ZM50 50L26.7 26.7L38 50Z%27 opacity=%27.45%27/%3E%3Cpath d=%27M50 50L50 0L60.6 39.4ZM50 50L100 50L60.6 60.6ZM50 50L50 100L39.4 60.6ZM50 50L0 50L39.4 39.4Z%27/%3E%3Cpath d=%27M50 50L50 0L39.4 39.4ZM50 50L100 50L60.6 39.4ZM50 50L50 100L60.6 60.6ZM50 50L0 50L39.4 60.6Z%27 opacity=%27.45%27/%3E%3C/svg%3E");
+}
+
+.star:hover i::before,
+.star:focus-visible i::before {
+  transform: translate(-50%, -50%) rotate(45deg) scale(1.3);
+}
+
+/* At night: a white core, its colour around it, and a wide faint glow */
+[data-md-color-scheme="slate"] .star i::before {
+  width: calc(8px * var(--size));
+  height: calc(8px * var(--size));
   border-radius: 50%;
-  background: var(--star-core);
+  background: #fff;
+  -webkit-mask: none;
+  mask: none;
   box-shadow:
     0 0 0 1.5px rgba(var(--star), 0.75),
-    0 0 10px 3px rgba(var(--star), calc(0.55 * var(--glow))),
-    0 0 26px 8px rgba(var(--star), calc(0.22 * var(--glow)));
-  transition:
-    transform 0.2s,
-    box-shadow 0.2s;
-}
-
-.star:hover i,
-.star:focus-visible i {
-  transform: scale(1.45);
-  box-shadow:
-    0 0 0 1.5px rgba(var(--star), 1),
-    0 0 14px 5px rgba(var(--star), calc(0.75 * var(--glow))),
-    0 0 40px 14px rgba(var(--star), calc(0.34 * var(--glow)));
-}
-
-.star.faint i {
-  transform: scale(0.6);
+    0 0 calc(10px * var(--size)) calc(3px * var(--size)) rgba(var(--star), 0.55),
+    0 0 calc(26px * var(--size)) calc(8px * var(--size)) rgba(var(--star), 0.22);
 }
 
 .star small {
@@ -641,7 +668,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .star i {
+  .star i::before {
     transition: none;
   }
 }

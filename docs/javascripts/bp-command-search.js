@@ -604,6 +604,7 @@
     host.replaceChildren(map);
 
     const pen = canvas.getContext("2d");
+    const mostUsed = Math.max(...model.commands.map((c) => c.used));
     const stars = new Map(); // key -> the star's button, place and colour
     const leaving = new Set(); // stars of the step before, on their way out
     let field = null;
@@ -643,7 +644,7 @@
           .map((k) => ({ word: k.word, place, path: [...parts, k.word] }))
           .map((w) => [best(w.path), w])
           .sort((a, b) => b[0] - a[0])
-          .map((p) => p[1]);
+          .map(([used, w]) => ({ ...w, share: Math.min(used / mostUsed, 1) })); // the more the guides use it, the larger
         return { hint: parts.length ? t.nextPlace : t.start, words: found };
       }
       if (!command) return { hint: "", words: [] };
@@ -676,11 +677,11 @@
       next.words.slice(0, fits).forEach((w, i) => {
         const key = w.argument ? `=${w.given} ${w.word}` : w.path.join(" ");
         shown.add(key);
-        place(key, w, places[i], () => take(w));
+        place(key, w, places[i], w.share ?? 0.8 - i * 0.08, () => take(w));
       });
       if (fits < next.words.length) {
         shown.add("...");
-        place("...", { word: t.more(next.words.length - fits), faint: true }, places[fits], field.showAll);
+        place("...", { word: t.more(next.words.length - fits), faint: true }, places[fits], 0, field.showAll);
       }
       const taken = field.parts.join(" ");
       const lastGiven = words(field.input.value);
@@ -704,7 +705,7 @@
     // ---- Stars ----
 
     /** Puts a star on the map; a new one comes out of the field. */
-    function place(key, w, at, onclick) {
+    function place(key, w, at, share, onclick) {
       let s = stars.get(key);
       if (!s) {
         const button = el("button", "star" + (w.faint ? " faint" : ""));
@@ -717,6 +718,9 @@
       s.button.children[2].textContent = w.word;
       if (!w.faint) s.button.setAttribute("aria-label", `${w.kind || w.argument || t.places[w.place]} ${w.word}`);
       s.button.onclick = onclick;
+      s.scale = 0.6 + 0.95 * share; // share: 0 the smallest, 1 the largest
+      s.button.style.setProperty("--size", s.scale);
+      s.button.dataset.rays = share > 0.7 ? "eight" : share > 0.45 ? "six" : share > 0.2 ? "four" : "ring";
       s.half = s.button.offsetWidth / 2;
       const x = (at[0] / 100) * size.width;
       s.goalX = Math.min(Math.max(x, s.half + 8), size.width - s.half - 8);
@@ -796,11 +800,12 @@
         pen.arc((((x * width - slid * 26 * near) % width) + width) % width, y * height, r, 0, 7);
         pen.fill();
       }
+      if (Number(colour("--chart"))) drawChart(farColour);
       for (const s of [...stars.values(), ...leaving]) {
         const dx = s.px - middle.x;
         const dy = s.py - middle.y;
         const edge = Math.min(middle.w / Math.abs(dx || 1), middle.h / Math.abs(dy || 1)); // where the line leaves the field
-        const end = 1 - 13 / Math.hypot(dx, dy); // just short of the star, as on a star chart
+        const end = 1 - (5 + 8 * s.scale) / Math.hypot(dx, dy); // just short of the star, as on a star chart
         if (edge >= end) continue;
         const aimed = s.button.matches(":hover, :focus-visible");
         const light = s.alpha * (aimed ? 0.95 : strength);
@@ -814,6 +819,23 @@
         pen.lineTo(middle.x + dx * end, middle.y + dy * end);
         pen.stroke();
       }
+    }
+
+    /** The printed chart of the light site: two circles of the sky and a dashed path across them. */
+    function drawChart(ink) {
+      const { width, height } = size;
+      const oval = (part, tilt, light) => {
+        pen.strokeStyle = `rgba(${ink}, ${light})`;
+        pen.beginPath();
+        pen.ellipse(width / 2, height / 2, width * part[0], height * part[1], tilt, 0, 7);
+        pen.stroke();
+      };
+      pen.lineWidth = 1;
+      oval([0.29, 0.31], 0, 0.16);
+      oval([0.49, 0.52], 0, 0.16);
+      pen.setLineDash([2, 5]);
+      oval([0.47, 0.24], -0.13, 0.34);
+      pen.setLineDash([]);
     }
 
     function wake() {
