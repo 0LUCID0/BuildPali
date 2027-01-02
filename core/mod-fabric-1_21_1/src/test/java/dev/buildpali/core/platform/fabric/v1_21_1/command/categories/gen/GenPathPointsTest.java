@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -9,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Checks the points= list of /bp generate path line|surface: absolute x,y,z triples split by ';', at most 32,
- * and anything else refused rather than half read.
+ * and anything else refused rather than half read; and its width= (one number, or start..end).
  */
 class GenPathPointsTest {
 
@@ -17,6 +18,13 @@ class GenPathPointsTest {
     void readsTriplesInOrderWithSpacesAround() {
         assertEquals(List.of(BlockPos3i.of(0, 64, 0), BlockPos3i.of(-5, -3, 12)),
             CurveCommandHandler.parsePoints(" 0,64,0 ; -5, -3 ,12"));
+    }
+
+    @Test
+    void readsOneWidthOrOneForEachEnd() {
+        assertArrayEquals(new int[] {5, 5}, PathLineBuilder.parseWidth("5"));
+        assertArrayEquals(new int[] {7, 3}, PathLineBuilder.parseWidth("7..3"));
+        for (String bad : new String[] {"0", "129", "7..", "..3", "3..0", "a", "7..3..1"}) assertNull(PathLineBuilder.parseWidth(bad), bad);
     }
 
     @Test

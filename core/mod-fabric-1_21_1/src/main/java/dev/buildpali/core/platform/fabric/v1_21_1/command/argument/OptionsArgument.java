@@ -444,6 +444,7 @@ public final class OptionsArgument {
     private static String optionHint(String name, CommandOptions.Kind kind, String[] known) {
         if (kind == CommandOptions.Kind.BOOLEAN) return "boolean (true|false)";
         if (known != null && known.length > 0) return String.join("|", known);
+        if ("width".equals(name) && kind == CommandOptions.Kind.WHOLE) return "integer, or start..end";
         return switch (name) {
             case "at" -> "point (x,y,z|me|aim|pos1|pos2)";
             case "box" -> "box (x1,y1,z1..x2,y2,z2)";

@@ -8,6 +8,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.logic.command.RateEstimator;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
 
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -149,7 +150,7 @@ public final class ShapeProgressCoordinator {
             AtomicInteger totalBlocksRef,
             long startTime) {
         handleSuccess(source, player, workQueue, releaseSlot, sessionId, isRunning, isCancelled, speedFutureRef,
-            scheduler, jobName, totalBlocksRef, startTime, 0L, null);
+            scheduler, jobName, totalBlocksRef, startTime, 0L, null, null);
     }
 
     public static void handleSuccess(
@@ -165,7 +166,7 @@ public final class ShapeProgressCoordinator {
             String jobName,
             AtomicInteger totalBlocksRef,
             long startTime,
-            long skippedBlocks, Long generatedSeed) {
+            long skippedBlocks, Long generatedSeed, Text said) {
 
         LOGGER.trace("[IDLE] ========== COMPLETION START ==========");
         LOGGER.trace("[IDLE] Job: " + jobName);
@@ -227,7 +228,7 @@ public final class ShapeProgressCoordinator {
         CompassService.flushHeld(player);   // a click made meanwhile first
         String rate = RateEstimator.formatRate(elapsedSeconds > 0.001 ? totalBlocks / elapsedSeconds : totalBlocks) + "/s";
         PlayerOutput.result(source, "job." + jobName,
-            BuildPaliCoreFabricMod.msg("msg.set.complete",
+            said != null ? said : BuildPaliCoreFabricMod.msg("msg.set.complete",
                 "job", jobName,
                 "count", String.valueOf(totalBlocks),
                 "time", String.format("%.2f", elapsedSeconds)).append(generatedSeed == null ? "" : "  seed=" + generatedSeed),
@@ -267,7 +268,7 @@ public final class ShapeProgressCoordinator {
         LOGGER.trace("[IDLE] ========== ERROR HANDLING START ==========");
         LOGGER.debug("[IDLE] Error: " + ex.getMessage());
         endFailed(source, player, workQueue, releaseSlot, sessionId, isRunning, isCancelled, speedFutureRef, scheduler,
-            String.valueOf(ex.getMessage()));
+            String.valueOf(ex.getMessage()), BuildPaliCoreFabricMod.msg("msg.error", "message", ex.getMessage()));
         if (!isCancelled.get()) LOGGER.error("Error during command execution (async)", ex);
     }
 
@@ -286,8 +287,17 @@ public final class ShapeProgressCoordinator {
             AtomicReference<ScheduledFuture<?>> speedFutureRef,
             Scheduler scheduler,
             String message) {
-        LOGGER.debug("[IDLE] Command refused: " + message);
-        endFailed(source, player, workQueue, releaseSlot, sessionId, isRunning, isCancelled, speedFutureRef, scheduler, message);
+        handleFailure(source, player, workQueue, releaseSlot, sessionId, isRunning, isCancelled, speedFutureRef, scheduler,
+            BuildPaliCoreFabricMod.msg("msg.error", "message", message));
+    }
+
+    /** {@link #handleFailure} with {@code why} as the whole message. */
+    static void handleFailure(ServerCommandSource source, ServerPlayerEntity player, PlayerWorkQueue workQueue,
+                              Runnable releaseSlot, String sessionId, AtomicBoolean isRunning, AtomicBoolean isCancelled,
+                              AtomicReference<ScheduledFuture<?>> speedFutureRef, Scheduler scheduler, Text why) {
+        LOGGER.debug("[IDLE] Command refused: " + why.getString());
+        endFailed(source, player, workQueue, releaseSlot, sessionId, isRunning, isCancelled, speedFutureRef, scheduler,
+            why.getString(), why);
     }
 
     private static void endFailed(
@@ -300,7 +310,8 @@ public final class ShapeProgressCoordinator {
             AtomicBoolean isCancelled,
             AtomicReference<ScheduledFuture<?>> speedFutureRef,
             Scheduler scheduler,
-            String message) {
+            String message,
+            Text shown) {
         // before the job leaves the queue, so whoever waits for the queue to empty has heard why
         if (player != null) EditEvents.refused(player.getUuidAsString(), message);
         isRunning.set(false);
@@ -320,7 +331,7 @@ public final class ShapeProgressCoordinator {
 
         if (!isCancelled.get()) {
             CompassService.flushHeld(player);
-            PlayerOutput.error(source, BuildPaliCoreFabricMod.msg("msg.error", "message", message), null);
+            PlayerOutput.error(source, shown, null);
         }
 
         LOGGER.trace("[IDLE] Releasing the job's slot (error)");

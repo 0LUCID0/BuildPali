@@ -64,11 +64,6 @@ public final class EditorOpLine {
             case "rotate_sel": return "edit rotate " + angle(block, amount) + " " + or(dir, "y");
             case "flip_sel": return "edit flip " + or(dir, "x");
             case "extrude_sel": return amount == 0 ? null : "edit extrude " + amount + " " + or(dir, "up");
-            // the path tools: their own points (x,y,z;...) in the block slot, the pattern in the mask slot
-            case "path": return block.isEmpty() ? null : "generate path line " + or(mask, "stone") + " " + ratio(clamp(amount, 0, 100))
-                + " " + clamp(radius, 0, 8) + " points=" + noSpaces(block);
-            case "surface": return block.isEmpty() ? null : "generate path surface " + or(dir, "smart") + " " + or(mask, "stone")
-                + " " + clamp(radius, 1, 8) + " points=" + noSpaces(block);
             case "physics": return "on".equals(dir) || "off".equals(dir) ? "system configuration physics " + dir : null;
             // the selection as displays turned by any angle, and the selection edits of the edit panel
             case "rotate_display": return "edit rotate " + angle(block, amount) + " " + or(dir, "y") + " displays=true";

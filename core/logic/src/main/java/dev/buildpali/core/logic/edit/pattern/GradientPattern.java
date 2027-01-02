@@ -21,6 +21,7 @@ import java.util.Locale;
  *   <li>{@code line(...)} runs from the first point to the second, the same across every plane square to that direction;
  *       {@code sphere(...)} runs out from the first point, the second one's distance being the last entry's (the gradient
  *       tool sends these);</li>
+ *   <li>{@code path} runs along the path being laid, from its first point to its last ({@code generate path line});</li>
  *   <li>{@code dither=} mixes each band into the next by a {@link Dither}, over {@code blend=} of a band;</li>
  *   <li>{@code curve=smooth} eases the run in and out (the end entries get wider bands), {@code in} at the start only,
  *       {@code out} at the end only; {@code cut=true} leaves the blocks past either end as they are.</li>
@@ -30,7 +31,7 @@ import java.util.Locale;
  */
 public class GradientPattern implements Pattern {
 
-    public enum Axis { X, Y, Z, RADIAL, LINE, SPHERE }
+    public enum Axis { X, Y, Z, RADIAL, LINE, SPHERE, PATH }
 
     /** How the run's place maps to the entries: even, eased at both ends, at the start, or at the end. */
     public enum Curve {
@@ -76,6 +77,7 @@ public class GradientPattern implements Pattern {
     private final double[] p2;
     private final Curve curve;
     private final boolean cut;
+    private final PatternParser.PathResolver path;
 
     /**
      * {@code blend}: how much of a band is mixed into its neighbour ({@code 1} = all of it); {@code p1}, {@code p2}: the
@@ -83,6 +85,12 @@ public class GradientPattern implements Pattern {
      */
     public GradientPattern(Axis axis, boolean reversed, Pattern[] stops, Dither dither, double blend, Double from, Double to,
                            double[] p1, double[] p2, Curve curve, boolean cut) {
+        this(axis, reversed, stops, dither, blend, from, to, p1, p2, curve, cut, null);
+    }
+
+    /** {@code path}: what a PATH gradient runs along. */
+    GradientPattern(Axis axis, boolean reversed, Pattern[] stops, Dither dither, double blend, Double from, Double to,
+                    double[] p1, double[] p2, Curve curve, boolean cut, PatternParser.PathResolver path) {
         if (stops == null || stops.length == 0) throw new InputException("msg.parse.pattern.gradient_needs_list", "A gradient needs a list");
         if ((from == null) != (to == null)) throw new InputException("msg.parse.pattern.gradient_range_needs_both_ends", "A gradient range needs both ends");
         this.axis = axis;
@@ -99,6 +107,7 @@ public class GradientPattern implements Pattern {
         this.p2 = p2 == null ? null : p2.clone();
         this.curve = curve == null ? Curve.LINEAR : curve;
         this.cut = cut;
+        this.path = path;
     }
 
     @Override
@@ -147,6 +156,7 @@ public class GradientPattern implements Pattern {
 
     /** Where {@code pos} lies along the gradient, 0 at the start and 1 at the end, not clamped; NaN when unknown. */
     private double rawPosition(PatternContext ctx, BlockPos3i pos) {
+        if (axis == Axis.PATH) return path.along(pos);
         if (axis == Axis.LINE || axis == Axis.SPHERE) {
             double dx = p2[0] - p1[0], dy = p2[1] - p1[1], dz = p2[2] - p1[2];
             double px = pos.getX() - p1[0], py = pos.getY() - p1[1], pz = pos.getZ() - p1[2];

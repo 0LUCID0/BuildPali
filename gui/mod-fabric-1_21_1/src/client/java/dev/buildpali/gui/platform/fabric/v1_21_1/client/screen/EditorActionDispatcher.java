@@ -142,7 +142,7 @@ final class EditorActionDispatcher {
         if ("panel.path.build".equals(actionId)) {
             if (!st.pathPoints.isEmpty()) {
                 List<BlockPos> points = new ArrayList<>(st.pathPoints);
-                LastToolEdit.run(() -> GuiEditorPackets.path(points, CurrentMaterial.get(), st.pathThickness, st.pathTension));
+                LastToolEdit.run(() -> GuiEditorPackets.path(points, CurrentMaterial.get(), st.pathThickness, st.pathTension, st.pathOptions()));
             }
             return true;
         }

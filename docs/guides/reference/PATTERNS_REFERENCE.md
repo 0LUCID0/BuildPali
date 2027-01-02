@@ -48,7 +48,7 @@
 | 함수 | 시그니처 및 예시 | 동작 |
 |---|---|---|
 | `noise` | `noise(perlin,stone,andesite,cobblestone,size=8)` | 3D 절차적 노이즈(`perlin`, `simplex`, `ridged`, `voronoi`) 기반의 자연스러운 덩어리 분포 (`seed=`로 변형 가능) |
-| `gradient` | `gradient(y,deepslate_bricks,stone_bricks,andesite,calcite,dither=blue)` | 축(`x`, `y`, `z`) 방향 그라디언트. `dither=blue`(자연 블루 노이즈) · `dither=bayer`(규칙 무늬), `blend=0..1` 지원 |
+| `gradient` | `gradient(y,deepslate_bricks,stone_bricks,andesite,calcite,dither=blue)` | 축(`x`, `y`, `z`) 방향 그라디언트. `generate path line`에서는 `path`로 길을 따라. `dither=blue`(자연 블루 노이즈) · `dither=bayer`(규칙 무늬), `blend=0..1` 지원 |
 | `height` | `height(-60..0,deepslate,1..64,stone,65..120,calcite)` | 월드 Y 좌표 구간별 다른 패턴 배치 |
 | `if` | `if(surface(),grass_block,stone)` | 첫째 인자 [마스크](MASKS_REFERENCE.md)가 참이면 둘째 패턴, 거짓이면 셋째 패턴 배치 |
 | `keep` | `keep(#terracotta)` | 기존 블록의 상태 속성(방향·물잠김 등)은 그대로 유지하고 블록 종류만 교체 |

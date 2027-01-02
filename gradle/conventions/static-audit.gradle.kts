@@ -806,11 +806,11 @@ tasks.register("staticAudit") {
             val testNames = tracked.filter { it.contains("/src/test/") && it.endsWith(".java") }
                 .map { it.substringAfterLast("/").removeSuffix(".java") }.toSet()
             val harness = File(root, "gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/util/testing/HarnessRegistry.java")
-            // harness cases: the names HarnessRegistry lists and every new Case("...") or keyCase(CASES, "...") the case families define
+            // harness cases: the names HarnessRegistry lists and every new Case("...") or keyCase|single|twin(CASES, "...") the case families define
             val caseNames = (Regex(""""([a-z0-9_]+\.[a-z0-9_.]+)"""").findAll(harness.takeIf { it.exists() }?.readText().orEmpty())
                 .map { it.groupValues[1] } +
                 tracked.filter { it.contains("/util/testing/") && it.endsWith(".java") }.flatMap { p ->
-                    Regex("""(?:new Case\(|keyCase\(CASES,)\s*"([a-z0-9_]+\.[a-z0-9_.]+)"""").findAll(File(root, p).readText()).map { it.groupValues[1] }.toList()
+                    Regex("""(?:new Case\(|(?:keyCase|single|twin)\(CASES,)\s*"([a-z0-9_]+\.[a-z0-9_.]+)"""").findAll(File(root, p).readText()).map { it.groupValues[1] }.toList()
                 }).toSet()
             val classFiles = classFileIndex(tracked)
             items.groupBy { it.id }.filter { it.value.size > 1 }.forEach { (id, dup) ->
