@@ -514,6 +514,7 @@ public final class SelectionViewportCases {
                 GuiEditorPackets.selectPos(2, r.add(3, 1, 2));
                 GuiEditorPackets.op("set", "dirt");
             },
+            () -> { },
             () -> {
                 BlockPos r = regionMin(94);
                 GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
@@ -524,6 +525,8 @@ public final class SelectionViewportCases {
                 GuiEditorPackets.selFilter("emerald_block");
                 GuiEditorPackets.op("set", "diamond_block");
             },
+            // a filter reads the world as it is, also with edits still to come: the floor has to lie there first
+            () -> serverHas(regionMin(94).add(1, 1, 1), "minecraft:dirt") && serverHas(regionMin(94).add(3, 1, 2), "minecraft:dirt"),
             () -> {
                 BlockPos r = regionMin(94);
                 int gold = 0, stone = 0, air = 0;
