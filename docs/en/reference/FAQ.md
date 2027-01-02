@@ -7,7 +7,9 @@ Quick answers to the most common questions about installing BuildPali, game mode
 ## Installation & Multiplayer
 
 ??? question "Do players need BuildPali installed on their client to use it on a multiplayer server?"
-    **No.** Installing `buildpali-core` on the server enables all `/bp` commands, wands, brushes, clipboards, and undo history even for vanilla clients. Installing `buildpali-gui` on the client adds the `Right Shift` 3D Editor GUI, selection outlines, 3D gizmos, and ghost-block paste previews.
+    **No.** With only `buildpali-core` (and Fabric API) on the server, players without the mod can join and use `/bp` commands, wands, brushes, clipboards and undo. Editing needs permission (operator level or a permission mod) and Creative mode; see the [Server Admin Guide](../guides/SERVER_ADMIN_GUIDE.md).
+
+    The `Right Shift` editor, selection outlines, gizmos and paste previews need both `buildpali-core` and `buildpali-gui` in the player's own game. So do `/bp system gui`, which opens the editor, and `/bp schematic verify`, which draws its result over the world.
 
 ??? question "I joined without the mod and part of my `/bp` command is red"
     A game without the mod does not know the words used in place of a position, such as `/bp selection pos1 aim` or `pos1`, and paints them red. Press Enter anyway: the server runs the command. Numbers, `~` positions, `#logs` and quoted patterns with a space are not painted red.

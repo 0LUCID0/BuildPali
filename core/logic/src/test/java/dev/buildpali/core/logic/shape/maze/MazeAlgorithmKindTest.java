@@ -13,7 +13,7 @@ class MazeAlgorithmKindTest {
 
     @Test
     void wordAliasesReadAsTheCanonicalAlgorithm() {
-        assertNull(MazeAlgorithmKind.of("div"), "short and old names come from the alias packs");
+        assertNull(MazeAlgorithmKind.of("div"), "short words and other names come from the alias packs");
         java.util.Map<String, String> words = new java.util.HashMap<>();
         words.put("div", "division");
         words.put("backtracker", "dfs");

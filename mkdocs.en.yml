@@ -63,6 +63,7 @@ extra_javascript:
 hooks:
   - tools/docs/repo_links.py
   - tools/docs/lazy_images.py
+  - tools/docs/table_pipes.py
   - tools/docs/command_search.py
 
 plugins:
@@ -118,7 +119,8 @@ nav:
       - index.md
       - Installation & 5-Minute Quickstart: guides/GETTING_STARTED.md
       - Editor GUI Guide: guides/EDITOR_GUI_GUIDE.md
-      - Coming from WorldEdit & Axiom: guides/MIGRATION_GUIDE.md
+      - Coming from WorldEdit & FAWE: guides/FROM_WORLDEDIT.md
+      - Coming from Axiom: guides/FROM_AXIOM.md
   - Category Guides:
       - Regions & Editing:
           - selection (Selections): guides/SELECTION_GUIDE.md
@@ -134,16 +136,21 @@ nav:
       - Automation, World & System:
           - custom, run, world, navigate, system: guides/AUTOMATION_AND_WORLD_GUIDE.md
   - AI & MCP:
-      - AI Agent, Local LLM & MCP Server: guides/AI_AND_MCP_GUIDE.md
+      - AI Agent, Planner & MCP Server: guides/AI_AGENT_GUIDE.md
+      - Connecting an AI Model: guides/LOCAL_LLM_GUIDE.md
   - Server Admin:
       - Permissions, Limits & Administration: guides/SERVER_ADMIN_GUIDE.md
       - Server & Session Config Reference: reference/SERVER_CONFIG_REFERENCE.md
+      - Mod Compatibility: guides/MOD_COMPATIBILITY.md
   - Reference & FAQ:
       - Pattern Grammar Reference: reference/PATTERNS_REFERENCE.md
       - Mask Grammar Reference: reference/MASKS_REFERENCE.md
       - Expressions, Loops & Custom Functions: reference/EXPRESSIONS_REFERENCE.md
+      - Command Guide with Examples: guides/COMMAND_GUIDE.md
       - Full Command Reference: reference/COMMANDS.md
       - Frequently Asked Questions (FAQ): reference/FAQ.md
+      - Feature Comparison: FEATURE_COMPARISON.md
+      - Benchmark: BENCHMARK.md
   - Developers:
       - Developer & Addon API (:api): reference/DEVELOPER_API_GUIDE.md
       - Contributing Guidelines: reference/CONTRIBUTING_GUIDE.md

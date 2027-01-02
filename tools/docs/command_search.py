@@ -19,7 +19,7 @@ PLACE = '<div class="bp-commands"></div>'
 log = logging.getLogger("mkdocs.hooks.command_search")
 
 # Pages that are not about one group of commands, so they are never "the guide" of a command.
-NOT_GUIDES = {"COMMAND_GUIDE", "EDITOR_GUI_GUIDE", "MIGRATION_GUIDE", "DEVELOPER_API_GUIDE", "CONTRIBUTING_GUIDE"}
+NOT_GUIDES = {"COMMAND_GUIDE", "EDITOR_GUI_GUIDE", "FROM_WORLDEDIT", "FROM_AXIOM", "DEVELOPER_API_GUIDE", "CONTRIBUTING_GUIDE"}
 # What an argument is written in -> the page that explains it.
 ARGUMENT_PAGES = {
     "pattern": "PATTERNS_REFERENCE", "mask": "MASKS_REFERENCE", "expression": "EXPRESSIONS_REFERENCE", "opts": "GETTING_STARTED",

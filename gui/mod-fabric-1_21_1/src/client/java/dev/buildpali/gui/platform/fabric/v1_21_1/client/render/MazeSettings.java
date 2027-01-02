@@ -12,6 +12,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
  */
 public final class MazeSettings {
 
+    /** The outlines the maze command takes as {@code shape=}, in the order the panel shows them. */
+    public static final String[] SHAPES = {"rect", "circle", "half", "quarter"};
+
     /** The walls' pattern when set (tests); null: the material every tool shares. */
     public String material = null;
     public int room = 3;

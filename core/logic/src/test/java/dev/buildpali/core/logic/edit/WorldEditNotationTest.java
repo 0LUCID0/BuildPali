@@ -17,6 +17,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The pattern and mask forms the public WorldEdit and FastAsyncWorldEdit guides list, as BuildPali's aliases take them:
@@ -53,6 +54,16 @@ class WorldEditNotationTest {
         {"#offset[stone][0][-1][0]", "offset(0,-1,0,stone)"},
         {"#simplex[10][stone,dirt]", "noise(simplex,stone,dirt,size=10)"},
         {"#linear[stone,dirt]", "cycle(stone,dirt)"},
+        {"35:14", "red_wool"},
+        {"35", "white_wool"},
+        {"1,3", "stone,dirt"},
+        {"50%35:14,50%1", "weight(50,red_wool),weight(50,stone)"},
+        {"53:2", "oak_stairs[half=bottom,shape=straight,facing=south]"},
+        {"=x%16", "expr(x%16)"},
+        {"slot5", "slot(5)"},
+        {"slot5[facing=east]", "slot(5,[facing=east])"},
+        {"#anglecolor", "anglecolor()"},
+        {"#anglecolor[4]", "anglecolor(4)"},
         {"#spread[#existing][1]", "spread(1,1,1,same())"},
     };
 
@@ -78,6 +89,11 @@ class WorldEditNotationTest {
         {"\\[0d][45d]", "angle(0..45)"},
         {"[facing=north]", "[facing=north]"},
         {"![facing=north]", "![facing=north]"},
+        {"#clipboard", "clipboard()"},
+        {"#copy", "clipboard()"},
+        {"35:14", "red_wool"},
+        {"!35:14,1", "!(red_wool|stone)"},
+        {"53", "oak_stairs"},
     };
 
     @BeforeEach
@@ -118,10 +134,19 @@ class WorldEditNotationTest {
         }
     }
 
+    /** /bp itself takes one spelling: it refuses these and names the block. */
+    @Test
+    void theCommandRefusesNumbersAndNamesTheBlock() {
+        for (String typed : new String[]{"35:14", "35", "slot5", "=x%16", "stone,35:14"}) {
+            InputException e = assertThrows(InputException.class, () -> parsePattern(typed), typed);
+            assertTrue(Arrays.asList(e.getArgs()).contains(WorldEditPatterns.convert(typed)), typed + ": " + Arrays.asList(e.getArgs()));
+        }
+    }
+
     /** FROM_WORLDEDIT lists these with the reason: refusing is right, building something else would not be. */
     @Test
     void whatIsNotTakenIsRefused() {
-        for (String pattern : new String[]{"#fullcopy", "slot(5)"}) {
+        for (String pattern : new String[]{"#fullcopy", "slot36"}) {
             assertThrows(InputException.class, () -> parsePattern(WorldEditPatterns.convert(pattern)), pattern);
         }
     }

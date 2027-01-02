@@ -76,7 +76,7 @@ Every generated maze guarantees a valid connected path between every room (inclu
 
 | GUI Widget (`Maze · v More`) | Matching `/bp` Argument |
 |---|---|
-| `Square / Hexagon / Round / Triangle` | `shape=` |
+| `Square / Round / Half / Quarter` | `shape=` |
 | `Size (W x D)` · `Levels` | `<width> <depth>` · `levels=` |
 | `Corridor Width` · `Wall thickness` · `Wall height` | `<corridor>` · `<wall>` · `height=` |
 | `Doorway width` · `Loops` · `Upward from below` | `width=` · `loops=` · `up=` |

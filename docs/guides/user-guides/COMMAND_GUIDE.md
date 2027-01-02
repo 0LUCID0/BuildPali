@@ -777,7 +777,7 @@ execute store result score #changed build run bp edit replace dirt stone
 ```bash
 /bp custom arguments add <name> <value>
 /bp edit set $<name>          # 단어 안에서도: weight(3,$<name>),dirt
-/bp edit set $<name>.2        # 목록의 두 번째 항목
+/bp edit set $<name>[1]       # 목록의 두 번째 항목
 /bp edit set pick($<name>)    # 비율에 따라 하나를 골라 편집 전체에
 /bp generate sphere stone $r*2+1 at=100+$r,64,0   # 숫자 자리(반지름, 좌표, 횟수, 숫자 옵션)는 바로 계산
 /bp edit set sign(oak_sign,'$calc($r*2+1)번')      # 글이 섞이는 자리는 $calc( )로 계산. '$f-$r'은 글자 그대로 3-2
@@ -893,8 +893,8 @@ execute store result score #changed build run bp edit replace dirt stone
 
 ### AI 어시스턴트 및 플래너 (AI - /bp ai)
 
-LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 건축 계획 수립, 다단계 빌드 파이프라인, 대화형 코파일럿을 지원합니다.  
-*(※ 상세 가이드: `docs/guides/ai/LOCAL_LLM_GUIDE.md` 참조)*
+LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 건축 계획 수립, 다단계 빌드 파이프라인, 대화형 코파일럿을 지원합니다.
+모델 연결은 [AI 모델 연결하기](../ai/LOCAL_LLM_GUIDE.md), 쓰는 순서는 [AI 가이드](../ai/AI_AGENT_GUIDE.md)에 있습니다.
 
 #### 1. 대화 및 에이전트 인터랙션
 ```bash
@@ -953,8 +953,8 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 ```bash
 /bp ai configuration                          # 현재 AI 설정 요약
 /bp ai configuration uselocal <on|off>       # 로컬 LLM(Ollama 등) 사용 여부
-/bp ai configuration model <model>            # 클라우드 모델 선택 (gpt-4o, o1-mini 등)
-/bp ai configuration localmodel <name>        # 로컬 모델 이름 지정
+/bp ai configuration model <model>            # 클라우드 모델 선택 (Tab으로 목록)
+/bp ai configuration localmodel <name>        # 로컬 모델 선택 (Tab으로 받아 둔 모델 목록)
 /bp ai configuration apikey <key>             # OpenAI API Key 설정
 /bp ai configuration temperature <val>        # 생성 온도 설정 (0.0 ~ 1.0)
 /bp ai configuration autoexecute <on|off>    # 승인 과정 없이 즉시 실행할지 여부

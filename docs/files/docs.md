@@ -72,16 +72,16 @@
 
 ## docs/assets/images
 
-- `cli-gui-symmetry.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
-- `command-anatomy.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
-- `edit-near-brush.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
-- `gui-5zone-map.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
-- `lang-en-on.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
-- `lang-en.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
-- `lang-ko-on.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
-- `lang-ko.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
-- `mask-pattern-pipeline.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
-- `object-entity-flow.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the language buttons at the top of the READMEs (`lang-*`).
+- `cli-gui-symmetry.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the buttons at the top of the READMEs that open the docs in each language (`lang-*`).
+- `command-anatomy.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the buttons at the top of the READMEs that open the docs in each language (`lang-*`).
+- `edit-near-brush.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the buttons at the top of the READMEs that open the docs in each language (`lang-*`).
+- `gui-5zone-map.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the buttons at the top of the READMEs that open the docs in each language (`lang-*`).
+- `lang-en-on.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the buttons at the top of the READMEs that open the docs in each language (`lang-*`).
+- `lang-en.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the buttons at the top of the READMEs that open the docs in each language (`lang-*`).
+- `lang-ko-on.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the buttons at the top of the READMEs that open the docs in each language (`lang-*`).
+- `lang-ko.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the buttons at the top of the READMEs that open the docs in each language (`lang-*`).
+- `mask-pattern-pipeline.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the buttons at the top of the READMEs that open the docs in each language (`lang-*`).
+- `object-entity-flow.svg` — Korean architectural and workflow diagrams embedded in the official user guides, and the buttons at the top of the READMEs that open the docs in each language (`lang-*`).
 - `panel-entity-full-light.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `panel-entity-full.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
 - `panel-maze-full-light.png` — Real in-game BuildPali screenshots captured for the official user documentation showcase.
@@ -123,19 +123,25 @@
 
 ## docs/en
 
+- `BENCHMARK.md` — Large Edit Benchmark on a Dedicated Server
+- `FEATURE_COMPARISON.md` — Feature Comparison of Building Tools
 - `index.md` — BuildPali
 
 ## docs/en/guides
 
-- `AI_AND_MCP_GUIDE.md` — AI Agent, Local LLM & MCP Server Guide (`ai`)
+- `AI_AGENT_GUIDE.md` — AI Agent, Planner and MCP Server
 - `AUTOMATION_AND_WORLD_GUIDE.md` — Automation, World, Navigation & System Guide (`custom` · `run` · `world` · `navigate` · `system`)
 - `BRUSH_GUIDE.md` — Brushes & Tools Guide (`tool`)
 - `CLIPBOARD_GUIDE.md` — Clipboard Copy, Paste & Sharing Guide (`clipboard`)
+- `COMMAND_GUIDE.md` — Command Guide (Usage and Examples)
 - `EDITOR_GUI_GUIDE.md` — Integrated 3D Editor GUI Guide (1:1 CLI ↔ GUI Symmetry)
 - `EDIT_GUIDE.md` — Editing, Patterns & Masks Guide (`edit` · `mask`)
+- `FROM_AXIOM.md` — Coming from Axiom
+- `FROM_WORLDEDIT.md` — Coming from WorldEdit and FAWE
 - `GENERATE_GUIDE.md` — Generation Guide (`generate`)
 - `GETTING_STARTED.md` — Installation & 5-Minute Quickstart
-- `MIGRATION_GUIDE.md` — Coming from WorldEdit, FAWE & Axiom
+- `LOCAL_LLM_GUIDE.md` — Connecting an AI Model
+- `MOD_COMPATIBILITY.md` — Using BuildPali with Other Mods
 - `NEAR_GUIDE.md` — Instant Radius Editing Guide (`near`)
 - `OBJECT_AND_ENTITY_GUIDE.md` — World Objects & Entities Guide (`object` · `entity`)
 - `SCHEMATIC_AND_HISTORY_GUIDE.md` — Schematics & History Guide (`schematic` · `history`)
@@ -174,8 +180,8 @@
 
 ## docs/guides/ai
 
-- `AI_AGENT_GUIDE.md` — AI Agent 명령어 및 히스토리 시스템 가이드
-- `LOCAL_LLM_GUIDE.md` — BuildPali AI - 로컬 LLM 설정 가이드
+- `AI_AGENT_GUIDE.md` — AI 에이전트 · 플래너 · MCP 서버
+- `LOCAL_LLM_GUIDE.md` — AI 모델 연결하기
 - `MCP_SERVER_DESIGN.md` — BuildPali MCP 서버 설계 (제안)
 
 ## docs/guides/gui-development

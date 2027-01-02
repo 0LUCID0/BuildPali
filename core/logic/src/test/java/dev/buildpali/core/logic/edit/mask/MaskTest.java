@@ -506,12 +506,12 @@ class MaskTest {
     // ========================================================================
 
     @Test
-    @DisplayName("Heights and expressions are functions; the old spellings are refused with the new one")
+    @DisplayName("Heights and expressions are functions; comparison spellings are refused with the function")
     void comparisonAndEqualsSpellingsShowTheFunction() {
-        String[][] old = {{"y>64", "y(65..)"}, {"y>=64", "y(64..)"}, {"y<64", "y(..63)"}, {"y<=64", "y(..64)"},
+        String[][] refused = {{"y>64", "y(65..)"}, {"y>=64", "y(64..)"}, {"y<64", "y(..63)"}, {"y<=64", "y(..64)"},
             {"y=64", "y(64)"}, {"y=-5..128", "y(-5..128)"}, {"stone&y>64", "y(65..)"}, {"!y>64", "y(65..)"},
             {"=y<64", "expr(y<64)"}, {"=y>64 && x<0", "expr(y>64 && x<0)"}, {"stone&=y>64", "expr(y>64)"}};
-        for (String[] o : old) {
+        for (String[] o : refused) {
             InputException e = assertThrows(InputException.class, () -> MaskParser.parse(o[0]), o[0]);
             assertTrue(e.getMessage().endsWith(" " + o[1]), o[0] + ": " + e.getMessage());
             assertTrue(MaskParser.isValid(o[1]), o[1]);

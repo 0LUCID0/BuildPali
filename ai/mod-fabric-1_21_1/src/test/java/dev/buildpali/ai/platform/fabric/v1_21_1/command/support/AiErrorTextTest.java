@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.support;
 
+import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiModelMissingException;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiServerException;
 import dev.buildpali.api.command.syntax.CommandValidation;
 import net.minecraft.text.Text;
@@ -48,6 +49,13 @@ class AiErrorTextTest {
         assertEquals("ai.error.limit", key(AiErrorText.of(new AiServerException(false, 429, "{}"))));
         assertEquals("ai.error.request", key(AiErrorText.of(new AiServerException(false, 400, "{}"))));
         assertEquals("ai.error.server", key(AiErrorText.of(new AiServerException(false, 503, "x".repeat(900)))));
+    }
+
+    @Test
+    void aMissingModelSaysWhatToChooseFrom() throws IOException {
+        assertEquals("ai.error.no_model.local", key(AiErrorText.of(new AiModelMissingException(true, List.of("a", "b")))));
+        assertEquals("ai.error.no_model.local_none", key(AiErrorText.of(new AiModelMissingException(true, List.of()))));
+        assertEquals("ai.error.no_model.cloud", key(AiErrorText.of(new AiModelMissingException(false, List.of()))));
     }
 
     @Test

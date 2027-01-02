@@ -44,8 +44,8 @@ public final class AliasTemplate {
         WE_EXPRESSION,
         /** {@code wepoint}: a position written the WorldEdit way ({@code 1,2,3}). */
         WE_POINT,
-        /** {@code webrush}: what follows WorldEdit's {@code /brush}, to the end of the line. */
-        WE_BRUSH,
+        /** {@code webrush}, {@code wecopy} and the others of {@link WorldEditLines}: what follows that command, to the end of the line. */
+        WE_LINE,
         /** {@code $...}: the words no other place took. */
         REST
     }
@@ -62,7 +62,10 @@ public final class AliasTemplate {
     private static final Pattern BRACES = Pattern.compile(
         "(?<![A-Za-z0-9_\\]])\\{(?:(\\d+)|@([A-Za-z_]\\w*)|([A-Za-z_]\\w*)(?::([a-z]+))?(?:=[^{}]*)?)\\}");
     private static final Set<String> BRACE_TYPES = new HashSet<>(Arrays.asList(
-        "int", "double", "bool", "block", "rest", "wemask", "wepattern", "weexpr", "wepoint", "webrush"));
+        "int", "double", "bool", "block", "rest", "wemask", "wepattern", "weexpr", "wepoint"));
+    static {
+        BRACE_TYPES.addAll(WorldEditLines.TYPES);
+    }
 
     /** One place a player fills. */
     public static final class Param {
@@ -222,7 +225,7 @@ public final class AliasTemplate {
         String base = open < 0 ? declared : declared.substring(0, open);
         Kind kind = base.equals("wemask") ? Kind.WE_MASK : base.equals("wepattern") ? Kind.WE_PATTERN
             : base.equals("weexpr") ? Kind.WE_EXPRESSION : base.equals("wepoint") ? Kind.WE_POINT
-            : base.equals("webrush") ? Kind.WE_BRUSH : Kind.VALUE;
+            : WorldEditLines.TYPES.contains(base) ? Kind.WE_LINE : Kind.VALUE;
         ValueType type;
         try {
             type = BuiltinTypes.registry().resolve(kind == Kind.VALUE ? declared : "string" + declared.substring(base.length()));

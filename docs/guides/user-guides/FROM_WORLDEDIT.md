@@ -40,30 +40,40 @@ WorldEdit 이름을 받는 별칭 묶음 `we_compat`이 모드에 들어 있고 
 
 | 무리 | 이름 → 경로 |
 |---|---|
-| 선택 | `wand` → `tool give selection`, `hpos1`/`hpos2` → `selection pos1 aim`/`selection pos2 aim`, `pos1` `pos2` `chunk` `expand` `contract` `shift` `outset` `inset` `trim` `size` → `selection …`, `desel` `deselect` → `selection clear`, `count` `distr` → `selection count`/`selection distribution` |
-| 편집 | `set` `replace` `walls` `faces`(`outline` 포함) `center`(`middle` 포함) `line` `hollow` `stack` `move`(둘 다 첫 수를 빼면 1) `naturalize` `overlay` `green` `snow` `thaw` `smooth` `snowsmooth` `deform` `regen` `update`(`fixblocks` 포함) `ores` → `edit …`, `relight` `fixlighting` → `edit light relight` |
-| 도형 | `sphere` `cyl`(높이를 빼면 1) `cylinder` `pyramid` `cone` `torus` `dome` `ellipsoid` `feature` `structure` → `generate …`, `hsphere` `hcyl` `hpyramid` → 같은 도형에 `hollow=true` |
-| 클립보드 | `copy` `cut` `paste` `rotate` `flip`(`mirror` 포함) → `clipboard …`, `clearclipboard` → `clipboard clear` |
+| 선택 | `wand` → `tool give selection`, `hpos1`/`hpos2` → `selection pos1 aim`/`selection pos2 aim`, `pos1` `pos2` `chunk` `expand` `contract` `shift` `outset` `inset` `trim` `size` → `selection …`, `desel` `deselect` → `selection clear`, `count` `distr` → `selection count`/`selection distribution`, `sel` → `selection wand mode …`(아래 표) |
+| 편집 | `set` `replace`(`re` `rep` 포함) `walls` `faces`(`outline` 포함) `center`(`middle` 포함) `line` `hollow` `stack` `move`(`mv` 포함. 둘 다 첫 수를 빼면 1) `naturalize` `overlay` `green` `snow` `thaw` `smooth` `snowsmooth` `deform` `regen` `update`(`fixblocks` 포함) `generate`(`gen` `g` 포함) `ores` `caves` `fall` `revolve` → `edit …`, `relight` `fixlighting` → `edit light relight` |
+| 도형 | `sphere` `cyl`(높이를 빼면 1) `cylinder` `pyramid` `cone` `torus` `dome` `ellipsoid` `feature` `structure` → `generate …`, `hsphere` `hcyl` `hpyramid` → 같은 도형에 `hollow=true`, `curve` → `generate path line` |
+| 클립보드 | `copy`(`cp` 포함) `lazycopy` `cut` `paste` `rotate` `flip`(`mirror` 포함) → `clipboard …`, `clearclipboard` `clearclip` → `clipboard clear` |
 | 기록 | `undo` `redo` → `history …`, `clearhistory` → `history clear`, `snapshot` `snap` → `history snapshot`, `restore` → `history snapshot restore` |
-| 도구 | `brush` `br` → `tool brush`, `range` `tracemask` → `tool range`/`tool tracemask`, `none` → `tool unbind`, `sp` `superpickaxe` → `tool bind superpickaxe` |
-| 주변·월드 | `drain` `ex` `ext` `extinguish` `forestgen` `pumpkins` → `near …`, `fixwater` `fixlava` → `near fix water/lava`, `butcher` → `near remove mobs`, `removeabove` `removebelow` → `near remove above/below`, `removenear` → `near remove block`, `replacenear` → `near replace`, `remove` → `near remove entity`, `forest` `flora` → `edit …`(밀도 0~100을 0..1로 바꿔 넘김, `forestgen` `pumpkins`도 같음), `setbiome` → `edit biome set`, `biomelist` → `world biome list`, `biomeinfo` → `world biome info`, `calc` `calculate` `eval` → `system calculate`, `searchitem` → `system searchitem` |
-| 이동 | `jumpto` `j` `thru` `up` `ascend` `descend` `ceil` `unstuck` → `navigate …` |
+| 도구 | `brush` `br` → `tool brush`, `range` `tracemask` → `tool range`/`tool tracemask`, `none` `unbind` → `tool unbind`, `tool` `repl` `flood`(`floodfill` 포함) `deltree` `tree` `cycler` `stacker` `lrbuild` `navwand` `farwand` `selwand` `superpickaxe`(`sp` `pickaxe` 포함) → `tool bind …` |
+| 주변·월드 | `drain` `ex` `ext` `extinguish` `forestgen` `pumpkins` → `near …`, `fixwater` `fixlava` → `near fix water/lava`, `butcher` → `near remove mobs`, `removeabove` `removebelow` → `near remove above/below`, `removenear` → `near remove block`, `replacenear` → `near replace`, `remove`(`rem` `rement` 포함) → `near remove entity`, `forest` `flora` → `edit …`(밀도 0~100을 0..1로 바꿔 넘김, `forestgen` `pumpkins`도 같음), `setbiome` → `edit biome set`, `biomelist`(`biomels` `listbiomes` 포함) → `world biome list`, `biomeinfo` → `world biome info`, `calc` `calculate` `eval` `evaluate` `solve` → `system calculate`, `searchitem`(`search` `l` 포함) → `system searchitem`, `confirm` `cancel` → `system job confirm/cancel` |
+| 이동 | `jumpto` `j` `thru` `up` `ascend`(`asc` 포함) `descend`(`desc` 포함) `ceil` `unstuck` → `navigate …` |
 | 설계도 | `schemload` `schemsave` `schemdelete` `schemlist` → `schematic …`, `schem` → `schematic` |
 
 다른 모드나 게임이 이미 쓰는 `/이름`은 가져오지 않습니다(예: 바닐라 `/fill`). 어느 이름이 왜 빠졌는지는 `/bp custom alias root list`가 보여 주고, `/bp <이름>`으로는 늘 실행됩니다.
 
-아직 받지 못하는 형태:
+낱말이 서로 다른 곳은 묶음이 바꿔서 넘깁니다.
 
-- **둘째 낱말의 짧은 이름**(`/br s`, `/brush cyl`): 별칭은 첫 낱말만 바꿉니다. `/br sphere …`, `/br cylinder …`처럼 긴 이름을 씁니다.
-- **`//expand vert`**: `/bp selection expand max vertical`을 씁니다.
-- **BuildPali 명령에 없는 플래그**(`//copy -m <마스크>`, `//paste -b`): 실행하지 않고 어느 옵션이 없는지 알려 줍니다.
-- **숫자 블록 ID**(`35:14`): 게임이 숫자 ID를 버렸고, 무엇이 무엇이었는지의 표를 따로 들고 있지 않습니다. 이름(`red_wool`)을 씁니다.
-- **`slot5`**: 칸 번호를 세는 법이 공개 설명서에 없어 엉뚱한 칸을 고를 수 있습니다. 손에 든 블록은 `hand()`, 핫바 전체는 `hotbar()`입니다.
-- **`#fullcopy`**: 칸마다 설계도를 하나씩 놓는 패턴입니다. 한 칸에 블록 하나를 내는 패턴으로는 만들 수 없고, 클립보드 브러시가 그 일을 합니다.
-- **패턴 자리의 식**(`=…`): 식의 값은 숫자인데 숫자 블록 ID가 없습니다. 식으로 자리를 고르려면 `if(expr(x>0),stone,dirt)`를 씁니다.
-- **마스크 자리의 `#clipboard`**: 클립보드를 월드의 어디에 맞춰 견줄지가 공개 설명서에 없습니다.
-- **`#anglecolor[거리]`의 거리**: 받지만 쓰지 않습니다. 경사는 늘 바로 옆 칸으로 잽니다.
-- **묶음에 없는 명령**(`//sel`, `//curve`, `/tool` 등): 2.1 표의 경로를 직접 쓰거나 별칭을 더합니다.
+| WorldEdit·FAWE에서 친 것 | 실행되는 것 |
+|---|---|
+| `//set 35:14`, `//replace 1 50%35:14,50%5` | 숫자 ID를 지금 이름으로: `red_wool`, `stone`, `oak_planks`. 마스크에서 수만 쓰면(`53`) 상태를 가리지 않습니다 |
+| `//set =x%16` | `/bp edit set expr(x%16)`. 식의 값을 숫자 ID로 읽고, 그 번호의 블록이 없으면 그 칸을 그대로 둡니다 |
+| `//set slot5` | `/bp edit set slot(5)`. 인벤토리 칸의 블록이고 번호는 게임과 같이 0부터입니다: 0~8이 핫바, 9~35가 그 위 칸 |
+| `//replace #clipboard air` | `/bp edit replace clipboard() air`. 클립보드에 복사한 그 자리에서 견주어, 복사했을 때와 블록과 상태가 같은 칸만 맞습니다 |
+| `//set #anglecolor[4]` | `/bp edit set anglecolor(4)`. 양옆 4블록에 걸친 경사로 음영을 줍니다 |
+| `//copy -be -m stone`, `//cut 35:14 -m stone` | `… -be mask=stone`, `… fill=red_wool mask=stone` |
+| `//paste -ab -m stone`, `//paste -n` | `… -ab mask=stone`, `… selectonly=true` |
+| `//expand vert` | `/bp selection expand max vertical` |
+| `//sel cyl`, `//sel poly`, `//sel convex`, `//sel fuzzy`, `//sel` | `selection wand mode cylinder`, `selection lasso`, `selection lasso3d`, `selection connected`, `selection clear` |
+| `//curve stone 2` | `/bp generate path line stone 0.5 2`. 지나갈 점은 `/bp generate path point`로 먼저 찍습니다 |
+| `/br s 35:14 5`, `/brush cyl -h stone 5 3` | `tool brush sphere red_wool 5`, `tool brush cylinder stone 5 3 -h` |
+| `/tool repl stone`, `/tool farwand`, `/tool none` | `tool bind replace stone`, `tool bind selection`, `tool unbind` |
+
+공개 설명서는 `slot5`의 번호를 어디부터 세는지, 마스크 `#clipboard`를 월드의 어디에 맞추는지 적지 않습니다. 위의 뜻은 BuildPali가 정한 것입니다.
+
+`//copy -m`에서 맞지 않는 칸은 WorldEdit에서는 공기로 담기지만, 여기서는 담지 않습니다. 붙여넣으면 그 칸에는 원래 있던 블록이 남습니다.
+
+묶음에 없는 명령은 2.1 표의 경로를 직접 쓰거나 별칭을 더합니다.
 
 자기 별칭은 인자 자리를 가질 수 있습니다.
 
@@ -123,7 +133,7 @@ WorldEdit에는 `//cyl`과 `//cylinder`, `/brush s`와 `/brush sphere`처럼 같
 | `-s` | `moveselection=true` | `//move -s`, `//stack -s` |
 | `-a` | `skipair=true` | `//paste -a`, `//move -a` |
 | `-e` | `entities=true` | `//copy -e` |
-| `-b` | `biomes=true` | `//copy -b`(지금은 복사·붙여넣기가 바이옴을 옮기지 않아 거절합니다) |
+| `-b` | `biomes=true` | `//copy -b`, `//paste -b`(둘 다 적어야 바이옴이 옮겨짐) |
 | `-h` | `hollow=true` | `//hsphere`, `//hcyl`, `//hpyramid`, `/brush sphere -h` |
 | `-f` | `filled=true` | 채운 원 브러시 |
 | `-c` | `copy=true` | 오브젝트 옮기기 대신 복사 |
@@ -242,7 +252,7 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 | `/drawsel`, WorldEdit CUI | GUI가 선택을 직접 그림 |
 | CraftScripts | 없음. 반복 작업은 매크로(`/bp custom macro record`·`play`)와 별칭(`/bp custom alias`)으로 |
 | FAWE 기록 가져오기, 웹 업로드·내려받기 | 웹 서비스 없음 |
-| FAWE `=expr` 패턴, `#fullcopy` | 블록 하나씩 정하는 패턴 구조 밖 |
+| FAWE `#fullcopy` | 칸마다 복사한 것을 통째로 놓아 선택 밖의 칸까지 바꿈. 바뀔 범위를 미리 알 수 없어 되돌리기, 작업 크기, 보호 구역 검사와 맞지 않음. 여러 개를 흩뿌리려면 `/bp tool brush scatterclipboard <반경> <개수> <간격>` |
 | Forge, 다른 Minecraft 버전 | [ROADMAP](../../ROADMAP.md) 9번 |
 
 ### 4.3 다른 점 한눈에

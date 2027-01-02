@@ -131,11 +131,18 @@ class MaskCellsTest {
             @Override public boolean biomeExists(String id) { return true; }
         });
         PlayerEditState.bindHotbar(PLAYER, Arrays.asList("minecraft:stone", "minecraft:chest"));
+        Map<BlockPos3i, Block> copied = new HashMap<>();
+        copied.put(BlockPos3i.of(3, 1, 0), SimpleBlock.of("minecraft:oak_stairs", state("facing", "east")));
+        copied.put(BlockPos3i.of(5, 1, 0), SimpleBlock.of("minecraft:stone"));
+        copied.put(BlockPos3i.of(5, 2, 0), SimpleBlock.of("minecraft:dirt"));
+        copied.put(BlockPos3i.of(5, 5, 0), SimpleBlock.of("minecraft:chest", state("facing", "south")));
+        ClipboardMask.bind(PLAYER, copied::get);
     }
 
     @AfterEach
     void asBefore() {
         PlatformBlockInfo.install(null);
+        ClipboardMask.bind(PLAYER, null);
         PlayerEditState.bindHotbar(PLAYER, Collections.<String>emptyList());
     }
 
@@ -186,6 +193,8 @@ class MaskCellsTest {
         takes("liquid()", NONE, NONE, NONE, NONE, "......##....", ".......#....", NONE, NONE, NONE);
         // stone and a chest are in it
         takes("hotbar()", "...........#", NONE, NONE, ".....#......", NONE, NONE, "###..##...##", "###..#######", NONE);
+        // copied: the stairs and the stone beside them as they stand, dirt where stone is now, the chest turned round
+        takes("clipboard()", NONE, NONE, NONE, NONE, NONE, NONE, NONE, "...#.#......", NONE);
 
         takes("y(3..4)", NONE, NONE, NONE, NONE, ALL, ALL, NONE, NONE, NONE);
         takes("y(7..)", ALL, ALL, NONE, NONE, NONE, NONE, NONE, NONE, NONE);

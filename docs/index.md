@@ -43,7 +43,7 @@ hide:
 
 ## 명령어와 GUI는 하나의 거울입니다 (1:1 대칭)
 
-WorldEdit은 명령어만, Axiom은 화면 조작만 제공합니다. 빌드빨리는 **명령어(`/bp`)와 에디터 GUI(`Right Shift`)가 완전히 같은 엔진을 양쪽에서 다루는 1:1 대칭 구조**입니다.
+WorldEdit은 명령어 중심이고 화면은 선택 표시(CUI) 정도이며, Axiom은 화면 조작 중심입니다. 빌드빨리는 **명령어(`/bp`)와 에디터 GUI(`Right Shift`)가 완전히 같은 엔진을 양쪽에서 다루는 1:1 대칭 구조**입니다.
 
 - GUI에서 누른 버튼·기즈모·브러시는 하단 상태바에 **정식 `/bp` 명령**으로 표시되며, 클릭 한 번으로 복사해 별칭·매크로로 이어 갈 수 있습니다.
 - 명령으로 만든 `$변수`·별칭·프리셋은 에디터의 **패턴 편집기와 `Ctrl+P` 명령 팔레트**에 즉시 나타납니다.
@@ -104,7 +104,7 @@ WorldEdit은 명령어만, Axiom은 화면 조작만 제공합니다. 빌드빨�
 
 | GUI 패널 항목 (`v More` 전체) | 대응 `/bp` 인자 |
 |---|---|
-| `Square / Hexagon / Round / Triangle` | `shape=` |
+| `Square / Round / Half / Quarter` | `shape=` |
 | `Size (W x D)` · `Levels` | `<너비> <깊이>` · `levels=` |
 | `Corridor Width` · `Wall thickness` · `Wall height` | `<통로>` · `<벽 두께>` · `height=` |
 | `Doorway width` · `Loops` · `Upward from below` | `width=` · `loops=` · `up=` |

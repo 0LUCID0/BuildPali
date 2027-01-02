@@ -7,6 +7,7 @@ import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.ai.platform.fabric.v1_21_1.BuildPaliAiFabricMod;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiConfig;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiRuntime;
+import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.LocalModelCache;
 
 import net.minecraft.server.command.ServerCommandSource;
 
@@ -27,7 +28,6 @@ public final class AiConfigHandler {
                 "ai.config.help.useLocal",
                 "ai.config.help.model",
                 "ai.config.help.localModel",
-                "ai.config.help.localModelHint",
                 "ai.config.help.apiKey",
                 "ai.config.help.temperature",
                 "ai.config.help.maxTokens",
@@ -72,7 +72,6 @@ public final class AiConfigHandler {
         r.getConfig().setModel(modelName);
         r.saveConfig();
         src.sendFeedback(() -> LocalizationService.translated("ai.config.model.set", modelName), false);
-        src.sendFeedback(() -> LocalizationService.translated("ai.config.model.hint"), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -87,8 +86,9 @@ public final class AiConfigHandler {
         r.getConfig().setLocalLlmModel(trimmed);
         r.saveConfig();
         src.sendFeedback(() -> LocalizationService.translated("ai.config.localModel.set", trimmed), false);
-        src.sendFeedback(() -> LocalizationService.translated("ai.config.localModel.pullHint", trimmed), false);
-        src.sendFeedback(() -> LocalizationService.translated("ai.config.localModel.quoteHint"), false);
+        if (!LocalModelCache.isListed(trimmed)) {
+            src.sendFeedback(() -> LocalizationService.translated("ai.config.localModel.pullHint", trimmed), false);
+        }
         return Command.SINGLE_SUCCESS;
     }
 

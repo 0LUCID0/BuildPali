@@ -36,8 +36,9 @@ public final class AiStatusHandler {
         src.sendFeedback(() -> LocalizationService.translated("ai.status.section.model"), false);
         src.sendFeedback(() -> LocalizationService.translated("ai.status.mode",
                 LocalizationService.translated(cfg.isUseLocalLlm() ? "ai.status.mode.local" : "ai.status.mode.openai")), false);
+        String model = cfg.isUseLocalLlm() ? cfg.getLocalLlmModel() : cfg.getModel();
         src.sendFeedback(() -> LocalizationService.translated("ai.status.model",
-                cfg.isUseLocalLlm() ? cfg.getLocalLlmModel() : cfg.getModel()), false);
+                model == null || model.isBlank() ? LocalizationService.translated("ai.status.model.none") : model), false);
         if (cfg.isUseLocalLlm()) {
             src.sendFeedback(() -> LocalizationService.translated("ai.status.url", cfg.getLocalLlmUrl()), false);
         } else {
