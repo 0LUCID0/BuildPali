@@ -87,6 +87,32 @@ class LightPortionsTest {
     }
 
     @Test
+    void aColumnWithoutASurfaceHasNothingToDarken() {
+        assertEquals(0, LightPortions.litBelow(0, 0, -5, (x, z) -> Integer.MIN_VALUE,
+            sec -> fail("looked for light at section " + ChunkSectionPos.unpackY(sec))));
+        ChunkNibbleArray full = new ChunkNibbleArray(15);
+        assertEquals(255 * 16, LightPortions.litBelow(0, 0, 0, (x, z) -> x == 3 && z == 2 ? Integer.MIN_VALUE : 16, sec -> {
+            assertEquals(0, ChunkSectionPos.unpackY(sec));
+            return full;
+        }));
+    }
+
+    @Test
+    void everyPlaceOfARepeatingRoofCountsTheSame() {
+        ChunkNibbleArray full = new ChunkNibbleArray(15);
+        for (int k = 0; k < 2; k++) {
+            int colour = k;
+            assertEquals(128 * 64, LightPortions.litBelow(0, 0, 0, (x, z) -> (x + z & 1) == colour ? 64 : 0, sec -> full),
+                "checkerboard " + k);
+        }
+        for (int k = 0; k < 16; k++) {
+            int dx = k & 3, dz = k >> 2;
+            assertEquals(16 * 64, LightPortions.litBelow(0, 0, 0, (x, z) -> (x & 3) == dx && (z & 3) == dz ? 64 : 0, sec -> full),
+                "one block in every 4 x 4, " + k);
+        }
+    }
+
+    @Test
     void aOneBlockWideLineIsSeenInEveryRow() {
         ChunkNibbleArray full = new ChunkNibbleArray(15);
         for (int line = 0; line < 16; line++) {

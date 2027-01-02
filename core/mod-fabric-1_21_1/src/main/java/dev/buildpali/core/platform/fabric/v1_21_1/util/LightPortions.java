@@ -99,21 +99,30 @@ final class LightPortions {
         int at(int x, int z);
     }
 
-    /** Cells in full sky light below the surface, from 16 of the chunk's 256 columns: one in each row and each line. */
+    /**
+     * Cells in full sky light below the surface. Every column counts: whichever few were picked, a repeating roof such
+     * as a checkerboard could lie beside all of them. Each section is looked up once.
+     */
     static int litBelow(int cx, int cz, int lowestSection, Surface surface, LongFunction<ChunkNibbleArray> light) {
+        int[] tops = new int[256];
+        int highest = Integer.MIN_VALUE;
+        for (int i = 0; i < 256; i++) {
+            int above = surface.at(i & 15, i >> 4);
+            // a column without any surface has MIN_VALUE, and one less would be the highest number
+            tops[i] = above == Integer.MIN_VALUE ? above : above - 1;
+            highest = Math.max(highest, tops[i]);
+        }
         int lit = 0;
-        for (int x = 0; x < 16; x++) {
-            int z = x * 5 + 3 & 15;
-            int top = surface.at(x, z) - 1;
-            for (int sy = top >> 4; sy >= lowestSection; sy--) {
-                ChunkNibbleArray section = light.apply(ChunkSectionPos.asLong(cx, sy, cz));
-                if (section == null) continue;
-                int y = sy == top >> 4 ? top & 15 : 15;
-                if (section.get(x, y, z) != 15) break;
-                lit += y + 1;
-                if (section.get(x, 0, z) != 15) break;
+        for (int sy = highest >> 4; sy >= lowestSection; sy--) {
+            ChunkNibbleArray section = light.apply(ChunkSectionPos.asLong(cx, sy, cz));
+            if (section == null) continue;
+            for (int i = 0; i < 256; i++) {
+                if (tops[i] >> 4 < sy) continue;
+                int x = i & 15, z = i >> 4, y = sy == tops[i] >> 4 ? tops[i] & 15 : 15;
+                if (section.get(x, y, z) == 15) lit += y + 1;
+                if (section.get(x, y, z) != 15 || section.get(x, 0, z) != 15) tops[i] = Integer.MIN_VALUE;
             }
         }
-        return lit * 16;
+        return lit;
     }
 }
