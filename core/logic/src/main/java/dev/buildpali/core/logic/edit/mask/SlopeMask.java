@@ -35,14 +35,22 @@ public class SlopeMask implements WorldAwareMask {
     private final double min;
     private final double max;
     private final boolean overlay;
+    /** How many blocks to each side the ground is compared, 1 for the neighbouring columns. */
+    private final int reach;
     private final Map<Long, Integer> heights = new ConcurrentHashMap<>();
     private WorldAccessor world;
 
     public SlopeMask(Kind kind, double min, double max, boolean overlay) {
+        this(kind, min, max, overlay, 1);
+    }
+
+    /** {@code reach}: the slope over that many blocks to each side, so that small bumps count less. */
+    public SlopeMask(Kind kind, double min, double max, boolean overlay, int reach) {
         this.kind = kind;
         this.min = min;
         this.max = max;
         this.overlay = overlay;
+        this.reach = reach;
     }
 
     @Override
@@ -90,7 +98,7 @@ public class SlopeMask implements WorldAwareMask {
 
     @Override
     public int readDistance() {
-        return SEARCH + 1;   // the neighbouring columns, searched up or down
+        return SEARCH + reach;   // the columns to each side, searched up or down
     }
 
     @Override
@@ -110,9 +118,9 @@ public class SlopeMask implements WorldAwareMask {
         int base = kind == Kind.ANGLE ? 0 : height(x, y, z);
         double best = 0;
         for (int[] a : AXES) {
-            double mod = a[0] != 0 && a[1] != 0 ? DIAGONAL : ADJACENT;
-            int up = height(x + a[0], y, z + a[1]);
-            int down = height(x - a[0], y, z - a[1]);
+            double mod = (a[0] != 0 && a[1] != 0 ? DIAGONAL : ADJACENT) / reach;
+            int up = height(x + a[0] * reach, y, z + a[1] * reach);
+            int down = height(x - a[0] * reach, y, z - a[1] * reach);
             double v;
             if (kind == Kind.ANGLE) {
                 v = Math.abs(up - down) * mod;

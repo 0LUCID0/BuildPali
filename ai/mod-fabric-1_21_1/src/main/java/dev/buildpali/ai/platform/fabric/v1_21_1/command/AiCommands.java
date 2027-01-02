@@ -38,6 +38,7 @@ public final class AiCommands {
     public static void register(CommandDispatcher<ServerCommandSource> dispatcher) {
         // Keep LocalModelCache TTL synchronized with runtime config.
         LocalModelCache.ttlSecondsSupplier = () -> getRuntime().getConfig().getLocalModelsCacheTtlSeconds();
+        LocalModelCache.urlSupplier = () -> getRuntime().getConfig().getLocalLlmUrl();
 
         LiteralArgumentBuilder<ServerCommandSource> ai = CommandManager.literal("ai")
                 .requires(source -> PermissionUtil.hasPermission(source, "buildpali.ai", 2))

@@ -158,7 +158,7 @@ Resolves command aliases and their arguments.
 - `AliasTemplate.java` — An alias as it is written and stored: the command with $name places, and the types declared beside it.
 - `CommandAliasRegistry.java` — Command alias system for BuildPali.
 - `PresetAliasLoader.java` — Generic data-driven loader for command alias presets.
-- `WorldEditBrushes.java` — WorldEdit's and FAWE's brush names, as /brush takes them, in the words of /bp tool brush.
+- `WorldEditLines.java` — What follows a WorldEdit or FAWE command name whose words differ from ours, rewritten for the /bp command.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/command/form
 
@@ -320,6 +320,7 @@ Decides which positions an edit may affect.
 - `BlockMask.java` — A mask that matches specific block types.
 - `BlockStateMask.java` — Masks that look at block states, written the way Minecraft writes them, so a state test reads like a block id.
 - `BrightnessMask.java` — brightness(): blocks whose block light, or sky light, was within a range before the edit.
+- `ClipboardMask.java` — The mask clipboard(): the cells that still hold what the player's clipboard holds, compared where it was copied from (where paste origin=true would put it).
 - `CompositeMask.java` — AND, OR, XOR and NOT over other masks.
 - `DynamicTagMask.java` — Mask that dynamically prioritises checking platform tag keys (e.g.
 - `ExpressionMask.java` — The expression mask expr(y>64 && x<0): matches where the expression is above zero, with x, y, z the block's world coordinates; is('mask', dx, dy, dz) reads the bound world.
@@ -410,6 +411,7 @@ Selects which block an edit places at a position.
 - `CyclePattern.java` — A list's patterns in turn by position instead of at random.
 - `ExactCells.java` — One edit's cells for its ExactPatterns: collects them, then shares them out by the rank of each cell's hash.
 - `ExactPattern.java` — exact(stone,weight(3,dirt)): a list whose entries get exactly their share of the edit's cells, at random places.
+- `ExpressionPattern.java` — The expression pattern expr(x%16): the whole part of the result is the number ID of the block a cell gets (NumberIds); x, y, z are world coordinates, and a number no block had leaves the cell as it is.
 - `GradientPattern.java` — gradient(axis,pattern,...), like Axiom's Gradient Painter: the entries (blocks or patterns) take equal bands from one end to the other.
 - `HandPattern.java` — One block the player already has: hand(), offhand() or pos1() (the block at the first corner, with its state and data), with states written over it (hand([facing=east])).
 - `HeightPattern.java` — Picks a pattern by height: height(-64..-1,deepslate,0..10,stone) puts each band's pattern at the Y it covers (ends included, the first listed band wins) and leaves blocks outside every band alone.
@@ -531,6 +533,7 @@ Maps historical material identifiers to current block states.
 
 - `ClasspathLegacyMappingStore.java` — Loads legacy mappings from classpath resources under `legacy-mappings/`.
 - `LegacyIdMetaMapper.java` — Simple legacy id:meta -> canonical mapper template for older platforms (e.g., MC 1.7) This provides a small example mapping and demonstrates three failure policies: REJECT, FALLBACK_TO_AIR, WARN_AND_FALLBACK.
+- `NumberIds.java` — The blocks behind the numbers of Minecraft 1.12 and older (35:14 is red wool), for texts that still use them.
 - `UnmappedLegacyCollector.java` — Collects unknown legacy mapping keys seen at runtime so server operators can review and add missing mappings incrementally.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/network
@@ -666,7 +669,7 @@ Builds maze layouts and translates them into block placements.
 - `KruskalMazeStrategy.java` — Kruskal's Algorithm Maze Strategy.
 - `MazeAlgorithm.java` — Interface for maze generation algorithms.
 - `MazeAlgorithmFactory.java` — Factory for selecting maze generation algorithms based on RoomSizeSpec.
-- `MazeAlgorithmKind.java` — The maze algorithm set (algo=): each algorithm's word and old names, and whether it works on any cell graph (rings, cut shapes) or needs a full grid of rows, so the command, GUI and engine read one list.
+- `MazeAlgorithmKind.java` — The maze algorithm set (algo=): each algorithm's word, and whether it works on any cell graph (rings, cut shapes) or needs a full grid of rows, so the command, GUI and engine read one list.
 - `MazeBuilder.java` — One maze from the /bp edit maze options, worked out without touching the world: the command builds with it and so does the GUI's preview, so with the same options, seed, selection and aim the preview is the maze.
 - `MazeCarvers.java` — The carvers every maze graph is carved with (MazeGraph: rings, a grid cut to a selection, levels): each makes a spanning tree - every cell reachable from every other by exactly one way.
 - `MazeEntrances.java` — Where a maze opens: -e .
@@ -1565,7 +1568,7 @@ Applies editing services to the live game world.
 - `LightEdits.java` — FastAsyncWorldEdit's //setblocklight, //setskylight and //removelighting: the stored light level of each block in a box, set outright.
 - `LightPlacement.java` — /bp edit light place|dark: fills a LightGrid from the world with the game's own light and spawn rules, places what LightCover picks through an undoable session, and counts dark cells by the game's light.
 - `NbtEdit.java` — The GUI's NBT editor on the server: sends a block entity's or entity's NBT, and merges an edit into it the way vanilla's /data merge does (keys given replace, others stay; a block entity keeps its type and place, an e...
-- `PatternBindings.java` — Binds what per-player patterns read before an edit: the block in hand (hand, #hand) and the clipboard (#clipboard, #copy).
+- `PatternBindings.java` — Binds what per-player patterns read before an edit: the block in hand (hand, #hand), the inventory (slot(5)) and the clipboard (#clipboard, #copy).
 - `PatternBiomes.java` — FAWE's $biome pattern, the platform half: the biomes a player's edit noted (PlayerEditState) are painted when that edit's job ends, as one step in their history.
 - `Placement.java` — WorldEdit's //placement and //toggleplace: where a command given no coordinates places what it makes — a shape's centre, a generated feature or structure.
 - `RegenEngine.java` — /bp edit regenerate: puts the selection back to what the world's generator makes there — terrain shape, stone layers, aquifers and noise caves, biome surface (grass, sand, snow).
@@ -1595,6 +1598,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.brush .
 
 Package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard .
 
+- `ClipboardBiomes.java` — The biomes of a copied box: read at the copy (biomes=true) and painted after a paste's blocks.
 - `ClipboardEngine.java` — Real clipboard copy / cut / paste.
 - `ClipboardPool.java` — FastAsyncWorldEdit's multi-clipboard (//schem loadall): several clipboards held at once, and each paste — /bp clipboard paste, the clipboard brush — takes one of them at random, so a folder of trees or rocks scatters...
 - `ClipboardTransformService.java` — Geometric transformations and shape operations on clipboards and world selections (rotate, flip, scale, extrude, hollow, center).
@@ -1746,7 +1750,7 @@ Checks the availability of localized core messages.
 - `CommandPermissionTest.java` — Who may run each /bp command, read off the tree the game registers: a source with no permission and no operator level reaches only the commands listed here, each with the reason it is harmless.
 - `CommandTreeDocTest.java` — Checks that docs/spec/command-tree.txt lists exactly the commands the core registers (ModCommandRegister), so the hand-kept tree the command reference is made from cannot drift from the code.
 - `FormReaderTest.java` — Checks that every argument of the /bp tree has a registry type, and that a parsed command's standard form prints a canonical line that reads back to the same form.
-- `GivenCommandsTest.java` — Checks the commands BuildPali itself hands out (help examples, AI prompt, messages, code, the docs site's command search) against the live tree and parsers, so a renamed command or an old spelling cannot stay behind i...
+- `GivenCommandsTest.java` — Checks the commands BuildPali itself hands out (help examples, AI prompt, messages, code, the docs site's command search) against the live tree and parsers, so a text cannot hold a command or a spelling that does not...
 - `HelpTreeResolverTest.java` — Pins how help splits command text into words and treats on/off/flags as option words only at depth two or deeper.
 - `LineVariablesTest.java` — A typed /bp line with $names against the real command tree: not red, positions kept, wrong words still wrong.
 - `OptionsSiblingOrderingTest.java` — Verifies that typed optional arguments route ahead of OptionsArgument.slot, legacy forms are rejected, and moved commands parse at their canonical paths.
@@ -1771,6 +1775,7 @@ Checks the availability of localized core messages.
 
 - `BlockEntityWriteGateTest.java` — Pins that the platform gate hands real NBT through the block-entity policy: blocked parts leave, number types and the rest stay, and a trusted actor's NBT is the same object.
 - `MixedSectionPlanTest.java` — Verifies mixed-section run detection in FabricMixedSectionBuilder and per-section version stamp matching in SectionVersioned.
+- `NumberIdsInGameTest.java` — The old block numbers against the game's blocks: each one the table names must be a block and a state that exist.
 - `PartialSectionContainerTest.java` — Pins that sections from a partial fast fill each grow their own palette, so later edits store the right blocks.
 - `SectionLightAndNotifyTest.java` — Verifies FullSectionShortSet 4096-cell iteration/dedup behavior and SectionLightPlan boundary-shell pruning and internal-light safety fallback across whole-section transitions.
 

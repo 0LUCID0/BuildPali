@@ -143,7 +143,7 @@ public class EditorSettingsState {
     /** The cloud model id, as the provider names it. */
     public String aiModel = "";
     public String localLlmUrl = "http://localhost:11434/api/chat";
-    public String localLlmModel = "qwen2.5-coder:7b";
+    public String localLlmModel = "";
 
     // UI & Theme
     public int panelGlassOpacity = 100; // 패널 유리 투명도 (10 ~ 100%)
@@ -237,7 +237,7 @@ public class EditorSettingsState {
         selectedAiModel = 3;
         aiModel = "";
         localLlmUrl = "http://localhost:11434/api/chat";
-        localLlmModel = "qwen2.5-coder:7b";
+        localLlmModel = "";
 
         panelGlassOpacity = 100;
         selectedThemePreset = 0;

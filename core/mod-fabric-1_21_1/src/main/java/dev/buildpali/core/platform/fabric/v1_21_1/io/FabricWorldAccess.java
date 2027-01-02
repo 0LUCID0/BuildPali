@@ -309,6 +309,11 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
         }
     }
 
+    /** The biome stored for the 4x4x4 cell x, y, z (block coordinates divided by 4); null when it cannot be read. */
+    public String cellBiome(int x, int y, int z) {
+        return world.getBiomeForNoiseGen(x, y, z).getKey().map(k -> k.getValue().toString()).orElse(null);
+    }
+
     @Override
     public int lowestY() {
         return world.getBottomY();

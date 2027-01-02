@@ -83,7 +83,7 @@
 
 | GUI 패널 위젯 (`v More` 전체) | 대응 `/bp` 인자 |
 |---|---|
-| `Square / Hexagon / Round / Triangle` | `shape=` |
+| `Square / Round / Half / Quarter` | `shape=` |
 | `Size (W x D)` · `Levels` | `<너비> <깊이>` · `levels=` |
 | `Corridor Width` · `Wall thickness` · `Wall height` | `<통로>` · `<벽 두께>` · `height=` |
 | `Doorway width` · `Loops` · `Upward from below` | `width=` · `loops=` · `up=` |

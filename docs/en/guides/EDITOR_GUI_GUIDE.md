@@ -237,6 +237,6 @@ Each docked panel below is a **full-height, top-to-bottom capture** with `v More
 ## Related Guides
 
 - [Installation & 5-Minute Quickstart](GETTING_STARTED.md)
-- [Coming from WorldEdit, FAWE & Axiom](MIGRATION_GUIDE.md)
+- [Coming from WorldEdit & FAWE](FROM_WORLDEDIT.md) · [Coming from Axiom](FROM_AXIOM.md)
 - [Object & Entity Guide](OBJECT_AND_ENTITY_GUIDE.md)
 - [Pattern Grammar Reference](../reference/PATTERNS_REFERENCE.md)

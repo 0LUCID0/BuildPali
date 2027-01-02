@@ -5,6 +5,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionSer
 import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.edit.mask.ClipboardMask;
 import dev.buildpali.core.logic.edit.pattern.ClipboardPattern;
 import dev.buildpali.core.logic.edit.pattern.HandPattern;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
@@ -26,7 +27,7 @@ import java.util.List;
 
 /**
  * Binds what per-player patterns read before an edit: the block in hand ({@code hand},
- * {@code #hand}) and the clipboard ({@code #clipboard}, {@code #copy}). Nothing bound them,
+ * {@code #hand}), the inventory ({@code slot(5)}) and the clipboard ({@code #clipboard}, {@code #copy}). Nothing bound them,
  * so those patterns kept every block as it was. The clipboard is tiled over world
  * coordinates, as WorldEdit does: the block at (x, y, z) is the clipboard's at (x, y, z)
  * modulo its size.
@@ -59,6 +60,11 @@ public final class PatternBindings {
         if (player.getOffHandStack().getItem() instanceof BlockItem b) held.put(HandPattern.Source.OFFHAND, blockOf(b));
         HandPattern.bind(id, held);
         HandPattern.bindCorner(id, pos1);
+        Map<Integer, Block> slots = new HashMap<>();
+        for (int slot = 0; slot < HandPattern.SLOTS; slot++) {
+            if (player.getInventory().getStack(slot).getItem() instanceof BlockItem b) slots.put(slot, blockOf(b));
+        }
+        HandPattern.bindSlots(id, slots);
         // FAWE's #hotbar: the blocks in the nine hotbar slots
         List<String> hotbar = new ArrayList<>();
         for (int slot = 0; slot < 9; slot++) {
@@ -74,6 +80,7 @@ public final class PatternBindings {
         Clipboard cb = BuildPaliCoreFabricMod.getPlayerClipboard(id);
         if (cb == null || cb.getBlockCount() == 0) {
             ClipboardPattern.unbind(id);
+            ClipboardMask.bind(id, null);
             TILED.remove(id);
             return;
         }
@@ -83,6 +90,7 @@ public final class PatternBindings {
             TILED.put(id, tiled);
         }
         ClipboardPattern.bind(id, tiled, BlockPos3i.of(0, 0, 0));   // world coordinates, tiled
+        ClipboardMask.bind(id, tiled.inPlace());
     }
 
     private static Block blockOf(BlockItem item) {
@@ -96,7 +104,7 @@ public final class PatternBindings {
     private static final class Tiled implements ClipboardPattern.ClipboardAccessor {
         final Clipboard source;
         private volatile Map<Long, Block> blocks;
-        private int sizeX, sizeY, sizeZ;
+        private int sizeX, sizeY, sizeZ, lowX, lowY, lowZ;
 
         Tiled(Clipboard cb) {
             this.source = cb;
@@ -125,6 +133,9 @@ public final class PatternBindings {
                 minY = Math.min(minY, p.getY()); maxY = Math.max(maxY, p.getY());
                 minZ = Math.min(minZ, p.getZ()); maxZ = Math.max(maxZ, p.getZ());
             }
+            lowX = minX;
+            lowY = minY;
+            lowZ = minZ;
             sizeX = Math.max(1, maxX - minX + 1);
             sizeY = Math.max(1, maxY - minY + 1);
             sizeZ = Math.max(1, maxZ - minZ + 1);
@@ -135,6 +146,16 @@ public final class PatternBindings {
                 map.put(key(p.getX() - minX, p.getY() - minY, p.getZ() - minZ), e.block());
             }
             return map;
+        }
+
+        /** The block copied from a world position, null outside what was copied. */
+        java.util.function.Function<BlockPos3i, Block> inPlace() {
+            BlockPos3i from = source.getOrigin() == null ? BlockPos3i.ORIGIN : source.getOrigin();
+            return p -> {
+                Map<Long, Block> map = blocks();
+                int x = p.getX() - from.getX() - lowX, y = p.getY() - from.getY() - lowY, z = p.getZ() - from.getZ() - lowZ;
+                return x < 0 || y < 0 || z < 0 || x >= sizeX || y >= sizeY || z >= sizeZ ? null : map.get(key(x, y, z));
+            };
         }
 
         private static long key(int x, int y, int z) {

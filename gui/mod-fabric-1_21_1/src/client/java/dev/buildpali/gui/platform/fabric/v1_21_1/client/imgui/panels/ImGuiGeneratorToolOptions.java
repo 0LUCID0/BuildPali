@@ -265,8 +265,8 @@ final class ImGuiGeneratorToolOptions {
 
     void drawMazeOptions(boolean horizontal, boolean showAdv, Runnable drawSymmetry) {
         MazeSettings ms = MazePreview.settings;
-        String cells = ImGuiWidgets.choice("mz_sh", new String[]{"rect", "hex", "circ", "tri"}, ms.shape, v -> tr("gui.maze.cells." + v));
-        if (cells != null) ms.shape = cells;
+        String shape = ImGuiWidgets.choice("mz_sh", MazeSettings.SHAPES, ms.shape, v -> tr("gui.maze.shape." + v));
+        if (shape != null) ms.shape = shape;
         if (horizontal) {
             ImGui.sameLine(0, 4f);
             ImInt cols = new ImInt(ms.cols);

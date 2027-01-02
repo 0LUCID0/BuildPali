@@ -63,6 +63,7 @@ extra_javascript:
 hooks:
   - tools/docs/repo_links.py
   - tools/docs/lazy_images.py
+  - tools/docs/table_pipes.py
   - tools/docs/command_search.py
 
 plugins:
@@ -168,8 +169,8 @@ nav:
       - 자동화 · 월드 · 이동:
           - custom · run · world · navigate · system: guides/user-guides/AUTOMATION_AND_WORLD_GUIDE.md
   - AI & MCP:
-      - AI 에이전트와 명령 가이드: guides/ai/AI_AGENT_GUIDE.md
-      - 로컬 LLM · Ollama 설정: guides/ai/LOCAL_LLM_GUIDE.md
+      - AI 에이전트 · 플래너 · MCP: guides/ai/AI_AGENT_GUIDE.md
+      - AI 모델 연결하기: guides/ai/LOCAL_LLM_GUIDE.md
   - 서버 운영:
       - 권한 · 제한 · 서버 관리: guides/user-guides/SERVER_ADMIN_GUIDE.md
       - 서버 및 개인 설정 키 레퍼런스: guides/reference/SERVER_CONFIG_REFERENCE.md

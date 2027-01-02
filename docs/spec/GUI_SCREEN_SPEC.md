@@ -838,7 +838,7 @@
 | 글자 (`quick.tool.text`) | 방향(세워서/바닥에), 글자 입력(최대 64자), 크기(`8`, `1–64`) | 두께(`1–16`), 글꼴 선택(내장 5x7 도트 또는 시스템/사용자 글꼴) | `ServerLimits.shapeRadius()` |
 | 나무·지물 (`quick.tool.feature`) | 지물 선택(서버 레지스트리), 방식(한 번 찍기/칠하기), 반경(`5`, `1–한도`) | 밀도(`1–100`), 마스크 | `ServerLimits.brushRadius()` |
 | 구조물 (`quick.tool.structure`) | 구조물 선택(서버 레지스트리), 방식(한 번 찍기/칠하기), 반경(`5`, `1–한도`) | 대칭·회전 | `ServerLimits.brushRadius()` |
-| 미로 (`quick.tool.maze`) | 모양(`rect`/`circle`), 가로·세로 방 수(`5×5`, `2–32`), 층 수(`1`, `1–8`) | 복도·문 너비, 벽 높이·두께, 층별 재료, 입구·목표·정답 길·시드·고스트 미리보기 | `maxSelectionVolume` |
+| 미로 (`quick.tool.maze`) | 모양(`rect`/`circle`/`half`/`quarter`), 가로·세로 방 수(`5×5`, `2–32`), 층 수(`1`, `1–8`) | 복도·문 너비, 벽 높이·두께, 층별 재료, 입구·목표·정답 길·시드·고스트 미리보기 | `maxSelectionVolume` |
 
 ### 11.2 좌측 선택 작업 섹션 · 공통 줄
 

@@ -40,7 +40,9 @@ import dev.buildpali.core.logic.edit.mask.Mask;
 import dev.buildpali.core.logic.edit.mask.MaskBinding;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.api.edit.pattern.Pattern;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -82,9 +84,10 @@ public final class ClipboardEngine {
      * @param entities which of the entities standing in it go along: copied, or taken out of the world by a cut
      * @param mask only the blocks it matches are copied or cut, or null for all
      * @param fill what a cut leaves behind, or null for air
+     * @param biomes whether the box's biomes go along; a cut leaves them in the world too
      * @return blocks captured, a negative {@code ERR_*} code, or 0 when it was refused and the player has been told
      */
-    public static int copy(ServerPlayerEntity player, boolean cut, EntityFilter entities, Mask mask, Pattern fill) {
+    public static int copy(ServerPlayerEntity player, boolean cut, EntityFilter entities, Mask mask, Pattern fill, boolean biomes) {
         if (player == null) return ERR_NO_SELECTION;
 
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
@@ -98,7 +101,12 @@ public final class ClipboardEngine {
         String id = player.getUuidAsString();
         ServerWorld world = (ServerWorld) player.getWorld();
         BlockPos3i stood = from(min, standing(player));
-        Supplier<ClipboardImpl> cells = cellReader(player, min, max, shape, mask);
+        Supplier<ClipboardImpl> blocks = cellReader(player, min, max, shape, mask);
+        Supplier<ClipboardImpl> cells = !biomes ? blocks : () -> {
+            ClipboardImpl read = blocks.get();
+            read.setBiomes(ClipboardBiomes.read(world, min, max));
+            return read;
+        };
         // read (and for a cut, cleared) as the player's next job, after the edits issued before this one have written:
         // read at issue, a copy right after a set took the blocks from before the set, and a cut cleared the new ones
         if (!cut) {
@@ -408,13 +416,44 @@ public final class ClipboardEngine {
         }
     }
 
+    /**
+     * {@code clipboard} for a paste of some of it: only the blocks {@code mask} matches (null: all), read in the clipboard
+     * itself, and its biomes only when asked for.
+     */
+    public static Clipboard part(ServerPlayerEntity player, Clipboard clipboard, Mask mask, boolean biomes) {
+        if (clipboard == null || clipboard.getBlockCount() == 0) return clipboard;
+        if (mask == null && (biomes || ClipboardBiomes.of(clipboard) == null)) return clipboard;
+        Map<BlockPos3i, Block> cells = new HashMap<>();
+        clipboard.streamBlocks().forEach(e -> cells.put(e.position(), e.block()));
+        BlockPos3i min = clipboard.getBounds().getMin(), max = clipboard.getBounds().getMax();
+        Block air = new FabricBlockImpl("minecraft:air");
+        WorldAccess inside = new WorldAccess() {
+            @Override public Block getBlock(BlockPos3i p) { return cells.getOrDefault(p, air); }
+            @Override public void setBlock(BlockPos3i p, Block b) { }
+            @Override public String getWorldName() { return "clipboard"; }
+            @Override public void flush() { }
+        };
+        String id = player.getUuidAsString();
+        Mask keep = MaskBinding.bind(mask, inside, min, max, min, id, SessionEditRunner.seedFor(id));
+        ClipboardImpl out = new ClipboardImpl(clipboard.getMetadata());
+        clipboard.streamBlocks().forEach(e -> {
+            if (keep == null || keep.test(e.position(), e.block().getId())) out.set(e.position(), e.block(), e.entityData());
+        });
+        out.carryOver(clipboard);
+        if (biomes) out.setBiomeBox(clipboard.getBounds());
+        else out.setBiomes(null);
+        return out;
+    }
+
     /** Why {@code clipboard} can't be pasted ({@code ERR_*}), or 0. */
     private static int refusal(Clipboard clipboard) {
         if (clipboard == null || clipboard.getBlockCount() == 0) return ERR_NO_SELECTION;
         return clipboard.getBlockCount() > maxVolume() ? ERR_TOO_LARGE : 0;
     }
 
+    /** The clipboard's biomes and entities, after its blocks. */
     private static void placeEntities(ServerPlayerEntity player, Clipboard clipboard, BlockPos3i target) {
+        ClipboardBiomes.paste(player, clipboard, target);
         List<ClipboardEntity> entities = entitiesOf(clipboard);
         int coming = EntityCopies.count(entities);
         if (coming > DisplayEdits.MAX_ROTATED_DISPLAYS) {
@@ -426,7 +465,7 @@ public final class ClipboardEngine {
 
     /** {@link #paste(ServerPlayerEntity, Clipboard, BlockPos3i, boolean)} with the clipboard's entities, one step to undo. */
     public static int pasteWithEntities(ServerPlayerEntity player, Clipboard clipboard, BlockPos3i target, boolean ignoreAir) {
-        if (player == null || entitiesOf(clipboard).isEmpty()) {
+        if (player == null || (entitiesOf(clipboard).isEmpty() && ClipboardBiomes.of(clipboard) == null)) {
             return paste(player, clipboard, target, ignoreAir);
         }
         try (var edit = PlayerWorkQueue.getOrCreate(player.getUuidAsString()).oneEdit("Paste")) {

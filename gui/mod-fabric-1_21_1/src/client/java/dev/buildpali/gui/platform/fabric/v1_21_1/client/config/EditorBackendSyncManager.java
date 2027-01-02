@@ -36,7 +36,6 @@ public final class EditorBackendSyncManager {
         "https://api.anthropic.com/v1/chat/completions",
         "https://api.openai.com/v1/chat/completions",
     };
-    public static final String[] PROVIDER_MODELS = {"gemini-3.8-flash", "claude-sonnet-5", "gpt-5.6-terra"};
 
     private static volatile boolean coreDirty;
     private static volatile boolean aiDirty;
@@ -83,7 +82,8 @@ public final class EditorBackendSyncManager {
             state.useLocalLlm = state.selectedAiModel == 3;
             obj.addProperty("useLocalLlm", state.useLocalLlm);
             obj.addProperty("localLlmUrl", localEndpoint(state.localLlmUrl));
-            obj.addProperty("localLlmModel", state.localLlmModel != null ? state.localLlmModel : "qwen2.5-coder:7b");
+            // blank: not chosen here, so a model chosen with the command stays
+            if (state.localLlmModel != null && !state.localLlmModel.isBlank()) obj.addProperty("localLlmModel", state.localLlmModel.trim());
             if (state.aiApiKey != null && !state.aiApiKey.isBlank() && !state.aiApiKey.startsWith("sk-...")) {
                 obj.addProperty("openAiApiKey", state.aiApiKey.trim());
             }

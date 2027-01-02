@@ -184,7 +184,7 @@ public final class AiService {
         JsonObject body = new JsonObject();
         boolean reasoning = false;
         if (config.isUseLocalLlm()) {
-            body.addProperty("model", config.getLocalLlmModel());
+            body.addProperty("model", AiModels.forRequest(config));
             body.addProperty("stream", false);
             if (config.getLocalLlmThink() != null) {
                 body.addProperty("think", config.getLocalLlmThink());
@@ -200,7 +200,7 @@ public final class AiService {
             options.addProperty("num_predict", Math.max(256, config.getMaxTokens()));
             body.add("options", options);
         } else {
-            String model = config.getModel();
+            String model = AiModels.forRequest(config);
             body.addProperty("model", model);
             reasoning = isReasoningModel(model);
         }

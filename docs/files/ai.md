@@ -417,6 +417,8 @@ Manages AI requests, replies and configuration.
 - `AiCommandHistory.java` — AI-specific command history manager.
 - `AiConfig.java` — Configuration for the AI bridge.
 - `AiConfigLoader.java` — Loads AI config from disk (config/buildpali/ai/config.json).
+- `AiModelMissingException.java` — No model is chosen and none can be taken for the player: says whether it was the local server and what it has.
+- `AiModels.java` — Asks the AI server which models it has and decides which one a request goes to, so that no model name is built in (names go out of date within months).
 - `AiReplySanitizer.java` — Separates human-readable LLM prose/summaries from executable commands and tool-call JSON so the AI chat panel shows natural replies instead of raw command or JSON dumps.
 - `AiResponse.java` — One AI reply as returned by the AI service: the model's raw text plus the commands pulled out of it.
 - `AiRuntime.java` — Holds AI config, sessions, and pending executions.
@@ -484,7 +486,7 @@ Prepares build requests and execution context for AI commands.
 - `CloudModelCache.java` — Detects cloud (OpenAI-compatible) models from the provider's /v1/models endpoint when an API key is set, caches the result, and feeds Brigadier suggestions.
 - `FabricBlockRegistryQuery.java` — Live Fabric implementation of BlockRegistryQuery querying actual runtime Minecraft registries, active mods from FabricLoader, and player biome.
 - `FabricWorldVoxelReader.java` — Thread-safe and chunk-safe Fabric ServerWorld implementation of WorldVoxelReader.
-- `LocalModelCache.java` — Ollama 로컬 모델 목록 캐시 + Brigadier suggestion 헬퍼.
+- `LocalModelCache.java` — Keeps the local AI server's model list (Ollama, LM Studio) for a while and offers it as command suggestions.
 - `WorldObjectScanner.java` — Reads a bounded region of the world and recognises connected clusters of player-placed (non-natural) blocks as discrete objects (buildings, walls, towers…), rather than treating the world as loose blocks.
 
 ## ai/mod-fabric-1_21_1/src/main/java/dev/buildpali/ai/platform/fabric/v1_21_1/mcp
@@ -533,6 +535,7 @@ Starts the development game client with the module classpath.
 ## ai/mod-fabric-1_21_1/src/test/java/dev/buildpali/ai/platform/fabric/v1_21_1/ai
 
 - `AiArchitectureHarnessTest.java` — Pins that a local LLM can design a watchtower of over 100 voxels and that a snapshot image of it is written.
+- `AiModelsTest.java` — Checks where the model list is asked for and which model a request takes when none is chosen.
 - `AiReplySanitizerTest.java` — Pins that AI replies keep prose but drop commands and fenced tool JSON, and become empty when only commands remain.
 - `AiSessionNoteTest.java` — Checks that the command-result note rides on the next user message once, keeping the user/assistant turn order.
 - `BpCommandReferenceTest.java` — Checks that the AI's command reference is read from the command tree: forms, optional arguments, filtered categories.

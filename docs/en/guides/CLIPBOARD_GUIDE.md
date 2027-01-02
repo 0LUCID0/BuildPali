@@ -86,8 +86,8 @@
 ??? warning "Paintings or item frames dropped when I ran `/bp clipboard cut`"
     Add `-e` (`/bp clipboard cut -e`) so entities are captured and removed cleanly alongside the wall blocks behind them.
 
-??? warning "Why did `/bp clipboard paste -b` fail?"
-    Biome copying (`-b`) is not part of clipboard paste; unknown flags are rejected immediately rather than silently ignored. Use `/bp edit biome set` or `/bp near biome` to paint biomes.
+??? warning "The biomes did not come along"
+    Write `-b` (`biomes=true`) both when you copy and when you paste. `mask=` on the paste picks blocks only: the biomes go to the whole copied box.
 
 ---
 

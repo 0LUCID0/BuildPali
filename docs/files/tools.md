@@ -44,6 +44,7 @@ Paper Bukkit plugin probe for the dedicated-server A/B benchmark harness, compil
 - `command_search.py` — MkDocs hook: writes the command search's data from the command tree, its examples, the in-game help and the guides, and gives every command a link target.
 - `lazy_images.py` — MkDocs hook: pictures load when they come into view, so the one hidden in the current light or dark mode never loads.
 - `repo_links.py` — MkDocs hook: links from a site page to a repository file the site leaves out open that file on GitHub instead of a 404.
+- `table_pipes.py` — Shows `a\\|b` in a table cell as a|b: GitHub drops that backslash, the site's Markdown keeps it in code.
 
 ## tools/mcp-bridge
 

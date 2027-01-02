@@ -17,7 +17,7 @@ BuildPali runs on Fabric Loader with Fabric API. Install only the modules you ne
 | **AI** (`buildpali-ai`) | Server & Client | `/bp ai` natural-language build agent, multi-step planner, local LLM (Ollama) & MCP server | Optional |
 
 !!! tip "Multiplayer Setup"
-    Installing `buildpali-core` on the server enables every `/bp` command and brush even for vanilla clients. Adding `buildpali-gui` on the client unlocks the full Editor GUI, selection outlines, 3D gizmos, and paste previews.
+    With only `buildpali-core` on the server, players without the mod can use `/bp` commands and brushes. The editor, selection outlines, gizmos and paste previews need both `buildpali-core` and `buildpali-gui` in the player's own game.
 
 !!! warning "Creative Mode by Default"
     BuildPali tools and commands are restricted to Creative and Spectator mode by default so wooden axes and compasses behave normally in Survival. To allow Survival editing on a server, grant `buildpali.survival` through a permissions mod such as LuckPerms. See the [Server Admin Guide](SERVER_ADMIN_GUIDE.md).
@@ -162,6 +162,6 @@ Learn these seven options once and use them across nearly every category:
 
     Use `//set` and `/br` immediately via `we_compat` or map Axiom panels to BuildPali.
 
-    [:octicons-arrow-right-24: Open Guide](MIGRATION_GUIDE.md)
+    [:octicons-arrow-right-24: WorldEdit](FROM_WORLDEDIT.md) · [Axiom](FROM_AXIOM.md)
 
 </div>

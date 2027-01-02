@@ -4,6 +4,8 @@ import dev.buildpali.core.logic.edit.mask.FaweMaskSyntax;
 import dev.buildpali.core.logic.edit.mask.MaskFunctions;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.logic.edit.mask.WorldEditMasks;
+import dev.buildpali.core.logic.expression.WorldEditExpressions;
+import dev.buildpali.core.logic.materials.NumberIds;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -55,6 +57,8 @@ public final class WorldEditPatterns {
 
     private static final java.util.regex.Pattern HELD_WITH_STATE = java.util.regex.Pattern.compile(
         "(hand|offhand|pos1)(\\[[^\\]]+])", java.util.regex.Pattern.CASE_INSENSITIVE);
+    private static final java.util.regex.Pattern SLOT = java.util.regex.Pattern.compile(
+        "slot(\\d{1,2})(\\[[^\\]]+])?", java.util.regex.Pattern.CASE_INSENSITIVE);
     private static final java.util.regex.Pattern PLAYER_NAME = java.util.regex.Pattern.compile("[A-Za-z0-9_]{1,16}");
     private static final java.util.regex.Pattern MOB_ID = java.util.regex.Pattern.compile("(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+");
     private static final Set<String> WOOL_COLOURS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
@@ -88,6 +92,11 @@ public final class WorldEditPatterns {
             return "nbt(" + block + ",'{SpawnData:{entity:{id:\"" + (mob.indexOf(':') < 0 ? "minecraft:" + mob : mob) + "\"}}}')";
         }
         return t;
+    }
+
+    /** Whether {@code t} is {@code slot5}, {@code =x%16} or a number ID. */
+    static boolean isSlotFormulaOrNumber(String t) {
+        return t.startsWith("=") || SLOT.matcher(t).matches() || NumberIds.block(t) != null;
     }
 
     /** Returns {@code true} if {@code token} is a legacy `#name` without arguments. */
@@ -140,6 +149,17 @@ public final class WorldEditPatterns {
         // hand[facing=east]
         Matcher held = HELD_WITH_STATE.matcher(t);
         if (held.matches()) return held.group(1).toLowerCase(Locale.ROOT) + "(" + held.group(2) + ")";
+
+        // slot5, slot5[facing=east]
+        Matcher slot = SLOT.matcher(t);
+        if (slot.matches()) return "slot(" + slot.group(1) + (slot.group(2) == null ? "" : "," + slot.group(2)) + ")";
+
+        // =x%16: the result is a number ID
+        if (t.startsWith("=")) return "expr(" + WorldEditExpressions.convert(t.substring(1)).trim() + ")";
+
+        // 35:14, before the :14 reads as a ratio
+        String numbered = NumberIds.block(t);
+        if (numbered != null) return numbered;
 
         // FAWE: a colour's name alone is that wool
         if (WOOL_COLOURS.contains(lower)) return lower + "_wool";
@@ -268,7 +288,7 @@ public final class WorldEditPatterns {
             if (a.size() >= 3) return fn + "(" + a.get(0).trim() + "," + a.get(1).trim() + "," + a.get(2).trim() + ")";
         }
         if (starts(lower, "#anglecolor[", "#anglecolour[")) {
-            return "anglecolor()";
+            return "anglecolor(" + String.join(",", a) + ")";
         }
         if (starts(lower, "#gradient[", "#grad[") && a.size() >= 2) {
             return convertGradient(a);
