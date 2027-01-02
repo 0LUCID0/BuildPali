@@ -11,6 +11,7 @@ import net.minecraft.util.Identifier;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Rotates and mirrors block states with Minecraft's own per-block rules
@@ -65,8 +66,23 @@ public final class MinecraftStateTransformer implements ClipboardTransform.State
     public String flip(String blockState, ClipboardTransform.FlipAxis axis) {
         BlockState state = axis == ClipboardTransform.FlipAxis.Y ? null : parse(blockState);
         if (state == null) return ClipboardTransform.DEFAULT_STATES.flip(blockState, axis);
-        // FRONT_BACK inverts X (east <-> west), LEFT_RIGHT inverts Z (north <-> south).
-        return format(state.mirror(axis == ClipboardTransform.FlipAxis.X ? BlockMirror.FRONT_BACK : BlockMirror.LEFT_RIGHT));
+        return format(mirror(state, axis));
+    }
+
+    private static final Map<BlockState, BlockState> UPSIDE_DOWN = new ConcurrentHashMap<>();
+
+    /** The clipboard's mirror for a resolved material. Cache the string-based Y rule once per immutable game state. */
+    static BlockState mirror(BlockState state, ClipboardTransform.FlipAxis axis) {
+        return switch (axis) {
+            case X -> state.mirror(BlockMirror.FRONT_BACK);
+            case Z -> state.mirror(BlockMirror.LEFT_RIGHT);
+            case Y -> UPSIDE_DOWN.computeIfAbsent(state, original -> {
+                String before = format(original);
+                String after = ClipboardTransform.DEFAULT_STATES.flip(before, axis);
+                BlockState flipped = before.equals(after) ? original : parse(after);
+                return flipped == null ? original : flipped;
+            });
+        };
     }
 
     /** {@code block} turned about the vertical axis, with its data. */

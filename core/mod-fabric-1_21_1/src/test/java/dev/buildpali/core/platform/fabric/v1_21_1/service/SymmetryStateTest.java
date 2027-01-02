@@ -1,8 +1,15 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.MinecraftStateTransformer;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.SliceTurn;
+import net.minecraft.Bootstrap;
+import net.minecraft.SharedConstants;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.util.BlockRotation;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -13,12 +20,19 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 /** {@link SymmetryState}: where a dab is repeated, for any number of slices and with mirrors. */
 class SymmetryStateTest {
 
     private static final UUID PLAYER = new UUID(1, 2);
     private static final BlockPos3i MIDDLE = BlockPos3i.of(-100, 64, 37);
+
+    @BeforeAll
+    static void game() {
+        SharedConstants.createGameVersion();
+        Bootstrap.initialize();
+    }
 
     @AfterEach
     void off() {
@@ -65,9 +79,51 @@ class SymmetryStateTest {
 
     private static String turns(String axes, int dx, int dz) {
         SymmetryState.set(PLAYER, axes, MIDDLE);
-        return SymmetryState.centers(PLAYER, at(dx, dz)).stream().filter(c -> c.turn().quarters() && c.turn() != SliceTurn.NONE)
+        return SymmetryState.centers(PLAYER, at(dx, dz)).stream().filter(c -> c.turn().quarters() && c.turn().sixteenths() != 0)
             .map(c -> (c.pos().getX() - MIDDLE.getX()) + "," + (c.pos().getZ() - MIDDLE.getZ()) + " " + c.turn().sixteenths() * 45 / 2)
             .collect(Collectors.joining("; "));
+    }
+
+    @Test
+    void horizontalMirrorsTurnStairsAndDoorHinges() {
+        SliceTurn x = image("x", -10, 3, 0), z = image("z", 10, -3, 0);
+        assertEquals(state("oak_stairs[facing=west,shape=outer_left]"),
+            x.turn(state("oak_stairs[facing=east,shape=outer_right]")));
+        assertEquals(state("oak_stairs[facing=south]"), z.turn(state("oak_stairs[facing=north]")));
+        assertEquals(state("oak_door[facing=west,hinge=right]"), x.turn(state("oak_door[facing=east,hinge=left]")));
+        assertSame(Blocks.STONE.getDefaultState(), x.turn(Blocks.STONE.getDefaultState()));
+    }
+
+    @Test
+    void twoHorizontalMirrorsGiveAHalfTurn() {
+        BlockState stairs = state("oak_stairs[facing=east,half=top]");
+        assertEquals(stairs.rotate(BlockRotation.CLOCKWISE_180), image("xz", -10, -3, 0).turn(stairs));
+    }
+
+    @Test
+    void verticalImageTurnsSlabsAndStairsOver() {
+        SliceTurn y = image("y", 10, 3, 0);
+        assertEquals(state("oak_slab[type=top]"), y.turn(state("oak_slab[type=bottom]")));
+        assertEquals(state("oak_stairs[half=bottom]"), y.turn(state("oak_stairs[half=top]")));
+    }
+
+    @Test
+    void mirrorsPrecedeTheSliceEvenForDiagonalStairs() {
+        BlockState east = state("oak_stairs[facing=east]");
+        assertEquals(state("oak_stairs[facing=north]"), image("xr4", -3, -10, 4).turn(east));
+        assertEquals(state("oak_stairs[facing=west,shape=outer_right]"), image("xr8", -9, -5, 2).turn(east));
+    }
+
+    private static BlockState state(String material) {
+        return java.util.Objects.requireNonNull(MinecraftStateTransformer.parse("minecraft:" + material));
+    }
+
+    private static SliceTurn image(String axes, int x, int z, int sixteenths) {
+        SymmetryState.set(PLAYER, axes, MIDDLE);
+        BlockPos3i target = BlockPos3i.of(MIDDLE.getX() + x, axes.contains("y") ? 62 : 66, MIDDLE.getZ() + z);
+        return SymmetryState.centers(PLAYER, BlockPos3i.of(MIDDLE.getX() + 10, 66, MIDDLE.getZ() + 3)).stream()
+            .filter(c -> c.pos().equals(target) && c.turn().sixteenths() == sixteenths)
+            .findFirst().orElseThrow().turn();
     }
 
     @Test
