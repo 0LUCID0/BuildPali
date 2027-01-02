@@ -484,7 +484,7 @@
 | `/bp tool brush catenary` | `<pattern> <slack> <radius> <opts>` | 두 클릭 사이에 늘어진 줄 |
 | `/bp tool brush circle` | `<pattern> <radius> <opts>` | 바라보는 방향을 향한 고리 (-f: 원판) |
 | `/bp tool brush cliff` | `<radius> <depth>` | 클릭 높이로 평탄화, 가장자리는 절벽 |
-| `/bp tool brush clipboard` |  | 클립보드 브러시 (ground=true로 지면에 맞추기, fillgap=true로 아래 틈 채우기, randomrotate=true로 무작위 회전, randomflip=true로 무작위 반전, seed=로 재현) |
+| `/bp tool brush clipboard` | `<opts>` | 클립보드 브러시 (ground=true로 지면에 맞추기, fillgap=true로 아래 틈 채우기, randomrotate=true로 무작위 회전, randomflip=true로 무작위 반전, seed=로 재현) |
 | `/bp tool brush command` | `<radius> <commands>` | 클릭한 곳에서 명령을 실행하는 브러시 |
 | `/bp tool brush cylinder` | `<pattern> <radius> <height> <opts>` | 원기둥 브러시 |
 | `/bp tool brush deform` | `<expression> <radius>` | 식으로 땅을 변형하는 브러시 |

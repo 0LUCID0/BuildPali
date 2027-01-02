@@ -1,4 +1,4 @@
-# Selection guide
+# Selecting a region and checking its physics
 
 Choose the blocks you want to work on.
 

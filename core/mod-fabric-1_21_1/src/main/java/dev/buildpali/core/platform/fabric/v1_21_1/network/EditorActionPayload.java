@@ -42,12 +42,14 @@ public record EditorActionPayload(
             (p, buf) -> {
                 buf.writeString(safe(p == null ? null : p.tool, "brush"), 16);
                 buf.writeString(safe(p == null ? null : p.action, "apply"), 16);
-                // an op's slot is its direction or axis, where empty means "the op's own default": a brush shape
-                // there turned "rotate the selection" into "edit rotate 90 sphere", which the command refuses
+                // an op's slots are its direction or axis and its words, where empty means "the op's own default": a brush
+                // shape there turned "rotate the selection" into "edit rotate 90 sphere", which the command refuses, and
+                // "stone" stood for a paste's options and for the text of an emptied sign
                 boolean op = p != null && "op".equals(p.tool);
                 buf.writeString(op ? (p.brushType == null ? "" : p.brushType)
                     : safe(p == null ? null : p.brushType, "sphere"), 32);
-                buf.writeString(safe(p == null ? null : p.block, "stone"), MAX_BLOCK);
+                buf.writeString(op ? (p.block == null ? "" : p.block)
+                    : safe(p == null ? null : p.block, "stone"), MAX_BLOCK);
                 buf.writeInt(p == null ? 1 : p.radius);
                 buf.writeInt(p == null ? 1 : p.amount);
                 buf.writeBlockPos(p != null && p.center != null ? p.center : BlockPos.ORIGIN);

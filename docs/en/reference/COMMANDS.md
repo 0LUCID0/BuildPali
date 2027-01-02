@@ -484,7 +484,7 @@ Every `/bp` command with its arguments and the description shown by the in-game 
 | `/bp tool brush catenary` | `<pattern> <slack> <radius> <opts>` | A rope hanging between two clicks |
 | `/bp tool brush circle` | `<pattern> <radius> <opts>` | A ring (-f: a disc) facing where you look |
 | `/bp tool brush cliff` | `<radius> <depth>` | Level to the click, leaving a cliff |
-| `/bp tool brush clipboard` |  | Clipboard brush (ground=true to settle, fillgap=true to extend the ground, randomrotate=true for quarter turns, randomflip=true for mirrors, seed= to repeat) |
+| `/bp tool brush clipboard` | `<opts>` | Clipboard brush (ground=true to settle, fillgap=true to extend the ground, randomrotate=true for quarter turns, randomflip=true for mirrors, seed= to repeat) |
 | `/bp tool brush command` | `<radius> <commands>` | Runs commands as you at the clicked block |
 | `/bp tool brush cylinder` | `<pattern> <radius> <height> <opts>` | Cylinder brush |
 | `/bp tool brush deform` | `<expression> <radius>` | Deforms the ground by an expression |

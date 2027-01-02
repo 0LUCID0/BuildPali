@@ -36,6 +36,13 @@ import org.slf4j.LoggerFactory;
 /**
  * Geometric transformations and shape operations on clipboards and world selections
  * (rotate, flip, scale, extrude, hollow, center).
+ *
+ * <p>Parts:
+ * <ul>
+ *   <li>the held copy: {@link #rotate}, {@link #flip}, {@link #scale} and {@link #transform}</li>
+ *   <li>the selection in the world: {@link #transformSelectionInPlace} and {@link #extrude}</li>
+ *   <li>what the copy is made of: {@link #applyHollow} and {@link #applyCenter}</li>
+ * </ul>
  */
 public final class ClipboardTransformService {
 

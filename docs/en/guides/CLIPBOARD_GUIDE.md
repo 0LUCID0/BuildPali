@@ -1,4 +1,4 @@
-# Clipboard guide
+# Copying, pasting and sharing builds
 
 Copy a selection, adjust it and place it somewhere else.
 

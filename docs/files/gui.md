@@ -565,6 +565,7 @@ Draws editing overlays and structure previews.
 - `MazePreview.java` — The maze panel's settings and their preview.
 - `MazeSettings.java` — The maze tool's settings, as the panel edits them: one object, so the command line (#options()) and the preview read the same values, and a test can keep them (#copy()) and put them back (#set).
 - `PanelContentRenderer.java` — 패널 콘텐츠 렌더러 - 퍼사드 패턴 단일 책임 원칙(SRP)을 준수하여 리팩토링됨: - 크리에이티브 검색 입력 및 플레이어 인벤토리 손 교체 인터랙션 위임
+- `PastePreview.java` — Turns the sample in the full copy's bounds and uses its complete footprint when predicting a landing.
 - `PlayerMannequinRenderer.java` — 플레이어 마네킹 렌더러 - 인벤토리 시스템의 3D 시각화 ============================================================ 중요: 마네킹은 인벤토리의 일부입니다!
 - `PreviewPalette.java` — Colours of the in-world editor previews.
 - `RenderingModule.java` — GUI 렌더링 로직 모듈화 - EditorStyle 디자인 토큰 통합 Axiom 스타일의 세련된 렌더링 구현
