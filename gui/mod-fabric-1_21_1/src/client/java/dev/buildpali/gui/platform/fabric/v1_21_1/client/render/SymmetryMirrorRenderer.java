@@ -9,7 +9,7 @@ import net.minecraft.util.math.BlockPos;
 import org.joml.Matrix4f;
 
 /**
- * Renders symmetry mirror planes, rotation axes, and mirror origin markers.
+ * Renders symmetry mirror planes, the rotation axis with the borders of its slices, and mirror origin markers.
  */
 public final class SymmetryMirrorRenderer {
 
@@ -44,6 +44,13 @@ public final class SymmetryMirrorRenderer {
         if (z) WorldRenderer.drawBox(matrices, lines, cx - e, cy - e, cz, cx + e, cy + e, cz, 0.3f, 0.5f, 1f, 0.8f);
         if (rotation > 1) {
             SelectionHandleRenderer.segment(matrices, lines, cx, cy - e, cz, cx, cy + e, cz, 1f, 0.85f, 0.2f, 1f);
+            // the slices' borders, faint, on the ground the middle block stands on
+            double floor = o.getY() + 0.02;
+            for (int i = 0; i < rotation; i++) {
+                double angle = 2 * Math.PI * i / rotation;
+                SelectionHandleRenderer.segment(matrices, lines, cx, floor, cz, cx + e * Math.cos(angle), floor, cz + e * Math.sin(angle),
+                    1f, 0.85f, 0.2f, 0.35f);
+            }
         }
         SelectionHandleRenderer.renderBox(matrices, lines, o, o, 1f, 1f, 1f, 0.9f);
     }

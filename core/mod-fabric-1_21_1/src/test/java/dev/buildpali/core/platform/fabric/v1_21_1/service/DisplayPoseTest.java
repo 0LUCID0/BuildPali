@@ -50,6 +50,20 @@ class DisplayPoseTest {
     }
 
     @Test
+    void theFaceAcrossFromTheDraggedOneStays() {
+        for (String kind : new String[]{"block", "item"}) {
+            float start = DisplayPose.modelStart(kind);
+            for (int i = 0; i < 6; i++) {
+                int axis = i / 2, sign = i % 2 == 0 ? 1 : -1;
+                DisplayPose was = DisplayPose.upright(1f, kind).turned(DisplayPose.turn("y", 30));
+                DisplayPose now = was.sized(axis == 0 ? 2.5f : 1f, axis == 1 ? 2.5f : 1f, axis == 2 ? 2.5f : 1f, axis, sign, start);
+                Vector3f across = new Vector3f(start + 0.5f).setComponent(axis, sign > 0 ? start : start + 1f);
+                near(drawn(was, across), drawn(now, across), kind + ", axis " + axis + ", dragged side " + sign);
+            }
+        }
+    }
+
+    @Test
     void aMirroredBlockFillsTheMirroredPlace() {
         for (int n = 0; n < 24; n++) {
             FlipAxis axis = FlipAxis.values()[n / 8];

@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.SymmetryState;
 import imgui.flag.ImGuiHoveredFlags;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.LastToolEdit;
 import dev.buildpali.gui.integration.GuiEditorPackets;
@@ -13,6 +14,7 @@ import imgui.ImGui;
 import imgui.ImVec2;
 import imgui.flag.ImGuiCol;
 import imgui.type.ImInt;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.HashMap;
@@ -113,7 +115,7 @@ public final class ImGuiToolOptionsPanel {
 
         if (!horizontal) drawLastEdit(st, visibleControlIds, controlTexts);
 
-        Runnable symmetry = () -> drawSymmetrySection(st);
+        Runnable symmetry = () -> drawSymmetrySection(st, controlTexts);
         switch (toolKey) {
             case "select" -> selectionOptions.drawSelectOptions(st, active, horizontal, advOpen);
             case "shape" -> ImGuiShapeLineOptions.drawShape(st, horizontal, advOpen, symmetry);
@@ -151,41 +153,42 @@ public final class ImGuiToolOptionsPanel {
     /** The button's id for the harness: whether it can be pressed, and where it is. */
     private static final String LAST_EDIT = "tool.last_edit";
 
-    private void drawSymmetrySection(EditorState st) {
+    private void drawSymmetrySection(EditorState st, Map<String, String> controlTexts) {
         String name = tr("gui.symmetry.header") + (st.anyMirror() ? " (" + st.mirrorSummary() + ")" : "");
         if (ImGuiWidgets.disclosure("##sym_hdr", name, symmetryExpanded)) {
             symmetryExpanded = !symmetryExpanded;
         }
-        if (symmetryExpanded) drawSymmetry(st);
+        if (symmetryExpanded) drawSymmetry(st, controlTexts);
     }
 
-    /** The mirror and rotation switches of the next edits. */
-    public void drawSymmetry(EditorState st) {
+    /** The mirror switches and the number of slices of the next edits. */
+    public void drawSymmetry(EditorState st, Map<String, String> controlTexts) {
         if (toggleSwitchRow("##sym_x", "X", st.mirrorX)) {
             st.toggleMirrorX();
-            GuiEditorPackets.symmetry(st.mirrorX, st.mirrorY, st.mirrorZ, st.symmetryRotation, BlockPos.ORIGIN);
+            MirrorModeManager.sync();
         }
         if (toggleSwitchRow("##sym_y", "Y", st.mirrorY)) {
             st.toggleMirrorY();
-            GuiEditorPackets.symmetry(st.mirrorX, st.mirrorY, st.mirrorZ, st.symmetryRotation, BlockPos.ORIGIN);
+            MirrorModeManager.sync();
         }
         if (toggleSwitchRow("##sym_z", "Z", st.mirrorZ)) {
             st.toggleMirrorZ();
-            GuiEditorPackets.symmetry(st.mirrorX, st.mirrorY, st.mirrorZ, st.symmetryRotation, BlockPos.ORIGIN);
+            MirrorModeManager.sync();
         }
-        int[] rots = {1, 2, 4};
-        String[] rotLabels = {"X", "x2", "x4"};
-        for (int i = 0; i < rots.length; i++) {
-            if (i > 0) ImGui.sameLine(0, 4f);
-            boolean active = st.symmetryRotation == rots[i];
-            if (active) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-            if (smallButton(rotLabels[i] + "##rot_" + rots[i])) {
-                st.symmetryRotation = rots[i];
-                GuiEditorPackets.symmetry(st.mirrorX, st.mirrorY, st.mirrorZ, st.symmetryRotation, BlockPos.ORIGIN);
-            }
-            if (active) ImGui.popStyleColor();
+        ImInt slices = new ImInt(st.symmetryRotation);
+        if (stepperSliderInt("sym_slices", tr("gui.symmetry.slices"), slices, 1, SymmetryState.MAX_SLICES)) {
+            st.symmetryRotation = slices.get();
+            slicesUnsent = true;
+        }
+        controlTexts.put("tool.slices", st.symmetryRotation + " " + (ImGui.getItemRectMinX() + ImGui.getItemRectMaxX()) / 2f + " "
+            + (ImGui.getItemRectMinY() + ImGui.getItemRectMaxY()) / 2f);   // its + button, for the harness
+        if (slicesUnsent && !ImGui.isMouseDown(0)) {   // once for a drag of the slider, not at every number it passes
+            slicesUnsent = false;
+            MirrorModeManager.sync();
         }
     }
+
+    private boolean slicesUnsent;
 
     /** Content of the selection bar's "more" popup: rarer actions on the current selection (GS-AREA-04). */
     public void drawSelectionMore(EditorState st) {

@@ -157,6 +157,8 @@
 | GS-STAGE-04 | '항상 전부 보기'가 꺼져 있어도 고급 창과 패널은 명령 팔레트로 열린다 | 수동 | `PaletteCatalog`, `EditorScreenId` |
 | GS-TOOL-01 | 도구 옵션의 기본은 도구당 3개 이하(위 표의 기본 1-3)이고, 나머지는 '고급' 펼치기 안에 있다. 재료는 세지 않는다 | 수동 | `ImGuiToolOptionsPanel`, `LeftToolCatalog` |
 | GS-TOOL-02 | 대칭은 도구 옵션이 아니라 도구 아래 공통 동작 줄의 켜고 끄기로, 모든 도구에 걸린다 | 수동 | `ImGuiToolOptionsPanel` |
+| GS-TOOL-14 | 대칭의 조각 수는 1~64의 숫자 칸 하나로 고르고 1이면 끔이다. 슬라이더를 끄는 동안은 보내지 않고 놓을 때 한 번 보낸다. 중심은 선택 영역의 가운데(선택이 없으면 플레이어 자리)이고, 조각의 경계가 중심 블록의 바닥 높이에 옅은 선으로 보인다 | `tool.symmetry_panel` | `ImGuiToolOptionsPanel`, `MirrorModeManager`, `SymmetryMirrorRenderer` |
+| GS-TOOL-15 | 대칭의 조각에서 블록의 방향은 자리와 함께 돈다. 90도의 배수면 모든 블록, 45도의 홀수 배면 계단도(곧은 계단은 그 대각선을 보는 모서리 계단이 되고 모서리 계단은 곧게 된다. 모서리의 안팎은 옆 계단에 게임의 규칙을 적용해 정하고, 옆에 계단이 없으면 바깥 모서리), 서 있는 표지판·현수막·머리처럼 16방향인 블록은 어느 각도든 가장 가까운 22.5도로 돈다. 그 밖에는 적은 상태 그대로다. 놓는 모양은 돌지 않는다. 도형과 구 브러시의 고스트는 모든 조각에 같은 방향으로 보인다 | `SymmetryStateTest`, `tool.symmetry_turns_stairs4`, `tool.symmetry_turns_stairs8`, `tool.symmetry_turns_corner8`, `tool.symmetry_turns_corner_back8`, `tool.symmetry_turns_stairs5`, `tool.symmetry_turns_ring_out_brush`, `tool.symmetry_turns_ring_in_brush`, `tool.symmetry_turns_sign8`, `tool.symmetry_turns_sign5`, `tool.symmetry_turns_log8`, `tool.symmetry_turns_door8`, `tool.symmetry_rings` | `SliceTurn`, `SymmetryState`, `EditorBrushActionDispatcher`, `GhostBlockRenderer` |
 | GS-TOOL-03 | 상자 선택의 도구 옵션에서 끌어서 만들 모양(직육면체·구·원기둥·타원체·청크)을 고르고, 상자 선택의 아이콘과 이름은 고른 모양을 따른다 | `ToolIconsTest` | `ShapedBoxSelect`, `ToolIcons`, `ImGuiToolOptionsPanel` |
 | GS-TOOL-04 | 이미지 브러시의 옵션은 디더와 칠할 블록을 고르고, 바꿀 때마다 한 번 찍으면 남을 블록 색을 위쪽이 북쪽인 그림으로 보여 준다. 파일이나 칠할 블록이 없으면 그렇다고 적는다. `/bp mask texture`(`//gtexture`)로 칠할 블록이 바뀌어도 그림이 따라 바뀐다 | `ImageBrushTest`, `row.image_preview`, `row.image_preview_follows_texture` | `ImageBrush`, `EditorBrushActionDispatcher`, `ImGuiToolOptionsPanel` |
 | GS-TOOL-05 | 스포이트(도구, 가운데 단추, 클릭 교체의 재료 집기)는 블록을 상태까지 가져온다: 거꾸로 놓인 계단을 집어 다시 놓으면 같은 방향의 거꾸로 된 계단이다. 기본값인 상태는 적지 않는다 | `mouse.eyedropper_takes_state`, `mouse.eyedropper_and_click_replace` | `BlockEyedropper`, `CurrentMaterial` |
@@ -714,7 +716,7 @@
     | 블록 보기 보조 | 충돌 모양·빛 블록·구조 공허 보이기, 히트박스 넓히기, 상호작용 막기 | 없음 |
 
     정한 내용:
-    - **뷰포트에서 바로 잡기**: 디스플레이·마커·갑옷 거치대는 월드에서 클릭하면 선택 기즈모(7절)로 옮기고 돌리고 크기를 바꿉니다. 새 조작 방식을 만들지 않고 선택 영역 기즈모를 그대로 씁니다.
+    - **뷰포트에서 바로 잡기**: 디스플레이·갑옷 거치대는 월드에서 클릭하면 선택 기즈모(7절)로 옮기고 돌리고 크기를 바꿉니다. 새 조작 방식을 만들지 않고 선택 영역 기즈모를 그대로 씁니다.
     - **왼쪽은 만들고 고르기, 오른쪽은 고른 것의 값**: 왼쪽 세로 아이콘 줄의 '엔티티'가 엔티티 작업 공간입니다. 월드나 목록에서 고르면 살펴보기의 엔티티 패널이 대상 유형에 맞는 칸을 보입니다. 디스플레이는 내용과 변형 값, 갑옷 거치대는 자세, 마커는 위치입니다. 떠 있는 창에는 NBT 직접 입력만 남깁니다. 창이 월드를 가리지 않고, 다음에 놓을 것의 설정과 고른 것의 값이 섞이지 않게 하려는 것입니다.
     - **블록 엔티티 편집 창**: 바라보는 블록이 블록 엔티티(표지판, 상자, 명령 블록 등)면 살펴보기 속성 패널에 요약과 '편집'이 나오고, 누르면 같은 방식의 창이 열립니다. 표지판 글처럼 유형별 칸이 기본, SNBT 직접 입력이 고급입니다.
     - **만들기**: 엔티티 작업 공간에서 블록·아이템·글자 디스플레이나 갑옷 거치대를 고르고 월드를 클릭해 놓습니다. 놓은 것은 바로 골라집니다.
@@ -723,7 +725,7 @@
 
     | ID | 서술 | 증거 | 관련 코드 |
     |---|---|---|---|
-    | GS-ENT-01 | 디스플레이·마커·갑옷 거치대는 월드에서 클릭해 고르고, 선택 영역 기즈모와 같은 조작으로 옮기고 돌리고 크기를 바꾼다 | 수동 | `EntityGizmoController`, `EntityGizmoRenderer`, `EntityGizmoMath` |
+    | GS-ENT-01 | 디스플레이·갑옷 거치대는 월드에서 클릭해 고르고, 선택 영역 기즈모와 같은 조작으로 옮기고 돌리고 크기를 바꾼다. 마커는 게임이 클라이언트에 보내지 않아 고를 수 없고 명령으로만 다룬다 | 수동 | `EntityGizmoController`, `EntityGizmoRenderer`, `EntityGizmoMath` |
     | GS-ENT-02 | 월드나 목록에서 엔티티를 고르면 살펴보기의 엔티티 패널이 그 엔티티를 보이고, Esc로 차례로 풀린다 | `gizmo.entity_editor_sync` | `EntityGizmoController`, `ImGuiEntityPanels`, `BuildPaliEditorScreen` |
     | GS-ENT-03 | 도구를 들고 있어도 엔티티를 우클릭하면 골라지고 같은 엔티티 패널이 열린다. 접힌 오른쪽 도크는 이때와 엔티티 작업 공간에서 고를 때만 펼쳐진다 | 수동 | `EntityGizmoController`, `ImGuiEntityPanels` |
     | GS-ENT-04 | 엔티티 패널의 칸은 대상 유형에 따라 바뀐다: 모두 위치와 복제·지우기, 디스플레이는 회전·크기·내용과 고급 속성, 갑옷 거치대는 회전·스위치·자세 | 수동 | `ImGuiEntityPanels`, `EntityValues` |
@@ -737,6 +739,7 @@
     | GS-ENT-14 | 글자 디스플레이는 여러 줄을 받고 줄 맞춤(왼쪽·가운데·오른쪽)과 배경(기본·없음·색)을 고를 수 있으며, 모든 디스플레이는 항상 밝게 할 수 있다. 패널은 그 엔티티의 지금 값을 보이고, 바꾼 것은 되돌릴 수 있다 | `entities.text_display_look` | `DisplayEdits`, `ImGuiEntityPanels`, `EntityValues` |
     | GS-ENT-15 | Shift+클릭(월드와 목록)으로 엔티티를 더하고 빼며, 여러 개는 함께 옮기고, 가운데를 중심으로 돌리고 키우고, 복제하고 지운다. 한 번의 조작은 한 번에 되돌아간다. 한 번에 100개까지다 | `entities.several_together` | `EntityGizmoController`, `DisplayEdits`, `GuiEditorPackets` |
     | GS-ENT-16 | 기즈모를 끌면 마우스를 따라 부드럽게 움직이다가 간격의 눈금마다 살짝, 1칸·45도·원래 크기에서는 조금 더 오래 걸렸다 풀리고, 고른 엔티티는 끄는 동안 옮겨질 모습으로 그려진다. 간격(이동·회전·크기)은 엔티티 패널에 직접 입력하고 걸림은 끌 수 있으며, 끄는 동안 Ctrl은 눈금에 딱 맞춘다. 휠은 이동 간격만큼 옮긴다 | `EntityGizmoMathTest`, `entities.drag_shows_the_way`, `entities.several_together` | `EntityGizmoMath`, `EntityGizmoPreview`, `EntityGizmoController`, `ImGuiEntityPanels` |
+    | GS-ENT-17 | 엔티티 하나를 고르면 기즈모의 화살표와 고리는 그 엔티티 자신의 축을 따르고, 패널의 좌표 기준에서 월드 축으로 바꿀 수 있다. 블록·아이템·글자 디스플레이는 모양이 돌아간 방향을(보는 사람 쪽으로 돌게 한 것도 저장된 방향을), 갑옷 거치대는 몸이 향한 쪽(y축 회전)만 따른다. 크기는 언제나 자기 축을 따라 바뀌며 블록과 아이템은 끄는 면의 반대쪽이 제자리에 남는다. 여러 개를 고르면 월드 축으로 함께 움직이고 공통 중심에서 돈다 | `entities.own_axes`, `entities.several_together`, `DisplayModelBoxTest`, `DisplayPoseTest` | `EntityGizmoController`, `EntityGizmoRenderer`, `EntityGizmoPreview`, `DisplayModelBox`, `DisplayPose`, `DisplayEdits` |
     | GS-ENT-11 | 디스플레이를 기즈모로 돌리거나 키우면 모양이 그 엔티티 자리를 중심으로 바뀌어 저장되고, 단계마다 되돌릴 수 있으며, 내용만 바꾸면 회전과 크기는 그대로다 | `entities.display_gizmo_transform`, `DisplayPoseTest` | `DisplayPose`, `DisplayEdits`, `EntityGizmoController` |
     | GS-ENT-10 | 선택 영역 엔티티 세기는 우측 영역 정보 패널에, 지우기(모두·아이템)는 뷰포트 선택 바의 더 보기에 있다 | 수동 | `ImGuiRightPanels`, `ImGuiToolOptionsPanel`, `BuildPaliEditorScreen` |
 
