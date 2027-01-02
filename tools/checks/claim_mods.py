@@ -4,7 +4,7 @@ Parts:
 - the mods' jars come from a folder given on the command line (nothing is downloaded) and go into a server made for this run
 - program: an outside program over MCP when its owner loses a right, and under the limits of the owner's group
 - luckperms: every node denied and granted, the limits of a group, a change while the player is in the game
-- flan, opac: another player's claim against blocks, entities, paste, brush, undo and navigate up
+- flan, opac: another player's claim against blocks, biomes, entities, paste, brush, undo and navigate up
 - together: all mods at once, then the server without them
 """
 import argparse
@@ -435,6 +435,39 @@ def cost_flan_inside(s):
     cost(s, "cost_flan_inside", lambda ann: typed(ann, "/flan giveClaimBlocks Ann 100000") + typed(ann, "/flan add 0 64 0 199 64 199"))
 
 
+def biomes(s, name, claim, unclaim):
+    """Bea paints biomes over x 24..55 and into the land of Ann (x 32..47): hers keeps its own, also in an undo and a redo."""
+    s.rc.cmd("fill 24 100 32 55 103 47 stone")
+    ann, bea = s.player("Ann", op=True), s.player("Bea", op=True)
+    lo, hi = (24, 100, 32), (55, 103, 47)
+    # blocks inside: where two biomes meet the game mixes them
+    at = lambda x, biome: "passed" in s.rc.cmd(f"execute if biome {x} 102 40 {biome}").lower()
+
+    def now(what, hers, free, told):
+        found = {x: next((b for b in ("plains", "desert", "jungle", "savanna", "mushroom_fields") if at(x, b)), "?") for x in (26, 40, 53)}
+        check(f"{name}.biome_{what}", found == {26: free, 40: hers, 53: free}, [found] + told[-2:])
+
+    select(bea, lo, hi)
+    now("before_the_claim", "plains", "plains", said(bea, "edit biome set plains", 2))
+    said(bea, "edit biome set desert", 2)
+    claimed = claim(ann)
+    print(f"     {name}: claimed: {claimed}", flush=True)
+    now("undo_over_a_later_claim", "desert", "plains", said(bea, "history undo block", 2))
+    now("redo_over_a_later_claim", "desert", "desert", said(bea, "history redo block", 2))
+    told = said(bea, "edit biome set jungle", 2)
+    now("set_skips_it", "desert", "jungle", told)
+    check(f"{name}.biome_says_what_it_left", any("rotected" in t for t in told), told[-3:])
+    now("near_skips_it", "desert", "savanna", said(bea, "near biome savanna 20 at=40,102,40", 2))
+    now("pattern_skips_it", "desert", "mushroom_fields", said(bea, "edit replace stone biome(mushroom_fields)", 2))
+    select(ann, (32, 100, 32), (47, 103, 47))
+    now("the_owner_may", "plains", "mushroom_fields", said(ann, "edit biome set plains", 2))
+    s.rc.cmd("fill 24 100 32 55 103 47 air")
+    unclaim(ann)
+    ann.close()
+    bea.close()
+    time.sleep(1)
+
+
 def claims(s, name, claim, unclaim):
     """Edits of Bea, an operator without the bypass, into the land of Ann: x 32..47, z 32..47, an edit over x 24..55."""
     s.rc.cmd("fill 24 100 32 55 104 47 air")
@@ -566,6 +599,7 @@ def typed(p, line):
 def opac(s):
     check("opac.connected_by_itself", "Open Parties and Claims connected" in s.text())
     opac_claims(s, "opac")
+    biomes(s, "opac", lambda ann: stand_and(s, ann, "/oclaims claim"), lambda ann: stand_and(s, ann, "/oclaims unclaim"))
 
 
 def opac_claims(s, name):   # a claim is the chunk she stands in
@@ -578,6 +612,7 @@ FLAN_LAND = "/flan add 32 64 32 47 64 47"
 def flan(s):
     check("flan.found_by_itself", "no protection providers connected" not in s.text())
     claims(s, "flan", lambda ann: typed(ann, FLAN_LAND), lambda ann: stand_and(s, ann, "/flan delete"))
+    biomes(s, "flan", lambda ann: typed(ann, FLAN_LAND), lambda ann: stand_and(s, ann, "/flan delete"))
 
 
 def stand_and(s, p, line):

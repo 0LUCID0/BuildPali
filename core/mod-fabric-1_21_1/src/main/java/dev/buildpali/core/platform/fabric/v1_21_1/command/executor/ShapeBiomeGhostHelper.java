@@ -217,7 +217,7 @@ public final class ShapeBiomeGhostHelper {
                         Math.max(rawMin.getZ(), rawMax.getZ()));
                 // each cell's old biome goes to the player's history: undo puts it back
                 String sourceId = player != null ? player.getUuidAsString() : "server";
-                var change = BiomeEdits.paint(world, sourceId, min, max, biome);
+                var change = BiomeEdits.paint(world, player, sourceId, min, max, biome);
                 int modified = change == null ? 0 : change.size();
                 if (change != null) {
                     var history = CommandServices.getHistoryService();

@@ -2,6 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.service.system;
 
 import com.mojang.authlib.GameProfile;
 import dev.buildpali.core.logic.protection.LandProtectionChecker;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.ServerBuilder;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.KnownBuilders;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.OwnedBuilder;
@@ -132,7 +133,8 @@ public final class FabricLandProtectionService {
 
     public static LandProtectionChecker checkerFor(ServerWorld world, ServerPlayerEntity player) {
         if (player instanceof OwnedBuilder builder) return checkerFor(world, builder);
-        if (world == null || !isEnforcedFor(player)) {
+        // the server's stand-in (command block, console) is no player whose land or claims could be asked about
+        if (world == null || ServerBuilder.is(player) || !isEnforcedFor(player)) {
             return LandProtectionChecker.ALLOW_ALL;
         }
         final GameProfile profile = player.getGameProfile();

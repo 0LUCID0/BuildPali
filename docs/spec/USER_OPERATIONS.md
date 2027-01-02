@@ -905,6 +905,7 @@
 | ADM-LAND-05 | `navigate up`·`ceil`은 발밑 유리를 남의 땅에 놓지 않고, 놓을 수 없으면 옮기지 않고 이유를 알린다 | `protection.on_by_itself` | `FabricLandProtectionService`, `NavVerticalHandler` |
 | ADM-LAND-06 | 엔티티는 서 있는 칸으로 판단해, 남의 땅에 있는 엔티티는 옮기거나 고치거나 지우지 않고 남의 땅으로 옮기거나 복사하거나 붙여 넣지도 않으며, 건너뛴 개수를 알린다 | `protection.on_by_itself` | `FabricLandProtectionService`, `DisplayEdits`, `EntityHistory`, `EntityCopies` |
 | ADM-LAND-07 | Open Parties and Claims가 지키는 땅은 그 모드의 공개 API에 물어, 다른 땅 보호 모드와 똑같이 편집·붙여넣기·되돌리기·엔티티 편집이 건너뛴다. 그 API의 메서드가 없으면 경고 한 번과 함께 연결하지 않는다 | `수동` | `OpacClaims`, `FabricLandProtectionService` |
+| ADM-LAND-08 | 바이옴은 4×4×4 칸이 통째로 바뀌므로, 플레이어가 수정할 수 없는 블록이 한 칸이라도 든 바이옴 칸은 그대로 두고 그 개수를 알린다(`edit biome set`, `near biome`, 편집기의 바이옴 칠하기, `biome()` 패턴). 되돌리기와 다시 하기도 블록과 같이 지금 남의 땅인 칸은 건너뛰고, 관리자의 롤백은 땅 보호를 보지 않는다 | `protection.biomes` | `BiomeEdits`, `FabricLandProtectionService`, `FabricWorldAccess` |
 
 ### 함께 쓰는 모드
 
