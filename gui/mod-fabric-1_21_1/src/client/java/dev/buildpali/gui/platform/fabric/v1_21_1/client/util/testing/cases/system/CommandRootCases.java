@@ -2,9 +2,13 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.syst
 
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.RootAliasCommands;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.DynamicRootCommandManager;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PointArgumentType;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.tree.ArgumentCommandNode;
+import com.mojang.brigadier.tree.CommandNode;
 import net.minecraft.server.command.ServerCommandSource;
 
 import java.util.ArrayList;
@@ -49,7 +53,21 @@ public final class CommandRootCases {
         return server == null ? null : server.getCommandManager().getDispatcher();
     }
 
+    /** How many arguments of {@code type} the client's own command list has under {@code node} (redirects are not followed). */
+    private static int arguments(CommandNode<?> node, Class<?> type) {
+        int n = node instanceof ArgumentCommandNode<?, ?> a && type.isInstance(a.getType()) ? 1 : 0;
+        for (CommandNode<?> child : node.getChildren()) n += arguments(child, type);
+        return n;
+    }
+
     public static void add(List<Case> CASES) {
+        // a client without the mod is sent the game's types (tools/checks/released_jar.py, server_only); this one has it
+        CASES.add(new Case("commands.client_with_the_mod_keeps_its_types", 465, () -> { }, () -> { }, () -> { }, () -> true, () -> {
+            CommandNode<?> root = MC.getNetworkHandler().getCommandDispatcher().getRoot();
+            int patterns = arguments(root, PatternArgumentType.class), points = arguments(root, PointArgumentType.class);
+            return (patterns > 0 && points > 0 ? "PASS" : "FAIL") + " patterns=" + patterns + " points=" + points;
+        }, 0));
+
         CASES.add(new Case("commands.alias_roots_once_and_after_reload", 244,
             () -> { },
             () -> {

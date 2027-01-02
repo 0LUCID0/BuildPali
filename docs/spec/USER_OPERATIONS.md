@@ -392,7 +392,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-CLIP-01 | `clipboard copy`는 선택 영역을 가장 작은 모서리 기준으로 복사한다(`-e`면 엔티티도, `entities=decor`면 액자·갑옷 거치대 같은 장식만) | `clipboard.copy_paste`, `entities.clipboard_follows_blocks` | `BasicClipboardActionHandler`, `ClipboardEngine`, `EntityCopies` |
+| CMD-CLIP-01 | `clipboard copy`는 선택 영역의 블록을 복사하고, 그때 플레이어가 서 있던 자리도 함께 기억한다. 붙여넣기가 이 자리를 기준으로 삼는다(CLG-PASTE-01). `-e`면 엔티티도, `entities=decor`면 액자·갑옷 거치대 같은 장식만 함께 복사한다 | `clipboard.copy_paste`, `entities.clipboard_follows_blocks` | `BasicClipboardActionHandler`, `ClipboardEngine`, `EntityCopies` |
 | CMD-CLIP-02 | `clipboard copy lazy=true`는 붙여넣는 순간의 원본을 읽는다. 선택 영역이 없거나 너무 크면 거절 | `clip.lazycopy_reads_at_paste`, `OptionsSiblingOrderingTest` | `ClipboardEngine`, `ClipCommands` |
 | CMD-CLIP-03 | `clipboard cut`은 복사한 뒤 원본을 공기로 바꾼다. 엔티티는 그대로 남고, `entities=true`(`-e`)를 주면 엔티티도 잘라내며 되돌리기 한 번으로 함께 돌아온다. `entities=decor`면 장식만 잘라낸다. 편집기의 잘라내기 버튼과 키는 좌측 도크의 '엔티티 포함'을 따른다 | `entities.go_with_edits` | `ClipboardEngine`, `BasicClipboardActionHandler`, `ClipboardCommandHelper` |
 
@@ -931,4 +931,5 @@
 | ADM-CFG-07 | 되돌리기 기록은 월드 폴더의 `historyDiskPath`(기본 `buildpali/history`, 절대 경로면 그 아래 월드 이름 폴더) 안 `steps`에 남고, 서버가 시작할 때 플레이어마다 되돌릴 단계와 다시 할 단계를 불러온다. 파일이 없거나 잘린 단계는 그 단계만 빠지고 앞뒤가 이어지며, 크기는 맞지만 내용이 깨진 단계는 되돌릴 차례에 건너뛴다(CMD-HISTORY-18). 목록을 읽을 수 없으면 그 플레이어의 기록만 잊는다 | `KeptHistoryTest`, `수동` | `HistoryStore`, `HistoryServiceImpl`, `BuildPaliCoreFabricMod` |
 | ADM-CFG-08 | 디스크의 되돌리기 기록은 `historyKeepDays`(기본 30, 1~3650)일이 지나거나 모두 합쳐 `historyMaxDiskMb`(기본 1024, 16~1048576 MiB)를 넘으면 가장 오래된 단계부터 잊는다. 편집할 때마다, 그리고 월드를 열 때 적용한다. 가장 새 단계 하나는 크기와 상관없이 남는다 | `KeptHistoryTest` | `HistoryServiceImpl`, `BuildPaliConfig`, `SysConfig` |
 | ADM-CFG-09 | 이름 붙인 스냅샷은 기록 폴더의 `snapshots`에 남아 서버를 다시 켜도 쓸 수 있고, 저절로 지워지지 않는다. 모두 합쳐 `historyMaxDiskMb`에 닿으면 새 스냅샷을 이유와 함께 거절한다 | `KeptHistoryTest` | `SnapshotManager`, `SnapshotFiles`, `HistorySnapshotHandler` |
-| ADM-CFG-10 | `buildpali.limits.<그룹>`이 있는 플레이어는 설정 `groupLimits`의 그 그룹 한도(편집 한 번의 블록 수, 반경 다섯 가지, 되돌리기 단계 수, 실행·대기 편집 수)를 따르고, 그룹이 여럿이면 한도마다 가장 큰 값을 쓴다. 한도를 넘는 편집은 실행하지 않고 어느 한도인지 알리며, `/bp system job confirm`으로도 넘지 못한다 | `GroupLimitsTest`, 수동 | `EditLimits`, `GroupLimits`, `ServerPreflightManager`, `NumberArguments` |
+| ADM-CFG-10 | `buildpali.limits.<그룹>`이 있는 플레이어는 설정 `groupLimits`의 그 그룹 한도(편집 한 번의 블록 수, 반경 다섯 가지, 되돌리기 단계 수, 실행·대기 편집 수)를 따르고, 그룹이 여럿이면 한도마다 가장 큰 값을 쓴다. 한도를 넘는 편집은 실행하지 않고 어느 한도인지 알리며, `/bp system job confirm`으로도 넘지 못한다. 크기를 미리 알 수 없는 편집(숲, 마스크 쓰는 브러시)은 쓰다가 한도를 넘으면 통째로 그만두어 아무것도 바뀌지 않는다. 외부 AI는 주인의 한도를 따른다. 걸리지 않는 것: 실행 취소·다시 실행·자기 편집 되돌리기(rollback)는 언제나 되고, 도구와 브러시의 한 번 누르기는 편집 수에 세지 않는다(블록 수는 지킨다). `/bp run`이 실행한 명령, 조각 브러시의 획, 빛 값·바이옴·엔티티 편집은 블록 수를 세지 않는다 | `BlockLimitTest`, `GroupLimitsTest`, `tools.last_edit_one_at_a_time`, 수동 | `EditLimits`, `SessionEditRunner`, `AsyncEditSession`, `GroupLimits`, `ServerPreflightManager`, `NumberArguments` |
+| ADM-CFG-11 | 서버에만 모드가 있어도 모드 없는 클라이언트가 접속해 있고, 권한을 받은 뒤 `/bp` 명령으로 편집하고 되돌린다. 그 클라이언트에는 명령 인자를 게임의 형식으로 보내고 자동 완성은 서버가 답한다 | `commands.client_with_the_mod_keeps_its_types`, 수동 | `ArgumentTypeRegistration`, `tools/checks/released_jar.py` |

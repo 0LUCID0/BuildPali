@@ -164,7 +164,7 @@
 | GS-TOOL-07 | 조각 모드의 한 획은 되돌리기 한 번이고, 있던 블록을 상태와 데이터까지 돌려놓는다. 재료는 `/bp near sculpt`와 같이 패턴이라 상태를 적을 수 있고, 모르는 블록이면 아무것도 바꾸지 않고 알린다. 경사 칠하기는 평평한 곳에 재료를, 가파른 곳에 재료에 맞는 바위를 칠한다 | `tools.sculpt_keeps_states`, `tools.sculpt_mode` | `ServerSculptHandler`, `MeshDeformEngine`, `MeshDeformCommandHandler`, `SculptModeHandler` |
 | GS-TOOL-08 | 상자를 끄는 동안 모서리는 아무리 빨리 움직여도 커서를 따라가고, 서버 응답이 상자를 앞 단계로 되돌리지 않는다. 놓으면 놓은 자리를 서버에 보내고, 그 뒤에는 서버의 선택을 따른다 | `CoreEditorViewTest`, `row.select.box` | `ActiveToolExecutionHandler`, `MouseInputRouter`, `CoreEditorView` |
 | GS-TOOL-09 | 브러시·도형·바이옴 획은 아무리 빨리 끝내도 버튼을 놓은 자리까지 칠한다. 끄는 동안 보내는 횟수는 그대로다 | `brush.stroke_ends_at_release`, `EditorApplyPaceTest` | `ActiveToolExecutionHandler`, `MouseInputRouter`, `EditorBrushActionDispatcher` |
-| GS-TOOL-10 | 도구로 편집한 뒤 그 도구의 값을 바꾸면 도구 옵션 맨 위의 '방금 것에 적용'이 켜진다. 누르면 방금 편집을 되돌리고 같은 자리에 지금 값으로 다시 해서, 되돌리기 한 번이면 전부 사라진다. 여러 번 눌러도 같다 | `tools.last_edit` | `LastToolEdit`, `ImGuiToolOptionsPanel` |
+| GS-TOOL-10 | 도구로 편집한 뒤 그 도구의 값을 바꾸면 도구 옵션 맨 위의 '방금 것에 적용'이 켜진다. 누르면 방금 편집을 되돌리고 같은 자리에 지금 값으로 다시 해서, 되돌리기 한 번이면 전부 사라진다. 여러 번 눌러도 같다 | `tools.last_edit`, `tools.last_edit_one_at_a_time` | `LastToolEdit`, `ImGuiToolOptionsPanel` |
 | GS-TOOL-11 | 그 뒤에 다른 편집이나 되돌리기를 했거나 다른 차원에 있으면 '방금 것에 적용'은 꺼져 있고, 서버도 거절한다. 그 편집을 되돌려 다시 마지막이 되거나 돌아오면 켜진다 | `tools.last_edit`, `tools.last_edit_refused`, `tools.last_edit_dimension` | `LastToolEdit` |
 | GS-TOOL-12 | 새 값을 서버가 거절하거나 새 값으로 바뀌는 블록이 없으면 방금 편집이 그대로 남고 그렇다고 알린다. 되돌리기 기록은 방금 편집 하나이고, 편집의 크기와 상관없다 | `tools.last_edit_refused`, `tools.last_edit_nothing`, `HistoryServiceImplTest` | `LastToolEdit` |
 | GS-TOOL-13 | '방금 것에 적용'은 그 편집을 할 때의 선택 영역에 다시 하고, 그 뒤에 바꾼 선택은 그대로 둔다. 아직 진행 중인 편집이면 끝나기를 기다린다 | `tools.last_edit_selection`, `tools.last_edit_running` | `LastToolEdit` |
@@ -414,7 +414,7 @@
 | GS-KEYMAP-04 | 자유 카메라 켜기·끄기, 카메라 위치로 순간이동 / 카메라를 플레이어에게 돌려보내기 | 에디터 | F4, Shift+T / Backspace | `row.keys.f4_camera_flight` | `EditorKeyActions`, `GuiEventHandler`, `EditorCameraManager` |
 | GS-KEYMAP-05 | 단축키 표를 열고 닫는다 | 전역 | F1 | `row.keys.f1_key_sheet` | `BuildPaliKeybindingManager`, `BuildPaliEditorScreen` |
 | GS-KEYMAP-06 | 실행 취소 / 다시 실행 | 에디터 | Ctrl+Z / Ctrl+Y, Ctrl+Shift+Z | `row.keys.undo_redo` | `EditorKeyActions`, `BuildPaliKeybindingManager` |
-| GS-KEYMAP-07 | 복사 / 잘라내기 / 붙여넣기, 클립보드 회전 / 역회전 | 에디터 | Ctrl+C / Ctrl+X / Ctrl+V, Ctrl+R / Ctrl+Shift+R(R / Shift+R도 됨). 붙여넣기 키는 미리보기만 띄우고, 놓는 것은 클릭이다. 미리보기가 떠 있을 때 다시 눌러도 놓지 않는다 | `row.keys.copy_rotate_cut_paste`, `keys.ctrl_c_ctrl_v` | `EditorKeyActions`, `BuildPaliKeybindingManager` |
+| GS-KEYMAP-07 | 복사 / 잘라내기 / 붙여넣기, 클립보드 회전 / 역회전 | 에디터 | Ctrl+C / Ctrl+X / Ctrl+V, Ctrl+R / Ctrl+Shift+R(R / Shift+R도 됨). 붙여넣기 키는 미리보기만 띄우고, 놓는 것은 클릭이다. 미리보기가 떠 있을 때 다시 눌러도 놓지 않고, 선택을 해제해도 미리보기의 블록은 남는다 | `row.keys.copy_rotate_cut_paste`, `keys.ctrl_c_ctrl_v`, `clipboard.paste_needs_a_preview` | `EditorKeyActions`, `BuildPaliKeybindingManager` |
 | GS-KEYMAP-08 | 커서가 기즈모 화살표·고리에 있으면 선택 영역 블록을, 아니면 클립보드를 반전 | 에디터 | Ctrl+F | `row.keys.ctrl_f_flips_on_arrow` | `EditorKeyActions`, `SelectionGrabHandler` |
 | GS-KEYMAP-09 | 자유 카메라가 선택 영역을 화면에 담는다 | 에디터 | F 또는 . | `row.keys.period_frames_selection` | `EditorKeyActions`, `EditorCameraManager` |
 | GS-KEYMAP-10 | 선택 해제 | 에디터 | Alt+A | `row.keys.alt_a_deselects` | `EditorKeyActions`, `SelectionCommandHelper` |

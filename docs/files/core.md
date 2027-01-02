@@ -360,6 +360,7 @@ Batches block changes and coordinates edit execution.
 - `BatchQueueWorkerLifecycle.java` — Manages the worker thread lifecycle and queue polling loop for BatchQueueImpl.
 - `BatchResultImpl.java` — Immutable implementation of BatchQueue.BatchResult.
 - `BatchStatsTracker.java` — Tracks batch throughput metrics, per-source statistics, and global running average blocks-per-second.
+- `BlockLimitException.java` — Refuses an edit that writes more cells than its player's group may change at once; nothing of it was written.
 - `BoxFillBatchOperation.java` — Zero-allocation batch representing an inclusive single-block axis-aligned box (min..max), sliced along chunk columns and two-section Y bands so interior 16x16x16 sections stay aligned and whole for bulk placement.
 - `BulkBlockWriter.java` — A world that takes blocks by the run instead of one call per block: FastAsyncWorldEdit's way, the blocks going straight into their chunk sections (the platform's world access with fast edits on).
 - `ChunkBatcher.java` — Groups block changes by chunk for optimal batch processing.
@@ -369,7 +370,7 @@ Batches block changes and coordinates edit execution.
 - `CompressedBatchOperation.java` — Compresses batch operations to reduce memory usage.
 - `EditResult.java` — Result of an edit session commit.
 - `EditSessionBatchCollector.java` — Collects execution metrics and aggregates batch results for AsyncEditSession.
-- `EditSessionBatchSubmitter.java` — Packs pending changes into batches and submits them to the BatchQueue.
+- `EditSessionBatchSubmitter.java` — Packs pending changes into batches and hands them on.
 - `EditSessionPatternApplier.java` — Handles pattern resolution and application against world blocks for AsyncEditSession.
 - `EditSessionPendingChanges.java` — Internal pending change representations for AsyncEditSession.
 - `EditSessionSectionFlusher.java` — Handles section boundary calculation and splitting for AsyncEditSession.
@@ -891,6 +892,7 @@ Regression tests for core logic edit operation behavior.
 - `BatchQueueCoalesceAndCancelTest.java` — Verifies property-preserving box coalescing, non-negative activeCount cancellation, and 64-bit cuboid volume math.
 - `BatchQueuePackedTest.java` — Pins that the batch queue places every block of a submitted batch through the packed path and reports no failures.
 - `BatchQueuePumpTimingTest.java` — Checks when the batch pump writes: a batch handed over from another thread is written by a server task as soon as the server can run one, not only at the next tick end, and the pump still runs once however many ways i...
+- `BlockLimitTest.java` — An edit over its player's block limit writes nothing, whichever way its blocks come in; one at the limit is whole.
 - `BoxFillFastPathTest.java` — Verifies the box-by-single-block fast path: chunk-and-section slicing, direct dispatch through BulkBlockWriter#fillBoxBulk, full undo history recording, fallbacks, and cancellation.
 - `ChunkUpdatePacerTest.java` — Verifies ClientUpdateBudget limits and ChunkUpdatePacer closest-first ordering, per-tick chunk/byte caps, light-busy deferral with bounded wait, and unwatched chunk dropping.
 - `ClientUpdateBudgetTest.java` — Checks that edit resends follow the slowest client's reported chunk rate within the floor and the ceiling.
@@ -1193,7 +1195,7 @@ Registers and dispatches editor commands.
 
 Adapts typed editing arguments to the game command dispatcher.
 
-- `ArgumentTypeRegistration.java` — Registers custom ArgumentTypes with Fabric API.
+- `ArgumentTypeRegistration.java` — The mod's own argument types, each with the game's type that a client without the mod gets in its place.
 - `AxisArgumentType.java` — Brigadier argument type for the axis keyword set (x, y, z, me, or a direction word meaning its axis: north = z), rejecting coordinates and trailing option tokens cleanly so sibling arguments parse without ambiguity.
 - `BlockIdArgumentType.java` — Brigadier argument type for block identifiers that supports optional namespaces.
 - `DirectionArgumentType.java` — Brigadier argument type accepting cardinal/vertical directions (north, south, east, west, up, down), relative ones (me, forward, back, left, right) and the alias packs' short forms (n, u), rejecting option tokens such...
@@ -1448,6 +1450,7 @@ Hooks game events and rendering for editor behavior.
 - `CommandContextAccessor.java` — The command run in progress: a command issued inside another one only runs after it, unless this is set aside.
 - `CommandLineMixin.java` — Every command (chat, the GUI's command packet, tool and macro commands) passes here: a /bp line with $names is filled and run in its place (with for=(...) once per number), and a /bp tool brush line that binds a brush...
 - `CommandNodeAccessor.java` — The child maps of a command node: Brigadier can add a command but has no call that removes one (dropped aliases).
+- `CommandTreeMixin.java` — The command list a player is sent names only argument types their client knows: one without the mod was disconnected by it.
 - `ContainerClearRecordMixin.java` — /fill and others empty a container before they replace it: /bp run notes it while it is still full.
 - `DecoderHandlerMixin.java` — Universal safety net for DecoderHandler — see docs/guides/networking/PACKET_SPECIFICATION.md §5.
 - `EntitySpawnRecordMixin.java` — An entity put into the world, unlike one that comes with a loading chunk: /bp run undoes only the first.

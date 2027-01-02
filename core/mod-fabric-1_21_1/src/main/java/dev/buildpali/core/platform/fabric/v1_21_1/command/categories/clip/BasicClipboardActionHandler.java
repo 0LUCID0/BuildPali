@@ -165,7 +165,7 @@ public final class BasicClipboardActionHandler {
                     : atOrigin && cb.getOrigin() != null ? cb.getOrigin()
                     : corner ? here : ClipboardEngine.relativeTo(here, cb), ignoreAir, (cb, target, n) -> {
                     if (n < 0) {
-                        source.sendError(BuildPaliCoreFabricMod.msg(n == ClipboardEngine.ERR_TOO_LARGE
+                        if (n != ClipboardEngine.REFUSED) source.sendError(BuildPaliCoreFabricMod.msg(n == ClipboardEngine.ERR_TOO_LARGE
                             ? "msg.clipboard.too_large" : "msg.clipboard.empty"));
                         result[0] = 0;
                         return;

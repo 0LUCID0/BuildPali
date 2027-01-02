@@ -182,7 +182,6 @@ public final class ClientPermissionStore {
                 case "ai" -> "buildpali.ai";
                 case "custom" -> {
                     if (rest.startsWith("custom preset")) yield "buildpali.preset.manage";
-                    if (rest.startsWith("custom alias")) yield "buildpali.alias.manage";
                     yield "buildpali.custom";
                 }
                 default -> null;

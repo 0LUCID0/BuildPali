@@ -20,7 +20,7 @@ import uuid
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bench"))
 import dedicated_ab_bench as bench  # noqa: E402
-from mc1211_bot import Mc1211Bot, pack_string  # noqa: E402
+from mc1211_bot import Mc1211Bot, pack_string, unpack_string  # noqa: E402
 
 RESULTS = []
 WIRE = "buildpali:w1/"   # WireFormat.id: the packets' names carry the number of their format
@@ -33,7 +33,14 @@ def check(name, ok, saw=""):
 
 
 class Player(Mc1211Bot):
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.mod_messages = []   # (name, bytes) of every mod's message, in order
+
     def _handle_packet(self, pid, payload, wire_total, uncomp_total):
+        if pid == 0x19 and self.state == "play":
+            name, at = unpack_string(payload, 0)
+            self.mod_messages.append((name, len(payload) - at))
         super()._handle_packet(pid, payload, wire_total, uncomp_total)
         if self.closed:   # the bot stops answering; close for real so the server sees it leave
             self.close()

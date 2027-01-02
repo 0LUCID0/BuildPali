@@ -11,7 +11,6 @@
 
 ## 1. How Clipboard Coordinates Work
 
-- By default, `/bp clipboard paste` anchors the **minimum corner (west · bottom · north)** of the clipboard at your standing block.
 - A paste keeps the build where it lay around you: copy from three blocks in front of a house and it is pasted three blocks in front of where you stand now. Rotating or flipping turns that point along, and `.nbt` and `.schem` files keep it.
 - Pass `corner=true` to put the clipboard's lowest corner on the block you stand in, or `at=x,y,z` to put it at a coordinate.
 - Pass `-o` (`origin=true`) to paste back at the exact world coordinates where the structure was originally copied.

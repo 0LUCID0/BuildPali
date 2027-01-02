@@ -524,6 +524,7 @@ public final class ClipboardCases {
                     ViewportRaycastManager.setTestRay(new Vec3d(r.getX() + 6, r.getY() + 9, r.getZ() + 6), new Vec3d(0, 1, 0));
                 });
                 MouseCases.step(20, () -> {
+                    if (ClipboardGhostStore.getBlocks().size() != 1) opsProblems.add("clearing the selection emptied the preview");
                     if (GhostBlockRenderer.pasteAnchor() != null) opsProblems.add("the sky gave a preview at " + GhostBlockRenderer.pasteAnchor());
                     MC.currentScreen.mouseClicked(MC.currentScreen.width / 2.0, MC.currentScreen.height / 2.0, MouseCases.tool());
                     MC.currentScreen.mouseReleased(MC.currentScreen.width / 2.0, MC.currentScreen.height / 2.0, MouseCases.tool());

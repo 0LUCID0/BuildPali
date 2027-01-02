@@ -101,15 +101,20 @@ public final class KeyCases {
 
     public static void add(List<Case> CASES) {
         // Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z: the gold goes, comes back, goes, comes back
+        // (an undo takes a few ticks, so each step waits for it, two seconds at most)
         keyCase(CASES, "row.keys.undo_redo", () -> set(C, 5, 2, 9, 5, 2, 9, "gold_block"), 1, () -> {
             step(10, () -> note("set " + gold(5, 2, 9)));
             key(GLFW.GLFW_KEY_Z, CTRL);
+            stepUntil(3, 40, () -> !gold(5, 2, 9));
             step(15, () -> note("ctrlZ " + gold(5, 2, 9)));
             key(GLFW.GLFW_KEY_Y, CTRL);
+            stepUntil(3, 40, () -> gold(5, 2, 9));
             step(15, () -> note("ctrlY " + gold(5, 2, 9)));
             key(GLFW.GLFW_KEY_Z, CTRL);
+            stepUntil(3, 40, () -> !gold(5, 2, 9));
             step(15, () -> note("ctrlZ " + gold(5, 2, 9)));
             key(GLFW.GLFW_KEY_Z, CTRL | SHIFT);
+            stepUntil(3, 40, () -> gold(5, 2, 9));
             step(15, () -> note("ctrlShiftZ " + gold(5, 2, 9)));
         }, "set true ctrlZ false ctrlY true ctrlZ false ctrlShiftZ true");
 

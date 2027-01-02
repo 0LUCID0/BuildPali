@@ -417,6 +417,7 @@
   "ai.mcp.proposed.reject": "[Reject]",
   "ai.mcp.undo.busy": "[AI] %s is still editing. Try again when it is done.",
   "ai.mcp.undone": "[AI] Took back %s's last edits: %s",
+  "help.cmd.ai.mcp.key": "Let outside programs in, one key each",
   "help.cmd.ai.mcp.key.add": "Let an outside program in with its own key",
   "help.cmd.ai.mcp.key.level": "Change how much a program may do by itself",
   "help.cmd.ai.mcp.key.list": "List the programs you let in",
