@@ -150,6 +150,12 @@ class Client:
         USER32.PostMessageW(self.window(), 0x0200, 0, y << 16 | x)
         time.sleep(0.2)
 
+    def click(self, x, y):
+        self.point(x, y)
+        for message, held in ((0x0201, 1), (0x0202, 0)):
+            USER32.PostMessageW(self.window(), message, held, y << 16 | x)
+            time.sleep(0.2)
+
     def shot(self, name):
         """A picture of the game's window, kept beside the client's folder as {@code name}."""
         self.key("f2")
@@ -385,6 +391,10 @@ def two(c, s):
         for who in (c, d):
             who.key("rshift")
         time.sleep(3)
+        for who in (c, d):
+            who.shot("two_first_start_" + who.name)
+            who.click(409, 474)   # "Start" in the window that asks for the controls when the editor opens for the first time
+        time.sleep(1)
         for who in (c, d):
             who.point(640, 360)
             who.key("g")

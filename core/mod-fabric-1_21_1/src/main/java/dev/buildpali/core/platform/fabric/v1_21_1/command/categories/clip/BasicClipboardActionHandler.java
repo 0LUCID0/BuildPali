@@ -3,10 +3,14 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip;
 import net.minecraft.text.Texts;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.Command;
+import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
+import dev.buildpali.core.logic.edit.mask.MaskParser;
+import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandExecutionHelper;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
@@ -25,6 +29,8 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBiomeGho
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionPackets;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerNetworkHandler;
 import dev.buildpali.core.logic.clipboard.ClipboardHistory;
+import dev.buildpali.core.logic.clipboard.EntityFilter;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.StoredClipboards;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardPool;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
 import net.minecraft.util.math.BlockPos;
@@ -58,25 +64,45 @@ public final class BasicClipboardActionHandler {
         return result == SessionEditRunner.QUEUED ? 1 : result;
     }
 
-    public static int executeCopy(CommandContext<ServerCommandSource> ctx, boolean entities) {
-        return runCopy(ctx, false, entities);
+    public static int executeCopy(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
+        return runCopy(ctx, false, options);
     }
 
+    /** What {@code entities=} takes on a copy and a cut. */
+    public static final String[] ENTITY_WORDS = {"off", "decor", "all", "true", "false"};
+
     /** Shared copy/cut entry point; reports the outcome to the player. */
-    private static int runCopy(CommandContext<ServerCommandSource> ctx, boolean cut, boolean entities) {
+    private static int runCopy(CommandContext<ServerCommandSource> ctx, boolean cut, CommandOptions options) {
         ServerCommandSource source = ctx.getSource();
+        String which = OptionsArgument.choice(ctx, options, "entities", "off", ENTITY_WORDS);
+        if (which == null) return 0;
+        EntityFilter entities = EntityFilter.parse(which);
+        String maskText = options.value("mask", null), fillText = options.value("fill", null);
+        if (maskText != null && CommandExecutionHelper.prepareMask(source, maskText) == null) return 0;
+        Pattern fill;
+        try {
+            fill = fillText == null ? null : PatternParser.parse(fillText, ShapeBlockResolver::resolveBlock);
+        } catch (IllegalArgumentException e) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.tool.bad_pattern", "pattern", fillText));
+            return 0;
+        }
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
-            java.util.function.IntConsumer report = count -> {
+            IntConsumer report = count -> {
+                if (count == ClipboardEngine.ERR_NO_MATCH) {
+                    source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_match"));
+                    return;
+                }
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(
                     cut ? "msg.cut.success" : "msg.copy.success", "count", String.valueOf(count)), false);
-                if (entities) {
+                if (entities != EntityFilter.OFF) {
                     int found = ClipboardEngine.entitiesOf(BuildPaliCoreFabricMod.getPlayerClipboard(player.getUuidAsString())).size();
                     source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(cut ? "msg.cut.entities" : "msg.copy.entities", "count", String.valueOf(found)), false);
                 }
                 syncGhost(player);
             };
-            int n = SessionEditRunner.reporting(report, () -> ClipboardEngine.copy(player, cut, entities));
+            int n = SessionEditRunner.reporting(report, () -> ClipboardEngine.copy(player, cut, entities,
+                maskText == null ? null : MaskParser.parse(maskText), fill));
             if (n == ClipboardEngine.ERR_NO_SELECTION) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
                 return 0;
@@ -89,8 +115,8 @@ public final class BasicClipboardActionHandler {
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.edit.queued"), false);
                 return 1;
             }
-            report.accept(n);
-            return 1;
+            if (n != 0) report.accept(n);   // 0: a limit refused it, and the player has been told
+            return n > 0 ? 1 : 0;
         } catch (Exception e) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
@@ -100,10 +126,11 @@ public final class BasicClipboardActionHandler {
     /**
      * Sends the current clipboard to the client's paste preview (an empty map clears
      * it). Only copy used to, so after a rotate, flip, clear or history step the
-     * preview kept showing the old clipboard.
+     * preview kept showing the old clipboard. The editor's list of kept clipboards goes with it.
      */
     public static void syncGhost(ServerPlayerEntity player) {
         try {
+            StoredClipboards.send(player);
             var cb = BuildPaliCoreFabricMod.getPlayerClipboard(player.getUuidAsString());
             if (cb != null && cb.getBlockCount() > 0) {
                 ShapeBiomeGhostHelper
@@ -115,8 +142,8 @@ public final class BasicClipboardActionHandler {
         } catch (Exception ignored) { }
     }
 
-    public static int executeCut(CommandContext<ServerCommandSource> ctx, boolean entities) {
-        return runCopy(ctx, true, entities);
+    public static int executeCut(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
+        return runCopy(ctx, true, options);
     }
 
     /** What every command that pastes takes ({@link #paste}). */
@@ -336,8 +363,8 @@ public final class BasicClipboardActionHandler {
     public static int executeHistoryClear(CommandContext<ServerCommandSource> ctx) {
         ServerCommandSource source = ctx.getSource();
         try {
-            ClipboardHistory.clear(
-                source.getPlayerOrThrow().getUuidAsString());
+            ClipboardHistory.clear(source.getPlayerOrThrow().getUuidAsString());
+            StoredClipboards.send(source.getPlayerOrThrow());
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.cliphistory.cleared"), false);
             return 1;
         } catch (Exception e) {

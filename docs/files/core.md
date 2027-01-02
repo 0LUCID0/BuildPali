@@ -1596,6 +1596,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard .
 - `EntityCopies.java` — The entities of a clipboard: read with the selection, turned with its blocks and spawned with a paste.
 - `FileEntities.java` — Entities between schematic files and clipboards: every format reads and writes them through here, whatever its layout.
 - `ServerClipboardHandler.java` — Holds each player's current clipboard on the server, by player id.
+- `StoredClipboards.java` — Tells a player's editor which clipboards are kept for them: their own last ones and those others sent.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service/history
 

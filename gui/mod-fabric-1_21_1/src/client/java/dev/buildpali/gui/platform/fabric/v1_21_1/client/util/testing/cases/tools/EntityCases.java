@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardEngine;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.EntityHistory;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController;
@@ -132,11 +134,25 @@ public final class EntityCases {
                 });
                 MouseCases.stepUntil(4, 60, () -> bpJobs() == 0 && near(r, 6, 12).isEmpty());
                 MouseCases.step(2, () -> {
-                    // the copy key follows the clipboard panel's check
-                    EditorState.get().setIncludeEntities(true);
+                    // "decor": the four decorations go along, a cart stays out
+                    spawn("minecart", r, 2.5, 3, 1.5, "{NoGravity:1b}");
+                    EditorState.get().setEntityMode("decor");
                     EditorKeyActions.run("copy");
-                    EditorState.get().setIncludeEntities(false);
-                    if (!"/bp clipboard copy -e".equals(GuiEditorPackets.lastExecutedCommand())) {
+                    EditorState.get().setEntityMode("off");
+                });
+                MouseCases.stepUntil(6, 60, () -> bpJobs() == 0);
+                MouseCases.step(2, () -> {
+                    int kept = onServer(server -> ClipboardEngine.entitiesOf(BuildPaliCoreFabricMod.getPlayerClipboard(MC.player.getUuidAsString())).size(), -1);
+                    if (kept != 4) problems.add("a decor copy holds " + kept + " entities, not the 4 decorations");
+                    onServer(server -> {
+                        entities(server, 393).stream().filter(e -> name(e).contains("minecart")).forEach(Entity::discard);
+                        return true;
+                    }, false);
+                    // the copy key follows the left dock's choice
+                    EditorState.get().setEntityMode("all");
+                    EditorKeyActions.run("copy");
+                    EditorState.get().setEntityMode("off");
+                    if (!"/bp clipboard copy entities=all".equals(GuiEditorPackets.lastExecutedCommand())) {
                         problems.add("the copy key shows " + GuiEditorPackets.lastExecutedCommand());
                     }
                 });
@@ -780,11 +796,11 @@ public final class EntityCases {
                 });
                 idle.run();
                 MouseCases.step(2, () -> {
-                    // the cut key follows the clipboard panel's check, as the copy key does
-                    EditorState.get().setIncludeEntities(true);
+                    // the cut key follows the left dock's choice, as the copy key does
+                    EditorState.get().setEntityMode("all");
                     EditorKeyActions.run("cut");
-                    EditorState.get().setIncludeEntities(false);
-                    if (!"/bp clipboard cut -e".equals(GuiEditorPackets.lastExecutedCommand())) {
+                    EditorState.get().setEntityMode("off");
+                    if (!"/bp clipboard cut entities=all".equals(GuiEditorPackets.lastExecutedCommand())) {
                         problems.add("the cut key shows " + GuiEditorPackets.lastExecutedCommand());
                     }
                 });
@@ -876,9 +892,9 @@ public final class EntityCases {
                 idle.run();
                 MouseCases.step(4, () -> {
                     AliasArgCases.run("/bp schematic save harness_entities");
-                    EditorState.get().setIncludeEntities(true);
+                    EditorState.get().setEntityMode("all");
                     GuiEditorPackets.schemSaveSelection("harness_picked");
-                    EditorState.get().setIncludeEntities(false);
+                    EditorState.get().setEntityMode("off");
                 });
                 MouseCases.step(4, () -> AliasArgCases.run("/bp schematic export harness_entities overwrite=true"));
                 for (String file : new String[]{"harness_entities.nbt", "harness_picked.nbt", "harness_entities.schem"}) {
@@ -1125,12 +1141,12 @@ public final class EntityCases {
         EditorState st = EditorState.get();
         st.deactivateActiveTool();
         st.builderTool = "";
-        st.setIncludeEntities(along);
+        st.setEntityMode(along ? "all" : "off");
         try {
             SelectionCases.simulateHandleDrag(false, new Vec3d(cx + Math.max(1.2, (b[3] - b[0]) / 2 + 0.8), cy, cz), new Vec3d(1, 0, 0),
                 blocks, new Vec3d(cx, cy, cz - 12));
         } finally {
-            st.setIncludeEntities(false);
+            st.setEntityMode("off");
         }
     }
 

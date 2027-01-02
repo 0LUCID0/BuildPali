@@ -56,11 +56,6 @@ public final class EntityCopies {
 
     private EntityCopies() {}
 
-    /** The entities standing in a cell of min..max (of {@code shape} when there is one), players excepted. */
-    static List<Entity> find(ServerWorld world, BlockPos3i min, BlockPos3i max, Region shape) {
-        return find(world, min, max, shape, EntityFilter.ALL);
-    }
-
     /** The entities matching {@code filter} standing in min..max (of {@code shape} when there is one), players excepted. */
     static List<Entity> find(ServerWorld world, BlockPos3i min, BlockPos3i max, Region shape, EntityFilter filter) {
         if (filter == null || filter == EntityFilter.OFF) return List.of();
@@ -72,11 +67,6 @@ public final class EntityCopies {
             BlockPos cell = e.getBlockPos();
             return shape == null || shape.contains(BlockPos3i.of(cell.getX(), cell.getY(), cell.getZ()));
         });
-    }
-
-    /** The data of {@link #find}'s entities, each as a new one with its place counted from {@code min}. */
-    static List<ClipboardEntity> read(ServerWorld world, BlockPos3i min, BlockPos3i max, Region shape) {
-        return read(world, min, max, shape, EntityFilter.ALL);
     }
 
     /** The data of {@link #find}'s entities matching {@code filter}, each counted from {@code min}. */
@@ -98,10 +88,6 @@ public final class EntityCopies {
      * Removes {@link #find}'s entities from the world, as one step to undo, and gives their data; they stay the same ones.
      * Those {@code player} may not place stay where they are: taken, they could not be put down again.
      */
-    static List<ClipboardEntity> take(ServerPlayerEntity player, BlockPos3i min, BlockPos3i max, Region shape, String description) {
-        return take(player, min, max, shape, description, EntityFilter.ALL);
-    }
-
     static List<ClipboardEntity> take(ServerPlayerEntity player, BlockPos3i min, BlockPos3i max, Region shape, String description, EntityFilter filter) {
         List<Entity> found = find(player.getServerWorld(), min, max, shape, filter);
         BlockEntityActor actor = BlockEntityWriteGate.actorOf(player);
