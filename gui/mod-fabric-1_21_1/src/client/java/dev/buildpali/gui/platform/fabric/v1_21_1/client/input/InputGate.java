@@ -9,6 +9,17 @@ public final class InputGate {
 
     /** The harness is running (set once at its start). */
     public static volatile boolean harness;
+
+    /** The window can be created before the harness registers its event handlers. */
+    public static boolean harnessRequested() {
+        return Boolean.getBoolean("buildpali.editorTest");
+    }
+
+    /** Even a synthetic click can close a screen. Keep lock state changes local throughout the run. */
+    public static boolean blocksCursorChanges() {
+        return harness;
+    }
+
     /** Depth of the harness's own sends in progress (on the render thread). */
     private static int injecting;
 

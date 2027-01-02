@@ -11,6 +11,7 @@
     "MouseGizmoMixin",
     "KeyboardHeldKeysMixin",
     "MouseInputGateMixin",
+    "HarnessWindowMixin",
     "InputUtilGateMixin",
     "CameraMixin",
     "BulldozerMixin",

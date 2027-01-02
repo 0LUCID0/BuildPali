@@ -6,6 +6,7 @@ import net.minecraft.client.util.InputUtil;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
@@ -15,6 +16,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(InputUtil.class)
 public abstract class InputUtilGateMixin {
+
+    // Mouse.lockCursor/unlockCursor still update Minecraft's state around this native operation.
+    @Inject(method = "setCursorParameters", at = @At("HEAD"), cancellable = true)
+    private static void bp$gateCursor(long handle, int mode, double x, double y, CallbackInfo ci) {
+        if (InputGate.blocksCursorChanges()) ci.cancel();
+    }
 
     @Inject(method = "isKeyPressed", at = @At("HEAD"), cancellable = true)
     private static void bp$gateHeld(long handle, int code, CallbackInfoReturnable<Boolean> cir) {
