@@ -1,5 +1,7 @@
 # BuildPali AI - 로컬 LLM 설정 가이드
 
+> AI 기능은 아직 준비 중입니다. 명령과 설정이 바뀔 수 있습니다.
+
 BuildPali AI는 이제 **로컬 LLM (Ollama, LM Studio 등)** 과 **OpenAI API** 모두를 지원합니다.
 
 ## 빠른 시작

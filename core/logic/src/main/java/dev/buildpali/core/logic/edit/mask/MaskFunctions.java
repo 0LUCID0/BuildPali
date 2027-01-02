@@ -254,9 +254,9 @@ public final class MaskFunctions {
                     }
                     @Override public String toString() { return "fullcube()"; }
                 };
-            case "surface": return new SurfaceMask(false);
-            case "wall": return new SurfaceMask(true);
-            case "underground": return new SurfaceMask(false).negate();
+            case "surface": return new SurfaceMask(SurfaceMask.Exposure.ANY);
+            case "wall": return new SurfaceMask(SurfaceMask.Exposure.SIDE);
+            case "underground": return new SurfaceMask(SurfaceMask.Exposure.NONE);
             case "region": return new SelectionRegionMask();
             case "hotbar": return new HotbarMask();
             case "liquid": return new BlockMask("water", "lava", "flowing_water", "flowing_lava") {

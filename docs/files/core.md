@@ -341,7 +341,7 @@ Decides which positions an edit may affect.
 - `SelectionRegionMask.java` — WorldEdit's #region / #selection / #sel (and the #dregion family): inside the current selection's box.
 - `SlopeMask.java` — FastAsyncWorldEdit's terrain masks, all read from the height of the ground around a block: #angle[min][max] (also /[min][max]): the slope — the steepest rise over the neighbouring columns, along x, z and both diagonal...
 - `SurfaceAngleMask.java` — FastAsyncWorldEdit's #surfaceangle[min][max][size]: surface blocks (not air, touching air) whose face points between min and max degrees from straight up — 0 a flat top, 90 a wall.
-- `SurfaceMask.java` — A mask that passes only for blocks that are exposed to air — i.e.
+- `SurfaceMask.java` — A mask that sorts blocks by whether they are exposed to air — i.e.
 - `TagMask.java` — WorldEdit's block-tag mask, ##wool: any block in the tag (the game answers).
 - `WorldAwareMask.java` — Extension of Mask that requires access to the surrounding world blocks to evaluate its condition.
 - `WorldEditMasks.java` — Rewrites a mask written the WorldEdit or FAWE way into BuildPali's spelling (Minecraft's notation, logic operators and functions), so their habits keep working through the we_compat aliases while /bp has one spelling...
@@ -455,6 +455,8 @@ Terrain operations written once over an area (which columns, how strongly): a br
 
 - `BlockForms.java` — The slab and the stairs made of a full block's material, when the game has them.
 - `GroundColumn.java` — The ground under a place: what counts as ground (plants, trees and water do not) and where it is in a column.
+- `PathRibbon.java` — The columns a flat path covers: across a curve at every place, as wide as asked there, with the height, steepness and place along the path each one has.
+- `PathSurface.java` — Lays a flat path: on the heights of its curve, or on the ground it runs over, in full blocks or smoothed with the material's slabs and stairs.
 - `SlopePlane.java` — The shape of a slope between two points: which columns lie on it, how high its surface is there, and how far a column beside it is.
 - `SmoothTop.java` — The block that ends one column of a sloping surface: a full block, a bottom slab or stairs, whichever lies closest to the height wanted in the column's four quarters.
 - `SmoothingField.java` — The numbers behind surface smoothing, kept apart from the block rules in SurfaceSmoothing: a signed distance field from occupancy, a Taubin low-pass that leaves planes and broad curves alone, and the cut level that ke...
@@ -945,6 +947,8 @@ Regression tests for core logic edit remap behavior.
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/terrain
 
 - `GroundColumnTest.java` — What counts as ground and where a column's ground is found.
+- `PathRibbonTest.java` — The columns of a flat path: the strip looked at is enough, and a path too large is given up.
+- `PathSurfaceTest.java` — The flat path: how wide it is along a curve, what it does on the ground, and the curve it is laid along.
 - `SmoothTopTest.java` — Which block ends a column of a sloping surface.
 - `SmoothingFieldParallelTest.java` — Checks that the smoothing field's sweeps give bit-identical results on one core and on all cores, so spreading them out never changes which blocks a smooth moves.
 - `SurfaceSmoothingTest.java` — Checks surface smoothing on the defects it is for (lone bumps and pits, rough slopes) and on what it must keep: flat ground, round shapes, box edges, thin walls and pillars, volume, block entities, fluids and ground l...
@@ -1049,6 +1053,7 @@ Regression tests for core logic pos behavior.
 ## core/logic/src/test/java/dev/buildpali/core/logic/shape
 
 - `BlockTextTest.java` — Pins the block font's letter shapes and how text is laid out standing or flat, scaled, and thickened away from the reader.
+- `CurveLimitTest.java` — A curve or surface larger than the limit is refused before it is worked out, and one that fits never is.
 - `MeshDeformEngineTest.java` — Unit tests for MeshDeformEngine 3D voxel sculpting and heightmap deformation.
 - `PolygonRegionTest.java` — Pins that a lasso polygon holds its edges and inside within its Y range, cuts off corners, and needs three points.
 - `RoundShapeRuleTest.java` — Checks the one block rule of round shapes: sizes and counts, even widths, closed shells, and smoothness metrics.
@@ -1276,6 +1281,8 @@ Runs procedural geometry generation commands.
 - `GenVanillaStructureCommandHandler.java` — Command registrations and handlers for vanilla structure/feature generation and image placement.
 - `MeshDeformCommandHandler.java` — Handles smooth falloff-weighted mesh deformation commands.
 - `NearSculptCommandHandler.java` — Registers /bp near sculpt: the mesh deform engine's ops (raise, pinch, carve ...) on the ground around a point.
+- `PathLineBuilder.java` — Lays /bp generate path line: round along the curve, or flat with a width of its own, on the ground and smoothed when asked.
+- `PlannedEdit.java` — Runs an edit whose changes are worked out first (the slope, the path, a surface) as the player's next job, off the server thread: it reads the world after the edits issued before it, and keeps to the player's masks an...
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/history
 
@@ -1313,6 +1320,7 @@ Executes edit commands against player and world state.
 - `BrushLifecycleHandler.java` — Handles a bound brush after binding: its size and mask (with tool history tracking) and direct application.
 - `CircleBrush.java` — FastAsyncWorldEdit's circle brush: a ring of the pattern (a disc with filled) around the clicked block, square to the way you look — a halo, an arch or a portal frame facing you.
 - `CommandBrush.java` — FastAsyncWorldEdit's command and scattercommand brushes: each dab runs the brush's commands (;-separated, as the player, with the player's permissions) at the clicked block — or, scattered, at points random ground blo...
+- `EditJob.java` — One running edit of a player's work queue, worked out off the server thread: its world, batch queue, progress, pause and cancel, from its start to the one way it ends.
 - `FeatureBrush.java` — WorldEdit's feature brush — and, given a tree, its forest brush: a vanilla configured feature tried on the ground of density% of the columns under the brush.
 - `ItemUseBrush.java` — WorldEdit's item brushes (//brush apply ...
 - `NavCommandExecutor.java` — 플레이어 내비게이션(Jumpto, Thru, Ascend, Descend, Up, Ceil, Unstuck) 명령어 실행기.
@@ -1725,7 +1733,7 @@ Checks the availability of localized core messages.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/gen
 
-- `GenPathPointsTest.java` — Checks the points= list of /bp generate path line|surface: absolute x,y,z triples split by ';', at most 32, and anything else refused rather than half read.
+- `GenPathPointsTest.java` — Checks the points= list of /bp generate path line|surface: absolute x,y,z triples split by ';', at most 32, and anything else refused rather than half read; and its width= (one number, or start..end).
 - `GenerateMazeTest.java` — Verifies point-based maze box sizing, half/quarter aim coordinates, option formatting, and trailing coordinate placement.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/executor

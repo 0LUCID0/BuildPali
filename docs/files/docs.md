@@ -216,6 +216,7 @@
 
 ## docs/javascripts
 
+- `bp-command-search.js` — Command search on the docs site's front page and command reference: a star map whose words build one `/bp` command.
 - `bp-docs.js` — Client-side native dialog lightbox, horizontal carousel navigation, and 1:1 KO/EN language switcher for the MkDocs Material docs site.
 - `bp-playground.js` — Interactive animated BuildPali Left Dock and real-time 1:1 `/bp` CLI mirror playground embedded in the MkDocs Material docs site.
 
@@ -229,4 +230,5 @@
 
 ## docs/stylesheets
 
+- `command-search.css` — Look of the command search on the docs site: the star map, its field and its list, in light and dark mode.
 - `extra.css` — Custom CSS tweaks (hero banner, scrollable frames, carousels, CLI-GUI symmetry panels, lightbox) for the MkDocs Material docs site.

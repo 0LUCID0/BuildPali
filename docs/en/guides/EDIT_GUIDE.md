@@ -133,7 +133,7 @@ Instead of blindly placing torches on a grid, BuildPali simulates real Minecraft
 | Function | Example | Description |
 |---|---|---|
 | `noise` | `noise(perlin,stone,andesite,cobblestone,size=8)` | 3D procedural noise (`perlin`, `simplex`, `ridged`, `voronoi`) |
-| `gradient` | `gradient(y,deepslate_bricks,stone_bricks,andesite,calcite,dither=blue)` | Axis gradient (`x`, `y`, `z`) with `dither=blue\|bayer` and `blend=0..1` |
+| `gradient` | `gradient(y,deepslate_bricks,stone_bricks,andesite,calcite,dither=blue)` | Axis gradient (`x`, `y`, `z`; `path` along the path in `generate path line`) with `dither=blue\|bayer` and `blend=0..1` |
 | `height` | `height(-60..0,deepslate,1..64,stone,65..120,calcite)` | Height-band material switching |
 | `if` | `if(surface(),grass_block,stone)` | Conditional branch using any mask |
 | `keep` | `keep(#terracotta)` | Change block type while preserving existing block states |
@@ -164,7 +164,7 @@ BuildPali uses **one symbol per operator** with precedence **`!` (highest) → `
 |---|---|---|
 | **Blocks & States** | `<block>`, `#<tag>`, `[<prop>]`, `regex('<re>')` | `oak_stairs[facing=north]`, `[waterlogged]`, `regex('.*:.*_stairs')` |
 | **Built-in Sets** | `existing()` `air()` `solid()` `fullcube()` `liquid()` `natural()` `ores()` `logs()` `leaves()` `hotbar()` `region()` | Non-air, solid, full cube, ores, logs, leaves, hotbar blocks |
-| **Position & Surface** | `surface()` `wall()` `underground()` `y(a..b)` `axis(x\|y\|z)` `biome(<id>)` | Air-exposed surfaces, vertical walls, underground, inclusive height ranges |
+| **Position & Surface** | `surface()` `wall()` `underground()` `y(a..b)` `axis(x\|y\|z)` `biome(<id>)` | Air-exposed surfaces, walls with a side open, buried blocks, inclusive height ranges |
 | **Neighbors** | `above(<m>)` `below(<m>)` `offset(dx,dy,dz,<m>)` `touching(<m>,a..b)` `beside(<m>,a..b)` `around(<m>,a..b)` `near(<m>,r)` | Direct neighbors, 6-face count, 4-horizontal count, 26-neighbor cube, radius search |
 | **Terrain & Logic** | `angle(a..b)` `surfaceangle(a..b)` `brightness(a..b[,sky])` `chance(p)` `noise(type,a..b,size=n)` `expr(<e>)` | Slope degrees, light level 0–15, probability `0..1` or `percent(50)`, noise, math |
 

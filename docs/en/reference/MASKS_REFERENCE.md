@@ -45,7 +45,7 @@ BuildPali enforces **one symbol per operator**, evaluated in precedence order **
 | `solid()` | Solid blocks |
 | `fullcube()` | Full 1×1×1 solid cubes (excludes slabs, stairs, fences) |
 | `liquid()` | Water, lava, and fluids |
-| `natural()` | Natural terrain blocks (dirt, grass, stone, logs, leaves, etc.) |
+| `natural()` | Natural terrain blocks (stone, dirt, grass, sand, gravel, etc.; not logs or leaves) |
 | `ores()` | Ore blocks |
 | `logs()` / `leaves()` | Log / leaf blocks |
 | `hotbar()` | Any block type currently on your hotbar |
@@ -56,10 +56,10 @@ BuildPali enforces **one symbol per operator**, evaluated in precedence order **
 | Function | Example | Matches |
 |---|---|---|
 | `surface()` | `surface()` | Exposed blocks touching air on at least one face |
-| `wall()` | `wall()` | Blocks with a horizontal face exposed to air |
-| `underground()` | `underground()` | Blocks without sky access |
+| `wall()` | `wall()` | Blocks with at least one side touching air (the top may be open too) |
+| `underground()` | `underground()` | Blocks, not air, with no face touching air (cave walls are left out) |
 | `y(range)` | `y(64..128)`, `y(65..)`, `y(..0)` | Inclusive Y-height interval |
-| `axis(a)` | `axis(y)` | Axis-aligned condition |
+| `axis(a)` | `axis(y)` | The one layer through the edit's starting point, across that axis |
 | `biome(id)` | `biome(desert)`, `biome(cherry_grove)` | Biome at the block column |
 | `radius(range)` | `radius(2..5)` | Distance range from anchor |
 

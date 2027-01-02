@@ -6,6 +6,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -211,6 +212,34 @@ class FabricChunkAccessHelper {
         prefetchMinSy = minY >> 4;
         prefetchMaxSy = maxY >> 4;
         prefetchBlockEntities = includeBlockEntities;
+        readAhead(order);
+    }
+
+    /** Copies the chunks at most {@code reach} from {@code line} ahead, in its order and at every height. */
+    void prefetchAlong(List<double[]> line, int reach) {
+        var srv = world.getServer();
+        if (srv == null || srv.isOnThread()) return;
+        LinkedHashSet<Long> order = new LinkedHashSet<>();
+        int cellX = 0, cellZ = 0;
+        boolean first = true;
+        for (double[] p : line) {
+            int x = (int) Math.floor(p[0]), z = (int) Math.floor(p[2]);
+            if (!first && x >> 3 == cellX && z >> 3 == cellZ) continue;
+            first = false;
+            cellX = x >> 3;
+            cellZ = z >> 3;
+            int around = reach + 8;   // the rest of this cell of 8 by 8 is passed over
+            for (int cx = (x - around) >> 4; cx <= (x + around) >> 4; cx++) {
+                for (int cz = (z - around) >> 4; cz <= (z + around) >> 4; cz++) order.add(ChunkPos.toLong(cx, cz));
+            }
+        }
+        prefetchMinSy = Integer.MIN_VALUE;
+        prefetchMaxSy = Integer.MAX_VALUE;
+        prefetchBlockEntities = true;
+        readAhead(order.stream().mapToLong(Long::longValue).toArray());
+    }
+
+    private void readAhead(long[] order) {
         copying = true;
         synchronized (aheadIndex) {
             aheadOrder = order;

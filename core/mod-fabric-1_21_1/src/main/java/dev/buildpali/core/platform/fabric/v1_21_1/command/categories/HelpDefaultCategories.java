@@ -497,6 +497,7 @@ final class HelpDefaultCategories {
             .example("/bp generate tree oak", "/bp generate blob stone 4")
             .cmd(CommandHelp.builder("heightmap <file> <pattern> [height]").desc("help.cmd.generate.heightmap").build())
             .cmd(CommandHelp.builder("image <file> [width] [wall=true]").desc("help.cmd.generate.image").build())
+            .cmd(CommandHelp.builder("path line <pattern> [tension] [thickness] [width=5|7..3] [ground=] [smooth=] [points=x,y,z;...] [mask=]").desc("help.cmd.generate.path.line").build())
             .cmd(CommandHelp.builder("slope <width> [pattern] [sides=] [fill=] [cut=] [smooth=] [points=x,y,z;x,y,z] [mask=]").desc("help.cmd.generate.slope").build())
             .cmd(CommandHelp.builder("maze <pattern> <width> <depth> [room] [thickness] [opts]").desc("help.cmd.generate.maze").build())
             .sub("shape", CategoryHelp.builder()

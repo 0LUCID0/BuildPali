@@ -16,6 +16,7 @@ import java.util.Base64;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -329,31 +330,29 @@ public final class GuiEditorPackets {
         send("op", "distort", "", "", scale, strength, BlockPos.ORIGIN, "");
     }
 
-    /** Path tool: a smooth path through {@code points} (as many as fit 256 characters) in {@code pattern}. */
+    /** Path tool: a smooth path through {@code points} in {@code pattern}, {@code thickness} blocks round the curve. */
     public static void path(List<BlockPos> points, String pattern, int thickness, double tension) {
-        StringBuilder sb = new StringBuilder();
-        for (BlockPos q : points) {
-            String next = q.getX() + "," + q.getY() + "," + q.getZ() + ";";
-            if (sb.length() + next.length() > 256) break;
-            sb.append(next);
-        }
-        String pat = pattern == null || pattern.isBlank() ? "stone" : pattern.trim();
-        send("op", "path", "", sb.toString(), thickness, (int) Math.round(tension * 100), BlockPos.ORIGIN,
-            pat.length() > 128 ? pat.substring(0, 128) : pat);
+        path(points, pattern, thickness, tension, "");
+    }
+
+    /** The same with options of {@code /bp generate path line}, such as {@code width=7..3 ground=true}. */
+    public static void path(List<BlockPos> points, String pattern, int thickness, double tension, String options) {
+        bpCommand("generate path line " + patternOrStone(pattern) + " " + String.format(Locale.ROOT, "%.2f", tension) + " " + thickness
+            + " " + pointsOption(points) + (options.isEmpty() ? "" : " " + options));
     }
 
     /** Axiom's modelling tool: a {@code type} surface (smart, flat, bezier, catmull) through the path points. */
     public static void surface(List<BlockPos> points, String pattern, int thickness, String type) {
-        StringBuilder sb = new StringBuilder();
-        for (BlockPos q : points) {
-            String next = q.getX() + "," + q.getY() + "," + q.getZ() + ";";
-            if (sb.length() + next.length() > 256) break;
-            sb.append(next);
-        }
-        String pat = pattern == null || pattern.isBlank() ? "stone" : pattern.trim();
-        String stype = type == null ? "smart" : type;
-        send("op", "surface", stype, sb.toString(), Math.max(1, thickness), 0, BlockPos.ORIGIN,
-            pat.length() > 128 ? pat.substring(0, 128) : pat);
+        bpCommand("generate path surface " + (type == null ? "smart" : type) + " " + patternOrStone(pattern) + " "
+            + Math.clamp(thickness, 1, 8) + " " + pointsOption(points));
+    }
+
+    private static String patternOrStone(String pattern) {
+        return pattern == null || pattern.isBlank() ? "stone" : pattern.trim();
+    }
+
+    private static String pointsOption(List<BlockPos> points) {
+        return "points=" + points.stream().map(q -> q.getX() + "," + q.getY() + "," + q.getZ()).collect(Collectors.joining(";"));
     }
 
     /** Shatter the selection into {@code pieces} fragments with cracks {@code crack} blocks wide. */
