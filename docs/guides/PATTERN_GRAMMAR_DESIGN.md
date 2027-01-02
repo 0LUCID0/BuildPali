@@ -95,7 +95,7 @@ BP의 인자 변수(`/bp custom arguments add`, `$name`)는 이름 붙인 값을
 | 고르기 | `exact(p, ...)` | 비율대로 정확한 칸 수를 무작위 자리에([CMD-PAT-14](../spec/USER_OPERATIONS.md)) | | ✓ |
 | 펼치기 | `spread(dx,dy,dz, p)`, `solidspread(...)`, `surfacespread(거리, p)` | 무작위로 흩뜨려 고르기 | `#spread`, `#solidspread`, `#surfacespread` | ✓ |
 | 위치 | `offset(이동량,p)`, `offset(x,y,z,p)`, `randomoffset(x,y,z, p)`, `relative(p)` | 떨어진 곳의 값 / 클릭 기준 | `#offset`, `#randomoffset`, `#relative`, `#rel` | ✓ |
-| 위치 | `linear(p)`, `linear2d(p, ...)`, `linear3d(p, ...)` | 좌표로 돌아가며(`linear`는 x+y+z 순서, 처리 순서와 무관) | `#linear`, `#l2d`, `#l3d` | ✓ |
+| 위치 | `cycle(p)`, `cycle2d(p, ...)`, `cycle3d(p, ...)` | 좌표로 돌아가며(`cycle`은 x+y+z 순서, 처리 순서와 무관) | `#linear`, `#l2d`, `#l3d` | ✓ |
 | 위치 | `buffer(p)`, `buffer2d(p)`, `noaxis(x|y|z, p)` | 같은 칸 반복 막기 / 축 무시 | `#buffer`, `#buffer2d`, `#!x` | ✓ |
 | 조건 | `if(마스크, 참일 때, 거짓일 때)` | 마스크로 갈라 놓기 | FAWE `#mask` | ✓ |
 | 바이옴 | `biome(plains)` | 바이옴 칠하기(블록 유지) | `$plains`, `#biome[plains]` | ✓ |

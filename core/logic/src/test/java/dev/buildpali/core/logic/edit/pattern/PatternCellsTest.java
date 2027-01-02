@@ -138,12 +138,12 @@ class PatternCellsTest {
         gives("if(dirt,gold_block)", "........", "..T.....", "GGGG,,GG", "ssssssss");
         gives("if(region()&dirt,gold_block)", "........", "..T.....", "GGGG,,GG", "ssssssss");
         gives("height(0..0,gold_block,2..3,iron_block)", "IIIIIIII", "IIIIIIII", "dddd,,dd", "GGGGGGGG");
-        gives("linear(stone,dirt,gold_block)", "sdGsdGsd", "GsdGsdGs", "dGsdGsdG", "sdGsdGsd");
-        gives("linear2d(stone,gold_block,x=2,z=1)", "ssGGssGG", "ssGGssGG", "ssGGssGG", "ssGGssGG");
-        gives("linear3d(stone,gold_block,x=2,y=2,z=1)", "GGssGGss", "GGssGGss", "ssGGssGG", "ssGGssGG");
+        gives("cycle(stone,dirt,gold_block)", "sdGsdGsd", "GsdGsdGs", "dGsdGsdG", "sdGsdGsd");
+        gives("cycle2d(stone,gold_block,x=2,z=1)", "ssGGssGG", "ssGGssGG", "ssGGssGG", "ssGGssGG");
+        gives("cycle3d(stone,gold_block,x=2,y=2,z=1)", "GGssGGss", "GGssGGss", "ssGGssGG", "ssGGssGG");
         // what stands one lower; below the ground there is nothing
         gives("offset(0,-1,0,existing())", "..T.....", "dddd,,dd", "ssssssss", "........");
-        gives("noaxis(x,linear(stone,gold_block))", "GGGGGGGG", "ssssssss", "GGGGGGGG", "ssssssss");
+        gives("noaxis(x,cycle(stone,gold_block))", "GGGGGGGG", "ssssssss", "GGGGGGGG", "ssssssss");
         gives("gradient(y,stone,dirt,gold_block,iron_block,from=0,to=3)", "IIIIIIII", "GGGGGGGG", "dddddddd", "ssssssss");
         gives("gradient(-y,stone,dirt,gold_block,iron_block,from=0,to=3)", "ssssssss", "dddddddd", "GGGGGGGG", "IIIIIIII");
         // the top layer of every floor, the cave's too; under the stairs is no top, and air is none either
@@ -202,9 +202,9 @@ class PatternCellsTest {
     }
     /** Patterns without a fixed share: seeded all the same. */
     private static final String[] NEARBY = {
-        "spread(2,2,2,linear3d(stone,dirt,gold_block))", "randomoffset(2,2,2,linear3d(stone,dirt,gold_block))",
-        "solidspread(2,2,2,linear3d(stone,dirt,gold_block))", "spaced(4,stone)", "spaced2d(4,stone)"};
-    private static final String[] NOT_BY_COMMAND_SEED = {"surfacespread(2,linear3d(stone,dirt,gold_block))", "noise(simplex,stone,dirt,size=9)"};
+        "spread(2,2,2,cycle3d(stone,dirt,gold_block))", "randomoffset(2,2,2,cycle3d(stone,dirt,gold_block))",
+        "solidspread(2,2,2,cycle3d(stone,dirt,gold_block))", "spaced(4,stone)", "spaced2d(4,stone)"};
+    private static final String[] NOT_BY_COMMAND_SEED = {"surfacespread(2,cycle3d(stone,dirt,gold_block))", "noise(simplex,stone,dirt,size=9)"};
 
     /** The blocks a pattern puts into 24 x 24 x 24 cells of open air. */
     private static String[] cube(String pattern, long seed) {

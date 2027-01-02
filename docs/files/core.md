@@ -408,13 +408,13 @@ Selects which block an edit places at a position.
 - `BufferedPattern.java` — FastAsyncWorldEdit's #buffer[pattern] and #buffer2d[pattern]: each block (each column, for 2d) is set once per stroke, so a brush dragged over the same spot doesn't keep re-rolling it.
 - `ClipboardPattern.java` — A spatially-aware pattern that reads blocks from the player's active clipboard.
 - `ColorPattern.java` — FastAsyncWorldEdit's #color pattern: the block nearest a colour — #color:ff0000, #color:255,0,0, #color:red (a dye's colour), or with brackets, #color[ff0000].
+- `CyclePattern.java` — A list's patterns in turn by position instead of at random.
 - `ExactCells.java` — One edit's cells for its ExactPatterns: collects them, then shares them out by the rank of each cell's hash.
 - `ExactPattern.java` — exact(stone,weight(3,dirt)): a list whose entries get exactly their share of the edit's cells, at random places.
 - `GradientPattern.java` — gradient(axis,pattern,...), like Axiom's Gradient Painter: the entries (blocks or patterns) take equal bands from one end to the other.
 - `HandPattern.java` — One block the player already has: hand(), offhand() or pos1() (the block at the first corner, with its state and data), with states written over it (hand([facing=east])).
 - `HeightPattern.java` — Picks a pattern by height: height(-64..-1,deepslate,0..10,stone) puts each band's pattern at the Y it covers (ends included, the first listed band wins) and leaves blocks outside every band alone.
 - `HotbarPattern.java` — FastAsyncWorldEdit's #hotbar: one of the blocks in the player's hotbar, picked from position and seed.
-- `LinearPattern.java` — FastAsyncWorldEdit's linear patterns: a list's patterns in turn by position instead of at random.
 - `MaskedPattern.java` — FastAsyncWorldEdit's #mask[mask][pattern][else]: where the block matches the mask, the first pattern; elsewhere the second (left out: the block stays as it is).
 - `NbtFunctions.java` — Reads the pattern functions that put blocks with data: nbt(block,'SNBT',i=1..20) and sign(block,'text',...).
 - `NoisePickPattern.java` — noise(kind,pattern,...): a weighted list picked by noise instead of at random, so the picks come in smooth patches (cells for voronoi) about size blocks across.

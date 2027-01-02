@@ -52,7 +52,7 @@ class WorldEditNotationTest {
         {"#offset[stone][3]", "offset(3,3,3,stone)"},
         {"#offset[stone][0][-1][0]", "offset(0,-1,0,stone)"},
         {"#simplex[10][stone,dirt]", "noise(simplex,stone,dirt,size=10)"},
-        {"#linear[stone,dirt]", "linear(stone,dirt)"},
+        {"#linear[stone,dirt]", "cycle(stone,dirt)"},
         {"#spread[#existing][1]", "spread(1,1,1,existing())"},
     };
 

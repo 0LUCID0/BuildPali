@@ -8,12 +8,12 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
 /**
- * FastAsyncWorldEdit's linear patterns: a list's patterns in turn by position instead of at random.
- * {@code #linear[a,b]} cycles by x + y + z (the next one at each step along any axis, whatever order cells
- * are set in); {@code #linear2d[a,b][xs][zs]} stripes by x/xs + z/zs, {@code #linear3d[a,b][xs][ys][zs]} by
- * x/xs + y/ys + z/zs.
+ * A list's patterns in turn by position instead of at random.
+ * {@code cycle(a,b)} goes by x + y + z (the next one at each step along any axis, whatever order cells are set in);
+ * {@code cycle2d(a,b,x=xs,z=zs)} by x/xs + z/zs, {@code cycle3d(a,b,x=xs,y=ys,z=zs)} by x/xs + y/ys + z/zs.
+ * FastAsyncWorldEdit writes them {@code #linear[a,b]}, {@code #linear2d} and {@code #linear3d}.
  */
-public class LinearPattern implements Pattern {
+public class CyclePattern implements Pattern {
 
     public enum Mode { SEQUENCE, PLANE, SPACE }
 
@@ -23,8 +23,8 @@ public class LinearPattern implements Pattern {
     private final int ys;
     private final int zs;
 
-    public LinearPattern(Pattern[] entries, Mode mode, int xs, int ys, int zs) {
-        if (entries == null || entries.length == 0) throw new InputException("msg.parse.pattern.linear_pattern_needs_list", "A linear pattern needs a list");
+    public CyclePattern(Pattern[] entries, Mode mode, int xs, int ys, int zs) {
+        if (entries == null || entries.length == 0) throw new InputException("msg.parse.pattern.cycle_needs_list", "cycle() needs a list");
         this.entries = entries.clone();
         this.mode = mode;
         this.xs = Math.max(1, xs);
@@ -34,7 +34,7 @@ public class LinearPattern implements Pattern {
 
     @Override
     public String getId() {
-        return "linear";
+        return "cycle";
     }
 
     @Override
@@ -74,6 +74,6 @@ public class LinearPattern implements Pattern {
 
     @Override
     public String toString() {
-        return "#linear" + (mode == Mode.PLANE ? "2d" : mode == Mode.SPACE ? "3d" : "") + "[" + entries.length + "]";
+        return "cycle" + (mode == Mode.PLANE ? "2d" : mode == Mode.SPACE ? "3d" : "") + "(" + entries.length + ")";
     }
 }

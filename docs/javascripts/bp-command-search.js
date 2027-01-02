@@ -6,6 +6,7 @@
       label: "명령 찾기: 이름이나 하고 싶은 일을 적으세요",
       next: "다음에 올 말",
       meaning: "뜻으로 찾은 명령",
+      functions: "이렇게 놓거나 고르는 패턴과 마스크",
       siblings: "바꿀 수 있는 말",
       none: "맞는 명령이 없습니다",
       docs: "문서 전체에서 찾기",
@@ -33,6 +34,7 @@
       label: "Find a command: type its name or what you want to do",
       next: "What comes next",
       meaning: "Found by meaning",
+      functions: "Patterns and masks that do this",
       siblings: "Change to",
       none: "No command matches",
       docs: "Search all docs",
@@ -152,6 +154,15 @@
       return found.sort((a, b) => b[0] - a[0]).map((f) => f[1]);
     }
 
+    /**
+     * Pattern and mask functions by their names and search words, not by their description: that of cycle() names
+     * gradient() to send people on, and must not answer for it.
+     */
+    function searchFunctions(query) {
+      const wanted = words(query.toLowerCase());
+      return data.functions.filter((f) => wanted.every((w) => f.value.startsWith(w) || f.words.some((name) => name.startsWith(w) || (w.length > 2 && name.includes(w)))));
+    }
+
     /** What an argument is written in, when a page of its own explains that; "" for a plain value. */
     function grammar(c, argument) {
       const values = c.examples[argument];
@@ -168,6 +179,7 @@
       commands,
       children,
       search,
+      searchFunctions,
       needed,
       under,
       command: (parts) => byPath.get(parts.join(" ")),
@@ -261,7 +273,7 @@
       list.append(heading);
       for (const entry of entries) {
         const i = items.push(entry) - 1;
-        const row = el("div", "cs-opt");
+        const row = el("div", entry.whole ? "cs-opt whole" : "cs-opt");
         row.id = `${id}-${i}`;
         row.setAttribute("role", "option");
         row.setAttribute("aria-selected", "false");
@@ -357,6 +369,20 @@
         })),
       );
       if (!word) return;
+      const functions = parts.length ? [] : model.searchFunctions(word).slice(0, 4);
+      addSection(
+        t.functions,
+        functions.map((f) => ({
+          name: f.value,
+          about: f[lang],
+          whole: true,
+          query: word,
+          go() {
+            setParts(f.kind === "pattern" ? ["edit", "set"] : ["selection", "count"]);
+            input.value = f.value;
+          },
+        })),
+      );
       const shown = new Set(next.map((k) => [...parts, k.word].join(" ")));
       const found = model.search(word, parts).filter((c) => !shown.has(c.path));
       addSection(

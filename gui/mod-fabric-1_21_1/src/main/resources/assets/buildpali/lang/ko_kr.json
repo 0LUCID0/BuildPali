@@ -2108,7 +2108,7 @@
   "gui.pattern.toast.loaded": "패턴 수식 불러옴",
   "gui.pattern.toast.replaced": "슬롯 블록 변경: %s",
   "gui.pattern.type.gradient": "그라데이션",
-  "gui.pattern.type.linear": "선형",
+  "gui.pattern.type.cycle": "번갈아",
   "gui.pattern.type.perlin": "펄린",
   "gui.pattern.type.random": "무작위",
   "gui.pattern.type.ridged": "능선",

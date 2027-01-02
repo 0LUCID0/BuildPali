@@ -2108,7 +2108,7 @@
   "gui.pattern.toast.loaded": "Pattern expression loaded.",
   "gui.pattern.toast.replaced": "Replaced slot: %s",
   "gui.pattern.type.gradient": "Gradient",
-  "gui.pattern.type.linear": "Linear",
+  "gui.pattern.type.cycle": "Cycle",
   "gui.pattern.type.perlin": "Perlin",
   "gui.pattern.type.random": "Random",
   "gui.pattern.type.ridged": "Ridged",
