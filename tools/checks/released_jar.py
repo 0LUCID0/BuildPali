@@ -4,7 +4,7 @@ Parts:
 - Client: the installed launcher's game files started offline with our own game folder, and keys sent to its window only
 - single: the mods in a single-player world
 - both, client_only, server_only: client and server with and without the mods
-- two: two clients at once, each in the editor, with edits over each other's
+- two: two clients at once, each moving blocks in the editor
 - vanilla: the unmodified game on a server with the mods: what it is sent, words the game does not know, completion
 """
 import argparse
@@ -360,7 +360,7 @@ def korean(c, s):
 
 
 def two(c, s):
-    """Two people in the editor at once: each one's edit, undo and gizmo touch only what is theirs."""
+    """Two people in the editor at once, by real keys: each one's gizmo moves its own blocks (two_editors.py has the other scenes)."""
     d = c.another("Second")
     try:
         check("two.both_join", join(c, s) and join(d, s))
@@ -377,16 +377,6 @@ def two(c, s):
         c.chat("/bp history undo", 4)
         check("two.undo_is_ones_own", s.has((9, 100, 9), "stone") and s.has((29, 100, 9), "diamond_block"))
         d.chat("/bp history undo", 4)
-
-        # the second one fills half of what the first one has filled: CMD-HISTORY-03
-        c.chat("/bp edit set gold_block", 4)
-        d.chat("/bp selection pos1 5 100 0")
-        d.chat("/bp selection pos2 9 100 9")
-        d.chat("/bp edit set diamond_block", 4)
-        c.chat("/bp history undo", 4)
-        check("two.undo_leaves_the_later_edit_of_another", s.has((2, 100, 2), "stone") and s.has((7, 100, 7), "diamond_block"))
-        d.chat("/bp history undo", 4)
-        check("two.then_the_block_before_both_comes_back", s.has((7, 100, 7), "stone"))
 
         for who, x, block in ((c, 0, "gold_block"), (d, 20, "diamond_block")):
             s.rc.cmd(f"fill {x + 4} 101 6 {x + 6} 103 8 {block}")

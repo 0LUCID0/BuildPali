@@ -345,3 +345,26 @@ tasks.withType<JavaExec>().configureEach {
         dependsOn("generateRemapClasspath")
     }
 }
+
+// What starts a game client, for tools/checks/two_editors.py: it starts two at once, each in its own folder, which two
+// Gradle runs of one project cannot do (they wait for each other's lock).
+tasks.register("editorPairCommand") {
+    group = "verification"
+    description = "Writes the command that starts a game client to build/editor-pair/client.json"
+    val run = tasks.named<JavaExec>("runClient")
+    dependsOn(run.map { it.taskDependencies })
+    val out = layout.buildDirectory.file("editor-pair/client.json")
+    doLast {
+        val client = run.get()
+        val file = out.get().asFile
+        file.parentFile.mkdirs()
+        file.writeText(groovy.json.JsonOutput.toJson(mapOf(
+            "java" to client.javaLauncher.get().executablePath.asFile.path,
+            "jvm" to client.allJvmArgs,
+            "classpath" to client.classpath.files.map { it.path },
+            "main" to client.mainClass.get(),
+            "args" to client.args,
+            "mods" to rootProject.file("../.gradle/mc-run/mods").path,
+        )))
+    }
+}
