@@ -7,21 +7,7 @@ import net.minecraft.util.math.BlockPos;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 
 /**
- * X/Y/Z 미러(대칭) 빌딩 모드 관리자.
- *
- * <p>미러 모드가 활성화된 경우, 명령 실행 시 대칭 축에 해당하는
- * 추가 명령을 자동으로 전송한다.</p>
- *
- * <h3>동작 방식</h3>
- * <pre>
- *   mirrorX 켜짐 + //fill stone 실행
- *   → 원래 영역에 fill
- *   → 선택 영역을 X축 대칭으로 flip 후 fill
- *   → 선택 영역 원복
- * </pre>
- *
- * <p>현재는 서버 명령 기반으로 구현되며,
- * {@code /bp edit flip x}, {@code /bp edit flip z} 등을 활용한다.</p>
+ * The editor's symmetry: tells the server which axes are mirrored, into how many slices the circle is divided and where the middle is.
  */
 public final class MirrorModeManager {
 
@@ -42,12 +28,6 @@ public final class MirrorModeManager {
         if (!f.anyMirror()) origin = null;
         else if (origin == null) origin = defaultOrigin(f, client);
         GuiEditorPackets.symmetry(f.mirrorX, f.mirrorY, f.mirrorZ, f.symmetryRotation, origin);
-    }
-
-    /** Moves the mirror planes to cross at {@code pos} (turns nothing on). */
-    public static void setOrigin(BlockPos pos) {
-        origin = pos;
-        if (EditorState.get().anyMirror()) sync();
     }
 
     public static BlockPos origin() {
@@ -81,22 +61,6 @@ public final class MirrorModeManager {
         EditorState.get().toggleMirrorZ();
         sync();
         notifyPlayer(Text.translatable(EditorState.get().mirrorZ ? "gui.mirror.z_on" : "gui.mirror.z_off"));
-    }
-
-    /** Rotational symmetry: 1 (off), 2 or 4 fold. */
-    public static void setRotation(int fold) {
-        EditorState f = EditorState.get();
-        f.symmetryRotation = fold == 2 || fold == 4 ? fold : 1;
-        sync();
-        notifyPlayer(Text.translatable("gui.mirror.rotation", f.symmetryRotation == 1 ? "-" : "×" + f.symmetryRotation));
-    }
-
-    public static void clearAll() {
-        EditorState f = EditorState.get();
-        f.mirrorX = f.mirrorY = f.mirrorZ = false;
-        f.symmetryRotation = 1;
-        sync();
-        notifyPlayer(Text.translatable("gui.mirror.all_off"));
     }
 
     private static void notifyPlayer(Text text) {

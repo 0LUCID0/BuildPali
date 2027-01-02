@@ -19,6 +19,7 @@ import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardEngine;
+import dev.buildpali.core.logic.clipboard.transform.PasteStamp;
 import dev.buildpali.api.world.BlockPos3i;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -147,7 +148,29 @@ public final class BasicClipboardActionHandler {
     }
 
     /** What every command that pastes takes ({@link #paste}). */
-    public static final Map<String, CommandOptions.Kind> PASTE_OPTIONS = OptionsArgument.declare(
+    public static final Map<String, CommandOptions.Kind> STAMP_OPTIONS = OptionsArgument.declare(
+        "ground", CommandOptions.Kind.BOOLEAN, "fillgap", CommandOptions.Kind.BOOLEAN,
+        "randomrotate", CommandOptions.Kind.BOOLEAN, "randomflip", CommandOptions.Kind.BOOLEAN,
+        "seed", CommandOptions.Kind.WHOLE);
+
+    public static PasteStamp stamp(ServerCommandSource source, ServerPlayerEntity player, CommandOptions options) {
+        try {
+            long seed = options.has("seed") ? Long.parseLong(options.value("seed", ""))
+                : SessionEditRunner.seedFor(player.getUuidAsString());
+            return new PasteStamp(options.flag("ground"), options.flag("fillgap"),
+                options.flag("randomrotate"), options.flag("randomflip"), seed);
+        } catch (NumberFormatException invalid) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value",
+                "word", "seed=" + options.value("seed", ""), "allowed", "int64"));
+            return null;
+        }
+    }
+
+    public static final Map<String, CommandOptions.Kind> PASTE_OPTIONS;
+    static {
+        var all = new java.util.LinkedHashMap<>(STAMP_OPTIONS);
+        all.putAll(OptionsArgument.declare(
+        "held", CommandOptions.Kind.BOOLEAN,
         "at", CommandOptions.Kind.WHOLE,
         "skipair", CommandOptions.Kind.BOOLEAN,
         "origin", CommandOptions.Kind.BOOLEAN,
@@ -155,11 +178,19 @@ public final class BasicClipboardActionHandler {
         "moveselection", CommandOptions.Kind.BOOLEAN,
         "selectonly", CommandOptions.Kind.BOOLEAN,
         "biomes", CommandOptions.Kind.BOOLEAN,
-        "mask", CommandOptions.Kind.VALUE);
+        "mask", CommandOptions.Kind.VALUE));
+        PASTE_OPTIONS = java.util.Collections.unmodifiableMap(all);
+    }
 
     public static int executePaste(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
-        return paste(ctx, () -> player == null ? null : ClipboardPool.forPaste(player.getUuidAsString()), options);
+        return paste(ctx, () -> {
+            if (player == null) return null;
+            String id = player.getUuidAsString();
+            if (options.flag("held")) return BuildPaliCoreFabricMod.getPlayerClipboard(id);
+            return ClipboardPool.forPaste(id, options.has("seed") ? Long.valueOf(options.value("seed", ""))
+                : SessionEditRunner.pinnedSeed(id));
+        }, options);
     }
 
     /**
@@ -182,6 +213,9 @@ public final class BasicClipboardActionHandler {
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
             String uuid = player.getUuidAsString();
+            PasteStamp stamp = stamp(source, player, options);
+            if (stamp == null) return 0;
+            Supplier<Clipboard> oriented = () -> ClipboardEngine.orient(player, which.get(), stamp);
             BlockPos3i here = ClipboardEngine.standing(player);
             int[] result = {1};
             Function<Clipboard, BlockPos3i> where = cb -> at != null ? BlockPos3i.of(at[0], at[1], at[2])
@@ -189,24 +223,30 @@ public final class BasicClipboardActionHandler {
                 : corner ? here : ClipboardEngine.relativeTo(here, cb);
             if (options.flag("selectonly")) {
                 int n = ClipboardEngine.inTurn(player, () -> {
-                    Clipboard cb = which.get();
+                    Clipboard cb = oriented.get();
                     if (cb == null || cb.getBlockCount() == 0) {
                         source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.empty"));
                         return 0;
                     }
-                    selectPasted(uuid, cb, where.apply(cb));
+                    Clipboard part = ClipboardEngine.part(player, cb, maskText == null ? null : MaskParser.parse(maskText), false);
+                    var landing = ClipboardEngine.landing(player, part, where.apply(cb), stamp);
+                    if (landing == null) {
+                        source.sendError(BuildPaliCoreFabricMod.msg("msg.paste.no_ground"));
+                        return 0;
+                    }
+                    selectPasted(uuid, cb, landing.corner());
                     source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.paste.selected"), false);
                     return 1;
                 });
                 return n == SessionEditRunner.QUEUED ? 1 : n;
             }
             Clipboard[] whole = {null};   // what is selected afterwards: all of it, whatever the mask left out
-            ClipboardEngine.pasteInTurn(player, () -> ClipboardEngine.part(player, whole[0] = which.get(),
-                    maskText == null ? null : MaskParser.parse(maskText), options.flag("biomes")), where, ignoreAir, (cb, target, n) -> {
+            ClipboardEngine.pasteInTurn(player, () -> ClipboardEngine.part(player, whole[0] = oriented.get(),
+                    maskText == null ? null : MaskParser.parse(maskText), options.flag("biomes")), where, ignoreAir, stamp, (cb, target, n) -> {
                     if (n < 0) {
                         boolean held = whole[0] != null && whole[0].getBlockCount() > 0;
                         if (n != ClipboardEngine.REFUSED) source.sendError(BuildPaliCoreFabricMod.msg(n == ClipboardEngine.ERR_TOO_LARGE
-                            ? "msg.clipboard.too_large" : held ? "msg.clipboard.no_match" : "msg.clipboard.empty"));
+                            ? "msg.clipboard.too_large" : n == ClipboardEngine.ERR_NO_GROUND ? "msg.paste.no_ground" : held ? "msg.clipboard.no_match" : "msg.clipboard.empty"));
                         result[0] = 0;
                         return;
                     }

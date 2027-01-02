@@ -127,6 +127,8 @@ public final class WorldEditMasks {
                 || body.startsWith("^[") || body.startsWith("^=[") || body.startsWith("\\[")) return atom;
         int open = body.indexOf('(');
         if (open > 0 && MaskFunctions.isFunction(body.substring(0, open))) return atom;
+        // A mistyped data value such as 0:1.0 must not turn into a regular expression.
+        if (body.indexOf(':') >= 0 && Character.isDigit(body.charAt(0))) NumberIds.convertToken(body);
         Matcher states = STATE_SUFFIX.matcher(body);
         String id = states.find() ? body.substring(0, states.start()) : body;
         if (id.isEmpty() || id.matches("[a-zA-Z0-9_:/-]+") || id.startsWith("[")) return atom;
@@ -220,7 +222,7 @@ public final class WorldEditMasks {
 
     /** {@code 35:14} as {@code red_wool}; a number alone ({@code 53}) is the block in any state. */
     private static String numberId(String i) {
-        String block = NumberIds.block(i);
+        String block = NumberIds.convertToken(i);
         if (block == null) return i;
         int states = block.indexOf('[');
         return states < 0 || i.indexOf(':') >= 0 ? block : block.substring(0, states);

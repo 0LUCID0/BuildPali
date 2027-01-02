@@ -2,6 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardEngine;
 import com.mojang.brigadier.context.CommandContext;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeCommandExecutor;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.BasicClipboardActionHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.ToolHistoryService;
@@ -133,8 +134,10 @@ public final class UnifiedHistoryHandler {
                 continue;
             }
             int edits = next == null ? left : Math.min(left, UnifiedHistoryService.editsInARow(playerId, redo));
-            result |= block(ctx, edits, redo);
-            left -= edits;
+            int remaining = left - edits;
+            if (remaining == 0) return result | block(ctx, edits, redo);
+            return result | ShapeCommandExecutor.history(ctx, edits, redo,
+                () -> step(ctx, player, remaining, redo));
         }
         return result;
     }
@@ -148,18 +151,7 @@ public final class UnifiedHistoryHandler {
     }
 
     private static int block(CommandContext<ServerCommandSource> ctx, int times, boolean redo) {
-        String command = (redo ? "redo " : "undo ") + times;
-        ServerPlayerEntity player = ctx.getSource().getPlayer();
-        if (player == null) return BuildPaliCoreFabricMod.executeShapeCommand(ctx, command);
-        String playerId = player.getUuidAsString();
-        var queue = PlayerWorkQueue.get(playerId);
-        boolean toCome = queue != null && (redo ? queue.ahead().undone() : queue.ahead().edits()) > 0;
-        if (toCome) {   // its step is there when this has had its turn
-            return BuildPaliCoreFabricMod.executeShapeCommand(ctx, command, () -> ctx.getSource().getServer().execute(
-                () -> UnifiedHistoryService.moveBlockEdits(playerId, times, redo)));
-        }
-        UnifiedHistoryService.moveBlockEdits(playerId, times, redo);
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, command);
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, (redo ? "redo " : "undo ") + times);
     }
 
     public static int executeHistoryInfo(CommandContext<ServerCommandSource> ctx) {

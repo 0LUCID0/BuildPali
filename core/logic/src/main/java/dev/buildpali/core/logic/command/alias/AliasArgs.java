@@ -258,7 +258,11 @@ public final class AliasArgs {
             if (why != null) {
                 return Result.error("alias.arg_type", "name", p.name, "type", p.typeName, "value", v, "why", why, "usage", usage);
             }
-            v = converted(p, v, p == params.get(params.size() - 1));
+            try {
+                v = converted(p, v, p == params.get(params.size() - 1));
+            } catch (InputException refused) {
+                return Result.refused(refused);
+            }
             values.put(p, v);
             filled.add(new Filled(p.label(), v, named.contains(p) ? Source.NAME : Source.ORDER));
         }

@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
+import dev.buildpali.api.world.Block;
+import java.util.function.BiConsumer;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.api.io.WorldAccess;
@@ -17,6 +19,7 @@ import net.minecraft.server.world.ServerWorld;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import dev.buildpali.core.logic.brush.RemoveMobsBrush;
+import dev.buildpali.core.logic.clipboard.transform.PasteStamp;
 import dev.buildpali.core.logic.brush.ClipboardBrush;
 import dev.buildpali.core.logic.edit.mask.MaskBinding;
 import dev.buildpali.core.logic.expression.ExpressionBudget;
@@ -58,15 +61,16 @@ public final class BrushApplyExecutor {
     }
 
     /** WorldEdit's clipboard brush: the clipboard pasted with its centre on the clicked block. */
-    private static int pasteCentred(ServerPlayerEntity player, BlockPos3i at) {
+    private static int pasteCentred(ServerPlayerEntity player, BlockPos3i at, PasteStamp stamp) {
         int[] placed = {0};
         // after /bp schematic loadall, one of the loaded clipboards at random
-        ClipboardEngine.pasteInTurn(player, () -> ClipboardPool.forPaste(player.getUuidAsString()), cb -> cornerAround(cb, at), true,
+        ClipboardEngine.pasteInTurn(player, () -> ClipboardEngine.orient(player,
+            ClipboardPool.forPaste(player.getUuidAsString(), stamp.seed()), stamp), cb -> cornerAround(cb, at), true, stamp,
             (cb, corner, blocks) -> {
                 if (blocks == ClipboardEngine.REFUSED) return;
                 if (blocks < 0) {
                     player.sendMessage(BuildPaliCoreFabricMod.msg(blocks == ClipboardEngine.ERR_TOO_LARGE
-                        ? "msg.clipboard.too_large" : "msg.clipboard.empty"), true);
+                        ? "msg.clipboard.too_large" : blocks == ClipboardEngine.ERR_NO_GROUND ? "msg.paste.no_ground" : "msg.clipboard.empty"), true);
                 } else {
                     placed[0] = blocks;
                 }
@@ -98,14 +102,19 @@ public final class BrushApplyExecutor {
      * @return number of block writes queued, or -1 on failure.
      */
     public static int applyAt(ServerPlayerEntity player, BrushTool brush, BlockPos3i target, String maskExpr) {
+        return applyAt(player, brush, target, maskExpr, null);
+    }
+
+    /** The same, telling {@code wrote} every block it writes. */
+    public static int applyAt(ServerPlayerEntity player, BrushTool brush, BlockPos3i target, String maskExpr, BiConsumer<BlockPos3i, Block> wrote) {
         if (player == null || brush == null || target == null) return -1;
         // the two brushes whose work is the platform's: their apply() only said so, and a dab did nothing
         if (brush instanceof RemoveMobsBrush) return removeMobs(player, target, brush.getSize());
-        if (brush instanceof ClipboardBrush) return pasteCentred(player, target);
+        if (brush instanceof ClipboardBrush clip) return pasteCentred(player, target, clip.nextStamp());
         try {
             String playerId = player.getUuidAsString();
             ServerWorld world = (ServerWorld) player.getWorld();
-            WorldAccess worldAccess = FabricWorldAccess.forPlayer(world, playerId);
+            WorldAccess worldAccess = FabricWorldAccess.forPlayer(world, player);
 
             // one seed for the dab's masks and patterns: the player's pinned /bp tool seed, else a fresh one
             final long seed = SessionEditRunner.seedFor(playerId);
@@ -154,7 +163,7 @@ public final class BrushApplyExecutor {
                 session.declareReads(ReadDistance.of(sm));
                 SessionBrushContext ctx = new SessionBrushContext(
                     playerId, session, reads, world, brush, target,
-                    RayTraceResult.Direction.UP, player, m).withExtras(sm, transform);
+                    RayTraceResult.Direction.UP, player, m).withExtras(sm, transform).telling(wrote);
                 // the script brush stops when it runs past the player's //timeout
                 ExpressionBudget.begin(
                     Placement.timeout(playerId));

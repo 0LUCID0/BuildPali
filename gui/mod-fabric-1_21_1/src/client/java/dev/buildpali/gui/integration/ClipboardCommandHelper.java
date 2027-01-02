@@ -2,9 +2,10 @@ package dev.buildpali.gui.integration;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostBlockRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
-import net.minecraft.util.math.BlockPos;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.PastePreview;
 import java.util.Locale;
 
 /**
@@ -50,16 +51,18 @@ public final class ClipboardCommandHelper {
         send("cut");
     }
 
-    /** Places the clipboard where its preview is. With no preview to go by it places nothing, says why and is false. */
+    /** The server places the full copy, even when the ghost cannot show its landing. */
     public static boolean sendPasteCommand() {
         EditorState state = EditorState.get();
-        BlockPos anchor = state.clipboardPreviewActive ? GhostBlockRenderer.pasteAnchor() : null;
-        if (anchor == null) {
-            state.showToast(Text.translatable(state.clipboardPreviewActive
-                ? "gui.toast.paste_no_target" : "gui.toast.paste_empty").getString(), true);
+        BlockPos aim = state.clipboardPreviewActive ? GhostBlockRenderer.pasteAim() : null;
+        if (aim == null) {
+            state.showToast(Text.translatable(!state.clipboardPreviewActive ? "gui.toast.paste_empty"
+                : "gui.toast.paste_no_target").getString(), true);
             return false;
         }
-        GuiEditorPackets.pasteAt(anchor);
+        GuiEditorPackets.pasteAt(aim, PastePreview.nextStamp(state));
+        if (state.stampRandomRotate || state.stampRandomFlip)
+            state.stampIndex++;
         state.showToast(Text.translatable("gui.toast.clip_paste").getString(), false);
         return true;
     }

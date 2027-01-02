@@ -15,6 +15,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionSer
 import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
+import dev.buildpali.core.logic.clipboard.transform.PasteStamp;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.clipboard.ClipboardEntity;
 import dev.buildpali.core.logic.clipboard.ClipboardImpl;
@@ -118,7 +119,7 @@ public final class ClipboardEngine {
         List<ClipboardEntity> taken = new ArrayList<>();
         int[] result = {0};
         boolean[] held = {false};
-        try (var edit = PlayerWorkQueue.getOrCreate(id).oneEdit("Cut")) {
+        try (var edit = PlayerWorkQueue.oneEdit(player, "Cut")) {
             SessionEditRunner.click(() -> {
                 // before the blocks: a painting whose wall has gone drops
                 SessionEditRunner.uncounted(player, () -> {
@@ -236,13 +237,14 @@ public final class ClipboardEngine {
     }
 
     /** Pastes {@code clipboard} entry by entry into {@code session}; how many it set. */
-    private static int pasteEntries(Clipboard clipboard, AsyncEditSession session, BlockPos3i target, boolean ignoreAir) {
+    private static int pasteEntries(Clipboard clipboard, AsyncEditSession session, BlockPos3i target, boolean ignoreAir,
+                                    PasteStamp.Landing landing) {
         int[] placed = {0};
         clipboard.streamBlocks().forEach(entry -> {
             BlockPos3i rel = entry.position();
             Block block = entry.block();
             if (rel == null || block == null) return;
-            if (ignoreAir && isAir(block)) return;
+            if (isAir(block) && (ignoreAir || landing != null && !landing.clears(rel.getX(), rel.getY(), rel.getZ()))) return;
             session.setBlock(BlockPos3i.of(target.getX() + rel.getX(), target.getY() + rel.getY(),
                 target.getZ() + rel.getZ()), block);
             placed[0]++;
@@ -369,6 +371,31 @@ public final class ClipboardEngine {
         return clipboard instanceof ClipboardImpl impl ? impl.entities() : List.of();
     }
 
+    /** Turn before computing the corner, so copy points, masks and brush centres follow the stamp. */
+    public static Clipboard orient(ServerPlayerEntity player, Clipboard cb, PasteStamp stamp) {
+        if (refusal(cb) < 0) return cb;
+        if (stamp.rotation() != ClipboardTransform.Rotation.NONE)
+            cb = ClipboardTransformService.transformed(player, cb, stamp.rotation(), null);
+        if (stamp.flip() != null)
+            cb = ClipboardTransformService.transformed(player, cb, ClipboardTransform.Rotation.NONE, stamp.flip());
+        return cb;
+    }
+
+    public static PasteStamp.Landing landing(ServerPlayerEntity player, Clipboard cb, BlockPos3i target, PasteStamp stamp) {
+        if (!stamp.ground()) return new PasteStamp.Landing(target, List.of(), null);
+        var floor = new PasteStamp.Floor();
+        cb.streamBlocks().forEach(e -> {
+            var p = e.position();
+            if (!isAir(e.block())) floor.include(p.getX(), p.getY(), p.getZ());
+        });
+        var world = player.getServerWorld();
+        var access = new FabricWorldAccess(world);
+        return floor.land(target, access::getBlockSnapshot,
+            world.getBottomY(), world.getTopY() - 1, stamp.fillGap());
+    }
+
+    public static final int ERR_NO_GROUND = -5;
+
     /** What a paste did: the clipboard it took (null: none), where it went, and the blocks written or an {@code ERR_*} code. */
     @FunctionalInterface
     public interface PasteReport {
@@ -381,8 +408,13 @@ public final class ClipboardEngine {
      */
     public static void pasteInTurn(ServerPlayerEntity player, Supplier<Clipboard> which, Function<Clipboard, BlockPos3i> where,
                                    boolean ignoreAir, PasteReport report) {
+        pasteInTurn(player, which, where, ignoreAir, PasteStamp.NONE, report);
+    }
+
+    public static void pasteInTurn(ServerPlayerEntity player, Supplier<Clipboard> which, Function<Clipboard, BlockPos3i> where,
+                                   boolean ignoreAir, PasteStamp stamp, PasteReport report) {
         PlayerWorkQueue queue = PlayerWorkQueue.getOrCreate(player.getUuidAsString());
-        if (queue.isIdle()) {
+        if (queue.isIdle() && !stamp.ground()) {
             Clipboard held = which.get();
             int refused = refusal(held);
             BlockPos3i target = refused < 0 ? null : where.apply(held);
@@ -395,7 +427,7 @@ public final class ClipboardEngine {
         }
         Clipboard[] taken = {null};
         BlockPos3i[] at = {null};
-        try (var edit = queue.oneEdit("Paste")) {
+        try (var edit = PlayerWorkQueue.oneEdit(player, "Paste")) {
             SessionEditRunner.apply(player, session -> {
                 Clipboard held = which.get();
                 int refused = refusal(held);
@@ -403,8 +435,22 @@ public final class ClipboardEngine {
                     report.accept(held, null, refused);
                     return;
                 }
-                at[0] = where.apply(held);
-                int blocks = fill(held, session, at[0], ignoreAir);
+                var landing = landing(player, held, where.apply(held), stamp);
+                if (landing == null) {
+                    report.accept(held, null, ERR_NO_GROUND);
+                    return;
+                }
+                at[0] = landing.corner();
+                int blocks = stamp.ground() ? pasteEntries(held, session, at[0], ignoreAir, landing)
+                    : fill(held, session, at[0], ignoreAir);
+                for (var support : landing.supports()) {
+                    // Repeat the ground's state only, never a container's contents.
+                    Block material = new FabricBlockImpl(support.material().getId(), support.material().getProperties());
+                    for (int y = support.from(); y < support.until(); y++) {
+                        session.setBlock(BlockPos3i.of(at[0].getX() + support.x(), y, at[0].getZ() + support.z()), material);
+                        blocks++;
+                    }
+                }
                 taken[0] = held;   // only now: over the block limit, fill has thrown and no entity may come either
                 report.accept(held, at[0], blocks);
             });
@@ -468,7 +514,7 @@ public final class ClipboardEngine {
         if (player == null || (entitiesOf(clipboard).isEmpty() && ClipboardBiomes.of(clipboard) == null)) {
             return paste(player, clipboard, target, ignoreAir);
         }
-        try (var edit = PlayerWorkQueue.getOrCreate(player.getUuidAsString()).oneEdit("Paste")) {
+        try (var edit = PlayerWorkQueue.oneEdit(player, "Paste")) {
             int[] placed = {0};
             int n = paste(player, clipboard, target, ignoreAir, placed);
             if (n < 0) return n;
@@ -501,7 +547,7 @@ public final class ClipboardEngine {
 
     /** Writes {@code clipboard} at {@code target}, a section at a time where it can: the writer takes whole sections in one go. */
     private static int fill(Clipboard clipboard, AsyncEditSession session, BlockPos3i target, boolean ignoreAir) {
-        if (!(clipboard instanceof ClipboardImpl impl)) return pasteEntries(clipboard, session, target, ignoreAir);
+        if (!(clipboard instanceof ClipboardImpl impl)) return pasteEntries(clipboard, session, target, ignoreAir, null);
         int dense = impl.submitDenseToSession(
             target.getX(), target.getY(), target.getZ(), ignoreAir, ClipboardEngine::isAir, session);
         if (dense >= 0) return dense;

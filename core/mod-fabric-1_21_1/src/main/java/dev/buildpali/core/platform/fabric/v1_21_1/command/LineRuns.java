@@ -48,7 +48,7 @@ public final class LineRuns {
         }
         ServerPlayerEntity player = source.getPlayer();
         int sum = 0;
-        try (var group = player == null ? null : PlayerWorkQueue.getOrCreate(player.getUuidAsString()).oneEdit(written)) {
+        try (var group = player == null ? null : PlayerWorkQueue.oneEdit(player, written)) {
             for (String line : lines) sum += one.run(line);
         }
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.repeat.ran", "count", String.valueOf(lines.size())), false);

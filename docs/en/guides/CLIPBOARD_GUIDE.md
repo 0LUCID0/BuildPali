@@ -50,6 +50,10 @@ Use `corner=true` to put that corner at your feet or `at=x,y,z` for exact coordi
 
 Skip air with `-a` (`skipair=true`). Move the selection with `-s` (`moveselection=true`) or mark the site without building with `selectonly=true`. Paste with `-b` to restore copied biomes across the entire box, even where `mask=` excludes blocks. Undo with `/bp history undo`. Paste does not accept `-n`.
 
+Use `ground=true` to lower or raise the whole paste until its underside rests on the ground. Water and plants do not count as ground, and nothing is placed where there is none. Add `fillgap=true` to fill what stays open under it with the same block as the ground there.
+
+Use `randomrotate=true` for a random quarter turn and `randomflip=true` for a random flip. The copy itself does not change. Write a seed such as `seed=42` to get the same result again.
+
 ```text
 /bp clipboard paste
 /bp clipboard paste corner=true
@@ -59,6 +63,8 @@ Skip air with `-a` (`skipair=true`). Move the selection with `-s` (`moveselectio
 /bp clipboard paste selectonly=true
 /bp clipboard paste at=100,64,200
 /bp clipboard paste -s
+/bp clipboard paste ground=true fillgap=true
+/bp clipboard paste randomrotate=true randomflip=true
 ```
 
 ## Transforms
@@ -144,7 +150,7 @@ Replace Builder with an online player. Incoming copies stay in a separate list u
 
     - Press ++ctrl+c++ / ++ctrl+x++ / ++ctrl+v++ in the 3D viewport.
     - ++ctrl+v++ shows a **ghost-block preview** under the cursor. Click to place it, click again to place another, ++esc++ to stop.
-    - **Left Dock**: with an area selected, choose what goes with a copy or cut: entities (off, decor, all), only these blocks (a mask), and what a cut leaves behind (a pattern). While pasting, it has rotate, flip, random rotate and random flip (++ctrl+r++ / ++ctrl+f++ also work).
+    - **Left Dock**: with an area selected, choose what goes with a copy or cut: entities (off, decor, all), only these blocks (a mask), and what a cut leaves behind (a pattern). While pasting, it has rotate, flip, drop to ground (with "Fill the gap" once it is on), random rotate and random flip, and the preview shows how the next one will lie (++ctrl+r++ / ++ctrl+f++ also work).
     - **Right Dock, Clipboard panel**: what you copied and what other players sent you. Click an entry to make it the clipboard; double-click it to start placing it right away.
 
 ## Clipboard history

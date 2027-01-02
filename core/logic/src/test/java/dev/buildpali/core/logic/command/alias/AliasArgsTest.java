@@ -13,6 +13,14 @@ import static org.junit.jupiter.api.Assertions.*;
 class AliasArgsTest {
 
     @Test
+    void invalidNumberIsReportedInsteadOfIssuingAnEdit() {
+        AliasArgs.Result refused = run("'bp edit set $pattern' pattern=wepattern", "0:99");
+        assertNull(refused.command);
+        assertEquals("msg.parse.invalid_number_id", refused.errorKey);
+        assertEquals(Arrays.asList("number", "0:99"), refused.errorArgs);
+    }
+
+    @Test
     void maskArgumentsPreserveRegexQuotesAndTranslateFaweIds() {
         assertEquals("bp mask set regex('minecraft:(oak|birch)_stairs')",
                 run("'bp mask set $mask' mask=wemask", "regex('minecraft:(oak|birch)_stairs')").command);

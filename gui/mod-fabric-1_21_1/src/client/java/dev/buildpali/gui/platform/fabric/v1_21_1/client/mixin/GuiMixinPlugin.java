@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.mixin;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InputGate;
 import net.fabricmc.loader.api.FabricLoader;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
@@ -17,6 +18,7 @@ public final class GuiMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.endsWith(".HarnessWindowMixin")) return InputGate.harnessRequested();
         // the speed bench's byte count encodes every packet sent: only in a bench run
         if (mixinClassName.endsWith(".ServerPacketBytesMixin")) {
             return Boolean.getBoolean("buildpali.editorTest.bench") || Boolean.getBoolean("buildpali.editorTest.bench_fresh");

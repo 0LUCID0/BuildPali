@@ -107,6 +107,7 @@ public final class LandProtectionCases {
                 step(5, () -> {
                     check("undone", block(mine), before[0]);
                     // a glass block to stand on is a write too
+                    runRaw("setblock " + at(r.add(8, 16, 8)) + " air");   // one from a run that broke off would look like one placed now
                     BlockPos over = r.add(8, 12, 8);
                     runRaw("tp @s " + at(over));
                     runCommand("navigate up 5");
@@ -155,6 +156,122 @@ public final class LandProtectionCases {
                 if (!seen.toString().contains("owner_passes=")) problems.add("the checks did not all run");
                 return (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen;
             }, 0));
+        CASES.add(new Case("protection.biomes", 443,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(443);
+                // on the grid biomes are kept in: mine at a, one cell cut by the border at b, hers at c
+                BlockPos a = new BlockPos((r.getX() + 3) & ~3, (r.getY() + 4) & ~3, (r.getZ() + 3) & ~3), b = a.add(4, 0, 0), c = a.add(8, 0, 0);
+                Claim hers = new Claim(new Box(a.getX() + 7, r.getY(), r.getZ(), r.getX() + 32, r.getY() + 40, r.getZ() + 32));
+                String[] was = {""};
+                begin();
+                step(4, () -> {
+                    problems.clear();
+                    seen.setLength(0);
+                    wasOn = BuildPaliCoreFabricMod.getConfig().isLandProtection();
+                    BuildPaliCoreFabricMod.getConfig().setLandProtection(true);
+                    PermissionCases.hook();
+                    PermissionCases.ANSWERS.clear();
+                    PermissionCases.ANSWERS.put("buildpali.bypass.protection", TriState.FALSE);
+                    PermissionCases.allowed("buildpali.bypass.protection", 4);
+                    was[0] = biome(a);
+                    runCommand("selection pos1 " + at(a));
+                    runCommand("selection pos2 " + at(a.add(11, 3, 3)));
+                    runCommand("edit biome set plains");
+                });
+                stepUntil(3, 200, () -> "plains plains plains".equals(biomes(a, b, c)));
+                step(4, () -> {
+                    check("before", biomes(a, b, c), "plains plains plains");
+                    runCommand("edit set stone");
+                    MC.getServer().submitAndJoin(() -> CommonProtection.register(CLAIMS, hers));
+                    runCommand("edit biome set desert");
+                });
+                stepUntil(3, 200, () -> "desert".equals(biome(a)));
+                step(4, () -> {
+                    check("set", biomes(a, b, c), "desert plains plains");
+                    runCommand("near biome jungle 12 at=" + at(b).replace(' ', ','));
+                });
+                stepUntil(3, 200, () -> "jungle".equals(biome(a)));
+                step(4, () -> {
+                    check("near", biomes(a, b, c), "jungle plains plains");
+                    runCommand("edit replace stone biome(mushroom_fields)");
+                });
+                stepUntil(3, 200, () -> "mushroom_fields".equals(biome(a)));
+                step(50, () -> {
+                    check("pattern", biomes(a, b, c), "mushroom_fields plains plains");
+                    // a step from before the land was hers: its undo and redo leave her land, as those of blocks do
+                    MC.getServer().submitAndJoin(() -> CommonProtection.remove(CLAIMS));
+                    runCommand("edit biome set savanna");
+                });
+                stepUntil(3, 200, () -> "savanna savanna savanna".equals(biomes(a, b, c)));
+                step(4, () -> {
+                    check("unclaimed", biomes(a, b, c), "savanna savanna savanna");
+                    MC.getServer().submitAndJoin(() -> CommonProtection.register(CLAIMS, hers));
+                    runCommand("history undo block");
+                });
+                stepUntil(3, 200, () -> "mushroom_fields".equals(biome(a)));
+                step(4, () -> {
+                    check("undo", biomes(a, b, c), "mushroom_fields savanna savanna");
+                    MC.getServer().submitAndJoin(() -> CommonProtection.remove(CLAIMS));
+                    runCommand("edit biome set plains");
+                });
+                stepUntil(3, 200, () -> "plains plains plains".equals(biomes(a, b, c)));
+                step(4, () -> runCommand("history undo block"));
+                stepUntil(3, 200, () -> "savanna".equals(biome(c)));
+                step(4, () -> {
+                    check("undone", biomes(a, b, c), "mushroom_fields savanna savanna");
+                    MC.getServer().submitAndJoin(() -> CommonProtection.register(CLAIMS, hers));
+                    runCommand("history redo block");
+                });
+                stepUntil(3, 200, () -> "plains".equals(biome(a)));
+                step(4, () -> {
+                    check("redo", biomes(a, b, c), "plains savanna savanna");
+                    // a command block is no player: its edits are held back by nobody's land, as those of blocks
+                    byCommandBlock("selection pos1 " + at(a));
+                    byCommandBlock("selection pos2 " + at(a.add(11, 3, 3)));
+                    byCommandBlock("edit biome set jungle");
+                });
+                stepUntil(3, 200, () -> "jungle jungle jungle".equals(biomes(a, b, c)));
+                step(4, () -> {
+                    check("command_block", biomes(a, b, c), "jungle jungle jungle");
+                    byCommandBlock("history undo block");
+                });
+                stepUntil(3, 200, () -> "plains savanna savanna".equals(biomes(a, b, c)));
+                step(4, () -> {
+                    check("command_block_undo", biomes(a, b, c), "plains savanna savanna");
+                    leave();
+                    runCommand("edit set air");
+                    runCommand("edit biome set " + was[0]);
+                });
+                stepUntil(3, 200, () -> was[0].equals(biome(c)) && was[0].equals(biome(a)));
+                step(4, () -> check("put_back", biome(b), was[0]));
+            },
+            () -> { },
+            MouseCases::run,
+            () -> {
+                leave();
+                String steps = MouseCases.seen.toString();
+                if (steps.contains("threw")) problems.add("a step threw:" + steps);
+                if (!seen.toString().contains("put_back=")) problems.add("the checks did not all run");
+                return (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen;
+            }, 0));
+    }
+
+    private static void byCommandBlock(String command) {
+        MC.getServer().submitAndJoin(() -> MC.getServer().getCommandManager()
+            .executeWithPrefix(MC.getServer().getCommandSource().withLevel(2), "bp " + command));
+    }
+
+    /** The biome of the 4x4x4 cell {@code p} lies in. */
+    private static String biome(BlockPos p) {
+        String[] out = {""};
+        MC.getServer().submitAndJoin(() -> out[0] = MC.getServer().getOverworld()
+            .getBiomeForNoiseGen(p.getX() >> 2, p.getY() >> 2, p.getZ() >> 2).getIdAsString().replace("minecraft:", ""));
+        return out[0];
+    }
+
+    private static String biomes(BlockPos a, BlockPos b, BlockPos c) {
+        return biome(a) + " " + biome(b) + " " + biome(c);
     }
 
     private static void stand(BlockPos p) {

@@ -155,7 +155,7 @@ public final class Clentaminator {
             if (out.isEmpty()) return null;   // nothing to dress: no empty undo step
             AsyncEditSession session = SessionEditRunner.newSession(player, seed);
             if (mask != null) {
-                WorldAccess access = FabricWorldAccess.forPlayer(world, playerId);
+                WorldAccess access = FabricWorldAccess.forPlayer(world, player);
                 WorldAccess reads = session.preEditView(access);
                 var sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
                 boolean hasSel = sel != null && sel.isComplete();

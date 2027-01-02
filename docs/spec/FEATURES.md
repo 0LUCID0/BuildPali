@@ -67,7 +67,7 @@
 | SEL-08 | 마술 선택(같은 블록 이어 고르기) | Axiom Magic Select | 완료 | 통합 | `selection.magic_select_exact` | `ConnectedSelector`, `EditorOpActionDispatcher`, `SelTransformHandler`, `ActiveToolExecutionHandler` |
 | SEL-09 | 올가미·자유 선택 | Axiom Lasso / Freehand | 완료 | 통합 | `selection.freehand_paint`, `selection.lasso_triangle` | `SelLassoHandler`, `SelMaskFilterHandler`, `ScreenLasso`, `EditorOpActionDispatcher` |
 | SEL-10 | 선택 저장·유지 | (BP) 선택 저장 | 완료 | 단위 | `SelectionPersistenceKeepTest`, `SelectionStorageTest` | `SelectionPersistenceService`, `SelectionStorage`, `SelStorageHandler` |
-| SEL-11 | 선택을 마스크로 거르기: 선택이 마스크에 맞는 칸만 남는다. 서버를 세우지 않고 따로 계산하며, 플레이어마다 마지막 요청 하나만 답하고, 그 답을 기다리는 동안 보낸 편집은 걸러진 선택에 순서대로 한다. 불러오지 않은 청크는 불러오지 않고 빼며 몇 개인지 알린다 | Axiom Filter Selection | 완료 | 통합 | `selection.filter_mask`, `selection.filter_as_in_the_world_neighbour`, `NewestOnlyTest`, `HeldInOrderTest` | `SelectionFilter`, `LoadedGround`, `NewestOnly`, `HeldInOrder`, `ClientPackets` |
+| SEL-11 | 선택을 마스크로 거르기: 선택이 마스크에 맞는 칸만 남는다. 서버를 세우지 않고 따로 계산하며, 플레이어마다 마지막 요청 하나만 답하고, 그 답을 기다리는 동안 보낸 편집은 걸러진 선택에 순서대로 한다. 일치하는 칸이 없거나 필터가 거절·실패하면 기다리던 작업을 버리고 알린다. 불러오지 않은 청크는 불러오지 않고 빼며 몇 개인지 알린다 | Axiom Filter Selection | 완료 | 통합 | `selection.filter_mask`, `selection.filter_as_in_the_world_neighbour`, `NewestOnlyTest`, `HeldInOrderTest` | `SelectionFilter`, `LoadedGround`, `NewestOnly`, `HeldInOrder`, `ClientPackets` |
 
 ## 2. 영역 편집
 
@@ -104,6 +104,7 @@
 
 | ID | 기능 | 기준 제품 | 구현 | 검증 | 증거 | 관련 코드 |
 |----|------|-----------|------|------|------|----------|
+| CLIP-08 | 지면에 맞추기·아래 틈 채우기·무작위 회전과 반전 | 클립보드 붙여넣기와 브러시 | 구현 | 단위·통합 | `PasteStampTest`, `clipboard.drop_ground`, `clipboard.random_stamp` | `PasteStamp`, `ClipboardEngine`, `PastePreview`, `ClipboardToolOptions` |
 | CLIP-01 | 복사·잘라내기·붙여넣기 | `//copy` `//cut` `//paste` | 완료 | 통합 | `clipboard.copy_paste`, `ClipboardImplTest` | `ClipboardEngine`, `ClipboardImpl`, `BasicClipboardActionHandler`, `ClipCommands` |
 | CLIP-02 | 회전·뒤집기 | `//rotate` `//flip` | 완료 | 통합 | `clipboard.rotate`, `ClipboardTransformTest`, `ClipboardAxisRotationTest` | `ClipboardTransformService`, `ClipboardTransform`, `ClipboardEngine`, `BasicClipboardActionHandler` |
 | CLIP-03 | 블록 상태 보존(방향·반 블록) | WorldEdit 동작 | 완료 | 통합 | `state.rotate_all_properties`, `state.flip_y_slab` | `MinecraftStateTransformer`, `ClipboardTransformService`, `ClipboardEngine` |
@@ -223,7 +224,7 @@ SC-03의 옵션 검사와 탭 완성은 `CommandOptionsTest`와 `OptionsSiblingO
 | GUI-05 | 편집 카메라 | Axiom Editor Camera | 완료 | 통합 | `camera.editor_cam_moves_view`, `camera.chunks_follow_camera`, `FirstPersonBuilderModeTest` | `EditorCameraManager`, `CameraChunkSync`, `EditorCameraChunks`, `FirstPersonToolMode` |
 | GUI-06 | 저장한 시점 | Axiom Views | 완료 | 통합 | `views.saved_view_round_trip`, `SavedViewStoreTest` | `SavedViewStore`, `EditorCameraManager` |
 | GUI-07 | 조각 모드·클릭 바꾸기 | Axiom Sculpt / Replace | 완료 | 통합 | `tools.sculpt_mode`, `tools.sculpt_keeps_states`, `tools.click_replace` | `SculptModeHandler`, `ServerSculptHandler`, `ClickInteractionHandler` |
-| GUI-08 | 대칭 | Axiom Symmetry | 완료 | 통합 | `tool.symmetry_mirrors_shape`, `tool.symmetry_rotate4` | `SymmetryState`, `EditorOpActionDispatcher` |
+| GUI-08 | 대칭 | Axiom Symmetry | 완료 | 통합 | `tool.symmetry_mirrors_shape`, `tool.symmetry_rotate4`, `tool.symmetry_slices`, `tool.symmetry_panel`, `SymmetryStateTest` | `SymmetryState`, `EditorOpActionDispatcher` |
 | GUI-09 | 경로 도구 | Axiom Path Tool | 완료 | 통합 | `tool.path_curve`, `row.path`, `row.path_flat` | `PathLineBuilder`, `CurveCommandHandler`, `CurveGenerator`, `GuiEditorPackets` |
 | GUI-10 | 글자 도구 | Axiom Text Tool | 완료 | 통합 | `tool.text_places_letters`, `ui.text_tool` | `BlockText`, `EditorBrushActionDispatcher`, `TextToolLogic`, `ActiveToolExecutionHandler` |
 | GUI-11 | 바이옴 칠하기 | Axiom Biome Painting | 완료 | 통합 | `tool.biome_paint_undo`, `biome.panel_picks_biome`, `BiomeAutocompleteTest` | `BiomeEdits`, `ShapeBiomeGhostHelper`, `BiomeAutocomplete` |

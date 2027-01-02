@@ -64,6 +64,12 @@ final class ClipboardToolOptions {
         if (actionTile("##ps_flip", GuiIconResources.icon16("flip"), tr("gui.panel.clip.flip"), "/bp clipboard flip", false)) {
             ClipboardCommandHelper.sendFlipCommand("look");
         }
+        if (toggleSwitchRow("##ps_ground", tr("gui.panel.clip.ground"), st.stampGround)) {
+            st.stampGround = !st.stampGround;
+        }
+        if (st.stampGround && toggleSwitchRow("##ps_gap", tr("gui.panel.clip.fill_gap"), st.stampFillGap)) {
+            st.stampFillGap = !st.stampFillGap;
+        }
         if (toggleSwitchRow("##ps_rnd_rot", tr("gui.panel.clip.random_rotate"), st.stampRandomRotate)) {
             st.stampRandomRotate = !st.stampRandomRotate;
         }

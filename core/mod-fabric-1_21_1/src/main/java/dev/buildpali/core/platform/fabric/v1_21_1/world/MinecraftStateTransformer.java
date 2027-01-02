@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.world;
 
+import java.util.function.UnaryOperator;
+import dev.buildpali.api.world.Block;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform;
 import net.minecraft.block.BlockState;
 import net.minecraft.registry.Registries;
@@ -9,6 +11,7 @@ import net.minecraft.util.Identifier;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Rotates and mirrors block states with Minecraft's own per-block rules
@@ -63,8 +66,40 @@ public final class MinecraftStateTransformer implements ClipboardTransform.State
     public String flip(String blockState, ClipboardTransform.FlipAxis axis) {
         BlockState state = axis == ClipboardTransform.FlipAxis.Y ? null : parse(blockState);
         if (state == null) return ClipboardTransform.DEFAULT_STATES.flip(blockState, axis);
-        // FRONT_BACK inverts X (east <-> west), LEFT_RIGHT inverts Z (north <-> south).
-        return format(state.mirror(axis == ClipboardTransform.FlipAxis.X ? BlockMirror.FRONT_BACK : BlockMirror.LEFT_RIGHT));
+        return format(mirror(state, axis));
+    }
+
+    private static final Map<BlockState, BlockState> UPSIDE_DOWN = new ConcurrentHashMap<>();
+
+    /** The clipboard's mirror for a resolved material. Cache the string-based Y rule once per immutable game state. */
+    static BlockState mirror(BlockState state, ClipboardTransform.FlipAxis axis) {
+        return switch (axis) {
+            case X -> state.mirror(BlockMirror.FRONT_BACK);
+            case Z -> state.mirror(BlockMirror.LEFT_RIGHT);
+            case Y -> UPSIDE_DOWN.computeIfAbsent(state, original -> {
+                String before = format(original);
+                String after = ClipboardTransform.DEFAULT_STATES.flip(before, axis);
+                BlockState flipped = before.equals(after) ? original : parse(after);
+                return flipped == null ? original : flipped;
+            });
+        };
+    }
+
+    /** {@code block} turned about the vertical axis, with its data. */
+    public Block rotate(Block block, ClipboardTransform.Rotation rotation) {
+        return change(block, state -> state.rotate(toMinecraft(rotation)));
+    }
+
+    /** {@code block} with its state changed by {@code change} and its data kept; as it is when it isn't known or nothing changes. */
+    public static Block change(Block block, UnaryOperator<BlockState> change) {
+        Identifier id = Identifier.tryParse(block.getId());
+        if (id == null || !Registries.BLOCK.containsId(id)) return block;
+        BlockState was = FabricBlockStates.withProperties(Registries.BLOCK.get(id).getDefaultState(), block.getProperties());
+        BlockState now = change.apply(was);
+        if (now == was) return block;
+        Block out = block;
+        for (Map.Entry<String, String> e : FabricBlockStates.propertiesOf(now).entrySet()) out = out.withProperty(e.getKey(), e.getValue());
+        return out;
     }
 
     /** Clockwise as seen from above, matching ClipboardTransform's position rotation (east -> south). */

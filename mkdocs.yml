@@ -10,8 +10,8 @@ docs_dir: docs
 theme:
   name: material
   language: ko
-  logo: assets/logo.svg
-  favicon: assets/logo.svg
+  logo: assets/logo.png
+  favicon: assets/logo.png
   font:
     text: Noto Sans KR
     code: JetBrains Mono

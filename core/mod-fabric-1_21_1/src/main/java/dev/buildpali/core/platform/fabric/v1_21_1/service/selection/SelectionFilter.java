@@ -55,8 +55,19 @@ public final class SelectionFilter {
     public static void ask(ServerPlayerEntity player, String maskExpr) {
         UUID id = player.getUuid();
         WORK.forget(id);
-        if (start(player, id, maskExpr)) ClientPackets.awaitAnswer(id);
-        else ClientPackets.answered(id);
+        ClientPackets.awaitAnswer(id);
+        boolean started = false;
+        try {
+            started = start(player, id, maskExpr);
+        } finally {
+            if (!started) {
+                // Let packets already sent with this request join its wait, as for an empty result.
+                var server = player.getServerWorld().getServer();
+                WORK.ask(id, outdated -> server.submit(() -> {
+                    if (!outdated.getAsBoolean()) failed(player);
+                }).join());
+            }
+        }
     }
 
     /** False when it is refused at once, which the player has been told. */
@@ -82,17 +93,19 @@ public final class SelectionFilter {
             return false;
         }
         WORK.ask(id, outdated -> {
-            Runnable answer = () -> {};
+            BooleanSupplier answer = () -> false;
             try {
                 answer = filter(id, asked, mask, expr, outdated);
             } finally {
-                Runnable give = answer;
+                BooleanSupplier give = answer;
                 asked.world.getServer().submit(() -> {
                     if (outdated.getAsBoolean()) return;
+                    boolean selected = false;
                     try {
-                        give.run();
+                        selected = give.getAsBoolean();
                     } finally {
-                        ClientPackets.answered(id);
+                        if (selected) ClientPackets.answered(id);
+                        else failed(player);
                     }
                 }).join();   // until then this is the one being worked on, which a newer question stops
             }
@@ -106,7 +119,7 @@ public final class SelectionFilter {
     }
 
     /** Works the answer out; what it returns gives it to the player, on the server thread. */
-    private static Runnable filter(UUID id, Asked asked, Mask mask, String expr, BooleanSupplier outdated) {
+    private static BooleanSupplier filter(UUID id, Asked asked, Mask mask, String expr, BooleanSupplier outdated) {
         BlockPos3i min = asked.min, max = asked.max;
         LoadedGround ground = new LoadedGround(asked.world, min, max);
         Mask bound = MaskBinding.bind(mask, ground, min, max, min, id.toString());
@@ -115,7 +128,7 @@ public final class SelectionFilter {
         boolean tooMany = false;
         for (int cx = min.getX() >> 4; cx <= max.getX() >> 4 && !tooMany; cx++) {
             for (int cz = min.getZ() >> 4; cz <= max.getZ() >> 4 && !tooMany; cz++) {
-                if (outdated.getAsBoolean()) return () -> {};
+                if (outdated.getAsBoolean()) return () -> false;
                 if (ground.isLoaded(cx, cz)) tooMany = !keep(asked, ground, bound, cx, cz, kept);
                 else notLoaded++;
             }
@@ -125,20 +138,21 @@ public final class SelectionFilter {
         int missing = notLoaded;
         return () -> {
             ServerPlayerEntity player = asked.world.getServer().getPlayerManager().getPlayer(id);
-            if (player == null) return;
+            if (player == null) return false;
             SelectionService now = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
-            if (now == null || !asked.equals(Asked.of(player, now))) return;   // another selection since
+            if (now == null || !asked.equals(Asked.of(player, now))) return false;   // another selection since
             if (more) {
                 refuse(player, "msg.sel.filter.too_many", "max", MAX_MATCHES);
-                return;
+                return false;
             }
             if (missing > 0) player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.filter.not_loaded", "count", missing), false);
             if (found == null) {
                 refuse(player, "msg.sel.filter.none", "mask", expr);
-                return;
+                return false;
             }
             SelLassoHandler.selectRegion(player, found);
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.filter.done", "count", kept.size(), "mask", expr), true);
+            return true;
         };
     }
 
@@ -159,6 +173,10 @@ public final class SelectionFilter {
             }
         }
         return true;
+    }
+
+    private static void failed(ServerPlayerEntity player) {
+        if (ClientPackets.answerFailed(player.getUuid())) refuse(player, "msg.sel.filter.dropped");
     }
 
     private static void refuse(ServerPlayerEntity player, String why, Object... values) {

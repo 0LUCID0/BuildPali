@@ -32,6 +32,8 @@ Stay within the server's radius limit, normally 64. For cylinders, put height af
 
 Scatter density ranges from 0 to 1 and defaults to 0.3. The default `cells=ground` targets the space above each column's top block.
 
+`cells=all` paints air cells too: add `/bp tool mask notair()` to change only blocks that are there. `edge=5` fades over the outer 5 blocks.
+
 ## Terrain and cleanup
 
 | Example | What it does |
@@ -71,6 +73,8 @@ Substitute an image available on the server. For stamps, select a build and run 
 | `/bp tool brush spline stone 1` | Click the last point again to join the curve |
 | `/bp tool brush surfacespline gravel 2 0.5` | Trace a curved path over the ground |
 | `/bp tool brush clipboard` | Centre the copy on the clicked block |
+| `/bp tool brush clipboard ground=true fillgap=true` | Drop each stamp to the ground and fill the gap under it |
+| `/bp tool brush clipboard randomrotate=true randomflip=true` | Turn and flip each stamp at random |
 | `/bp tool brush sweep 6` | Place six copies along a curve |
 | `/bp tool brush scatterclipboard 12 4 3` | Scatter stamps at four points within radius 12 with spacing 3 |
 | `/bp tool brush feature minecraft:oak 8 0.1` | Scatter oaks |
@@ -78,6 +82,8 @@ Substitute an image available on the server. For stamps, select a build and run 
 | `/bp tool brush item bone_meal 4 0.5` | Apply bone meal |
 | `/bp tool brush command 3 setblock ~ ~ ~ stone` | Run a command as yourself at the click |
 | `/bp tool brush scattercommand 8 3 2 setblock ~ ~ ~ stone` | Run a command at scattered points |
+
+With several schematics loaded by `/bp schematic loadall`, the clipboard brush picks one of them for every stamp.
 
 ## Mouse buttons and settings
 
@@ -94,10 +100,21 @@ Substitute an image available on the server. For stamps, select a build and run 
 | `/bp tool scroll size` | Resize with the wheel |
 | `/bp tool seed 42` | Choose a repeatable random seed |
 | `/bp tool transform offset(0,2,0)` | Move output up two blocks |
-| `/bp tool symmetry x` | Mirror across X |
-| `/bp tool symmetry off` | Stop mirroring |
 
 Save with `/bp custom brush save cliff_sculpt` and recall it with `/bp custom brush load cliff_sculpt`.
+
+## Symmetry
+
+| Example | Result |
+|---|---|
+| `/bp tool symmetry x` | Mirror across a plane through where you stand |
+| `/bp tool symmetry r6` | Repeat in 6 slices around where you stand (2 to 64) |
+| `/bp tool symmetry xr6` | Mirror each slice too |
+| `/bp tool symmetry off` | Turn symmetry off |
+
+Blocks you specify for a brush or shape follow the same rules as `/bp clipboard flip`. X mirrors east-facing stairs to face west, and Z mirrors north-facing stairs to face south. Y turns bottom stairs and slabs into top ones. With several axes enabled, each image is mirrored across its axes before it turns with its slice. Blocks a pattern reads from the world stay as they are.
+
+With slices, blocks that have a direction (stairs, logs, doors) turn with their place in every slice that is a whole number of quarter turns away: build a round tower in 4 slices and all its stairs face outwards. With 8 slices, straight stairs in the slices in between (45 degrees) become corner stairs that point along the diagonal, and corner stairs become straight ones. Whether it is an inner or an outer corner follows from the stairs beside it. A corner with no matching stair beside it goes back to straight when a block next to it changes later: the game does that. Standing signs, banners and heads have 16 directions and turn to the nearest one for every number of slices. All other blocks, and stairs at angles that are no multiple of 45 degrees (5 slices, 72 degrees), keep their direction after mirroring. The shape itself is not turned.
 
 ## Utility wands
 
@@ -124,7 +141,7 @@ Get a wand with `/bp tool give selection` or bind one of these actions to a held
 
 ## Settings history and undo
 
-Check the setting count with `/bp history tool`. Use `/bp history undo tool` and `/bp history redo tool` for settings. Wheel adjustments are excluded. Clear this history with `/bp history clear tool`.
+Check the setting count with `/bp history tool`. Use `/bp history undo tool` and `/bp history redo tool` for settings. Wheel adjustments are excluded. Clear this history with `/bp history clear tool`. It keeps the latest 20 settings of each player.
 
 Use `/bp history undo` and `/bp history redo` for block edits.
 

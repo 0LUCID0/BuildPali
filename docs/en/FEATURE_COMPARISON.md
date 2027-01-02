@@ -395,7 +395,7 @@ Nine of WorldEdit's "Yes" rows are features new in 7.4. The Fabric version for M
 | Remove entities where you paste | No `//paste` [W1] | Yes [F15] | No [G-paste] | No · not in the command list |  |
 | Keep existing blocks | Yes `/gmask` [W1] | Yes `//gmask` [F15] | Yes [A34] | Yes · `/bp mask set` |  |
 | Combine overlapping blocks (two slabs and so on) | No [W1] | No [F15] | Yes [A34] | No · not in the command list |  |
-| Settle onto the ground | No [W1] | No [F15] | Yes [A34] | No · not in the command list |  |
+| Settle onto the ground | No [W1] | No [F15] | Yes [A34] | Yes · CMD-CLIP-13 | Optionally fill each gap with the material below it |
 | Preview of the blocks before placing | No [W1] | No [F15] | Yes [A38] | Yes · CLIP-07 |  |
 | Adjust the preview with a gizmo | No [W1] | No [F15] | Yes [A34] | Not known |  |
 | Place and keep holding it | Yes `//paste` [W1] | Yes `//paste` [F15] | Yes [A34] | Yes · CLG-PASTE-01 |  |
@@ -623,7 +623,7 @@ Nine of WorldEdit's "Yes" rows are features new in 7.4. The Fabric version for M
 | Brush shape: ellipsoid, capsule, double cone, cone | No [W1] | Not known | Yes [A@2.0.0] | No · not in `BrushTool` |  |
 | Freehand drawing | No [W1] | No [F15] | Yes [A57] | Yes · BR-12 |  |
 | Stamp the clipboard | Yes `/brush clipboard` [W1] | Yes `/brush clipboard` [F15] | Yes [A65] | Yes · BRG-CLIP-01 |  |
-| Stamp the clipboard: random rotation | No `/brush clipboard` [W1] | Yes [F15] | Yes [A65] | Yes · code only: `ActiveToolExecutionHandler` | In the editor's clipboard window, with flipping too |
+| Stamp the clipboard: random rotation | No `/brush clipboard` [W1] | Yes [F15] | Yes [A65] | Yes · CMD-CLIP-14 | Random flips also work in the editor, paste command and clipboard brush |
 | Stamp the clipboard: air, entity and biome options | Yes `/brush clipboard` [W1] | Yes `/brush clipboard` [F15] | Partly [A65] | No · not in the command list | Takes no such arguments |
 | Copy a connected object and stamp it | No [W1] | Yes `/brush copypaste` [F15] | No [G-tools] | No · not in the command list |  |
 | Scatter several schematics | No [W1] | Yes `/brush populateschematic` [F15] | Yes [A65] | Yes · `/bp tool brush scatterclipboard` |  |
@@ -1169,7 +1169,7 @@ Listed in the order we think builders will miss them. The order is the author's 
 | 6 | Filling empty space in an object | Axiom | Build | Closes the holes left by rotating or enlarging in one go. Now you fix each with `/bp near fill` and the fill gaps brush |
 | 7 | Scripts with loops | WorldEdit, FAWE, Axiom | Already there (partly) | We decided not to add a language (`CMD-TEMPLATE-04`). Repeat `/bp edit clone` with `for=(i=1..5)` or use a macro for several lines. Ask players whether they need a tool that places several blocks from one cell first |
 | 8 | More shapes: polyhedra, regular polygons, spirals, superellipsoids, wall thickness | WorldEdit, FAWE, Axiom | Build | We suggest wall thickness and regular polygons first, then spirals. Now they need a formula in `/bp edit generate` |
-| 9 | Clipboard stamp brush options: air, entities, biomes | WorldEdit, FAWE, Axiom | Build | Random rotation and flipping are in the editor. Mix several shapes with `/bp schematic loadall` |
+| 9 | Clipboard stamp brush options: air, entities, biomes | WorldEdit, FAWE, Axiom | Build | Random rotation and flipping work in the editor and clipboard brush. Mix several shapes with `/bp schematic loadall` |
 | 10 | Click a block to see who changed it | FAWE | Build | Admins of shared servers look for it. The history is already there; only a tool to show it is missing. Now use `/bp history find` |
 | 11 | Annotations seen together, image and outline annotations | Axiom | Build | Teams use them to mark places and tasks. Now only you see yours |
 | 12 | Restore only a chosen area from a world backup | WorldEdit, FAWE | Build (later) | Recovers from accidents that are not in the history (explosions, other mods). Areas saved earlier come back with `/bp history snapshot` |

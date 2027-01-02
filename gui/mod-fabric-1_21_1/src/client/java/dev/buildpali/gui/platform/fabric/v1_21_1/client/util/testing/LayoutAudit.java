@@ -291,7 +291,7 @@ public final class LayoutAudit {
         return false;
     }
 
-    static void setLanguage(MinecraftClient mc, String language) {
+    public static void setLanguage(MinecraftClient mc, String language) {
         if (language.equals(mc.getLanguageManager().getLanguage())) return;
         mc.getLanguageManager().setLanguage(language);
         mc.getLanguageManager().reload(mc.getResourceManager());

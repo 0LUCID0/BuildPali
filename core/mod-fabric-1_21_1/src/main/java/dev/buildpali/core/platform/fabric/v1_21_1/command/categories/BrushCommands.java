@@ -14,6 +14,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.BasicClipboardActionHandler;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.BrushCommandExecutor;
 import net.minecraft.server.command.CommandManager;
@@ -52,9 +53,8 @@ public final class BrushCommands {
         );
 
         // /bp tool brush clipboard
-        brush.then(CommandManager.literal("clipboard")
-            .executes(BrushCommandExecutor::executeBrushClipboard)
-        );
+        brush.then(OptionsArgument.attach(CommandManager.literal("clipboard"),
+            BasicClipboardActionHandler.STAMP_OPTIONS, BrushCommandExecutor::executeBrushClipboard));
 
         // ========== ADDITIONAL BRUSHES ==========
 

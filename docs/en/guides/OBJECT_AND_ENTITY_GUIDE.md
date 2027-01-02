@@ -127,6 +127,7 @@ Target selectors (`@e[...]`) or UUIDs safely filter to displays, armor stands, a
 
 - **Scrollable Left Entities Panel**: 4 spawn types, Duplicate/Delete/Copy `/summon`, Position/Turn/Relative, all 5 toggles (`Show Arms`–`Disable Gravity`), all 6 joint XYZ sliders (`Head`–`Right Leg`), saved pose slots, `Edit NBT`, nearby entity list, and `Clear Dropped Items`.
 - **3D Gizmos & Right Inspector**: Center-pivot axis highlighting plus live read-only inspection.
+- **The gizmo's axes**: One entity moves and turns along its own axes; **Transform space** in the panel switches to the world's. An armor stand follows only the way its body faces, and a size always changes along the entity's own axes. Several entities use the world's axes about their common middle. A block selection always uses the world's axes.
 </div>
 </div>
 </div>

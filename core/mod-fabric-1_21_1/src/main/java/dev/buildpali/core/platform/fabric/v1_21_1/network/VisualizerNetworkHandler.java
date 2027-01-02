@@ -87,9 +87,12 @@ public final class VisualizerNetworkHandler {
      * @param whole false when blocks are missing from {@code map}
      */
     public static void sendGhostBlockMap(ServerPlayerEntity player, Map<BlockPos, Integer> map, boolean clipboard, boolean whole) {
+        sendGhost(player, new SelectionCustomPayloads.GhostPacketPayload(map, clipboard, whole));
+    }
+
+    public static void sendGhost(ServerPlayerEntity player, SelectionCustomPayloads.GhostPacketPayload payload) {
         try {
             if (player == null) return;
-            SelectionCustomPayloads.GhostPacketPayload payload = new SelectionCustomPayloads.GhostPacketPayload(map, clipboard, whole);
             ModClients.send(player, payload);
         } catch (Exception e) {
             LOGGER.warn("Failed to send ghost packet", e);

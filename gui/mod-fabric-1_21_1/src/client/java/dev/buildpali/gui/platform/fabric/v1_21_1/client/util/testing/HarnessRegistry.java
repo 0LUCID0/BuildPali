@@ -40,6 +40,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.SlopeCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.PathCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.SchemCases;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.SymmetryCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.ToolCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.ToolSweepCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.ClientStateCases;
@@ -134,7 +135,7 @@ final class HarnessRegistry {
         "clipboard.paste_part_and_biomes",
         "clipboard.paste_where_i_stood",
         "clipboard.paste_needs_a_preview",
-        "clipboard.stored_panel", "clipboard.mask_and_fill",
+        "clipboard.stored_panel", "clipboard.mask_and_fill", "clipboard.drop_ground", "clipboard.random_stamp",
         "gizmo.extrude_out",
         "gizmo.extrude_carve",
         "gizmo.drag_move_negative",
@@ -246,6 +247,11 @@ final class HarnessRegistry {
         "display.place_remove_undo",
         "display.rotate_selection",
         "tool.symmetry_rotate4",
+        "tool.symmetry_slices", "tool.symmetry_turns_stairs4", "tool.symmetry_turns_stairs8", "tool.symmetry_turns_corner8",
+        "tool.symmetry_turns_corner_back8", "tool.symmetry_turns_stairs5", "tool.symmetry_turns_ring_out_brush",
+        "tool.symmetry_turns_ring_in_brush", "tool.symmetry_turns_sign8", "tool.symmetry_turns_sign5",
+        "tool.symmetry_turns_log8", "tool.symmetry_turns_door8",
+        "tool.symmetry_mirror_states", "tool.symmetry_rings", "tool.symmetry_panel",
         "capabilities.reach_replace_angel_tinker",
         "capabilities.force_place",
         "world.block_rules",
@@ -407,6 +413,7 @@ final class HarnessRegistry {
         List<Case> defined = new ArrayList<>();
         BrushCases.add(defined);
         ToolCases.add(defined);
+        SymmetryCases.add(defined);
         EditCases.add(defined);
         LightFillCases.add(defined);
         LightPlacementCases.add(defined);

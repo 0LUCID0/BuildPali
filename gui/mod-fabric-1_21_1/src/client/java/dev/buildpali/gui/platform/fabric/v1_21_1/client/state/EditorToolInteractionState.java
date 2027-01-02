@@ -19,7 +19,7 @@ public class EditorToolInteractionState extends EditorSelectionState {
     public boolean autoSave = true;
     public int speedTenths = 10;
 
-    /** Rotational symmetry about the origin's vertical axis: 1 (off), 2 or 4 copies. */
+    /** Slices of the symmetry about the origin's vertical axis; 1 is off. */
     public int symmetryRotation = 1;
 
     public boolean anyMirror() { return mirrorX || mirrorY || mirrorZ || symmetryRotation > 1; }
@@ -144,6 +144,9 @@ public class EditorToolInteractionState extends EditorSelectionState {
     /** Mirrors the server's per-player physics setting (default off, Axiom-style). */
     public boolean physicsEnabled = false;
     public int clipboardW = 0, clipboardH = 0, clipboardD = 0;
+    public boolean stampGround, stampFillGap;
+    public int stampIndex;
+    public long stampSeed = dev.buildpali.core.logic.edit.pattern.PositionRandom.freshSeed();
     public boolean stampRandomRotate = false;
     public boolean stampRandomFlip = false;
 

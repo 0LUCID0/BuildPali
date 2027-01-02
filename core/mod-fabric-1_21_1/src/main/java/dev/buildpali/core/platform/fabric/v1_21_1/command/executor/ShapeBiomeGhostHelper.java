@@ -25,9 +25,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import dev.buildpali.core.logic.clipboard.transform.PasteStamp;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
 import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.BiomeEdits;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EditLimits;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.EditorCameraChunks;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
 import net.minecraft.block.Block;
@@ -40,7 +43,7 @@ import java.util.function.Consumer;
  */
 public final class ShapeBiomeGhostHelper {
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
-    /** Blocks a preview carries at most (air included in the count). */
+    /** Maximum explicit preview cells. A dense copy needs no entries for air. */
     public static final int MAX_GHOST_BLOCKS = 5000;
 
     private ShapeBiomeGhostHelper() {}
@@ -53,7 +56,9 @@ public final class ShapeBiomeGhostHelper {
             ServerPlayerEntity player,
             ServerWorld world,
             SelectionService sel) {
-        sendSelectionGhostMap(player, world, sel, true);
+        var held = BuildPaliCoreFabricMod.getPlayerClipboard(player.getUuidAsString());
+        if (held != null) sendClipboardGhostMapFromClipboard(player, held);
+        else sendSelectionGhostMap(player, world, sel, true);
     }
 
     /**
@@ -81,7 +86,12 @@ public final class ShapeBiomeGhostHelper {
                     ghostMap.put(new BlockPos(x - min.getX(), y - min.getY(), z - min.getZ()), Block.STATE_IDS.getRawId(state));
                     return true;
                 });
-            VisualizerNetworkHandler.sendGhostBlockMap(player, ghostMap, clipboard, whole);
+            if (clipboard) {
+                var box = new PasteStamp.Box(BlockPos3i.ORIGIN, BlockPos3i.of(max.getX() - min.getX(),
+                    max.getY() - min.getY(), max.getZ() - min.getZ()));
+                VisualizerNetworkHandler.sendGhost(player, new SelectionCustomPayloads.GhostPacketPayload(
+                    ghostMap, true, whole, box, null, true));
+            } else VisualizerNetworkHandler.sendGhostBlockMap(player, ghostMap, false, whole);
         } catch (Exception e) {
             LOGGER.warn("sendClipboardGhostMap failed", e);
         }
@@ -123,15 +133,21 @@ public final class ShapeBiomeGhostHelper {
             if (player == null || clipboard == null) return;
 
             Map<BlockPos, Integer> ghostMap = new LinkedHashMap<>();
-            var entries = clipboard.streamBlocks().limit(MAX_GHOST_BLOCKS).toList();
-            if (entries.isEmpty()) return;
-
+            var bounds = clipboard.getBounds();
+            var box = new PasteStamp.Box(bounds.getMin(), bounds.getMax());
+            // Only a full cuboid can infer air from absence. A masked-out cell must stay absent.
+            boolean dense = box.columns() <= Integer.MAX_VALUE && box.columns() * box.height == clipboard.getBlockCount();
+            var entries = clipboard.streamBlocks()
+                .filter(e -> !dense || !dev.buildpali.api.world.Block.isAirId(e.block().getId()))
+                .limit(MAX_GHOST_BLOCKS + 1L).toList();
+            boolean whole = entries.size() <= MAX_GHOST_BLOCKS;
             for (var e : entries) {
+                if (ghostMap.size() == MAX_GHOST_BLOCKS) break;
                 BlockPos3i pos = e.position();
                 dev.buildpali.api.world.Block block = e.block();
                 if (pos == null || block == null) continue;
                 String id = block.getId();
-                if (id == null || dev.buildpali.api.world.Block.isAirId(id)) continue;
+                if (id == null) continue;
                 BlockState state = resolveState(id);
                 if (state == null) continue;
                 // the preview must show what the paste places: orientation included
@@ -141,7 +157,17 @@ public final class ShapeBiomeGhostHelper {
                     new BlockPos(pos.getX(), pos.getY(), pos.getZ()),
                     Block.STATE_IDS.getRawId(state));
             }
-            VisualizerNetworkHandler.sendGhostBlockMap(player, ghostMap);
+            // At most 60,000 bytes of samples and 327,680 bytes of varints, including empty columns.
+            int[] heights = whole ? null : box.newHeights();
+            if (heights != null) {
+                clipboard.streamBlocks().forEach(e -> {
+                    if (dev.buildpali.api.world.Block.isAirId(e.block().getId())) return;
+                    var p = e.position();
+                    box.include(heights, p.getX(), p.getY(), p.getZ());
+                });
+            }
+            VisualizerNetworkHandler.sendGhost(player, new SelectionCustomPayloads.GhostPacketPayload(
+                ghostMap, true, whole, box, heights, dense));
         } catch (Exception e) {
             LOGGER.warn("sendClipboardGhostMapFromClipboard failed", e);
         }
@@ -236,9 +262,15 @@ public final class ShapeBiomeGhostHelper {
                         Math.max(rawMin.getX(), rawMax.getX()),
                         Math.min(world.getTopY() - 1, Math.max(rawMin.getY(), rawMax.getY())),
                         Math.max(rawMin.getZ(), rawMax.getZ()));
+                // near biome and the editor's brush give a place and a radius; edit biome set was held to this already
+                long blocks = (max.getX() - min.getX() + 1L) * (max.getZ() - min.getZ() + 1L) * Math.max(0, max.getY() - min.getY() + 1L);
+                if (EditLimits.refuses(source, blocks, 0)) {
+                    end.accept(null);
+                    return;
+                }
                 // each cell's old biome goes to the player's history: undo puts it back
                 String sourceId = player != null ? player.getUuidAsString() : "server";
-                var change = BiomeEdits.paint(world, sourceId, min, max, biome);
+                var change = BiomeEdits.paint(world, player, sourceId, min, max, biome);
                 int modified = change == null ? 0 : change.size();
                 if (change != null) {
                     var history = CommandServices.getHistoryService();

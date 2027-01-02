@@ -160,7 +160,7 @@ public final class MeshDeformCommandHandler {
             // 비파괴 편집: 직접 world.setBlockState 대신 AsyncEditSession 경유 → 배치 + undo 기록
             WorldAccess maskReads = null;
             if (mask != null) {
-                WorldAccess access = FabricWorldAccess.forPlayer(world, playerId);
+                WorldAccess access = FabricWorldAccess.forPlayer(world, player);
                 maskReads = session.preEditView(access);
                 var sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
                 boolean hasSel = sel != null && sel.isComplete();

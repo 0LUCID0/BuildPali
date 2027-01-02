@@ -78,11 +78,19 @@ public final class EditLimits {
         return player == null ? defaults() : of(player.getCommandSource());
     }
 
+    /** The groups with limits of their own. */
+    public static List<String> groups() {
+        BuildPaliConfig c = cfg();
+        return c == null ? List.of() : c.getGroupLimits().keySet().stream().map(String::trim).toList();
+    }
+
     /** Effective limits for {@code source}, taking the largest value across matching {@code buildpali.limits.<group>} nodes. */
     public static GroupLimits.Resolved of(ServerCommandSource source) {
         BuildPaliConfig c = cfg();
         Map<String, GroupLimits.Entry> groups = c != null ? c.getGroupLimits() : Map.of();
         if (source == null || groups.isEmpty()) return defaults();
+        // no group would mean no limit, for a player whose group is not known
+        if (PermissionService.unknown(source)) return new GroupLimits.Resolved(0, 0, 0, 0, 0, 0, defaults().maxUndoSteps(), 0);
         return GroupLimits.resolve(defaults(), groups,
             node -> PermissionService.hasPermission(source, node, PermissionService.NO_LEVEL));
     }

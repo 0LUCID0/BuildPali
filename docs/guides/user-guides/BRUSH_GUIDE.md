@@ -30,7 +30,7 @@
 | `/bp tool brush scatter poppy 5 0.3` | 땅 위 빈칸에 꽃 심기 |
 | `/bp tool brush scatter stone 5 0.5 cells=all edge=5` | 벽이나 바닥 안쪽까지 섞고 가장자리는 옅게 |
 
-`scatter`의 밀도는 0~1이며 기본은 0.3입니다. 기본 `cells=ground`는 기둥마다 맨 위 블록 바로 위를 고릅니다.
+`scatter`의 밀도는 0~1이며 기본은 0.3입니다. 기본 `cells=ground`는 기둥마다 맨 위 블록 바로 위를 고릅니다. `cells=all`은 공기 칸도 칠하므로, 있는 블록만 바꾸려면 `/bp tool mask notair()`를 함께 거세요. `edge=5`는 바깥쪽 5블록에서 점점 옅어진다는 뜻입니다.
 
 ## 지형과 정리
 
@@ -71,6 +71,8 @@
 | `/bp tool brush spline stone 1` | 마지막 점을 다시 눌러 곡선 잇기 |
 | `/bp tool brush surfacespline gravel 2 0.5` | 땅을 따라 굽은 길 내기 |
 | `/bp tool brush clipboard` | 클릭한 블록에 복사본 가운데 맞추기 |
+| `/bp tool brush clipboard ground=true fillgap=true` | 도장을 땅에 맞추고 아래 틈 채우기 |
+| `/bp tool brush clipboard randomrotate=true randomflip=true` | 찍을 때마다 무작위로 돌리고 뒤집기 |
 | `/bp tool brush sweep 6` | 곡선을 따라 복사본 여섯 개 놓기 |
 | `/bp tool brush scatterclipboard 12 4 3` | 반경 12 안에 간격 3으로 네 곳에 도장 찍기 |
 | `/bp tool brush feature minecraft:oak 8 0.1` | 참나무 흩어 심기 |
@@ -78,6 +80,8 @@
 | `/bp tool brush item bone_meal 4 0.5` | 뼛가루 사용 |
 | `/bp tool brush command 3 setblock ~ ~ ~ stone` | 클릭한 자리에서 내 권한으로 명령 실행 |
 | `/bp tool brush scattercommand 8 3 2 setblock ~ ~ ~ stone` | 무작위 지점에서 명령 실행 |
+
+`/bp schematic loadall`로 설계도를 여러 개 불러 두면 클립보드 브러시가 찍을 때마다 그중 하나를 고릅니다.
 
 ## 마우스 버튼과 설정
 
@@ -94,10 +98,21 @@
 | `/bp tool scroll size` | 휠로 크기 조절 |
 | `/bp tool seed 42` | 무작위 결과를 반복할 시드 지정 |
 | `/bp tool transform offset(0,2,0)` | 결과를 두 칸 올리기 |
-| `/bp tool symmetry x` | X축 대칭 켜기 |
-| `/bp tool symmetry off` | 대칭 끄기 |
 
 `/bp custom brush save cliff_sculpt`로 저장하고 `/bp custom brush load cliff_sculpt`로 불러오세요.
+
+## 대칭
+
+| 예시 | 동작 |
+|---|---|
+| `/bp tool symmetry x` | 지금 서 있는 곳을 지나는 면으로 좌우 대칭 |
+| `/bp tool symmetry r6` | 지금 서 있는 곳 둘레에 6조각으로 반복(2~64조각) |
+| `/bp tool symmetry xr6` | 조각마다 좌우 대칭도 함께 |
+| `/bp tool symmetry off` | 대칭 끄기 |
+
+브러시와 도형에 지정한 블록은 `/bp clipboard flip`과 같은 규칙으로 뒤집힙니다. X 대칭에서는 동쪽을 보는 계단이 서쪽을 보고, Z 대칭에서는 북쪽을 보는 계단이 남쪽을 봅니다. Y 대칭에서는 아래쪽 계단과 반 블록이 위쪽으로 뒤집힙니다. 여러 축을 켜면 각 축으로 뒤집은 뒤 조각 각도만큼 돌립니다. 패턴이 월드에서 읽은 블록은 그대로 둡니다.
+
+계단, 통나무, 문처럼 방향이 있는 블록은 90도의 배수만큼 떨어진 조각에서 자리와 함께 방향이 돕니다. 둥근 탑을 4조각으로 지으면 계단이 모두 바깥을 봅니다. 8조각의 사이 조각(45도)에서는 곧은 계단이 대각선을 보는 모서리 계단이 되고, 모서리 계단은 곧은 계단이 됩니다. 안쪽 모서리인지 바깥쪽 모서리인지는 옆에 있는 계단에 맞춰집니다. 옆에 맞는 계단이 없는 모서리 계단은, 나중에 바로 옆 블록이 바뀌면 게임이 곧은 계단으로 되돌립니다. 서 있는 표지판, 현수막, 머리는 방향이 16가지라서 조각 수와 상관없이 가장 가까운 방향으로 돕니다. 그 밖의 블록과, 5조각(72도)처럼 45도의 배수가 아닌 각도의 계단은 조각에 따라 더 돌지 않습니다. 놓는 모양 자체는 돌지 않습니다. 이미 지은 것을 돌려 붙이려면 `/bp edit revolve`를 쓰세요.
 
 ## 도구 묶기
 
@@ -124,7 +139,7 @@
 
 ## 설정 기록과 실행 취소
 
-`/bp history tool`로 설정 기록 수를 봅니다. `/bp history undo tool`과 `/bp history redo tool`은 설정을 되돌리고 다시 적용합니다. 휠 조작은 기록하지 않습니다. `/bp history clear tool`은 설정 기록을 지웁니다.
+`/bp history tool`로 설정 기록 수를 봅니다. `/bp history undo tool`과 `/bp history redo tool`은 설정을 되돌리고 다시 적용합니다. 휠 조작은 기록하지 않습니다. `/bp history clear tool`은 설정 기록을 지웁니다. 플레이어마다 최근 20개까지 기억합니다.
 
 블록 편집에는 `/bp history undo`와 `/bp history redo`를 쓰세요.
 

@@ -130,9 +130,7 @@ public final class ClipboardTransformService {
         if (current == null || current.getBlockCount() == 0) return ClipboardEngine.ERR_NO_SELECTION;
 
         try {
-            ClipboardTransformAdapters.ApiClipboardData source =
-                new ClipboardTransformAdapters.ApiClipboardData(current);
-
+            var source = new ClipboardTransformAdapters.ApiClipboardData(current);
             ClipboardTransform.ClipboardData result;
             ClipboardTransform.FlipAxis axis = flipAxis != null ? parseFlipAxis(flipAxis) : null;
             boolean free = axis == null && !ClipboardTransform.isQuarterTurn(degrees);
@@ -166,7 +164,6 @@ public final class ClipboardTransformService {
             });
 
             ClipboardImpl out = new ClipboardImpl(new ClipboardMetadataImpl());
-            int n = 0;
             for (int y = 0; y < result.getHeight(); y++) {
                 for (int z = 0; z < result.getLength(); z++) {
                     for (int x = 0; x < result.getWidth(); x++) {
@@ -185,37 +182,65 @@ public final class ClipboardTransformService {
                             ? new PlatformBlock(parsed.id, parsed.properties, nbt)
                             : new FabricBlockImpl(parsed.id, parsed.properties);
                         out.set(pos, b, null);
-                        n++;
                     }
                 }
             }
-            List<ClipboardEntity> entities = EntityCopies.from(min, ClipboardEngine.entitiesOf(current));
-            ServerWorld world = player.getServerWorld();
-            out.setEntities(axis != null
-                ? EntityCopies.flipped(world, entities, new int[]{w, h, l}, axis)
-                : EntityCopies.turned(world, entities, new int[]{w, h, l},
-                    new int[]{result.getWidth(), result.getHeight(), result.getLength()}, rotAxis, degrees));
-            var biomes = ClipboardBiomes.of(current);
-            if (biomes != null) {
-                var back = ClipboardTransform.Rotation.fromDegrees(360 - rotation.getDegrees());
-                int[] size = {w, h, l}, turned = {result.getWidth(), result.getHeight(), result.getLength()};
-                out.setBiomes(p -> {
-                    int x = p.getX(), y = p.getY(), z = p.getZ();
-                    int[] src = axis != null ? ClipboardTransform.flippedPosition(x, y, z, w, h, l, axis)
-                        : free ? ClipboardTransform.freeSource(x, y, z, size, turned, rotAxis, degrees)
-                        : ClipboardTransform.rotatedPosition(x, y, z, turned[0], turned[1], turned[2], rotAxis, back);
-                    return src == null ? null : biomes.apply(BlockPos3i.of(min.getX() + src[0], min.getY() + src[1], min.getZ() + src[2]));
-                });
-            }
-            out.setCopyPoint(turnedPoint(current.getCopyPoint(), min, new int[]{w, h, l},
-                new int[]{result.getWidth(), result.getHeight(), result.getLength()}, axis, rotAxis, degrees));
-            Clipboard updated = current.getOrigin() != null ? out.withOrigin(current.getOrigin()) : out;
+            Clipboard updated = finishTransform(player, current, out, min, w, h, l,
+                new int[]{result.getWidth(), result.getHeight(), result.getLength()}, axis, rotAxis, degrees, free);
             BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), updated);
-            return n;
+            return updated.getBlockCount();
         } catch (Exception e) {
             LOGGER.warn("clipboard transform failed", e);
             return ClipboardEngine.ERR_NO_SELECTION;
         }
+    }
+
+    /** A stamp visits only copied cells. Turning a sparse mask must not turn its holes into air writes. */
+    static Clipboard transformed(ServerPlayerEntity player, Clipboard current, ClipboardTransform.Rotation rotation,
+                                 ClipboardTransform.FlipAxis flip) {
+        BlockPos3i min = current.getBounds().getMin(), max = current.getBounds().getMax();
+        int w = max.getX() - min.getX() + 1, h = max.getY() - min.getY() + 1, l = max.getZ() - min.getZ() + 1;
+        var axis = ClipboardTransform.RotationAxis.Y;
+        int[] size = ClipboardTransform.rotatedSize(w, h, l, axis, rotation);
+        ClipboardImpl out = new ClipboardImpl(new ClipboardMetadataImpl());
+        current.streamBlocks().forEach(e -> {
+            var p = e.position();
+            int x = p.getX() - min.getX(), y = p.getY() - min.getY(), z = p.getZ() - min.getZ();
+            int[] dest = flip == null ? ClipboardTransform.rotatedPosition(x, y, z, w, h, l, axis, rotation)
+                : ClipboardTransform.flippedPosition(x, y, z, w, h, l, flip);
+            String state = ClipboardTransformAdapters.toBlockState(e.block());
+            String next = flip == null ? MinecraftStateTransformer.INSTANCE.rotate(state, rotation)
+                : MinecraftStateTransformer.INSTANCE.flip(state, flip);
+            out.set(BlockPos3i.of(dest[0], dest[1], dest[2]), ClipboardTransformAdapters.withState(e.block(), next), e.entityData());
+        });
+        return finishTransform(player, current, out, min, w, h, l, size, flip, axis, rotation.getDegrees(), false);
+    }
+
+    private static Clipboard finishTransform(ServerPlayerEntity player, Clipboard current, ClipboardImpl out, BlockPos3i min,
+                                             int w, int h, int l, int[] dimensions, ClipboardTransform.FlipAxis axis,
+                                             ClipboardTransform.RotationAxis rotAxis, double degrees, boolean free) {
+        var rotation = ClipboardTransform.Rotation.fromDegrees((int) Math.rint(degrees));
+        List<ClipboardEntity> entities = EntityCopies.from(min, ClipboardEngine.entitiesOf(current));
+        ServerWorld world = player.getServerWorld();
+        out.setEntities(axis != null
+            ? EntityCopies.flipped(world, entities, new int[]{w, h, l}, axis)
+            : EntityCopies.turned(world, entities, new int[]{w, h, l},
+                dimensions, rotAxis, degrees));
+        var biomes = ClipboardBiomes.of(current);
+        if (biomes != null) {
+            var back = ClipboardTransform.Rotation.fromDegrees(360 - rotation.getDegrees());
+            int[] size = {w, h, l}, turned = dimensions;
+            out.setBiomes(p -> {
+                int x = p.getX(), y = p.getY(), z = p.getZ();
+                int[] src = axis != null ? ClipboardTransform.flippedPosition(x, y, z, w, h, l, axis)
+                    : free ? ClipboardTransform.freeSource(x, y, z, size, turned, rotAxis, degrees)
+                    : ClipboardTransform.rotatedPosition(x, y, z, turned[0], turned[1], turned[2], rotAxis, back);
+                return src == null ? null : biomes.apply(BlockPos3i.of(min.getX() + src[0], min.getY() + src[1], min.getZ() + src[2]));
+            });
+        }
+        out.setCopyPoint(turnedPoint(current.getCopyPoint(), min, new int[]{w, h, l},
+            dimensions, axis, rotAxis, degrees));
+        return current.getOrigin() != null ? out.withOrigin(current.getOrigin()) : out;
     }
 
     public static int rotateSelectionInPlace(ServerPlayerEntity player, int degrees) {
