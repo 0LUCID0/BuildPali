@@ -22,6 +22,8 @@ hide:
 <span class="bp-hero-links" markdown>[전체 명령어 표](spec/COMMANDS.md) · [GitHub](https://github.com/0LUCID0/BuildPali)</span>
 </div>
 
+<div class="bp-commands"></div>
+
 <figure class="bp-shot" markdown>
 ![빌드빨리 통합 에디터 GUI — 좌측 도구 작업공간, 중앙 3D 선택 상자와 기즈모, 우측 월드·작업 도크, 하단 상태바](assets/images/shot-editor-hero.png#only-dark)
 ![빌드빨리 통합 에디터 GUI — 좌측 도구 작업공간, 중앙 3D 선택 상자와 기즈모, 우측 월드·작업 도크, 하단 상태바](assets/images/shot-editor-hero-light.png#only-light)

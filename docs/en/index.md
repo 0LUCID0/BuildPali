@@ -22,6 +22,8 @@ Every button, 3D gizmo drag, and brush stroke in the <kbd>Right Shift</kbd> Edit
 <span class="bp-hero-links" markdown>[Command Reference](reference/COMMANDS.md) · [GitHub](https://github.com/0LUCID0/BuildPali)</span>
 </div>
 
+<div class="bp-commands"></div>
+
 <figure class="bp-shot" markdown>
 ![BuildPali Editor GUI — left tools workspace, 3D viewport with selection box and gizmo, right world dock, and bottom status bar](../assets/images/shot-editor-hero.png#only-dark)
 ![BuildPali Editor GUI — left tools workspace, 3D viewport with selection box and gizmo, right world dock, and bottom status bar](../assets/images/shot-editor-hero-light.png#only-light)

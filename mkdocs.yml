@@ -51,14 +51,17 @@ theme:
 
 extra_css:
   - stylesheets/extra.css
+  - stylesheets/command-search.css
 
 extra_javascript:
   - javascripts/bp-docs.js
   - javascripts/bp-playground.js
+  - javascripts/bp-command-search.js
 
 hooks:
   - tools/docs/repo_links.py
   - tools/docs/lazy_images.py
+  - tools/docs/command_search.py
 
 plugins:
   - search:
