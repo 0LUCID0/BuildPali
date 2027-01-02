@@ -78,12 +78,13 @@ public final class HistoryRollback {
                 return new Made(null, CommandResult.refused("msg.history." + kind + ".none",
                     "player", targetName, "minutes", String.valueOf(minutes)));
             }
-            if (!rerun && plan.cells() > 0) LAST_ROLLBACK.put(key, now);
             CommandResult done = CommandResult.noted(kind, "msg.history." + kind + ".done",
                 "player", targetName, "entries", plan.entries(), "blocks", plan.cells());
             CommandResult kept = plan.kept() == 0 ? null
                 : CommandResult.noted(kind, "msg.history.rollback.kept_others", "player", targetName, "count", plan.kept());
-            return new Made(plan, plan.cells() == 0 ? kept : done.and(kept));
+            return new Made(plan, plan.cells() == 0 ? kept : done.and(kept), () -> {
+                if (!rerun) LAST_ROLLBACK.put(key, now);
+            });
         });
     }
 
@@ -118,8 +119,12 @@ public final class HistoryRollback {
             || made.contains("job_");
     }
 
-    /** A plan and what the player is told once it is written; without a plan, why there is none. */
-    private record Made(RollbackPlan plan, CommandResult told) {}
+    /** A plan, and what the player is told and {@code written} does once it is written; without a plan, why there is none. */
+    private record Made(RollbackPlan plan, CommandResult told, Runnable written) {
+        Made(RollbackPlan plan, CommandResult told) {
+            this(plan, told, () -> { });
+        }
+    }
 
     private interface Planner {
         Made plan(HistoryServiceImpl history, String world, BooleanSupplier cancelled);
@@ -140,7 +145,10 @@ public final class HistoryRollback {
                 }
                 total.accept(plan.cells());
                 plan.write(session);
-                return session.commit().thenApply(written -> made.told().and(since));
+                return session.commit().thenApply(done -> {   // not after a cancel: a rerun stops at the last rollback that was written
+                    made.written().run();
+                    return made.told().and(since);
+                });
             } catch (CancellationException cancelledMeanwhile) {   // what was handed over already went with the job
                 return CompletableFuture.completedFuture(new CommandResult(true, "cancelled"));
             } catch (InputException refused) {

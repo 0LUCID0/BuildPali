@@ -902,6 +902,7 @@ Regression tests for core logic edit operation behavior.
 - `ChunkUpdatePacerTest.java` — Verifies ClientUpdateBudget limits and ChunkUpdatePacer closest-first ordering, per-tick chunk/byte caps, light-busy deferral with bounded wait, and unwatched chunk dropping.
 - `ClientUpdateBudgetTest.java` — Checks that edit resends follow the slowest client's reported chunk rate within the floor and the ceiling.
 - `CompressedBatchOperationTest.java` — Pins that compressed batches decode losslessly, keeping block properties and extreme coordinates, at over 20x on a cuboid.
+- `EndedEditTest.java` — An edit cancelled at any point leaves the world and the history as they were; a stopped one keeps what it wrote as one step.
 - `ExactPatternTest.java` — Proves exact(...) gives every entry its exact number of cells, whatever order the cells come in and whatever masks leave out.
 - `HistoryAwareBatchQueueEditEventsTest.java` — An edit's ID is fixed when its job starts writing and kept in history, and the queue says when that edit started and how it ended, so a caller can wait for its own edit by ID and an undo can name what it reverted.
 - `HistoryAwareBatchQueueSplitTest.java` — History has to hear every block of an edit, or its undo leaves the rest standing: the parts of a batch bigger than one of the queue's micro-batches (8192 blocks), and every batch of an edit the session sent in several...
@@ -1379,7 +1380,7 @@ Parses textual arguments into editing values.
 
 Per-player job controls (pause, resume, cancel, stop) and job progress reporting, split out of the player work queue.
 
-- `PlayerJobControlManager.java` — Handles pause, resume, cancel, and stop controls for a player's active and waiting jobs.
+- `PlayerJobControlManager.java` — A player's running edits as far as pausing, cancelling and stopping go: each with its slot and its own batch queue, which is what ends it.
 - `PlayerJobProgressTracker.java` — Tracks job progress, scoreboard notifications, and multi-line progress formatting.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/suggestion
@@ -1708,6 +1709,7 @@ Checks the availability of localized core messages.
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command
 
 - `BlockCountEstimatorOverflowTest.java` — Verifies 64-bit overflow safety in BlockCountEstimator and property-aware equality in FabricBlockImpl.
+- `CancelBeforeItBeganTest.java` — A cancel typed right after an edit, whose worker has not said yet what it writes through: "no active jobs", and the edit ran to its end.
 - `ChunkAndToolCommandsTest.java` — Command-tree coverage for selection info (SEL-04), chunk selection (SEL-05), chunk info (UT-09), flood tool (TL-05), clipboard clear (CLIP-01) and the edit/history commands behind REG-03, UT-05, HIS-02, UT-07.
 - `JobFootprintTest.java` — Which jobs of different players have to wait for one another.
 - `MazeBlockEstimateTest.java` — The maze's block count before it runs (for the limit check and the progress bar) against what the generators really place: within a third for the box, the round shapes and levels; the box-only estimate the shapes used...

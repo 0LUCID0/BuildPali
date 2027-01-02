@@ -158,16 +158,7 @@ public final class JobControlCommands {
                 ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg(pause ? "job.paused" : "job.resumed",
                     "count", job.number() + ". " + job.name()), false);
             }
-            case "stop" -> {
-                var r = queue.end(job.id(), true);
-                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.stopped",
-                    "count", String.valueOf(r.jobsStopped()), "blocks", String.valueOf(r.blocksChanged())), false);
-            }
-            default -> {
-                queue.end(job.id(), false);
-                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.canceled",
-                    "count", job.number() + ". " + job.name()), false);
-            }
+            default -> tell(ctx, queue.end(job.id(), action.equals("stop")), action.equals("stop"));
         }
         return 1;
     }
@@ -175,17 +166,17 @@ public final class JobControlCommands {
     // ========== Stop ==========
 
     public static int handleStopAll(CommandContext<ServerCommandSource> ctx) {
+        return end(ctx, true, true);
+    }
+
+    public static int handleStop(CommandContext<ServerCommandSource> ctx) {
+        return end(ctx, true, false);
+    }
+
+    private static int end(CommandContext<ServerCommandSource> ctx, boolean keep, boolean all) {
         try {
-            ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
-            String playerId = player.getUuidAsString();
-            var result = BuildPaliCoreFabricMod.stopAllJobs(playerId);
-            if (result.jobsStopped() > 0) {
-                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.stopped.all",
-                    "count", String.valueOf(result.jobsStopped()),
-                    "blocks", String.valueOf(result.blocksChanged())), false);
-            } else {
-                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.none_active"), false);
-            }
+            String playerId = ctx.getSource().getPlayerOrThrow().getUuidAsString();
+            tell(ctx, all ? BuildPaliCoreFabricMod.endAllJobs(playerId, keep) : BuildPaliCoreFabricMod.endCurrentJob(playerId, keep), keep);
             return 1;
         } catch (Exception e) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
@@ -193,21 +184,20 @@ public final class JobControlCommands {
         }
     }
 
-    public static int handleStop(CommandContext<ServerCommandSource> ctx) {
-        try {
-            ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
-            String playerId = player.getUuidAsString();
-            var result = BuildPaliCoreFabricMod.stopCurrentJob(playerId);
-            if (result.jobsStopped() > 0) {
-                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.stopped",
-                    "count", String.valueOf(result.jobsStopped()), "blocks", String.valueOf(result.blocksChanged())), false);
-            } else {
-                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.none_active"), false);
-            }
-            return 1;
-        } catch (Exception e) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
-            return 0;
+    /** What the stop or cancel did; a cancelled job says itself how many blocks it took back, once it has. */
+    private static void tell(CommandContext<ServerCommandSource> ctx, PlayerWorkQueue.Ended ended, boolean keep) {
+        ServerCommandSource to = ctx.getSource();
+        if (ended.running() > 0) {
+            to.sendFeedback(() -> keep
+                ? BuildPaliCoreFabricMod.msg("job.stopped", "count", String.valueOf(ended.running()), "blocks", String.valueOf(ended.blocks()))
+                : BuildPaliCoreFabricMod.msg("job.canceling", "count", String.valueOf(ended.running())), false);
+        }
+        if (ended.waiting() > 0) {
+            to.sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.canceled.waiting", "count", String.valueOf(ended.waiting())), false);
+        }
+        if (ended.whole() > 0) to.sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.runs_to_its_end"), false);
+        if (ended.running() + ended.waiting() + ended.whole() == 0) {
+            to.sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.none_active"), false);
         }
     }
 
@@ -300,38 +290,11 @@ public final class JobControlCommands {
     // ========== Cancel ==========
 
     public static int handleCancelAll(CommandContext<ServerCommandSource> ctx) {
-        try {
-            ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
-            String playerId = player.getUuidAsString();
-            int cancelled = BuildPaliCoreFabricMod.cancelAllJobs(playerId);
-            if (cancelled > 0) {
-                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.canceled.all",
-                    "count", String.valueOf(cancelled)), false);
-            } else {
-                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.none_active"), false);
-            }
-            return 1;
-        } catch (Exception e) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
-            return 0;
-        }
+        return end(ctx, false, true);
     }
 
     public static int handleCancel(CommandContext<ServerCommandSource> ctx) {
-        try {
-            ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
-            String playerId = player.getUuidAsString();
-            int cancelled = BuildPaliCoreFabricMod.cancelCurrentJob(playerId);
-            if (cancelled > 0) {
-                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.canceled", "count", String.valueOf(cancelled)), false);
-            } else {
-                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.none_active"), false);
-            }
-            return 1;
-        } catch (Exception e) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
-            return 0;
-        }
+        return end(ctx, false, false);
     }
 
     public static int handleCancelById(CommandContext<ServerCommandSource> ctx) {

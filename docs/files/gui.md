@@ -341,7 +341,7 @@ The editor's Dear ImGui panels: toolset launcher, tool options, right dock, over
 - `ImGuiMaskBuilderModal.java` — Renders the visual mask builder modal for composing grouped brush or global mask recipes.
 - `ImGuiMaterialStudios.java` — Renders the Scatter Studio and Multi-Gradient Builder material studio windows.
 - `ImGuiMcChatView.java` — Renders Minecraft chat transcripts with player skin-head avatars, matching AI badge avatars, and the whisper/group room lobby.
-- `ImGuiMonitoringPanel.java` — Renders the Right Dock Monitoring panel displaying server TPS and active edit job progress with pause/resume controls.
+- `ImGuiMonitoringPanel.java` — Renders the Right Dock Monitoring panel displaying server TPS and active edit job progress with pause/resume and cancel controls.
 - `ImGuiNbtEditorPanel.java` — Renders the Entity NBT and Block Entity (sign lines + pretty-printed SNBT) editor windows.
 - `ImGuiNumberInputs.java` — Provides directly typeable integer, float, 3-axis vector boxes, and labeled stepper sliders with limit clamping.
 - `ImGuiOnboardingModal.java` — Renders the first-run control-scheme onboarding card and confirmation decision modal.

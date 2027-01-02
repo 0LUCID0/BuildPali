@@ -3,7 +3,7 @@
 Parts:
 - Server: one of our own folder and world, started from the built core jar
 - Player: the benchmark's bot plus raw BuildPali packets
-- permissions, packets, other_version, two_players, same_block, same_block_restart, rollback, restart, broken_step, half_saved, kill: the checks, each printing PASS or FAIL with what was seen
+- permissions, packets, other_version, two_players, same_block, same_block_restart, rollback, cancel, restart, broken_step, half_saved, kill: the checks, each printing PASS or FAIL with what was seen
 """
 import argparse
 import glob
@@ -16,6 +16,7 @@ import struct
 import subprocess
 import sys
 import time
+from datetime import datetime
 import uuid
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bench"))
@@ -79,6 +80,16 @@ class Server:
     def text(self):
         with open(os.path.join(self.folder, f"console-{self.runs}.log"), encoding="utf-8", errors="replace") as f:
             return f.read()
+
+    def longest_pause(self, since):
+        """The longest garbage collection pause after the time {since}, in ms: what of a wait is not the edit's doing."""
+        longest = 0
+        with open(os.path.join(self.folder, "gc.log"), encoding="utf-8", errors="replace") as f:
+            for line in f:
+                at, took = re.match(r"\[(\S+?)([+-]\d{4})\]", line), re.search(r"Pause .* ([\d.]+)ms$", line.rstrip())
+                if at and took and datetime.fromisoformat(at[1]).timestamp() >= since:
+                    longest = max(longest, float(took[1]))
+        return longest
 
     def has(self, pos, block, world="overworld"):
         return "passed" in self.rc.cmd(f"execute in {world} if block {pos[0]} {pos[1]} {pos[2]} {block}").lower()
@@ -316,6 +327,147 @@ def rollback(s):
     b.bp("history undo")
     check("rollback.is_undone_like_any_edit", s.wait(30, lambda: s.has(lo, "air") and s.has(hi, "air")) and s.has((6, 104, 90), "diamond_block"),
           str(texts(b)[-2:]))
+
+
+def progress(lines):
+    """Percent done of every progress line among {lines}."""
+    return [int(m[1]) for m in (re.search(r"(\d+)%", t) for t in lines) if m]
+
+
+def cancel(s):
+    """An edit cancelled at its start, half-way and near its end is taken back whole, whichever way it was made (CMD-SYS-JOB-03)."""
+    a, b = s.player("Alice", op=True), s.player("Bob", op=True)
+    lo, hi = (0, 100, 0), (127, 299, 127)   # 3M cells
+    spots = [(x, y, z) for x in (0, 37, 64, 90, 127) for y in (100, 150, 200, 250, 299) for z in (0, 50, 127)]
+    changed = lambda what: [c for c in spots if not s.has(c, what)]
+    mark = (5, 99, 5)
+    edit(s, a, mark, mark, "gold_block")   # what an undo must find after each cancel
+    time.sleep(1)
+
+    def run(name, line, before, at=None, after=None, told=None, end="cancel"):
+        """Ends the edit {line} once {at} percent of it is shown as done, or {after} seconds on, or {told} is said, and looks at what is left."""
+        select(a, lo, hi)
+        seen = len(texts(a))
+        since = lambda: texts(a)[seen:]
+        a.bp(line)
+        if after is not None:
+            time.sleep(after)
+        elif told is not None:
+            s.wait(40, lambda: any(told in t for t in since()))
+        else:
+            s.wait(40, lambda: max(progress(since()), default=0) >= at)
+        a.bp("system job " + end)
+        said = lambda: [t for t in since() if re.search(r"[\d,]+ blocks (taken back|placed so far stay)", t)]
+        longest, asked, until = 0, time.time(), time.time() + 40
+        while time.time() < until and not said():
+            t = time.perf_counter()
+            s.has(lo, "air")
+            longest = max(longest, time.perf_counter() - t)
+            time.sleep(0.05)
+        time.sleep(1.5)
+        left = changed(before)
+        if end == "cancel":
+            taken = re.search(r"([\d,]+) blocks taken back", " ".join(said()))
+            shown = f"{said()[-1:] or since()[-3:]}"
+            check(f"cancel.{name}_leaves_nothing", not left, f"{len(left)} of {len(spots)} changed {shown}")
+            check(f"cancel.{name}_tells_how_many", bool(taken) and int(taken[1].replace(",", "")) > 0, shown)
+            # a collection stops everything whatever runs, so it is told apart: the rest is the edit's own
+            own, pause = longest * 1000, s.longest_pause(asked)
+            check(f"cancel.{name}_does_not_stand_the_server_still", own - pause < 300,
+                  f"longest answer {own:.0f} ms, longest garbage collection {pause:.0f} ms")
+        return left, said()
+
+
+    def fast(on):
+        """Off: block by block, seconds for such an edit, so that a cancel can come at any point of it."""
+        a.bp("system configuration fast " + ("on" if on else "off"))
+        a.bp("system configuration tickTimeBudgetMs " + ("40" if on else "5"))
+
+    kinds = ("stone", "dirt", "oak_planks")
+    mixed = "edit set weight(40,stone),weight(30,dirt),weight(30,oak_planks)"
+    mixture = lambda: [next((k for k in kinds if s.has(c, k)), None) for c in spots]
+
+    def undo():
+        """Undoes the last edit, whatever was selected since."""
+        a.bp("history undo block")
+
+    run("whole_sections", mixed, "air", at=1)
+    fast(False)
+    select(a, lo, hi)
+    for _ in range(2):   # the first is slower: the server has not compiled that code yet
+        seen, began = len(texts(a)), time.time()
+        a.bp(mixed)
+        s.wait(60, lambda: "blocks in" in " ".join(texts(a)[seen:]))
+        takes = time.time() - began
+        undo()
+        s.wait(60, lambda: not changed("air"))
+        time.sleep(1)
+    print(f"     the edit takes {takes:.1f} s by itself")
+    for at in (2, 50, 90):
+        run(f"set_at_{at}", mixed, "air", after=takes * at / 100)
+    undo()
+    check("cancel.leaves_no_step", s.wait(20, lambda: s.has(mark, "air")), str(texts(a)[-2:]))
+
+    left, said = run("stop", mixed, "air", after=takes / 2, end="stop")
+    check("cancel.a_stop_keeps_what_is_placed", 0 < len(left) < len(spots) and bool(said), f"{len(left)} of {len(spots)} {said}")
+    undo()
+    check("cancel.a_stop_is_one_step", s.wait(40, lambda: not changed("air")), str(texts(a)[-2:]))
+
+    # what another player asks for there during the edit comes after the cancel, and stays
+    select(a, lo, hi)
+    seen = len(texts(a))
+    a.bp(mixed)
+    s.wait(5, lambda: any("started" in t for t in texts(a)[seen:]))   # two players' commands may arrive the other way round
+    b.bp("selection pos1 64 200 50")
+    b.bp("selection pos2 64 200 50")
+    b.bp("edit set diamond_block")
+    time.sleep(takes / 2)
+    a.bp("system job cancel")
+    there = s.wait(40, lambda: s.has((64, 200, 50), "diamond_block"))
+    time.sleep(1)
+    check("cancel.leaves_what_another_player_set", there and changed("air") == [(64, 200, 50)], f"{changed('air')[:3]} {texts(a)[-2:]}")
+    b.bp("history undo")
+    s.wait(10, lambda: s.has((64, 200, 50), "air"))
+
+    fast(True)
+    done = edit(s, a, lo, hi, "stone")
+    time.sleep(3)
+    fast(False)
+    run("rollback", "history rollback Alice 600", "stone", at=30)
+    # "Result" is said once the terrain is made, which the server waits for, and before any of it is placed
+    run("regeneration", "edit regenerate", "stone", told="Result")
+
+    fast(True)
+    select(a, lo, hi)
+    a.bp(mixed)
+    done &= s.wait(60, lambda: "blocks in" in " ".join(texts(a)[-4:]) and None not in mixture())
+    a.bp("clipboard copy")
+    time.sleep(4)
+    done &= edit(s, a, lo, hi, "air")
+    time.sleep(3)
+    fast(False)
+    run("paste", "clipboard paste", "air", after=1.5)
+
+    fast(True)   # three million mixed blocks one by one take over a minute
+    select(a, lo, hi)
+    seen = len(texts(a))
+    a.bp("edit set gold_block")
+    a.bp("system job cancel")   # the edit has hardly begun
+    s.wait(20, lambda: any("taken back" in t for t in texts(a)[seen:]))
+    time.sleep(1.5)
+    check("cancel.at_once_leaves_nothing", any("taken back" in t for t in texts(a)[seen:]) and not any(s.has(c, "gold_block") for c in spots),
+          str([t for t in texts(a)[seen:] if "%" not in t]))
+
+    seen = len(texts(a))
+    undo()   # of the air
+    a.bp("system job cancel")
+    done &= s.wait(40, lambda: None not in mixture())
+    check("cancel.an_undo_says_it_runs_to_its_end", done and any("runs to its end" in t for t in texts(a)[seen:]),
+          str([t for t in texts(a)[seen:] if "%" not in t]))
+    fast(True)
+    a.close()
+    b.close()
+    time.sleep(1)
 
 
 def same_block_restart(s):
@@ -597,7 +749,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--work-dir", default=os.path.join(os.path.expanduser("~"), "dev-out", "bp-server-safety"))
     p.add_argument("--ready-server", default=os.path.join(os.path.expanduser("~"), "dev-out", "bp-bench-ab", "fabric"))
-    p.add_argument("--only", default="permissions,packets,other_version,two_players,same_block,same_block_restart,rollback,restart,broken_step,half_saved,kill")
+    p.add_argument("--only", default="permissions,packets,other_version,two_players,same_block,same_block_restart,rollback,cancel,restart,broken_step,half_saved,kill")
     p.add_argument("--accept-eula", action="store_true")
     args = p.parse_args()
     if not args.accept_eula:

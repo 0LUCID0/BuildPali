@@ -542,7 +542,10 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-SYS-JOB-01 | `system job status`/`list`는 내 작업 대기열과 활성 작업을 보여 준다 | `cmd.refusals_and_sys_answers` | `JobControlCommands`, `PlayerJobControlManager` |
-| CMD-SYS-JOB-02 | `pause`/`resume`/`stop`/`cancel [id/all]`: stop은 바뀐 블록을 남기고 cancel은 되돌린다. 없는 id에는 그렇다고 답한다 | `jobs.monitor_live`, `cmd.refusals_and_sys_answers` | `PlayerJobControlManager`, `JobControlCommands` |
+| CMD-SYS-JOB-02 | `pause`/`resume`/`stop`/`cancel [id/all]`는 내 작업을 멈추거나 끝낸다. `stop`은 지금까지 놓은 블록을 남기고 그 수를 알리며, 남은 것은 되돌리기 한 단계다. 없는 id에는 그렇다고 답한다 | `EndedEditTest`, `jobs.monitor_live`, `cmd.refusals_and_sys_answers` | `PlayerJobControlManager`, `PlayerWorkQueue`, `JobControlCommands` |
+| CMD-SYS-JOB-03 | 작업을 취소하면 막 시작했든, 계산 중이든, 놓는 중이든 더 쓰지 않고, 놓은 칸을 모두 되돌린 뒤 몇 칸이었는지 알린다. 되돌리기 단계는 남지 않는다. 명령, 붙여넣기, 도구, 롤백, 재생성, 편집기의 작업 모니터가 모두 같다. 되돌리는 동안 서버는 멈추지 않고, 같은 곳의 다음 편집은 그 뒤에 쓰므로 남는다 | `EndedEditTest`, `CancelBeforeItBeganTest`, `jobs.cancel_takes_back`, 수동 | `HistoryAwareBatchQueue`, `PlayerWorkQueue`, `SessionEditRunner`, `EditJob` |
+| CMD-SYS-JOB-04 | 반복 줄이나 엔티티가 든 붙여넣기처럼 작업 여럿이 편집 하나인 것을 취소하면 앞서 끝난 작업이 바꾼 것도 되돌리고, 그사이 다른 사람이 바꾼 칸은 남긴다 | `EndedEditTest`, `jobs.cancel_takes_back` | `PlayerWorkQueue`, `HistoryServiceImpl` |
+| CMD-SYS-JOB-05 | 되돌리기와 다시 실행은 중간에 취소하거나 중지할 수 없다. 그렇다고 알리고 끝까지 간다 | `CancelBeforeItBeganTest`, `jobs.cancel_takes_back` | `PlayerWorkQueue`, `ShapeCommandExecutor` |
 
 #### 성능
 

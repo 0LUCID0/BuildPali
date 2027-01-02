@@ -166,10 +166,9 @@ public final class BrushApplyExecutor {
                         BuildPaliCoreFabricMod.getLocalizedString(e.getKey(), e.getArgs())), true);
                     return null;
                 } catch (ExpressionBudget.TimeoutException e) {
-                    session.cancel();
                     player.sendMessage(BuildPaliCoreFabricMod.msg(
                         "msg.util.timeout.stopped", "ms", String.valueOf(e.millis)), true);
-                    return null;
+                    return session.cancel();
                 } finally {
                     ExpressionBudget.end();
                 }
