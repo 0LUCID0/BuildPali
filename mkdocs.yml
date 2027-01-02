@@ -63,6 +63,7 @@ extra_javascript:
 hooks:
   - tools/docs/repo_links.py
   - tools/docs/lazy_images.py
+  - tools/docs/table_pipes.py
   - tools/docs/command_search.py
 
 plugins:

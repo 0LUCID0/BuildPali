@@ -28,6 +28,7 @@ import org.gradle.api.GradleException
  *  29. Messages to a client sent past ModClients, which asks whether the client takes them
  *  30. Text.translatable of our own keys on the server: a client without the mod shows the key
  *  31. Harness cases and HarnessRegistry.RUN_ORDER: each listed once, none missing, none nobody defines (also before a harness run starts)
+ *  32. Markdown tables without a blank line before them: the site shows them as text
  * Judgement calls (do the docs describe what the code does, are the expected values right) stay in docs/AUDITS.md.
  */
 
@@ -1179,6 +1180,17 @@ tasks.register("staticAudit") {
 
         // 31. the harness order list matches the cases
         problems += harnessOrderProblems(root)
+
+        // 32. a table right under a line of text is not a table on the site
+        fileTree(File(root, "docs")) { include("**/*.md"); exclude("files/**") }.forEach { f ->
+            val lines = f.readLines()
+            var fenced = false
+            lines.forEachIndexed { i, line ->
+                if (line.trimStart().startsWith("```")) fenced = !fenced
+                if (!fenced && i > 1 && line.contains("|") && Regex("""\s*\|?[\s:|-]*-{3}[\s:|-]*""").matches(line) && lines[i - 1].trimStart().startsWith("|")
+                    && lines[i - 2].isNotBlank()) problems += "${f.relativeTo(root).path.replace('\\', '/')}:$i: a table needs a blank line before it"
+            }
+        }
 
         if (problems.isNotEmpty()) {
             problems.sorted().forEach { logger.error(it) }
