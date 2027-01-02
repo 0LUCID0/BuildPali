@@ -1,5 +1,12 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools;
 
+import java.util.HashSet;
+import java.util.Set;
+import net.minecraft.util.math.Direction;
+import net.minecraft.block.Block;
+import net.minecraft.block.StairsBlock;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.SliceTurn;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.SymmetryState;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostBlockRenderer;
@@ -28,13 +35,22 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
  */
 public final class SymmetryCases {
 
-    /** Name, slices, brush or shape, block, and what the named property is to the east, south, west, north of the middle. */
+    /**
+     * Name, slices, brush or shape, distance from the middle, block, and what the named property is in the slices: the first
+     * east of the middle, the next ones clockwise.
+     */
     private static final Object[][] TURNS = {
-        {"stairs4", 4, false, "oak_stairs[facing=east,half=top]", "facing", "east", "south", "west", "north"},
-        {"stairs8", 8, false, "oak_stairs[facing=east]", "facing", "east", "south", "west", "north"},
-        {"stairs_brush", 8, true, "oak_stairs[facing=east]", "facing", "east", "south", "west", "north"},
-        {"log8", 8, false, "oak_log[axis=x]", "axis", "x", "z", "x", "z"},
-        {"door8", 8, true, "oak_door[half=upper,facing=north]", "facing", "north", "east", "south", "west"},
+        {"stairs4", 4, false, 4, "oak_stairs[facing=east,half=top]", "facing", "east south west north"},
+        {"stairs8", 8, true, 4, "oak_stairs[facing=east]", "facing", "east east south south west west north north"},
+        {"corner8", 8, true, 4, "oak_stairs[facing=east]", "shape", "straight outer_right straight outer_right straight outer_right straight outer_right"},
+        {"corner_back8", 8, true, 4, "oak_stairs[facing=east,shape=outer_right]", "facing", "east south south west west north north east"},
+        {"stairs5", 5, true, 4, "oak_stairs[facing=east]", "facing", "east east east east east"},
+        {"ring_out_brush", 8, true, 1, "oak_stairs[facing=east]", "shape", "straight inner_right straight inner_right straight inner_right straight inner_right"},
+        {"ring_in_brush", 8, true, 1, "oak_stairs[facing=west]", "shape", "straight outer_right straight outer_right straight outer_right straight outer_right"},
+        {"sign8", 8, true, 4, "oak_sign[rotation=3]", "rotation", "3 5 7 9 11 13 15 1"},
+        {"sign5", 5, true, 4, "oak_sign[rotation=0]", "rotation", "0 3 6 10 13"},
+        {"log8", 8, false, 4, "oak_log[axis=x]", "axis", "x x z z x x z z"},
+        {"door8", 8, true, 4, "oak_door[half=upper,facing=north]", "facing", "north north east east south south west west"},
     };
 
     private static final Map<BlockPos, BlockState> shown = new HashMap<>();
@@ -48,6 +64,7 @@ public final class SymmetryCases {
             cases.add(new Case("tool.symmetry_turns_" + one[0], 476, () -> { }, () -> place(one), () -> compare(one), 1));
         }
         cases.add(panel());
+        cases.add(rings());
     }
 
     private static BlockPos middle() {
@@ -74,8 +91,8 @@ public final class SymmetryCases {
 
     private static void place(Object[] one) {
         EditorState st = EditorState.get();
-        BlockPos o = middle(), at = o.add(4, 0, 0);
-        String block = (String) one[3], toolWas = st.activeTool, typeWas = st.shapePreviewType, materialWas = st.shapePreviewMaterial;
+        BlockPos o = middle(), at = o.add((int) one[3], 0, 0);
+        String block = (String) one[4], toolWas = st.activeTool, typeWas = st.shapePreviewType, materialWas = st.shapePreviewMaterial;
         String brushTypeWas = st.brushType, brushBlockWas = st.brushBlock;
         int radiusWas = st.shapePreviewRadius, brushRadiusWas = st.brushRadius;
         boolean brush = (boolean) one[2], shapeWas = st.shapePreviewActive;
@@ -88,11 +105,7 @@ public final class SymmetryCases {
         st.shapePreviewRadius = 1;
         GhostPreviewRenderer.invalidateCache();
         shown.clear();
-        for (SymmetryState.Center copy : GhostPreviewRenderer.copies(at)) {   // what the ghost draws, by the parts that draw it
-            for (long c : GhostPreviewRenderer.cells()) {
-                shown.put(BlockPos.fromLong(c).add(copy.pos().getX(), copy.pos().getY(), copy.pos().getZ()), GhostBlockRenderer.shapeState(st, copy));
-            }
-        }
+        shown.putAll(GhostBlockRenderer.shown(st, GhostPreviewRenderer.copies(at)));   // what the ghost draws
         if (brush) {
             GuiEditorPackets.configureBrush("sphere", block, 0, 1, "");
             GuiEditorPackets.strokeBegin();
@@ -123,21 +136,22 @@ public final class SymmetryCases {
                 if (!is.isAir()) placed++;
                 if (!is.equals(ghost) && wrong.length() < 400) wrong.append(" shown ").append(ghost).append(" but is ").append(is).append(';');
             }
-            int[][] sides = {{4, 0}, {0, 4}, {-4, 0}, {0, -4}};
-            for (int i = 0; i < 4; i++) value(sv.getOverworld().getBlockState(o.add(sides[i][0], 0, sides[i][1])), one, 5 + i, wrong);
-            // between the quarter turns a block keeps the state it was given
-            for (int[] d : (int) one[1] == 8 ? new int[][]{{3, 3}, {-3, 3}, {-3, -3}, {3, -3}} : new int[0][]) {
-                value(sv.getOverworld().getBlockState(o.add(d[0], 0, d[1])), one, 5, wrong);
+            String[] want = ((String) one[6]).split(" ");
+            for (int i = 0; i < want.length; i++) {
+                double angle = 2 * Math.PI * i / want.length;
+                int r1 = (int) one[3];
+                BlockState is = sv.getOverworld().getBlockState(o.add((int) Math.round(r1 * Math.cos(angle)), 0, (int) Math.round(r1 * Math.sin(angle))));
+                value(is, (String) one[5], want[i], wrong);
             }
-            return wrong.isEmpty() && placed == shown.size() ? "PASS " + placed + " blocks of " + one[3] + " in " + one[1] + " slices, as the ghost showed them"
+            return wrong.isEmpty() && placed == shown.size() ? "PASS " + placed + " blocks of " + one[4] + " in " + one[1] + " slices, as the ghost showed them"
                 : "FAIL " + placed + " blocks, " + shown.size() + " shown:" + wrong;
         }, "FAIL no server");
     }
 
-    private static void value(BlockState is, Object[] one, int want, StringBuilder wrong) {
-        Property<?> property = is.getBlock().getStateManager().getProperty((String) one[4]);
+    private static void value(BlockState is, String name, String want, StringBuilder wrong) {
+        Property<?> property = is.getBlock().getStateManager().getProperty(name);
         String value = property == null ? "none" : is.get(property).toString();
-        if (!value.equals(one[want])) wrong.append(' ').append(one[4]).append(" is ").append(value).append(", not ").append(one[want]).append(';');
+        if (!value.equals(want)) wrong.append(' ').append(name).append(" is ").append(value).append(", not ").append(want).append(';');
     }
 
     private static String slices() {
@@ -206,4 +220,101 @@ public final class SymmetryCases {
             () -> problems.isEmpty() ? "PASS five clicks on + gave the server six slices about the middle of the selection, one slice turned it off"
                 : "FAIL " + problems, 0);
     }
+
+    /** Stairs of one ring as the brush leaves them, then after the game's update of every block beside them. */
+    private static String updated(int radius, int arc, String facing) {
+        return onServer(sv -> {
+            var world = sv.getOverworld();
+            BlockPos o = middle();
+            Map<BlockPos, BlockState> ring = new HashMap<>();
+            Set<BlockPos> made = new HashSet<>();
+            BlockState stairs = Blocks.OAK_STAIRS.getDefaultState().with(StairsBlock.FACING,
+                Direction.byName(facing));
+            for (int i = -arc; i <= arc; i++) {   // the line of stairs a person draws in the slice to the east
+                for (SymmetryState.Center c : SymmetryState.centers(new SymmetryState.Mirror(false, false, false, 8, BlockPos3i.of(0, 0, 0)),
+                    BlockPos3i.of(radius, 0, i))) {
+                    BlockPos p = o.add(c.pos().getX(), 0, c.pos().getZ());
+                    BlockState s = c.turn().turn(stairs);
+                    ring.put(p, s);
+                    if (c.turn().diagonal()) made.add(p);
+                    else made.remove(p);
+                }
+            }
+            BlockState air = Blocks.AIR.getDefaultState();
+            Map<BlockPos, BlockState> placed = new HashMap<>(ring);
+            for (BlockPos p : made) placed.put(p, SliceTurn.beside(ring.get(p), p, q -> ring.getOrDefault(q, air)));
+            placed.forEach((p, s) -> world.setBlockState(p, s, Block.NOTIFY_LISTENERS | Block.FORCE_STATE));
+            int changed = 0, straightened = 0;
+            for (BlockPos p : placed.keySet()) {
+                BlockState now = world.getBlockState(p);
+                for (var side : Direction.values()) {
+                    now = now.getStateForNeighborUpdate(side, world.getBlockState(p.offset(side)), world, p, p.offset(side));
+                }
+                if (now.equals(placed.get(p))) continue;
+                changed++;
+                if (made.contains(p) && now.get(StairsBlock.SHAPE).asString().equals("straight")) straightened++;
+            }
+            placed.keySet().forEach(p -> world.setBlockState(p, air, Block.NOTIFY_LISTENERS | Block.FORCE_STATE));
+            return " r" + radius + (arc > 0 ? " line of " + (2 * arc + 1) : "") + " " + (facing.equals("east") ? "out" : "in") + ": "
+                + placed.size() + " stairs, " + made.size() + " corners, " + straightened + " go straight, " + (changed - straightened) + " others change;";
+        }, " no server;");
+    }
+
+    private static final int[] SIDE = {-3, 3};
+
+    /**
+     * Rings of eight stairs for a person to look at, high side out on the left and in on the right: as the slices make them, and
+     * below as eight stairs with the corners left straight. And how many corners the game takes back at a neighbour's update.
+     */
+    private static Case rings() {
+        return new Case("tool.symmetry_rings", 476,
+            () -> { },
+            () -> {
+                MouseCases.begin();
+                problems.clear();
+                StringBuilder counts = new StringBuilder();
+                for (String facing : new String[]{"east", "west"}) {
+                    for (int[] ra : new int[][]{{1, 0}, {2, 0}, {3, 0}, {4, 0}, {2, 1}, {3, 1}, {4, 1}, {4, 2}, {5, 2}}) counts.append(updated(ra[0], ra[1], facing));
+                }
+                ringCounts = counts.toString();
+                MouseCases.step(4, () -> onServer(sv -> {
+                    for (boolean turned : new boolean[]{true, false}) {
+                        for (int side = 0; side < 2; side++) {
+                            BlockPos o = middle().add(SIDE[side], 0, turned ? -3 : 3);
+                            BlockState stairs = Blocks.OAK_STAIRS.getDefaultState().with(StairsBlock.FACING,
+                                side == 0 ? Direction.EAST : Direction.WEST);
+                            Map<BlockPos, BlockState> ring = new HashMap<>();
+                            for (int i = 0; i < 8; i++) {
+                                var turn = SliceTurn.of(i, 8);
+                                BlockPos p = o.add((int) Math.round(Math.cos(i * Math.PI / 4)), 0, (int) Math.round(Math.sin(i * Math.PI / 4)));
+                                ring.put(p, turned || !turn.diagonal() ? turn.turn(stairs) : stairs);
+                            }
+                            if (turned) {
+                                Map<BlockPos, BlockState> before = new HashMap<>(ring);
+                                ring.replaceAll((p, s) -> SliceTurn.isCorner(s)
+                                    ? SliceTurn.beside(s, p, q -> before.getOrDefault(q, Blocks.AIR.getDefaultState())) : s);
+                            }
+                            ring.forEach((p, s) -> sv.getOverworld().setBlockState(p, s, Block.NOTIFY_LISTENERS | Block.FORCE_STATE));
+                        }
+                    }
+                    BlockPos o = middle();
+                    sv.getPlayerManager().getPlayer(MC.player.getUuid()).networkHandler.requestTeleport(o.getX() + 0.5, o.getY() + 6, o.getZ() + 9.5, 180f, 45f);
+                    return null;
+                }, null));
+                MouseCases.step(30, () -> screenshot("editor-test-slices-rings.png"));
+                MouseCases.step(10, () -> onServer(sv -> {
+                    BlockPos r = regionMin(476);
+                    for (BlockPos p : BlockPos.iterate(r, r.add(REGION - 1, REGION - 1, REGION - 1))) {
+                        if (sv.getOverworld().getBlockState(p).isOf(Blocks.OAK_STAIRS)) sv.getOverworld().setBlockState(p, Blocks.AIR.getDefaultState());
+                    }
+                    return null;
+                }, null));
+            },
+            () -> { },
+            MouseCases::run,
+            () -> ringCounts.contains("r1 out: 8 stairs, 4 corners, 0 go straight, 0 others change;")
+                && ringCounts.contains("r1 in: 8 stairs, 4 corners, 0 go straight, 0 others change;") ? "PASS" + ringCounts : "FAIL" + ringCounts, 0);
+    }
+
+    private static String ringCounts = "";
 }

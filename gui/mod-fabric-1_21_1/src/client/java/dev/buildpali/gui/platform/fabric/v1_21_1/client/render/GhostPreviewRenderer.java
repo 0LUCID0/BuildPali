@@ -66,6 +66,17 @@ public final class GhostPreviewRenderer {
         return copy.flippedY() && !isSphereBrush(f) ? flipped : surface;
     }
 
+    /** Every cell of the shape as it is at {@code copy}, relative to its centre. */
+    static List<BlockPos> all(SymmetryState.Center copy) {
+        EditorState f = EditorState.get();
+        refresh(f);
+        LongOpenHashSet cells = !copy.flippedY() || isSphereBrush(f) ? full
+            : shape(shapeType(f), f.shapePreviewRadius, (int) Math.round(f.shapePreviewHeight), true);
+        List<BlockPos> out = new ArrayList<>(cells.size());
+        for (long c : cells) out.add(BlockPos.fromLong(c));
+        return out;
+    }
+
     /** {@code center} and where the symmetry that is on repeats it: the server repeats the click by the same rule. */
     public static List<SymmetryState.Center> copies(BlockPos center) {
         EditorState f = EditorState.get();
@@ -97,9 +108,13 @@ public final class GhostPreviewRenderer {
         return isSphereBrush(f) ? hit.getBlockPos() : hit.getBlockPos().offset(hit.getSide());
     }
 
+    private static String shapeType(EditorState f) {
+        return f.shapePreviewType == null || f.shapePreviewType.isBlank() ? "sphere" : f.shapePreviewType;
+    }
+
     private static void refresh(EditorState f) {
         boolean brush = isSphereBrush(f);
-        String type = brush ? "sphere-brush" : (f.shapePreviewType == null || f.shapePreviewType.isBlank() ? "sphere" : f.shapePreviewType);
+        String type = brush ? "sphere-brush" : shapeType(f);
         int r = brush ? f.brushRadius : f.shapePreviewRadius;
         int h = (int) Math.round(f.shapePreviewHeight);
         String key = type + "|" + r + "|" + (brush ? 0 : h);

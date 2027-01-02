@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.world;
 
+import java.util.function.UnaryOperator;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform;
 import net.minecraft.block.BlockState;
@@ -68,12 +69,17 @@ public final class MinecraftStateTransformer implements ClipboardTransform.State
         return format(state.mirror(axis == ClipboardTransform.FlipAxis.X ? BlockMirror.FRONT_BACK : BlockMirror.LEFT_RIGHT));
     }
 
-    /** {@code block} turned about the vertical axis, with its data; as it is when it has no direction or isn't known. */
+    /** {@code block} turned about the vertical axis, with its data. */
     public Block rotate(Block block, ClipboardTransform.Rotation rotation) {
+        return change(block, state -> state.rotate(toMinecraft(rotation)));
+    }
+
+    /** {@code block} with its state changed by {@code change} and its data kept; as it is when it isn't known or nothing changes. */
+    public static Block change(Block block, UnaryOperator<BlockState> change) {
         Identifier id = Identifier.tryParse(block.getId());
-        if (rotation == ClipboardTransform.Rotation.NONE || id == null || !Registries.BLOCK.containsId(id)) return block;
+        if (id == null || !Registries.BLOCK.containsId(id)) return block;
         BlockState was = FabricBlockStates.withProperties(Registries.BLOCK.get(id).getDefaultState(), block.getProperties());
-        BlockState now = was.rotate(toMinecraft(rotation));
+        BlockState now = change.apply(was);
         if (now == was) return block;
         Block out = block;
         for (Map.Entry<String, String> e : FabricBlockStates.propertiesOf(now).entrySet()) out = out.withProperty(e.getKey(), e.getValue());

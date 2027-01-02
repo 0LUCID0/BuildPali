@@ -1,11 +1,22 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
+import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
+import net.minecraft.util.math.Direction;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.block.StairsBlock;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import java.util.Set;
+import java.util.IdentityHashMap;
+import java.util.HashSet;
+import java.util.HashMap;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.SliceTurn;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.MinecraftStateTransformer;
-import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.Rotation;
 import dev.buildpali.api.world.Block;
 import java.util.WeakHashMap;
 import java.util.LinkedHashMap;
-import java.util.EnumMap;
 import java.util.Collections;
 import dev.buildpali.core.logic.edit.terrain.TerrainScatter;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.LastToolEdit;
@@ -193,16 +204,16 @@ public final class EditorBrushActionDispatcher {
             if (mask == null && "replace".equals(p.brushType())) mask = "notair()";
             brush.setMask(mask);
             mgr.bindBrush(player.getUuidAsString(), BrushCommandExecutor.GUI_BRUSH_ITEM, brush);
-            MADE_FROM.put(brush, new Turns(p, new EnumMap<>(Rotation.class)));
+            MADE_FROM.put(brush, new Turns(p, new HashMap<>()));
         }
     }
 
     static BrushTool makeBrush(ServerPlayerEntity player, EditorActionPayload p) {
-        return makeBrush(player, p, Rotation.NONE);
+        return makeBrush(player, p, SliceTurn.NONE);
     }
 
     /** The brush {@code p} asks for; the blocks its pattern names are turned by {@code turn}. */
-    private static BrushTool makeBrush(ServerPlayerEntity player, EditorActionPayload p, Rotation turn) {
+    private static BrushTool makeBrush(ServerPlayerEntity player, EditorActionPayload p, SliceTurn turn) {
         PatternParser.BlockResolver blocks = turned(turn);
         int r = Math.clamp(p.radius(), 0, EditLimits.of(player).maxBrushRadius());   // the server's brush limit (config)
         int amt = Math.clamp(p.amount(), 1, 32);
@@ -363,13 +374,14 @@ public final class EditorBrushActionDispatcher {
     }
 
     /** The blocks a pattern names, turned by {@code turn}. What a pattern reads from the world is left as it stands. */
-    private static PatternParser.BlockResolver turned(Rotation turn) {
-        return name -> MinecraftStateTransformer.INSTANCE.rotate(ShapeBlockResolver.resolveBlock(name), turn);
+    private static PatternParser.BlockResolver turned(SliceTurn turn) {
+        return name -> turn == SliceTurn.NONE ? ShapeBlockResolver.resolveBlock(name)
+            : MinecraftStateTransformer.change(ShapeBlockResolver.resolveBlock(name), turn::turn);
     }
 
     /** The one block of a brush that takes no pattern. */
-    private static Block named(String block, Rotation turn) {
-        if (turn == Rotation.NONE) return new FabricBlockImpl(block);
+    private static Block named(String block, SliceTurn turn) {
+        if (turn == SliceTurn.NONE) return new FabricBlockImpl(block);
         try {
             return turned(turn).resolve(block);
         } catch (IllegalArgumentException e) {
@@ -378,12 +390,12 @@ public final class EditorBrushActionDispatcher {
     }
 
     /** What a brush was made from, and the same brush with its blocks turned, for the slices of a symmetry. */
-    private record Turns(EditorActionPayload from, Map<Rotation, BrushTool> made) {}
+    private record Turns(EditorActionPayload from, Map<SliceTurn, BrushTool> made) {}
 
     private static final Map<BrushTool, Turns> MADE_FROM = Collections.synchronizedMap(new WeakHashMap<>());
 
-    private static BrushTool turned(ServerPlayerEntity player, BrushTool brush, Rotation turn) {
-        Turns turns = turn == Rotation.NONE ? null : MADE_FROM.get(brush);
+    private static BrushTool turned(ServerPlayerEntity player, BrushTool brush, SliceTurn turn) {
+        Turns turns = turn == SliceTurn.NONE ? null : MADE_FROM.get(brush);
         if (turns == null) return brush;
         BrushTool same = turns.made().computeIfAbsent(turn, t -> makeBrush(player, turns.from(), t));
         if (same == null) return brush;
@@ -398,9 +410,37 @@ public final class EditorBrushActionDispatcher {
         BrushTool brush = mgr.getPlayerBrush(playerId, BrushCommandExecutor.GUI_BRUSH_ITEM);
         if (brush == null) return;
         BlockPos c = p.center() != null ? p.center() : BlockPos.ORIGIN;
-        for (SymmetryState.Center at : SymmetryState.centers(player.getUuid(), BlockPos3i.of(c.getX(), c.getY(), c.getZ()))) {
-            BrushApplyExecutor.applyAt(player, turned(player, brush, at.turn()), at.pos(), p.mask());
+        List<SymmetryState.Center> centers = SymmetryState.centers(player.getUuid(), BlockPos3i.of(c.getX(), c.getY(), c.getZ()));
+        boolean anyDiagonal = centers.stream().anyMatch(at -> at.turn().diagonal());
+        Set<BlockPos> corners = EditorStrokeSession.corners(player), near = new HashSet<>();
+        for (SymmetryState.Center at : centers) {
+            BrushTool turned = turned(player, brush, at.turn());
+            boolean diagonal = turned != brush && at.turn().diagonal();
+            BrushApplyExecutor.applyAt(player, turned, at.pos(), p.mask(), !anyDiagonal ? null : (pos, block) -> {
+                BlockPos where = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
+                corners.remove(where);
+                BlockState state = FabricWorldAccess.stateOf(block, pos);
+                if (!(state.getBlock() instanceof StairsBlock)) return;
+                if (diagonal && SliceTurn.isCorner(state)) corners.add(where);
+                near.add(where);
+            });
         }
+        if (anyDiagonal) SessionEditRunner.click(() -> SessionEditRunner.apply(player, session -> settle(session, player.getServerWorld(), corners, near)));
+    }
+
+    /** Gives those of {@code corners} that are at or beside {@code near} the shape the stairs beside them call for, once all stairs are there. */
+    private static void settle(AsyncEditSession session, ServerWorld world, Set<BlockPos> corners, Set<BlockPos> near) {
+        for (BlockPos pos : corners) {
+            if (!near.contains(pos) && Direction.Type.HORIZONTAL.stream().noneMatch(side -> near.contains(pos.offset(side)))) continue;
+            BlockState is = world.getBlockState(pos);
+            if (!SliceTurn.isCorner(is)) continue;
+            BlockState now = SliceTurn.beside(is, pos, world::getBlockState);
+            if (now != is) session.setBlock(BlockPos3i.of(pos.getX(), pos.getY(), pos.getZ()), blockOf(now));
+        }
+    }
+
+    private static Block blockOf(BlockState state) {
+        return ShapeBlockResolver.resolveBlock(FabricBlockStates.toStateString(state));
     }
 
     static void applyShape(ServerPlayerEntity player, EditorActionPayload p) {
@@ -411,7 +451,7 @@ public final class EditorBrushActionDispatcher {
 
         // the same shapes the client's ghost previews (EditorShapes: one place for both)
         Map<Shape, Pattern> shapes = new LinkedHashMap<>();
-        Map<Rotation, Pattern> patterns = new EnumMap<>(Rotation.class);
+        Map<SliceTurn, Pattern> patterns = new HashMap<>();
         try {
             for (SymmetryState.Center at : SymmetryState.centers(player.getUuid(), pos)) {
                 shapes.put(EditorShapes.at(shapeType, Math.clamp(p.radius(), 1, EditLimits.of(player).maxShapeRadius()), p.amount(), at.pos(), at.flippedY()),
@@ -420,8 +460,41 @@ public final class EditorBrushActionDispatcher {
         } catch (IllegalArgumentException e) {
             return;
         }
+        Set<Pattern> diagonals = Collections.newSetFromMap(new IdentityHashMap<>());
+        patterns.forEach((turn, pattern) -> {
+            if (turn.diagonal()) diagonals.add(pattern);
+        });
+        boolean anyDiagonal = !diagonals.isEmpty() && block.contains("stairs");
         SessionEditRunner.click(() -> SessionEditRunner.apply(player, session -> {
-            shapes.forEach((shape, pattern) -> shape.generatePositions().forEach(sp -> session.setBlockWithPattern(sp, pattern)));
+            if (!anyDiagonal) {
+                shapes.forEach((shape, pattern) -> shape.generatePositions().forEach(sp -> session.setBlockWithPattern(sp, pattern)));
+                return;
+            }
+            // stairs of the slices between two quarter turns take their shape from the stairs beside them: those of this edit, or the world's
+            Map<BlockPos, BlockState> stairs = new HashMap<>();
+            Set<BlockPos> written = new HashSet<>(), corners = new HashSet<>();
+            shapes.forEach((shape, pattern) -> shape.generatePositions().forEach(sp -> {
+                Block b = session.patternBlock(sp, pattern);
+                if (b == null) {   // what is there stays, or the pattern needs every cell first
+                    session.setBlockWithPattern(sp, pattern);
+                    return;
+                }
+                session.setBlock(sp, b);
+                BlockPos where = new BlockPos(sp.getX(), sp.getY(), sp.getZ());
+                BlockState state = FabricWorldAccess.stateOf(b, sp);
+                written.add(where);
+                corners.remove(where);
+                stairs.remove(where);
+                if (!(state.getBlock() instanceof StairsBlock)) return;
+                stairs.put(where, state);
+                if (diagonals.contains(pattern) && SliceTurn.isCorner(state)) corners.add(where);
+            }));
+            ServerWorld world = player.getServerWorld();
+            for (BlockPos pos : corners) {
+                BlockState is = stairs.get(pos), now = SliceTurn.beside(is, pos, p2 -> written.contains(p2)
+                    ? stairs.getOrDefault(p2, Blocks.AIR.getDefaultState()) : world.getBlockState(p2));
+                if (now != is) session.setBlock(BlockPos3i.of(pos.getX(), pos.getY(), pos.getZ()), blockOf(now));
+            }
         }));
     }
 }

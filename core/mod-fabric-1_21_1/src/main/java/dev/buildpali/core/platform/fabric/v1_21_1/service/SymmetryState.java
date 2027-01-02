@@ -1,7 +1,8 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.world.SliceTurn;
+import java.util.Comparator;
 import dev.buildpali.api.world.BlockPos3i;
-import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.Rotation;
 import dev.buildpali.core.logic.edit.RevolveMath;
 
 import java.util.ArrayList;
@@ -31,10 +32,9 @@ public final class SymmetryState {
     }
 
     /**
-     * A placement centre, whether it is a mirror image across Y (upside down), and how blocks with a direction are turned
-     * there: only in a slice that is whole quarter turns away, as blocks have no directions in between.
+     * A placement centre, whether it is a mirror image across Y (upside down), and how blocks with a direction turn there.
      */
-    public record Center(BlockPos3i pos, boolean flippedY, Rotation turn) {}
+    public record Center(BlockPos3i pos, boolean flippedY, SliceTurn turn) {}
 
     /** The most slices: with three mirrors, one dab is repeated 512 times. */
     public static final int MAX_SLICES = 64;
@@ -80,7 +80,7 @@ public final class SymmetryState {
     /** {@code pos} and its mirror images (up to eight, each once in every slice), {@code pos} first. */
     public static List<Center> centers(Mirror m, BlockPos3i pos) {
         List<Center> out = new ArrayList<>();
-        out.add(new Center(pos, false, Rotation.NONE));
+        out.add(new Center(pos, false, SliceTurn.NONE));
         if (m == null || !m.any()) return out;
         BlockPos3i o = m.origin();
         if (m.x()) mirror(out, c -> new Center(BlockPos3i.of(2 * o.getX() - c.pos().getX(), c.pos().getY(), c.pos().getZ()), c.flippedY(), c.turn()));
@@ -90,15 +90,14 @@ public final class SymmetryState {
             // the centres go round; the shape placed at them is not turned itself, only blocks with a direction
             List<Center> images = new ArrayList<>(out);
             List<Double> angles = RevolveMath.copyAnglesRadians(m.rot());
-            // the whole quarter turns first: near the middle two slices can fall on one cell, and there the turned one counts
-            for (boolean quarters : new boolean[]{true, false}) {
-                for (int slice = 1; slice < m.rot(); slice++) {
-                    if (slice * 4 % m.rot() == 0 != quarters) continue;
-                    Rotation turn = quarters ? Rotation.fromDegrees(slice * 4 / m.rot() * 90) : Rotation.NONE;
-                    for (Center c : images) {
-                        BlockPos3i to = RevolveMath.rotateOffset(c.pos().getX() - o.getX(), 0, c.pos().getZ() - o.getZ(), angles.get(slice - 1));
-                        out.add(new Center(BlockPos3i.of(o.getX() + to.getX(), c.pos().getY(), o.getZ() + to.getZ()), c.flippedY(), turn));
-                    }
+            // the turns blocks follow best first: near the middle two slices can fall on one cell, and there the first counts
+            List<Integer> slices = new ArrayList<>();
+            for (int slice = 1; slice < m.rot(); slice++) slices.add(slice);
+            slices.sort(Comparator.comparingInt(slice -> slice * 4 % m.rot() == 0 ? 0 : slice * 8 % m.rot() == 0 ? 1 : 2));
+            for (int slice : slices) {
+                for (Center c : images) {
+                    BlockPos3i to = RevolveMath.rotateOffset(c.pos().getX() - o.getX(), 0, c.pos().getZ() - o.getZ(), angles.get(slice - 1));
+                    out.add(new Center(BlockPos3i.of(o.getX() + to.getX(), c.pos().getY(), o.getZ() + to.getZ()), c.flippedY(), SliceTurn.of(slice, m.rot())));
                 }
             }
         }

@@ -33,6 +33,7 @@
     "ChunkDataSenderAccessor",
     "ChunkHolderUpdatesAccessor",
     "ChunkTicketManagerInvoker",
+    "StairsBlockInvoker",
     "CommandNodeAccessor",
     "SkyLightProviderAccess",
     "LightStorageAccess",

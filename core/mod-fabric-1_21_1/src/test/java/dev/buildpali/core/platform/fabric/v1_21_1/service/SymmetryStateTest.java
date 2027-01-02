@@ -1,7 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
 import dev.buildpali.api.world.BlockPos3i;
-import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.Rotation;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.SliceTurn;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -65,13 +65,13 @@ class SymmetryStateTest {
 
     private static String turns(String axes, int dx, int dz) {
         SymmetryState.set(PLAYER, axes, MIDDLE);
-        return SymmetryState.centers(PLAYER, at(dx, dz)).stream().filter(c -> c.turn() != Rotation.NONE)
-            .map(c -> (c.pos().getX() - MIDDLE.getX()) + "," + (c.pos().getZ() - MIDDLE.getZ()) + " " + c.turn().getDegrees())
+        return SymmetryState.centers(PLAYER, at(dx, dz)).stream().filter(c -> c.turn().quarters() && c.turn() != SliceTurn.NONE)
+            .map(c -> (c.pos().getX() - MIDDLE.getX()) + "," + (c.pos().getZ() - MIDDLE.getZ()) + " " + c.turn().sixteenths() * 45 / 2)
             .collect(Collectors.joining("; "));
     }
 
     @Test
-    void blocksTurnOnlyInSlicesThatAreWholeQuarterTurnsAway() {
+    void quarterTurnsAreKnownForEverySliceCount() {
         String quarters = "0,10 90; -10,0 180; 0,-10 270";   // clockwise from above: east, south, west, north
         assertEquals(quarters, turns("r4", 10, 0));
         assertEquals(quarters, turns("r8", 10, 0));
@@ -80,6 +80,18 @@ class SymmetryStateTest {
         assertEquals("-10,0 180", turns("r6", 10, 0));
         assertEquals("", turns("r3", 10, 0));
         assertEquals("", turns("xz", 10, 7));
+    }
+
+    @Test
+    void eighthsAndSixteenthsOfACircle() {
+        for (int slice = 1; slice < 8; slice++) {
+            assertEquals(new SliceTurn(slice * 2, true), SliceTurn.of(slice, 8));
+            assertEquals(slice % 2 == 1, SliceTurn.of(slice, 8).diagonal());
+        }
+        assertEquals(new SliceTurn(3, false), SliceTurn.of(1, 5));   // 72 degrees: the nearest step is 67.5
+        assertEquals(new SliceTurn(1, false), SliceTurn.of(1, 16));
+        assertEquals(SliceTurn.NONE, SliceTurn.of(1, 64));
+        assertEquals(SliceTurn.NONE, SliceTurn.of(63, 64));
     }
 
     @Test

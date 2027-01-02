@@ -1,5 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
 
+import net.minecraft.block.enums.StairShape;
+import net.minecraft.block.StairsBlock;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.SliceTurn;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.MinecraftStateTransformer;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.SymmetryState;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -376,13 +379,53 @@ public final class GhostBlockRenderer {
         long cells = (long) GhostPreviewRenderer.surface().length * copies.size();
         if (cells > cellLimit) GhostStats.markSimplified((int) Math.min(Integer.MAX_VALUE, cells), cellLimit);
         while (SHAPE_COPIES.size() < copies.size()) SHAPE_COPIES.add(new ShapeCopy());
+        BlockState state = stateOf(shapeMaterial(f));
+        if (cells > cellLimit || state == null || !(state.getBlock() instanceof StairsBlock) || copies.stream().noneMatch(c -> c.turn().diagonal())) {
+            cornersKey = null;
+            corners = Map.of();
+        } else {
+            List<Object> key = List.of(copies, state, GhostPreviewRenderer.surface(), GhostSemanticOverlay.revision());
+            if (!key.equals(cornersKey)) {
+                cornersKey = key;
+                corners = new HashMap<>();
+                shown(f, copies).forEach((pos, s) -> {
+                    if (s.get(StairsBlock.SHAPE) != StairShape.STRAIGHT) corners.put(pos, s);
+                });
+            }
+        }
         for (int i = 0; i < copies.size(); i++) SHAPE_COPIES.get(i).render(matrices, cam, f, copies.get(i), cells > cellLimit);
     }
 
+    /** Corner stairs of the ghost by their place in the world: their shape depends on the stairs beside them. */
+    private static Map<BlockPos, BlockState> corners = Map.of();
+    private static Object cornersKey;
+
+    /** Every block the click would place at {@code copies}, by its place in the world, turned and shaped as the server does it. */
+    public static Map<BlockPos, BlockState> shown(EditorState f, List<SymmetryState.Center> copies) {
+        Map<BlockPos, BlockState> out = new HashMap<>();
+        Set<BlockPos> made = new HashSet<>();
+        for (SymmetryState.Center copy : copies) {
+            BlockState state = shapeState(f, copy);
+            if (state == null) return Map.of();
+            boolean corner = copy.turn().diagonal() && SliceTurn.isCorner(state);
+            for (BlockPos p : GhostPreviewRenderer.all(copy)) {
+                BlockPos at = p.add(copy.pos().getX(), copy.pos().getY(), copy.pos().getZ());
+                out.put(at, state);
+                if (corner) made.add(at);
+                else made.remove(at);
+            }
+        }
+        ClientWorld world = MinecraftClient.getInstance().world;
+        Map<BlockPos, BlockState> shaped = new HashMap<>();
+        for (BlockPos at : made) shaped.put(at, SliceTurn.beside(out.get(at), at, p -> out.containsKey(p) ? out.get(p) : world.getBlockState(p)));
+        out.putAll(shaped);
+        return out;
+    }
+
     /** What the shape's ghost puts in every cell of {@code copy}: its material turned as the server turns it, or null. */
-    public static BlockState shapeState(EditorState f, SymmetryState.Center copy) {
+    private static BlockState shapeState(EditorState f, SymmetryState.Center copy) {
         BlockState state = stateOf(shapeMaterial(f));
-        return state == null ? null : state.rotate(MinecraftStateTransformer.toMinecraft(copy.turn()));
+        return state == null ? null : copy.turn().turn(state);
     }
 
     private static String shapeMaterial(EditorState f) {
@@ -395,7 +438,7 @@ public final class GhostBlockRenderer {
         /** The blocks a shape in air takes away (red+X); keyed by its cells and centre. */
         private final GhostMesh removed = GhostMesh.blocks();
         private final GhostMesh overwrite = GhostMesh.outlines(), skippedCells = GhostMesh.outlines();
-        private Object[] blocksKey = new Object[4], removedKey = new Object[3], overwriteKey = new Object[3], skippedKey = new Object[3];
+        private Object[] blocksKey = new Object[5], removedKey = new Object[3], overwriteKey = new Object[3], skippedKey = new Object[3];
 
         void render(MatrixStack matrices, Vec3d cam, EditorState f, SymmetryState.Center copy, boolean simplified) {
             BlockPos center = new BlockPos(copy.pos().getX(), copy.pos().getY(), copy.pos().getZ());
@@ -412,10 +455,11 @@ public final class GhostBlockRenderer {
             }
             BlockState state = simplified ? null : shapeState(f, copy);
             if (state != null) {
-                if (blocksKey[0] != cells || !state.equals(blocksKey[1]) || !skipped.equals(blocksKey[2]) || !blocks.builtFor(blocksKey)) {
-                    blocksKey = new Object[]{cells, state, skipped, Long.valueOf(GhostSemanticOverlay.revision())};
+                Map<BlockPos, BlockState> shaped = copy.turn().diagonal() ? corners : Map.of();
+                if (blocksKey[0] != cells || !state.equals(blocksKey[1]) || !skipped.equals(blocksKey[2]) || blocksKey[4] != shaped || !blocks.builtFor(blocksKey)) {
+                    blocksKey = new Object[]{cells, state, skipped, Long.valueOf(GhostSemanticOverlay.revision()), shaped};
                     Map<BlockPos, BlockState> at = new HashMap<>(cells.length * 2);
-                    for (BlockPos p : cells) at.put(p, state);
+                    for (BlockPos p : cells) at.put(p, shaped.getOrDefault(p.add(center), state));
                     blocks.buildBlocks(blocksKey, at, skipped, PreviewPalette.A_BLOCK);
                 }
                 if (!blocks.isEmpty()) {
