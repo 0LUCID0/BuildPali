@@ -35,7 +35,13 @@ public final class LocalizationService {
      * for a client without the mod, which would show the key.
      */
     public static MutableText translated(String key, Object... args) {
-        return Text.translatableWithFallback(key, Language.getInstance().get(key, null), args);
+        Object[] sent = new Object[args.length];
+        for (int i = 0; i < args.length; i++) {
+            // the game sends these and refuses the whole message over anything else (a file's path)
+            sent[i] = args[i] instanceof Text || args[i] instanceof Number || args[i] instanceof Boolean
+                ? args[i] : String.valueOf(args[i]);
+        }
+        return Text.translatableWithFallback(key, Language.getInstance().get(key, null), sent);
     }
 
     // Lightweight message helper used by many command sites
