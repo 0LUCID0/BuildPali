@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ChunkHolder;
+import net.minecraft.server.world.ChunkTicketType;
 import net.minecraft.server.world.ServerLightingProvider;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
@@ -22,18 +23,33 @@ import net.minecraft.util.math.ChunkSectionPos;
 import net.minecraft.world.LightType;
 import net.minecraft.world.chunk.WorldChunk;
 import net.minecraft.world.chunk.light.LightingProvider;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.Consumer;
+import java.util.function.LongConsumer;
+import java.util.function.LongToIntFunction;
 
 /**
  * Batches sky checks at exposed faces and vertical run ends so Vanilla propagates changes beyond the edit.
+ *
+ * <p>Parts:
+ * <ul>
+ *   <li>collecting what an edit changed until its last tick, per world</li>
+ *   <li>the flush: what needs the whole edit at once (section states, outside faces, column ends)</li>
+ *   <li>feeding the checks to the light thread in {@link LightPortions}, holding the chunks until the last one</li>
+ *   <li>finishing the owed light before the server stops</li>
+ * </ul>
  */
 public final class VanillaBulkRelighter {
 
@@ -46,8 +62,13 @@ public final class VanillaBulkRelighter {
         boolean deferredNotRoof;
         long lastWriteTick;
         final AtomicInteger inFlight = new AtomicInteger();
-        final Map<Long, List<ChunkChecks>> deferred = new HashMap<>();
+        final Map<Long, List<Deferred>> deferred = new HashMap<>();
+        /** When the light engine last finished a portion, in {@link System#nanoTime()}. */
+        volatile long lastPortion;
     }
+
+    /** Checks held until the flush, and how many cells they are. */
+    private record Deferred(ChunkChecks checks, int cells) {}
 
     /**
      * A chunk's own block checks, run in the flush pass; {@code lightThread} says whether to feed the engines
@@ -66,7 +87,13 @@ public final class VanillaBulkRelighter {
         boolean keep(int x, int y, int z);
     }
 
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-light");
     private static final Map<ServerWorld, WorldState> STATES = new WeakHashMap<>();
+    /** Keeps the chunks of a relight in several portions loaded: a chunk that unloads is saved with the light it has. */
+    private static final ChunkTicketType<ChunkPos> RELIGHT_TICKET =
+        ChunkTicketType.create("buildpali_light_portions", Comparator.comparingLong(ChunkPos::toLong));
+    /** How long a stopping server waits for one portion before it gives up on the light. */
+    private static final long STOP_WAIT_NANOS = 60_000_000_000L;
 
     private VanillaBulkRelighter() {}
 
@@ -75,6 +102,7 @@ public final class VanillaBulkRelighter {
     /** Registers tick flush and server shutdown hooks. */
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(VanillaBulkRelighter::onEndServerTick);
+        ServerLifecycleEvents.SERVER_STOPPING.register(VanillaBulkRelighter::finishBeforeStop);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             if (lastServer == server) lastServer = null;
             clearAll();
@@ -163,12 +191,13 @@ public final class VanillaBulkRelighter {
 
     /**
      * Holds a chunk's per-cell checks until the next flush, so a roof's partial sections are checked after the shadow
-     * pre-zero instead of darkening whole columns cell by cell first.
+     * pre-zero instead of darkening whole columns cell by cell first. {@code cells}: how many cells it checks.
      */
-    public static synchronized void deferChecks(ServerWorld world, long chunkKey, boolean roofOnly, ChunkChecks checks) {
+    public static synchronized void deferChecks(ServerWorld world, long chunkKey, boolean roofOnly, int cells,
+                                                ChunkChecks checks) {
         WorldState state = STATES.computeIfAbsent(world, ignored -> new WorldState());
         if (!roofOnly) state.deferredNotRoof = true;
-        state.deferred.computeIfAbsent(chunkKey, ignored -> new ArrayList<>()).add(checks);
+        state.deferred.computeIfAbsent(chunkKey, ignored -> new ArrayList<>()).add(new Deferred(checks, cells));
         state.lastWriteTick = currentTick(world);
     }
 
@@ -181,6 +210,33 @@ public final class VanillaBulkRelighter {
         return state != null
             && (!state.opaqueZero.isEmpty() || !state.skyFifteen.isEmpty() || !state.deferred.isEmpty()
                 || state.inFlight.get() > 0);
+    }
+
+    /**
+     * Lights what is left before a stopping server saves its chunks: the game itself saves them with the light they have
+     * once its own queues look empty, as they do between two portions. Gives up when no portion ends for
+     * {@link #STOP_WAIT_NANOS} (the light engine has died). On the server thread.
+     */
+    private static void finishBeforeStop(MinecraftServer server) {
+        long start = System.nanoTime();
+        while (true) {
+            onEndServerTick(server);
+            long last = start;
+            boolean busy = false;
+            synchronized (VanillaBulkRelighter.class) {
+                for (WorldState state : STATES.values()) {
+                    if (state.inFlight.get() == 0) continue;
+                    busy = true;
+                    last = Math.max(last, state.lastPortion);
+                }
+            }
+            if (!busy) return;
+            if (System.nanoTime() - last > STOP_WAIT_NANOS) {
+                LOGGER.warn("The light engine no longer answers; the last large edit is saved with unfinished light");
+                return;
+            }
+            LockSupport.parkNanos(1_000_000L);
+        }
     }
 
     /** Clears all per-world Vanilla bulk-relight queues. */
@@ -292,7 +348,7 @@ public final class VanillaBulkRelighter {
             LongOpenHashSet roofSnap = null;
             LongOpenHashSet openSnap = null;
             boolean deferredNotRoof = false;
-            Map<Long, List<ChunkChecks>> deferredSnap = null;
+            Map<Long, List<Deferred>> deferredSnap = null;
             boolean tickInFlight = false;
             synchronized (VanillaBulkRelighter.class) {
                 state = STATES.get(world);
@@ -340,7 +396,7 @@ public final class VanillaBulkRelighter {
                               LongOpenHashSet roofSnap,
                               LongOpenHashSet openSnap,
                               boolean deferredNotRoof,
-                              Map<Long, List<ChunkChecks>> deferredSnap) {
+                              Map<Long, List<Deferred>> deferredSnap) {
         var cm = world.getChunkManager();
         LongOpenHashSet allHandled = new LongOpenHashSet(opaqueSnap.size() + skySnap.size());
 
@@ -418,12 +474,18 @@ public final class VanillaBulkRelighter {
         SkyShadowPrezero prezero = roofs ? SkyShadowPrezero.prepare(world, opaqueSnap, roofSnap) : null;
         SkyOpenFill open = roofs || skySnap.isEmpty() && openSnap.isEmpty() ? null
             : SkyOpenFill.prepare(world, skySnap, openSnap);
-        long barrierChunk = loaded.keySet().iterator().nextLong();
+        // Everything above and the two one-pass fills see the whole edit; only the checks are handed over in portions.
+        boolean oneCycle = LightPortions.fitInOne(loaded.size(), maxY + 1 - minY);
+        List<ChunkPos> held = oneCycle ? List.of() : hold(world, loaded.keySet());
         state.inFlight.incrementAndGet();
-        // All checks go in after every chunk is ready, so one light pass sees the pre-zeroed shadow and every roof
+        state.lastPortion = System.nanoTime();
+        AtomicBoolean ended = new AtomicBoolean();
+        Runnable done = () -> {
+            if (ended.compareAndSet(false, true)) finished(world, state, held);
+        };
+        // The checks go in after every chunk is ready, so the light passes see the pre-zeroed shadow and every roof
         // column together instead of decreases and increases undoing each other across separate passes.
         CompletableFuture.allOf(cycles.toArray(CompletableFuture[]::new)).whenComplete((ignored, err) -> {
-            boolean barrierScheduled = false;
             try {
                 var sky = serverLight.get(LightType.SKY);
                 boolean lightThread = err == null && !cycles.isEmpty() && Thread.currentThread() != caller;
@@ -447,48 +509,96 @@ public final class VanillaBulkRelighter {
                         if (surface == Integer.MIN_VALUE || p.getY() < surface) check.accept(p);
                     };
                 }
-                for (Long2ObjectMap.Entry<BoundaryChunk> entry : loaded.long2ObjectEntrySet()) {
-                    if (entry.getValue() == null) continue;
-                    entry.getValue().forEachCell(entry.getLongKey(), minY, maxY, boundaryCheck);
-                }
                 // Only new roofs: a zone cell is zeroed with its edge seeded, so its own check changes nothing.
                 CellFilter roofKeep = lightThread && prezero != null && skySnap.isEmpty()
                     ? prezero::needsRoofCheck : null;
                 CellFilter deferredKeep = deferredNotRoof ? null : roofKeep;
                 CellFilter openKeep = lightThread && open != null && open.applied() ? open::needsOpenCheck : null;
-                for (List<ChunkChecks> chunkChecks : deferredSnap.values()) {
-                    for (ChunkChecks checks : chunkChecks) {
-                        checks.run(serverLight, lightThread, deferredKeep, roofKeep, openKeep);
+                Consumer<BlockPos> boundary = boundaryCheck;
+                LongConsumer feed = chunk -> {
+                    BoundaryChunk faces = loaded.get(chunk);
+                    if (faces != null) faces.forEachCell(chunk, minY, maxY, boundary);
+                    for (Deferred own : deferredSnap.getOrDefault(chunk, List.of())) {
+                        own.checks().run(serverLight, lightThread, deferredKeep, roofKeep, openKeep);
                     }
+                };
+                LongToIntFunction cells;
+                if (oneCycle || !lightThread) {
+                    cells = chunk -> 0;
+                } else {
+                    LongToIntFunction darken = LightPortions.cellsToDarken(world, sky);
+                    cells = chunk -> {
+                        int own = darken.applyAsInt(chunk);
+                        for (Deferred checks : deferredSnap.getOrDefault(chunk, List.of())) own += checks.cells();
+                        return own;
+                    };
                 }
-                CompletableFuture<?> drainBarrier = serverLight.enqueue(
-                    ChunkPos.getPackedX(barrierChunk), ChunkPos.getPackedZ(barrierChunk));
-                MinecraftServer srv = world.getServer();
-                drainBarrier.whenComplete((v2, e2) -> {
-                    if (state.inFlight.decrementAndGet() == 0 && srv != null) {
-                        boolean more;
-                        synchronized (VanillaBulkRelighter.class) {
-                            more = !state.opaqueZero.isEmpty() || !state.skyFifteen.isEmpty() || !state.deferred.isEmpty();
-                        }
-                        if (more) {
-                            srv.execute(() -> onEndServerTick(srv));
-                        }
-                    }
-                });
-                barrierScheduled = true;
-                // Wake the server thread to drain the queued checks now instead of waiting up to a full 50 ms tick.
-                if (srv != null) {
-                    srv.execute(serverLight::tick);
-                }
-            } catch (Throwable ignored2) {
-                // Release inFlight below if the drain barrier could not be scheduled.
-            } finally {
-                if (!barrierScheduled) {
-                    state.inFlight.decrementAndGet();
-                }
+                feedPortion(world, state, serverLight, new LightPortions(loaded.keySet()), cells, feed, done);
+            } catch (Throwable t) {
+                LOGGER.warn("Bulk relight stopped; part of the last edit keeps its old light", t);
+                done.run();
             }
         });
         serverLight.tick();
+    }
+
+    /**
+     * Hands one portion of the checks to the light engine and the next one when its light pass has ended, so the
+     * engine's queues hold one portion at a time; then runs {@code done}. On the light thread.
+     */
+    private static void feedPortion(ServerWorld world, WorldState state, ServerLightingProvider serverLight,
+                                    LightPortions portions, LongToIntFunction cells, LongConsumer feed, Runnable done) {
+        long[] last = new long[1];
+        boolean more = portions.take(cells, chunk -> {
+            feed.accept(chunk);
+            last[0] = chunk;
+        });
+        // Completes after the light pass that takes the checks just fed.
+        serverLight.enqueue(ChunkPos.getPackedX(last[0]), ChunkPos.getPackedZ(last[0])).whenComplete((v, err) -> {
+            state.lastPortion = System.nanoTime();
+            if (!more || err != null) {
+                done.run();
+                return;
+            }
+            try {
+                feedPortion(world, state, serverLight, portions, cells, feed, done);
+            } catch (Throwable t) {
+                LOGGER.warn("Bulk relight stopped; part of the last edit keeps its old light", t);
+                done.run();
+            }
+        });
+        // Wake the server thread to drain the queued checks now instead of waiting up to a full 50 ms tick.
+        MinecraftServer server = world.getServer();
+        if (server != null) server.execute(serverLight::tick);
+    }
+
+    private static List<ChunkPos> hold(ServerWorld world, LongSet chunks) {
+        List<ChunkPos> held = new ArrayList<>(chunks.size());
+        LongIterator it = chunks.iterator();
+        while (it.hasNext()) {
+            ChunkPos pos = new ChunkPos(it.nextLong());
+            if (world.getChunkManager().getWorldChunk(pos.x, pos.z) == null) continue;
+            world.getChunkManager().addTicket(RELIGHT_TICKET, pos, 0, pos);
+            held.add(pos);
+        }
+        return held;
+    }
+
+    /** Ends a flush: lets its chunks go and flushes what was written meanwhile. */
+    private static void finished(ServerWorld world, WorldState state, List<ChunkPos> held) {
+        MinecraftServer server = world.getServer();
+        if (server != null && !held.isEmpty()) {
+            // Before the next flush, which may hold the same chunks again.
+            server.execute(() -> {
+                for (ChunkPos pos : held) world.getChunkManager().removeTicket(RELIGHT_TICKET, pos, 0, pos);
+            });
+        }
+        if (state.inFlight.decrementAndGet() != 0 || server == null) return;
+        boolean more;
+        synchronized (VanillaBulkRelighter.class) {
+            more = !state.opaqueZero.isEmpty() || !state.skyFifteen.isEmpty() || !state.deferred.isEmpty();
+        }
+        if (more) server.execute(() -> onEndServerTick(server));
     }
 
     private static void markLightDirty(ServerWorld world, ChunkSectionPos secPos) {

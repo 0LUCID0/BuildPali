@@ -133,7 +133,9 @@ final class ChunkLightingDispatcher {
         }
         if (VanillaBulkRelighter.isEligible(world, SideEffects.State.ON)) {
             // Checked in the relighter's pass, after the shadow under a new roof is pre-zeroed.
-            VanillaBulkRelighter.deferChecks(world, chunkKey, roofOnly, (srv, lightThread, skyKeep, roofKeep, openKeep) -> {
+            int cells = LightChecks.cellCount(skyBoxes, boxSize) + skyPositions.length + roofPositions.length + openPositions.length
+                + blockPositions.length;
+            VanillaBulkRelighter.deferChecks(world, chunkKey, roofOnly, cells, (srv, lightThread, skyKeep, roofKeep, openKeep) -> {
                 BlockPos.Mutable m = new BlockPos.Mutable();
                 sendEmptied.run();
                 if (!lightThread) {
