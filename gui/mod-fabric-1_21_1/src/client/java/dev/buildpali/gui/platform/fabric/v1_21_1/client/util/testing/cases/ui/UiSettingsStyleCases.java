@@ -350,12 +350,13 @@ public final class UiSettingsStyleCases {
             },
             () -> EditorState.get().clipboardPreviewActive && ClipboardGhostStore.getBlocks().size() == 2,
             () -> {
-                boolean a = isBlock(regionMin(58).add(1, 2, 1), "minecraft:gold_block");
-                boolean b = isBlock(regionMin(58).add(2, 2, 1), "minecraft:gold_block");
-                return (a && b)
-                    ? "PASS Ctrl+C copied, Ctrl+V pasted on the face under the cursor"
-                    : "FAIL pasted at +(1,2,1)=" + a + " +(2,2,1)=" + b;
-            }, 2));
+                boolean placed = isBlock(regionMin(58).add(1, 2, 1), "minecraft:gold_block");
+                boolean armed = "paste_place".equals(EditorState.get().activeTool);
+                EditorState.get().deactivateActiveTool();
+                return !placed && armed
+                    ? "PASS Ctrl+C copied, Ctrl+V shows the preview and places nothing"
+                    : "FAIL placed=" + placed + " armed=" + armed;
+            }, 1));
 
         CASES.add(new Case("settings.ai_provider_key", 200,
             () -> {},

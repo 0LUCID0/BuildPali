@@ -43,7 +43,7 @@ public interface EditorView {
 
     void history(List<String> entries, int undoCount);
 
-    void clipboardHistory(List<String> rows, int cursor);
+    void clipboardHistory(List<String> rows, int cursor, List<String> received, int receivedCursor);
 
     void jobs(List<String> rows, int waiting, int msptHundredths, List<String> queued);
 

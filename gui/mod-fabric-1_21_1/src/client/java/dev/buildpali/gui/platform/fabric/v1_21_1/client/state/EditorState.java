@@ -3,6 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.state;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import dev.buildpali.api.object.VoxelObject;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import net.minecraft.text.Text;
@@ -45,7 +46,8 @@ public final class EditorState extends EditorToolState {
         this.builderTool = "";
         SelectionGrabHandler.resetAllState();
         GhostPreviewRenderer.invalidateCache();
-        ClipboardGhostStore.clear();
+        // the blocks being dragged go with it; the clipboard stays, and so does what its paste preview shows
+        ClipboardGhostStore.setBlocks(Map.of(), false);
     }
 
     // ── 작업 큐 (Job Queue) HUD ───────────────────────────

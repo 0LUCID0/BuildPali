@@ -106,6 +106,7 @@ final class ImGuiSelectionToolOptions {
             tr("gui.panel.actions.clear"), "/bp selection clear", false)) {
             SelectionCommandHelper.sendClearSelectionCommand();
         }
+        ClipboardToolOptions.drawCopy(st);
 
         if (!showAdv) return;
 

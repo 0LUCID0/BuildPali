@@ -35,18 +35,18 @@ class ReceivedClipboardsTest {
     }
 
     @Test
-    void takeRemovesOnlySelectedEntryAndReturnsNullOutOfRange() {
+    void gettingAnEntryKeepsItInTheListAndOutOfRangeIsNull() {
         ReceivedClipboards inbox = new ReceivedClipboards();
         inbox.add("bob", "alice", sample("minecraft:stone"), 1L);
         inbox.add("bob", "carol", sample("minecraft:glass"), 2L);
 
-        assertNull(inbox.take("bob", -1));
-        assertNull(inbox.take("bob", 2));
-        ReceivedClipboards.Entry picked = inbox.take("bob", 1);
+        assertNull(inbox.get("bob", -1));
+        assertNull(inbox.get("bob", 2));
+        ReceivedClipboards.Entry picked = inbox.get("bob", 1);
         assertNotNull(picked);
         assertEquals("alice", picked.senderName());
         assertEquals(1, picked.blockCount());
-        assertEquals(1, inbox.list("bob").size());
+        assertEquals(2, inbox.list("bob").size());
         assertEquals("carol", inbox.list("bob").get(0).senderName());
     }
 }
