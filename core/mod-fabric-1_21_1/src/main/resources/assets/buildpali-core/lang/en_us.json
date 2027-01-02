@@ -686,7 +686,7 @@
   "help.syntax.mask.6": "y(65..)  y(64..128)|height",
   "help.syntax.mask.7": "expr(y>64 && x<0)|an expression over x, y, z",
   "help.syntax.mask.8": "existing()  solid()  fullcube()  air()|not air / stops movement / fills its whole cell / air",
-  "help.syntax.mask.9": "surface()  wall()  underground()|exposed to air / sideways / not at all",
+  "help.syntax.mask.9": "surface()  wall()  underground()|blocks open to air / with a side open to air / with no face open to air",
   "help.syntax.mask.desc": "Mask syntax: which blocks an edit or brush may change",
   "help.syntax.pattern.1": "stone|a block",
   "help.syntax.pattern.10": "linear(a,b)  linear2d(a,b,x=2,z=2)  linear3d(a,b,x=2,y=2,z=2)|a list in turn / in stripes",
