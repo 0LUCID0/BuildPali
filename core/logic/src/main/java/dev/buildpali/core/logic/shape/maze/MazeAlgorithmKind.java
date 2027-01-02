@@ -8,7 +8,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * The maze algorithm set ({@code algo=}): each algorithm's word and old names, and whether it works on any cell graph
+ * The maze algorithm set ({@code algo=}): each algorithm's word, and whether it works on any cell graph
  * (rings, cut shapes) or needs a full grid of rows, so the command, GUI and engine read one list.
  */
 public enum MazeAlgorithmKind implements Keyword {

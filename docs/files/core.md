@@ -666,7 +666,7 @@ Builds maze layouts and translates them into block placements.
 - `KruskalMazeStrategy.java` — Kruskal's Algorithm Maze Strategy.
 - `MazeAlgorithm.java` — Interface for maze generation algorithms.
 - `MazeAlgorithmFactory.java` — Factory for selecting maze generation algorithms based on RoomSizeSpec.
-- `MazeAlgorithmKind.java` — The maze algorithm set (algo=): each algorithm's word and old names, and whether it works on any cell graph (rings, cut shapes) or needs a full grid of rows, so the command, GUI and engine read one list.
+- `MazeAlgorithmKind.java` — The maze algorithm set (algo=): each algorithm's word, and whether it works on any cell graph (rings, cut shapes) or needs a full grid of rows, so the command, GUI and engine read one list.
 - `MazeBuilder.java` — One maze from the /bp edit maze options, worked out without touching the world: the command builds with it and so does the GUI's preview, so with the same options, seed, selection and aim the preview is the maze.
 - `MazeCarvers.java` — The carvers every maze graph is carved with (MazeGraph: rings, a grid cut to a selection, levels): each makes a spanning tree - every cell reachable from every other by exactly one way.
 - `MazeEntrances.java` — Where a maze opens: -e .
@@ -1733,7 +1733,7 @@ Checks the availability of localized core messages.
 - `CommandPermissionTest.java` — Who may run each /bp command, read off the tree the game registers: a source with no permission and no operator level reaches only the commands listed here, each with the reason it is harmless.
 - `CommandTreeDocTest.java` — Checks that docs/spec/command-tree.txt lists exactly the commands the core registers (ModCommandRegister), so the hand-kept tree the command reference is made from cannot drift from the code.
 - `FormReaderTest.java` — Checks that every argument of the /bp tree has a registry type, and that a parsed command's standard form prints a canonical line that reads back to the same form.
-- `GivenCommandsTest.java` — Checks the commands BuildPali itself hands out (help examples, AI prompt, messages, code, the docs site's command search) against the live tree and parsers, so a renamed command or an old spelling cannot stay behind i...
+- `GivenCommandsTest.java` — Checks the commands BuildPali itself hands out (help examples, AI prompt, messages, code, the docs site's command search) against the live tree and parsers, so a text cannot hold a command or a spelling that does not...
 - `HelpTreeResolverTest.java` — Pins how help splits command text into words and treats on/off/flags as option words only at depth two or deeper.
 - `LineVariablesTest.java` — A typed /bp line with $names against the real command tree: not red, positions kept, wrong words still wrong.
 - `OptionsSiblingOrderingTest.java` — Verifies that typed optional arguments route ahead of OptionsArgument.slot, legacy forms are rejected, and moved commands parse at their canonical paths.

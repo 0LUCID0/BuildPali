@@ -44,7 +44,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Checks the commands BuildPali itself hands out (help examples, AI prompt, messages, code, the docs site's command search) against the live tree and
- * parsers, so a renamed command or an old spelling cannot stay behind in a text.
+ * parsers, so a text cannot hold a command or a spelling that does not exist.
  */
 class GivenCommandsTest {
 

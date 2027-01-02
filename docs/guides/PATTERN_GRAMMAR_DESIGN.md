@@ -8,7 +8,7 @@
 2. **이름 붙인 패턴을 부를 수 있게.** GUI에서 저장한 프리셋을 명령어에서 이름으로 부릅니다([제품 원칙](../spec/FEATURES.md#제품-원칙-정함) 3·4).
 3. **GUI와 글이 서로 바뀌게.** 재료 칸·마스크 칸에서 만든 것은 글(명령어)로, 글은 다시 칸으로 그대로 돌아옵니다.
 
-마스크(2026-12-06)와 패턴(2026-12-07) 모두 `/bp`에서 정규형만 받고 옛 WorldEdit·FAWE 형식은 `we_compat`가 바꿉니다. 같은 트리로 읽고, GUI와 기록에는 이 문서의 정규형으로 보여 줍니다.
+마스크(2026-12-06)와 패턴(2026-12-07) 모두 `/bp`에서 정규형만 받고 WorldEdit·FAWE 형식은 `we_compat`가 바꿉니다. 같은 트리로 읽고, GUI와 기록에는 이 문서의 정규형으로 보여 줍니다.
 
 ## 1. 지금 문법의 문제 (WorldEdit·FAWE 조사, 2026-12-01)
 
@@ -73,7 +73,7 @@ BP의 인자 변수(`/bp custom arguments add`, `$name`)는 이름 붙인 값을
 
 **패턴**
 
-| 분류 | 함수 | 뜻 | 옛 형식 | BP 지금 |
+| 분류 | 함수 | 뜻 | WorldEdit·FAWE 형식 | BP 지금 |
 |---|---|---|---|---|
 | 출처 | `hand()`, `offhand()`, `pos1()` | 손·다른 손에 든 블록, 첫 점의 블록(상태와 데이터까지). `hand([facing=east])`처럼 상태를 덧씌움 | `hand`, `offhand`, `pos1`, `hand[facing=east]` | ✓ |
 | 출처 | `slot(n)` | 그 칸의 블록 | `slot5` | ✗ |
@@ -159,11 +159,11 @@ BP의 인자 변수(`/bp custom arguments add`, `$name`)는 이름 붙인 값을
 
 ### 2.5 호환 입력과 정규형
 
-명세: [CMD-MASK-05](../spec/USER_OPERATIONS.md), [CMD-PAT-06](../spec/USER_OPERATIONS.md)(옛 형식 거절), [CMD-PAT-07](../spec/USER_OPERATIONS.md)(아직 없는 함수).
+명세: [CMD-MASK-05](../spec/USER_OPERATIONS.md), [CMD-PAT-06](../spec/USER_OPERATIONS.md)(WorldEdit·FAWE 형식 거절), [CMD-PAT-07](../spec/USER_OPERATIONS.md)(아직 없는 함수).
 
-- **[정함, 2026-12-07]** 마스크와 패턴 모두 `/bp`는 WorldEdit·FAWE 형식을 받지 않고, 바꾼 정규형(`WorldEditMasks`, `WorldEditPatterns`)을 보여 주며 거절합니다. 옛 형식 변환은 `we_compat` 팩의 자리표시자 타입 `wemask`·`wepattern`만 합니다. 읽은 결과는 같은 트리이고, 기록·GUI·내보내기에는 정규형으로 보여 줍니다.
+- **[정함, 2026-12-07]** 마스크와 패턴 모두 `/bp`는 WorldEdit·FAWE 형식을 받지 않고, 바꾼 정규형(`WorldEditMasks`, `WorldEditPatterns`)을 보여 주며 거절합니다. 변환은 `we_compat` 팩의 자리표시자 타입 `wemask`·`wepattern`만 합니다. 읽은 결과는 같은 트리이고, 기록·GUI·내보내기에는 정규형으로 보여 줍니다.
 - 한 식 안에서 두 형식을 섞으면 오류로 하고, 정규형으로 고친 식을 함께 보여 줍니다. 명령 팔레트와 입력 칸에서는 Tab으로 고친 식을 받아들일 수 있습니다. **[정함]** 명령 팔레트·입력 칸의 Tab 받아들이기는 구현을 확인하지 않았습니다.
-- **[정함, 2026-12-13]** 저장된 패턴·마스크(프리셋 묶음, `.bpbrush`, GUI 재료 칸)는 불러올 때 고치지 않습니다. 출시 전 한 판 원칙([`AGENTS.md`](../../AGENTS.md))대로 옛 표기의 대체 경로를 코드에 두지 않고, 옛 표기가 남았으면 실행할 때 바꾼 형태와 함께 거절됩니다([CMD-PAT-06](../spec/USER_OPERATIONS.md), [CMD-MASK-05](../spec/USER_OPERATIONS.md)). 개발자의 로컬 데이터는 로컬에서 고칩니다.
+- **[정함, 2026-12-13]** 저장된 패턴·마스크(프리셋 묶음, `.bpbrush`, GUI 재료 칸)는 불러올 때 고치지 않습니다. 정규형이 아닌 표기가 들어 있으면 실행할 때 바꾼 형태와 함께 거절됩니다([CMD-PAT-06](../spec/USER_OPERATIONS.md), [CMD-MASK-05](../spec/USER_OPERATIONS.md)).
 
 ### 2.6 문법 (EBNF)
 

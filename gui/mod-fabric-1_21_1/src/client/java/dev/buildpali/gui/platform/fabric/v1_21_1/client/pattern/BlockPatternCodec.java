@@ -302,7 +302,7 @@ final class BlockPatternCodec {
                     } catch (RuntimeException ignored) {}
                 }
             }
-            // anything else is one block or pattern as written; old spellings (60%stone, stone:3) are refused when run
+            // anything else is one block or pattern as written; other spellings (60%stone, stone:3) are refused when run
             parsed.add(new PatternEntry(blockId, weight));
         }
 
