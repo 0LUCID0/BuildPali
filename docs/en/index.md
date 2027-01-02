@@ -416,7 +416,7 @@ Scroll vertically through spawn buttons, coordinates, turn, all 5 toggles, all 6
 
     Chunk relighting and pregeneration, compass jump/through/ascend navigation, async job pause/stop/cancel controls, speed multiplier, and output settings.
 
-    [:octicons-arrow-right-24: World & System Guide](guides/AUTOMATION_AND_WORLD_GUIDE.md#3-world-management-bp-world-rapid-navigation-bp-navigate)
+    [:octicons-arrow-right-24: World & System Guide](guides/AUTOMATION_AND_WORLD_GUIDE.md#3-world-management-bp-world)
 
 -   :material-console:{ .lg .middle } <span class="bp-cat">ai</span> **AI Agent & MCP Server** <small>In preparation</small>
 

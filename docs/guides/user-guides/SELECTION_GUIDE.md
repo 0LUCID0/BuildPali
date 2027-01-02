@@ -38,7 +38,7 @@ pos1 (모서리 1) ────────────┐
 |------|------|------|
 | **왼쪽 클릭** | pos1 | 직접 클릭 |
 | **오른쪽 클릭** | pos2 | 직접 클릭 |
-| **웅크리고(Shift) 허공에 왼쪽 클릭** | 바라보는 먼 블록이 pos1 | 기본 256블록 (`/bp tool range`로 1~1024) |
+| **웅크리고(Shift) 허공에 왼쪽 클릭** | 바라보는 먼 블록이 pos1 | 기본 256블록 (`/bp tool range 128`처럼 1~1024) |
 | **웅크리고(Shift) 허공에 오른쪽 클릭** | 바라보는 먼 블록이 pos2 | 위와 같음 |
 
 서바이벌 모드에서는 나무 도끼가 평범한 도끼입니다. 서버가 `buildpali.survival` 권한을 준 플레이어만 서바이벌에서도 완드로 씁니다.
@@ -136,16 +136,17 @@ pos1 (모서리 1) ────────────┐
 /bp selection expand 5 down
 
 # 북쪽으로 20블록 확장
+/bp selection expand north=10 south=3
 /bp selection expand 20 north
 
-# 바라보는 방향(동서남북 중 하나)으로 10블록 확장
+# 바라보는 방향으로 10블록 확장
 /bp selection expand 10
 ```
 
 **방향:**
-- `up`, `down` (`u`, `d`)
-- `north`, `south`, `east`, `west` (`n`, `s`, `e`, `w`)
-- `me` 또는 생략: 플레이어가 바라보는 수평 방향(동서남북 중 가까운 쪽). 위·아래는 고르지 않습니다.
+- `up`, `down`, `north`, `south`, `east`, `west`
+- `me` 또는 생략 시 시선을 따릅니다. 위나 아래로 45도 이상 보면 위나 아래로 움직입니다.
+- `forward`, `back`, `left`, `right`는 수평 방향만 따릅니다.
 
 모든 면으로 한꺼번에 늘리거나 줄이려면 아래의 `outset`/`inset`을 쓰세요.
 
@@ -154,6 +155,7 @@ pos1 (모서리 1) ────────────┐
 /bp selection contract <거리> [방향]
 
 # 위 면을 5블록 내리기
+/bp selection contract up=2 east=1
 /bp selection contract 5 up
 
 # 바라보는 방향의 면을 3블록 당기기
@@ -163,7 +165,7 @@ pos1 (모서리 1) ────────────┐
 
 ### 이동 (Shift)
 ```bash
-/bp selection shift <거리> <방향>
+/bp selection shift <거리> [방향]
 
 # 북쪽으로 10블록 이동
 /bp selection shift 10 north
@@ -243,13 +245,13 @@ pos1 (모서리 1) ────────────┐
 ```bash
 /bp edit faces <블록>
 
-# 6개 면 모두 생성 (WorldEdit의 //outline → we_compat에서 outline 별칭 제공)
+# 6개 면 모두 생성
 /bp edit faces glass
 ```
 
 ### 중공 만들기 (Hollow)
 ```bash
-/bp edit hollow [두께]
+/bp edit hollow 1
 
 # 내부를 비우기
 /bp edit hollow                  # 1블록 두께
@@ -265,12 +267,12 @@ pos1 (모서리 1) ────────────┐
 ### 다각형 선택 (Polygon / Lasso)
 ```bash
 # 2D 다각형 (XZ 꼭짓점 추가 후 Y 범위로 확정)
-/bp selection lasso add [x] [z]        # 꼭짓점 추가 (좌표 생략 시 현재 위치)
-/bp selection lasso finish <minY> <maxY>
+/bp selection lasso add aim        # 꼭짓점 추가 (좌표 생략 시 현재 위치)
+/bp selection lasso finish 60 80
 /bp selection lasso clear
 
 # 3D 볼록 껍질 (3D 꼭짓점 추가 후 확정)
-/bp selection lasso3d add [x] [y] [z]  # 꼭짓점 추가 (좌표 생략 시 현재 위치)
+/bp selection lasso3d add aim  # 꼭짓점 추가 (좌표 생략 시 현재 위치)
 /bp selection lasso3d finish
 /bp selection lasso3d clear
 ```
@@ -280,7 +282,7 @@ pos1 (모서리 1) ────────────┐
 
 ### 타원 선택 (Ellipsoid)
 ```bash
-# 세 반지름(각 1~512)으로 타원 선택 (생략 시 플레이어 위치 중심, at=x,y,z 지원)
+# 세 반지름(각 1부터 서버 작업량 반경 한도까지, 기본 256, 최대 512)으로 타원 선택 (생략 시 플레이어 위치 중심, at=x,y,z 지원)
 /bp selection ellipsoid <rx> <ry> <rz> [at=x,y,z]
 
 /bp selection ellipsoid 10 5 10 at=100,64,200    # 납작한 타원
@@ -290,19 +292,43 @@ pos1 (모서리 1) ────────────┐
 
 ### 연결된 블록, 넓히기, 저장한 영역과 합치기
 ```bash
-/bp selection connected [limit]                 # 바라보는 블록과 이어진 같은 블록 전부 선택
+/bp selection connected 4096                 # 바라보는 블록과 이어진 같은 블록 전부 선택
 /bp selection connected connect=corner          # 모서리·꼭짓점으로 닿은 것도 (face|edge|corner, 기본 face)
 /bp selection connected match=any               # 공기가 아닌 블록이면 모두 (block|state|solid|any, 기본 block)
-/bp selection grow [amount]                     # 인접 블록으로 넓히기
-/bp selection expand max [up|down|vertical]          # 월드 위·아래 끝까지 넓히기 (기본 vertical)
-/bp selection region save [이름]                # 현재 선택 영역을 이름 붙여 저장
-/bp selection region list|delete|clear [이름]   # 저장한 영역 목록·삭제·비우기
+/bp selection grow 1                     # 인접 블록으로 넓히기
+/bp selection expand max
+/bp selection expand max vertical          # 월드 위·아래 끝까지 넓히기 (기본 vertical)
+/bp selection region save courtyard                # 현재 선택 영역을 이름 붙여 저장
+/bp selection region list
 /bp selection union                             # 현재 영역과 저장한 영역의 합집합
 /bp selection intersect                         # 교집합
 /bp selection subtract                          # 차집합
+/bp selection region delete courtyard  # 저장한 영역 하나 삭제
 ```
 
 ---
+
+### 선택 모양 다듬기와 검사
+
+`/bp selection face 1024`로 바라보는 면에서 이어진 부분을 고르세요. `/bp selection trim !air`는 공기를 제외한 블록에 맞춰 상자를 줄입니다. 아래 예시는 각각 따로 쓰세요. 다듬기는 선택만 바꾸고 검사는 블록을 바꾸지 않습니다.
+
+
+
+| 예시 | 동작 |
+|---|---|
+| `/bp selection refine grow 2` | 바깥으로 늘리기(1~8칸) |
+| `/bp selection refine shrink 2` | 안으로 줄이기(1~8칸) |
+| `/bp selection refine smooth 2 0.5` | 반경 2에서 포함 비율 0.5로 다듬기 |
+| `/bp selection refine distort 8 2` | 굴곡 크기 8, 세기 2로 변형 |
+| `/bp selection refine convex` | 오목한 곳 메우기 |
+| `/bp selection refine box` | 감싸는 직육면체로 바꾸기 |
+| `/bp selection count stone_bricks` | 석재 벽돌 개수 세기 |
+| `/bp selection distribution from=clipboard` | 클립보드 분포 확인 |
+| `/bp selection distribution -d` | 상태별 분포 확인 |
+| `/bp selection chunks` | 선택이 걸친 청크 확인 |
+| `/bp selection check walk` | 걷거나 뛰어넘을 수 있는 구간 확인 |
+| `/bp selection check water level=70` | 높이 70까지 물을 채울 때 샐 곳 찾기 |
+| `/bp selection check gravity` | 떠 있는 모래, 자갈, 콘크리트 가루 찾기 |
 
 ## 실전 활용 예시
 
@@ -345,13 +371,14 @@ pos1 (모서리 1) ────────────┐
 [영역 선택]
 
 # 2. Y=64까지 좌표 지정 (또는 /bp selection expand <높이> up)
+/bp selection pos1 100 60 200
 /bp selection pos2 120 64 220
 
 # 3. 흙으로 채우기
 /bp edit set dirt
 
 # 4. 표면을 잔디로: 아래 면을 (높이-1)블록 올려 맨 위 한 층만 남김
-/bp selection contract <높이-1> down
+/bp selection contract 4 down
 /bp edit set grass_block
 ```
 
@@ -382,7 +409,7 @@ pos1 (모서리 1) ────────────┐
 
 ## 좌표 지정 방법
 
-`/bp selection pos1`과 `/bp selection pos2`는 인자 없이 실행하면 현재 플레이어 위치로 설정되며, 좌표를 직접 지정할 때는 정수 `<x> <y> <z>`를 입력합니다(`~` 상대 좌표 및 `^` 로컬 좌표 문법은 지원하지 않습니다).
+생략하거나 `me`를 쓰면 내 위치입니다. 절대 좌표, 상대 좌표(`~`), 시선 기준 좌표(`^`), 기존 모서리(`pos1`, `pos2`) 또는 256블록 안에 보이는 블록(`aim`)을 지정하세요.
 
 ```bash
 # 현재 위치로 설정
@@ -392,10 +419,11 @@ pos1 (모서리 1) ────────────┐
 # 정수 좌표 직접 지정
 /bp selection pos1 100 64 200
 /bp selection pos2 120 80 220
+/bp selection pos2 ^ ^ ^2
 
 # 바라보는 블록으로 설정
-/bp selection pos1 ray
-/bp selection pos2 ray
+/bp selection pos1 aim
+/bp selection pos2 aim
 ```
 
 ---
@@ -443,8 +471,7 @@ pos1 (모서리 1) ────────────┐
 - 다시 접속하거나 서버를 재시작해도 선택이 복원됩니다
 
 **너무 큰 영역은 서버에 부담을 줍니다**
-- 권장 최대: 100 x 100 x 100 (100만 블록)
-- 그 이상은 나눠서 작업하세요
+- 큰 영역은 나눠서 작업하세요
 
 **편집 전 항상 확인하세요**
 ```bash
@@ -494,7 +521,7 @@ pos1/pos2는 도형을 감싸는 상자로 설정되고, 도형 모양이 함께
 
 | 인자 | 설명 |
 |------|------|
-| `radius` | 반지름 (1~512) |
+| `radius` | 반지름 (1부터 서버 작업량 반경 한도까지, 기본 256, 최대 512) |
 | `at=x,y,z` | 구의 중심 좌표 (생략 시 플레이어 위치) |
 
 ### 원통형 선택 (Cylinder)
@@ -508,8 +535,8 @@ pos1/pos2는 도형을 감싸는 상자로 설정되고, 도형 모양이 함께
 
 | 인자 | 설명 |
 |------|------|
-| `radius` | 수평 반지름 (1~512) |
-| `height` | 높이 (Y 방향 레이어 수, 1~512) |
+| `radius` | 수평 반지름 (1부터 서버 작업량 반경 한도까지, 기본 256, 최대 512) |
+| `height` | 높이 (1부터 월드 높이까지) |
 | `at=x,y,z` | 원통 바닥 중심 좌표 (생략 시 플레이어 위치) |
 
 > **참고**: 구/원통 선택 후 다른 편집 명령어를 사용하면 감싸는 상자 전체가 아니라 도형 안에서만 작업됩니다.
@@ -521,5 +548,3 @@ pos1/pos2는 도형을 감싸는 상자로 설정되고, 도형 모양이 함께
 - [COMMAND_GUIDE.md](COMMAND_GUIDE.md) - 전체 명령어 레퍼런스
 - [CLIPBOARD_GUIDE.md](CLIPBOARD_GUIDE.md) - 클립보드 가이드
 - [BRUSH_GUIDE.md](BRUSH_GUIDE.md) - 브러시 가이드
-
-[상세 동작 명세](../../spec/USER_OPERATIONS.md#선택-영역-동작-명세)

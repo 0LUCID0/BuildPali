@@ -4,7 +4,7 @@
 
 ## 카테고리 구조
 - 모든 명령은 `/bp <category> <subcommand>` 형식으로 호출됩니다.
-- 주요 카테고리: `selection`, `edit`, `clipboard`, `shape`, `generate`, `tool` (브러시 포함), `object` (월드 객체화), `entity` (디스플레이·갑옷 거치대), `ai` (AI 어시스턴트/플래너), `schematic`, `near`, `world`, `mask`, `navigate`, `history`, `system` (작업, 매크로, 별칭 포함).
+- 주요 분류는 `selection`, `edit`, `clipboard`, `generate`, `tool`, `object`, `entity`, `schematic`, `near`, `world`, `mask`, `navigate`, `history`, `query`, `custom`, `run`, `system`입니다. 별칭·변수·매크로는 `custom`에서 관리합니다. 선택 모듈 `ai`는 준비 중입니다.
 - 모든 명령은 `/bp <category> ...` 구조를 따릅니다.
 
 ## 권한
@@ -62,7 +62,7 @@
 
 선택 영역(Selection)을 대상으로 블록을 채우고, 교체하고, 이동/변형합니다.  
 > **박스 인라인 오버라이드 지원:**  
-> 대부분의 `/bp edit` 선택 편집 명령(`set`, `replace`, `walls`, `faces`, `center`, `line`, `hollow`, `smooth`, `naturalize`, `overlay`, `flora`, `green`, `snow`, `thaw`, `lay`, `fall`, `swap`, `move`, `stack`, `clone`, `rotate`, `flip`, `forest`, `snowsmooth`, `update`, `relight`, `regen`, `remap`, `deform`)은 `box=x1,y1,z1..x2,y2,z2` 옵션으로 현재 선택 영역을 바꾸지 않고 대상 박스를 즉석 지정할 수 있습니다. (커맨드 블록 및 매크로 최적화)
+> 대부분의 `/bp edit` 선택 편집 명령(`set`, `replace`, `walls`, `faces`, `center`, `line`, `hollow`, `smooth`, `naturalize`, `overlay`, `flora`, `green`, `snow`, `thaw`, `fall`, `swap`, `move`, `stack`, `clone`, `rotate`, `flip`, `forest`, `snowsmooth`, `update`, `light relight`, `regenerate`, `remap`, `deform`)은 `box=x1,y1,z1..x2,y2,z2` 옵션으로 현재 선택 영역을 바꾸지 않고 대상 박스를 즉석 지정할 수 있습니다. (커맨드 블록 및 매크로 최적화)
 
 #### 1. 기본 채우기 / 교체
 ```bash
@@ -177,7 +177,7 @@
 # 범위(시작Y..끝Y) 다음에 그 높이의 패턴을 쉼표로 이어 씁니다. 두 끝을 포함하고, 어느 범위에도 없는 높이는 그대로 둡니다.
 /bp edit set height(-64..-1,deepslate,0..10,stone)
 /bp edit set height(0..10,stone,11..20,dirt,21..50,grass_block)
-/bp edit set height(0..5,bedrock,6..30,(stone,andesite)) mask=solid   # 한 범위에 무작위 목록은 괄호로
+/bp edit set height(0..5,bedrock,6..30,(stone,andesite)) mask=solid()   # 한 범위에 무작위 목록은 괄호로
 ```
 
 #### 노이즈 지형 (Noise) — 선택 영역 필요
@@ -295,7 +295,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 #### 통계 (유틸리티)
 ```bash
 /bp selection count <블록>                 # 선택 영역 내 특정 블록/패턴 수
-/bp selection distribution [-d|-c]                # 블록 종류별 분포 통계 (-d: 블록 상태 포함, -c: 클립보드)
+/bp selection distribution from=clipboard   # 클립보드 분포 확인. 상태까지 보려면 -d 추가
 /bp system searchitem <검색어> [페이지]  # 블록/아이템 ID·이름 검색
 
 # 예시
@@ -304,6 +304,15 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp selection distribution -d                     # 블록 상태 포함 분포
 /bp system searchitem stone             # stone 포함 블록/아이템 검색
 /bp system searchitem stone 2           # 검색 결과 2페이지
+```
+
+선택한 곳의 돌과 바이옴 분포를 확인하고, 스캔한 오브젝트와 편집 기록을 조회하세요. 아래 명령은 블록을 바꾸지 않습니다.
+
+```text
+/bp query blocks where stone
+/bp query biomes
+/bp query objects
+/bp query history
 ```
 
 #### 물리 검사
@@ -336,14 +345,14 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 | 도형 | 명령 | 범위 | 빈 도형 |
 |---|---|---|---|
 | 구 | `/bp generate sphere <패턴> <반지름>` | 반지름 0.1~1000 | 속 빔 |
-| 원기둥 | `/bp generate cylinder <패턴> <반지름> <높이>` (`cyl`) | 반지름 0.1~1000, 높이 1~1000 | 속 빔 |
-| 원뿔 | `/bp generate cone <패턴> <반지름> <높이>` | 반지름 0.1~1000, 높이 1~1000 | 속 빔 |
+| 원기둥 | `/bp generate cylinder <패턴> <반지름> <높이>` | 반지름 0.1~1000, 높이 1부터 월드 높이까지 | 속 빔 |
+| 원뿔 | `/bp generate cone <패턴> <반지름> <높이>` | 반지름 0.1~1000, 높이 1부터 월드 높이까지 | 속 빔 |
 | 피라미드 | `/bp generate pyramid <패턴> <밑변> [height=<높이>]` | 1~500 (높이 생략 시 밑변과 같음) | 속 빔 |
 | 토러스 | `/bp generate torus <패턴> <주반경> <부반경>` | 1~500, 0.1~100 | 속 빔 |
 | 반구 | `/bp generate dome <패턴> <반지름>` | 0.1~1000 | 속 빔 |
 | 원 | `/bp generate circle <패턴> <반지름> [축]` | 0.1~1000 | 테두리 |
 | 타원체 | `/bp generate ellipsoid <패턴> <rx> <ry> <rz>` | 각 0.1~500 | 속 빔 |
-| 직육면체 | `/bp generate cuboid <패턴> <너비> <높이> <깊이>` | 각 1~256 | 속 빔 |
+| 직육면체 | `/bp generate cuboid <패턴> <너비> <높이> <깊이>` | 너비·깊이 1~256, 높이 1부터 월드 높이까지 | 속 빔 |
 
 ```bash
 /bp generate sphere stone 10
@@ -381,7 +390,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 ### 클립보드 (Clipboard - /bp clipboard)
 
-선택 영역을 복사(`copy`, `cut`)해 붙여넣고(`paste`), 회전·반전·크기 바꾸기를 하고, 이름 슬롯(`save`, `load`)으로 보관합니다. 붙여넣기 기준점, 플래그, 변형, 슬롯은 [클립보드 가이드](CLIPBOARD_GUIDE.md)에 있습니다.
+선택 영역을 복사(`copy`, `cut`)해 붙여넣고(`paste`), 회전·반전·크기 바꾸기를 하고, 기록에서 번호로 다시 불러옵니다. 파일로 남기려면 `/bp schematic save tower`를 쓰세요. 붙여넣기 기준점, 플래그, 변형, 슬롯은 [클립보드 가이드](CLIPBOARD_GUIDE.md)에 있습니다.
 
 ```bash
 /bp clipboard copy -e                   # 엔티티 포함 복사
@@ -460,7 +469,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 # 선택 영역이 있고 좌표가 없으면 선택 영역 바닥에 이미지를 늘려 맞춤, 아니면 이미지 크기로 좌표(또는 배치 위치) 중심에
 # 예시
 /bp generate heightmap mountain.png stone 100
-/bp generate heightmap terrain.jpg dirt,grass 200
+/bp generate heightmap terrain.jpg dirt,grass_block 200
 ```
 
 #### 그림 놓기 (Image)
@@ -493,7 +502,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 #### 바이옴 칠하기 (near biome)
 ```bash
-/bp near biome <바이옴> <반경 0~64> [at=x,y,z]   # 내 둘레(또는 at=의 점 둘레) 원 안의 바이옴을 바꿈
+/bp near biome <바이옴> <반경 0~서버 브러시 한도(기본 64)> [at=x,y,z]   # 내 둘레(또는 at=의 점 둘레) 원 안의 바이옴을 바꿈
 # 선택 영역 전체는 /bp edit biome set <바이옴>
 
 # 예시
@@ -513,7 +522,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 ---
 
-WorldEdit 이름(`//set`, `//copy`, `/brush`)은 모드에 들어 있는 `we_compat` 묶음이 받습니다. WorldEdit가 깔려 있으면 꺼져 있고, `/bp custom preset on we_compat`와 `off`로 바꿉니다([WorldEdit 사용자 안내](FROM_WORLDEDIT.md)). 예제 돌 패턴은 [선택 설치용 팩](../../../examples/presets)의 JSON을 서버의 `config/buildpali/presets/`에 넣고 서버를 시작하면 됩니다. 묶음은 `/bp custom preset list`에서 확인합니다.
+WorldEdit 호환 이름(`//set`, `//copy`, `/brush`)은 모드에 들어 있는 `we_compat` 묶음이 받습니다. WorldEdit가 깔려 있으면 꺼져 있고, `/bp custom preset on we_compat`와 `off`로 바꿉니다([WorldEdit 사용자 안내](FROM_WORLDEDIT.md)). 예제 돌 패턴은 [선택 설치용 팩](../../../examples/presets)의 JSON을 서버의 `config/buildpali/presets/`에 넣고 서버를 시작하면 됩니다. 묶음은 `/bp custom preset list`에서 확인합니다.
 
 ### 별칭 (Alias)
 
@@ -893,7 +902,9 @@ execute store result score #changed build run bp edit replace dirt stone
 
 ### AI 어시스턴트 및 플래너 (AI - /bp ai)
 
-LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 건축 계획 수립, 다단계 빌드 파이프라인, 대화형 코파일럿을 지원합니다.
+> AI 기능은 아직 준비 중입니다. 명령과 설정이 바뀔 수 있습니다.
+
+[모델 연결](../ai/LOCAL_LLM_GUIDE.md)과 [AI 가이드](../ai/AI_AGENT_GUIDE.md)를 참고하세요.
 모델 연결은 [AI 모델 연결하기](../ai/LOCAL_LLM_GUIDE.md), 쓰는 순서는 [AI 가이드](../ai/AI_AGENT_GUIDE.md)에 있습니다.
 
 #### 1. 대화 및 에이전트 인터랙션
@@ -952,7 +963,7 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 #### 5. 실시간 설정 관리
 ```bash
 /bp ai configuration                          # 현재 AI 설정 요약
-/bp ai configuration uselocal <on|off>       # 로컬 LLM(Ollama 등) 사용 여부
+/bp ai configuration uselocal <on|off>       # 로컬 모델 사용 여부
 /bp ai configuration model <model>            # 클라우드 모델 선택 (Tab으로 목록)
 /bp ai configuration localmodel <name>        # 로컬 모델 선택 (Tab으로 받아 둔 모델 목록)
 /bp ai configuration apikey <key>             # OpenAI API Key 설정
@@ -973,7 +984,7 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 
 #### 7. 외부 프로그램 연결 (`/bp ai mcp`)
 
-Claude Desktop, Cursor 같은 외부 AI나 직접 만든 도구가 MCP로 연결해 함께 건축합니다. 연결한 프로그램은 자기 이름을 가진 다른 플레이어처럼 움직이고, 권한은 허락한 사람(주인)을 넘지 못합니다. 주인이 게임에 있을 때만 움직입니다.
+외부 AI 프로그램이나 직접 만든 도구가 MCP로 연결해 함께 건축합니다. 연결한 프로그램은 자기 이름을 가진 다른 플레이어처럼 움직이고, 권한은 허락한 사람(주인)을 넘지 못합니다. 주인이 게임에 있을 때만 움직입니다.
 
 ```bash
 /bp ai mcp start [port]                # 연결 받기 시작 (이 컴퓨터에서만 닿음, 기본 포트 25580)
@@ -1111,7 +1122,7 @@ Claude Desktop, Cursor 같은 외부 AI나 직접 만든 도구가 MCP로 연결
 - 기본: 1.0
 - 빠르게: 2.0~3.0
 - 매우 빠르게: 5.0~10.0
-- 느리게: 0.5
+- 느리게: 0.5 (`/bp system speed 0.5`)
 
 ### 중공(Hollow) 옵션
 ```bash
@@ -1123,10 +1134,9 @@ Claude Desktop, Cursor 같은 외부 AI나 직접 만든 도구가 MCP로 연결
 
 ## 주의사항
 
-1. `/bp edit set`은 선택 영역 필요 (`pos1`, `pos2`)
+1. `/bp edit set`은 선택 영역이나 `box=`, `at=`이 필요합니다.
 2. 도형은 플레이어 위치 기준이며, 필요하면 `at=x,y,z` 옵션을 명시
-3. 큰 도형(반지름 50+)은 서버 렉 가능
-4. WorldEdit과 **별개 모드** - `/bp`만 사용
+3. 큰 도형은 서버에 부담을 줄 수 있으니 작은 반지름부터 시험하세요.
 
 ---
 
@@ -1139,8 +1149,3 @@ Claude Desktop, Cursor 같은 외부 AI나 직접 만든 도구가 MCP로 연결
 | 별칭 안됨 | `/bp custom alias list`로 확인 |
 | 비행 느림 | `/bp system speed 3` |
 | surface() 작동 안함 | WorldAwareMask — 편집 실행 시 자동 주입됨 |
-
----
-
-**BuildPali는 독립 모드입니다. `/bp` 명령어만 사용하세요!**
-

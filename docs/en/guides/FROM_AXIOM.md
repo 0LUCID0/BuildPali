@@ -8,7 +8,7 @@ What is said about Axiom comes from reading its public documentation. "Does not 
 
 ### 1.1 Editing by asking
 
-Describe what you want to `/bp ai`: it shows a plan and builds it once you approve. It uses a local model first, and the result can be undone like any other edit. Other AI tools can connect through the MCP server. See the [AI guide](AI_AGENT_GUIDE.md).
+The AI module is in preparation. Use `/bp ai agent "Build a stone arch"` to request a plan. Check it before approving. You can undo the build and connect external tools over MCP. See the [AI guide](AI_AGENT_GUIDE.md).
 
 ### 1.2 Turning what you did on screen into commands and aliases
 
@@ -18,7 +18,7 @@ Every button, gizmo drag and brush click is sent to the server as one `/bp` comm
 - Presets made in the editor (patterns, tools) are called by name in commands, and aliases made with commands are in the editor's command palette.
 - Options are recorded in full (`hollow=true`, `entities=true`), so a copied command gives the same result for someone else. When typing, one-letter flags (`-h`, `-e`) are enough.
 
-Commands look like `/bp <category> <action>`. See the [command guide](COMMAND_GUIDE.md) and `/bp help` in the game.
+Use `/bp <category> <action>`. Categories include `selection`, `edit`, `clipboard`, `generate`, `tool`, `object`, `entity`, `schematic`, `near`, `world`, `mask`, `navigate`, `history`, `query`, `custom`, `run`, `system`. See the [command guide](COMMAND_GUIDE.md) or use `/bp help`.
 
 ### 1.3 Making the same result again
 

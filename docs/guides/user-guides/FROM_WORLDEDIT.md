@@ -144,7 +144,7 @@ WorldEdit과 다른 점:
 
 - **순서와 묶음이 자유롭습니다.** 공통 파서 하나가 플래그를 이름으로 펼친 뒤 명령에 넘깁니다.
 - **명령에 없는 옵션은 거절합니다.** 펼친 이름이 그 명령에 선언돼 있지 않으면 어느 이름이 없는지 알려 주고 실행하지 않습니다. 받기만 하고 효과가 없는 옵션은 두지 않습니다.
-- **값을 받는 옵션은 이름으로만 씁니다.** 예: `edit maze`의 `algo=prim shape=circle levels=3`, `distr`의 `from=clipboard`.
+- **값을 받는 옵션은 이름으로만 씁니다.** 예: `edit maze`의 `algo=prim shape=circle levels=3`, `selection distribution`의 `from=clipboard`.
 - **사용자 플래그.** 기본 사전이 쓰지 않는 글자에 자기 묶음을 붙일 수 있습니다. `/bp custom flag set m algo=prim shape=circle loops=0.2` 뒤에는 `-m`이 그 세 옵션입니다. 기본 글자는 다시 정할 수 없습니다. `custom flag list`, `custom flag delete`로 관리하고, 별칭과 같은 곳(`CommandAliasRegistry`)에 플레이어별로 저장됩니다.
 - GUI와 명령 기록에는 펼친 원래 형태가 남습니다. 다른 사람이 복사해 실행해도 같은 결과가 나오게 하려는 것입니다.
 
@@ -156,7 +156,8 @@ WorldEdit과 다른 점:
 |---|---|
 | `/brush sphere stone 5`, `/br s …` | `/bp tool brush sphere stone 5` |
 | `/brush cylinder …`, `/br cyl …` | `/bp tool brush cylinder …` |
-| `/brush smooth` `raise` `lower` `gravity` `paint` `set` `clipboard` `forest` `extinguish` `erode` `morph`, `/brush apply` | `/bp tool brush <같은 이름>`, `/bp tool apply` |
+| `/brush smooth` `raise` `lower` `gravity` `paint` `set` `clipboard` `extinguish` `erode` `morph`, `/brush apply` | `/bp tool brush <같은 이름>`, `/bp tool apply` |
+| 참나무 숲 | `/bp tool brush feature minecraft:oak 8 0.1` |
 | `/brush splatter stone 5` | `/bp tool brush scatter stone 5 0.5 cells=all edge=5` |
 | `/brush butcher`, `/brush dilate`, FAWE `populateschematic` | `/bp tool brush removemobs`, `… fillgaps`, `… scatterclipboard` |
 | FAWE `scatter` `spline` `catenary` `surfacespline` `heightmap` `image` `shatter` `line` `sweep` `stencil` `cliff` | `/bp tool brush <같은 이름>` |
@@ -179,7 +180,7 @@ WorldEdit·FAWE에도 있는 기능은 그렇다고 적었습니다. 양쪽 문�
 
 ### 3.1 말로 시키는 편집 (AI)
 
-`/bp ai`에 원하는 것을 말로 적으면 계획을 세우고, 승인하면 짓습니다. 로컬 모델을 먼저 쓰고, 결과도 다른 편집처럼 되돌릴 수 있습니다. 다른 AI 도구가 붙는 MCP 서버도 있습니다([AI 가이드](../ai/AI_AGENT_GUIDE.md)).
+AI 모듈은 준비 중입니다. `/bp ai agent "돌 아치를 지어 줘"`로 계획을 요청하고, 내용을 확인한 뒤 승인하세요. 건축 결과를 되돌릴 수 있고 MCP로 외부 도구도 연결할 수 있습니다. [AI 가이드](../ai/AI_AGENT_GUIDE.md)를 참고하세요.
 
 ### 3.2 같은 명령은 같은 결과 (재현성)
 
@@ -229,7 +230,7 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 
 - **GUI 에디터**: 기즈모 이동·회전, 면 밀어내기, 편집 카메라, 블록 팔레트, 작업 모니터. GUI의 모든 동작은 `/bp` 명령 하나로 나타낼 수 있고 그 명령을 복사할 수 있습니다. 자세한 것은 [Axiom 사용자를 위한 안내](FROM_AXIOM.md)와 [GUI 화면 명세](../../spec/GUI_SCREEN_SPEC.md).
 - **생성**: 미로, 절차적 나무, 바닐라 지형지물·구조물(`generate feature`, `generate structure`), 이미지·높이맵, 색·그라디언트 패턴. 지형지물·구조물은 WorldEdit에도, 이미지·높이맵·색 패턴은 FAWE에도 있습니다.
-- **클립보드**: 자유 각도 회전·확대, 이름 붙인 여러 슬롯, 클립보드 기록, 붙여넣기 미리보기.
+- **클립보드**: 자유 각도 회전·확대, 번호로 고르는 클립보드 기록, 붙여넣기 미리보기.
 - **별칭·매크로·사용자 플래그·패턴 프리셋**과 그 묶음 내보내기.
 - **권한**: 분류마다 권한 노드(`buildpali.<분류>`). 권한 모드가 답하면 그것을 따르고, 답이 없으면 OP 레벨로 판단합니다. WorldEdit·FAWE는 명령마다 노드가 있습니다([서버 관리 가이드](SERVER_ADMIN_GUIDE.md)).
 

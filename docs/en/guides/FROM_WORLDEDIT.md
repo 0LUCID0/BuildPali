@@ -142,7 +142,7 @@ Differences from WorldEdit:
 
 - **Any order, any grouping.**
 - **An option the command does not have is refused**, and you are told which one. No option is accepted and then ignored.
-- **Options with a value are written by name**, such as `algo=prim shape=circle levels=3` for `edit maze`.
+- **Options with a value are written by name**, such as `algo=prim shape=circle levels=3` for `edit maze` or `from=clipboard` for `selection distribution`.
 - **Your own flags.** A letter the built-in list does not use can stand for a group of options: after `/bp custom flag set m algo=prim shape=circle loops=0.2`, `-m` is those three. Manage them with `custom flag list` and `custom flag delete`.
 - The editor and the history keep the full form, so a copied command gives the same result for someone else.
 
@@ -154,7 +154,8 @@ A brush binds a click action to the held item, just as a tool does, so both are 
 |---|---|
 | `/brush sphere stone 5`, `/br s …` | `/bp tool brush sphere stone 5` |
 | `/brush cylinder …`, `/br cyl …` | `/bp tool brush cylinder …` |
-| `/brush smooth` `raise` `lower` `gravity` `paint` `set` `clipboard` `forest` `extinguish` `erode` `morph`, `/brush apply` | `/bp tool brush <same name>`, `/bp tool apply` |
+| `/brush smooth` `raise` `lower` `gravity` `paint` `set` `clipboard` `extinguish` `erode` `morph`, `/brush apply` | `/bp tool brush <same name>`, `/bp tool apply` |
+| A forest of oaks | `/bp tool brush feature minecraft:oak 8 0.1` |
 | `/brush splatter stone 5` | `/bp tool brush scatter stone 5 0.5 cells=all edge=5` |
 | `/brush butcher`, `/brush dilate`, FAWE `populateschematic` | `/bp tool brush removemobs`, `… fillgaps`, `… scatterclipboard` |
 | FAWE `scatter` `spline` `catenary` `surfacespline` `heightmap` `image` `shatter` `line` `sweep` `stencil` `cliff` | `/bp tool brush <same name>` |
@@ -175,7 +176,7 @@ The full list is in the [Brush Guide](BRUSH_GUIDE.md) and `/bp help tool brush`.
 
 ### 3.1 Editing by asking (AI)
 
-Describe what you want to `/bp ai`; it makes a plan and builds it once you approve. The result can be undone like any other edit, and other AI tools can connect through the MCP server. See the [AI guide](AI_AGENT_GUIDE.md).
+The AI module is in preparation. Use `/bp ai agent "Build a stone arch"` to request a plan. Check it before approving. You can undo the build and connect external tools over MCP. See the [AI guide](AI_AGENT_GUIDE.md).
 
 ### 3.2 The same command gives the same result
 
@@ -222,7 +223,7 @@ Besides the WorldEdit shapes:
 
 - **Editor**: move and rotate with a gizmo, push faces, an editing camera, a block palette and a job monitor. Every action can be written as one `/bp` command and copied. See the [Editor GUI Guide](EDITOR_GUI_GUIDE.md).
 - **Generation**: mazes, procedural trees, vanilla features and structures (`generate feature`, `generate structure`), images, heightmaps, color and gradient patterns.
-- **Clipboard**: rotation by any angle, scaling, named slots, clipboard history and a paste preview.
+- **Clipboard**: rotation by any angle, scaling, numbered history slots and a paste preview.
 - **Aliases, macros, your own flags and pattern presets**, exported together as a pack.
 - **Permissions**: one node per category (`buildpali.<category>`). See the [Server Admin Guide](SERVER_ADMIN_GUIDE.md).
 

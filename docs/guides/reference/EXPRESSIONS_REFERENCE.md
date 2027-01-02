@@ -31,6 +31,7 @@
 ```bash
 /bp edit generate stone "simplex(x/12,y/12,z/12) > 0.5"
 /bp mask set "=is('grass_block',0,-1,0) && is('air')"
+/bp mask set none   # 작업을 마치면 해제
 /bp edit generate oak_leaves "is('air') && is('notair()',0,-1,0) && simplex(x/4,y/4,z/4) > 0.6"
 ```
 

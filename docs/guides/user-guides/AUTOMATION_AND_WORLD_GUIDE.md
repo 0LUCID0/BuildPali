@@ -82,7 +82,7 @@
 /bp edit walls stone_bricks
 /bp edit overlay mossy_stone_bricks
 /setblock ~ ~3 ~ lantern                # 바닐라 명령도 run setblock ... 형태로 자동 녹화
-/bp custom macro stop
+/bp custom macro stop                   # 저장하지 않으려면 대신 /bp custom macro cancel
 
 # 2. 재생 (전체 또는 특정 단계 번호만)
 /bp custom macro play tower
@@ -154,7 +154,7 @@
 | `/bp world relight` | 현재 차원에 로드된 모든 청크의 조명을 다시 계산 | `/bp world relight` |
 | `/bp world chunk info` | 서 있는 청크의 좌표와 리전 파일(`.mca`) 경로 출력 | `/bp world chunk info` |
 | `/bp world chunk pregenerate [반경]` | 선택 영역 또는 반경의 청크를 미리 생성해 탐험·대형 편집 시 렉 방지 | `/bp world chunk pregenerate 16` |
-| `/bp world chunk pregenerate status` / `stop` | 청크 사전 생성 진행률 확인 / 중지 | `/bp world chunk pregenerate status` |
+| `/bp world chunk pregenerate status` / `/bp world chunk pregenerate stop` | 청크 사전 생성 진행률 확인 / 중지 | `/bp world chunk pregenerate status` |
 | `/bp world biome info` / `list [페이지]` | 현재 위치 바이옴 확인 및 등록된 전체 바이옴 목록 | `/bp world biome list 1` |
 
 ---
@@ -174,6 +174,15 @@
 | `/bp navigate unstuck` | — | 블록 안에 끼었을 때 가장 가까운 위쪽 빈 공간으로 탈출 |
 
 ---
+
+한 층씩 오르내리거나, 천장 아래에 여유를 두고 이동하거나, 위로 열 칸 올라가는 예시입니다.
+
+```text
+/bp navigate ascend 1
+/bp navigate descend 1
+/bp navigate ceil 2
+/bp navigate up 10
+```
 
 ## 5. 시스템 · 작업 제어 (`/bp system`)
 

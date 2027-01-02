@@ -56,27 +56,70 @@ Every edit runs through four deterministic, server-authoritative stages:
 | `/bp edit surface` | `<pattern> [depth=<n>] [mask=] [box=]` | Repaint the top `n` blocks (default `1`) of each ground column |
 | `/bp edit raise` / `lower` | `<amount> [edge=<n>] [mask=] [box=]` | Raise or lower terrain columns (`edge=4` feathers borders over 4 blocks) |
 | `/bp edit flatten` | `<y> [edge=<n>] [mask=] [box=]` | Level all columns to height `y` (carves above, fills below with top block) |
-| `/bp edit erode` / `fillgaps` / `morph` | `[iterations 1..5] [edge=<n>]` | Erode exposed terrain, fill cavities, or combine eroding and growing |
+| `/bp edit erode` / `fillgaps` / `morph` | `[iterations 1..5] [edge=<n>]` / — / `<erode faces> <passes> <grow faces> <passes>` | Erode exposed terrain, fill cavities, or combine eroding and growing |
 | `/bp edit scatter` | `<pattern> [density 0..1, 0.3 by default] [cells=ground\|all] [edge=<n>]` | Scatter on top of the ground; `cells=all` mixes it into every cell of the selection (weathered walls and floors) |
-| `/bp edit green` / `flora` / `forest` | `[density] [type]` | Convert dirt to grass / plant flora / plant trees |
+| `/bp edit green` / `flora` / `forest` | `— / [density] / [type] [density]` | Convert dirt to grass / plant flora / plant trees |
 | `/bp edit snow` / `snowsmooth` / `thaw` | `[iterations]` | Cover with snow / smooth 8-level snow layers / melt snow & ice |
-| `/bp edit fall` / `noise` / `biome set` | `<type> [scale]` / `<biome>` | Drop floating blocks / apply noise height / set selection biome |
-| `/bp edit autoshade` | `<dark..light palette> <lightVec>` | Automatically shade surfaces based on surface normal vs. light vector |
+| `/bp edit fall` / `noise` / `biome set` | — / `<type> [scale]` / `<biome>` | Drop floating blocks / apply noise height / set selection biome |
+| `/bp edit autoshade` | `<dark..light palette> [light direction]` | Automatically shade surfaces based on surface normal vs. light vector |
+
+Choose one example at a time. For morph, give the face count and passes for erosion, then for growth. For shading, start with the darkest material.
+
+```text
+/bp edit smooth 2
+/bp edit naturalize
+/bp edit overlay moss_carpet
+/bp edit surface dirt depth=2
+/bp edit raise 3 edge=4
+/bp edit lower 2
+/bp edit flatten 64
+/bp edit erode 2
+/bp edit fillgaps
+/bp edit morph 3 1 4 1
+/bp edit scatter poppy 0.3
+/bp edit green
+/bp edit flora 0.1
+/bp edit forest oak 0.05
+/bp edit snow
+/bp edit snowsmooth 2
+/bp edit thaw
+/bp edit fall
+/bp edit noise perlin 1
+/bp edit biome set forest
+/bp edit autoshade black_concrete,gray_concrete,white_concrete up
+```
 
 ### 2.3 Move, Stack, Clone & In-Place Transforms
 
 | Command | Key Arguments | Behavior |
 |---|---|---|
-| `/bp edit move` | `<amount> [dir] [mask=]` | Translate blocks along direction (defaults to facing direction; leaves air behind) |
-| `/bp edit stack` | `<count> [dir] [mask=]` | Repeat selection adjacently `count` times (ideal for bridges, arches, walls) |
-| `/bp edit clone` | `<count> [dir] [mask=]` | Duplicate selection along direction while keeping original |
-| `/bp edit extrude` | `<amount> [dir] [mask=]` | Extrude a face outward (negative values carve inward) |
-| `/bp edit rotate` | `<angle> [axis x\|y\|z] [displays]` | Rotate in place (`displays` converts arbitrary angles to block displays) |
+| `/bp edit move` | `<amount> [dir] [-a] [-s] [-e] [mask=] [box=]` | Translate blocks along direction (defaults to facing direction; leaves air behind) |
+| `/bp edit stack` | `<count> [dir] [-s] [-e] [mask=] [box=]` | Repeat selection adjacently `count` times (ideal for bridges, arches, walls) |
+| `/bp edit clone` | `<distance> [dir] [-s] [-e] [mask=] [box=]` | Duplicate selection at the given distance while keeping original |
+| `/bp edit extrude` | `<amount> [dir] [box=]` | Extrude a face outward (negative values carve inward) |
+| `/bp edit rotate` | `<angle> [axis x\|y\|z] [displays=true]` | Rotate in place (`displays` converts arbitrary angles to block displays) |
 | `/bp edit flip` | `[axis x\|y\|z]` | Mirror in place (auto-flips directional states) |
 | `/bp edit deform` | `<expression> [raw=true] [origin=true]` | Deform via math formula (normalized `-1..1` by default, or world coords with `raw=true`) |
 | `/bp edit distort` / `shatter` | `<size> <amount>` / `<pieces> <crack>` | Smooth 3D noise distortion / crack build into fractured pieces |
 | `/bp edit update` | `[shapes\|physics]` | Reconnect fences/stairs/panes (`shapes`) or trigger water/sand physics (`physics`) |
 | `/bp edit regenerate` | `[box=]` | Restore original worldgen terrain inside the selection |
+
+For move, stack and clone, `-s` moves the selection and `-e` includes entities. Move also accepts `-a` to skip air. Try these separately.
+
+```text
+/bp edit move 5 east -a
+/bp edit stack 3 up -s
+/bp edit clone 12 north -e
+/bp edit extrude 2 up
+/bp edit rotate 90 y
+/bp edit flip x
+/bp edit deform "y-=0.2"
+/bp edit distort 8 2
+/bp edit shatter 6 1
+/bp edit update shapes
+/bp edit update physics
+/bp edit regenerate
+```
 
 ### 2.4 Automated Minimal Lighting (`/bp edit light`)
 
@@ -105,6 +148,7 @@ Instead of blindly placing torches on a grid, BuildPali simulates real Minecraft
 
 # Ore veins and full Overworld ore distribution
 /bp edit ore diamond_ore 6 10
+/bp edit ore weight(3,iron_ore),copper_ore 8 20
 /bp edit ores
 /bp edit ores ground=stone|deepslate
 
@@ -140,10 +184,21 @@ Instead of blindly placing torches on a grid, BuildPali simulates real Minecraft
 | `spaced` / `spaced2d` | `spaced(8,glowstone)` / `spaced2d(4,poppy,dandelion)` | Enforce minimum 3D or horizontal spacing between placements |
 | `surfacelayer` | `surfacelayer(2,grass_block)` | Apply only within `n` blocks of exposed surfaces |
 | `biomesurface` / `clipboard` | `biomesurface()` / `clipboard()` | Biome surface block / tiled clipboard pattern |
-| `same` / `hand` / `offhand` / `pos1` | `same()`, `hand()`, `pos1([facing=east])` | Keep existing / held block / copy `pos1` with state override |
+| `same` / `hand` / `offhand` / `pos1` | `same()`, `hand()`, `offhand()`, `pos1([facing=east])` | Keep existing / main hand / off hand / copy `pos1` with state override |
 | Signs & SNBT | `exact(sign(oak_sign,'No. $i',i=1..20))`, `nbt(chest,'{Lock:"$k"}',k=pick(red,blue))` | Sequential signs, nested ranges, and block-entity NBT |
 
 ---
+
+### 3.3 Signs and block data
+
+Use `exact` for one of each number. In `cycle` the last variable moves fastest. Use `where=` to skip room 3. The chest example picks a random lock per block.
+
+```text
+/bp edit set "exact(sign(oak_sign,'No. $i',i=1..20))"
+/bp edit set "cycle(sign(oak_sign,'Floor $f Room $r',f=1..4,r=1..5))"
+/bp edit set "cycle(sign(oak_sign,'$f-$r',f=1..4,r=1..$f,where=$r!=3))"
+/bp edit set "nbt(chest,'{Lock:\"$k\"}',k=pick(red,blue,gold))"
+```
 
 ## 4. Complete Mask Grammar & Global Masks (`/bp mask`)
 
@@ -187,9 +242,19 @@ BuildPali uses **one symbol per operator** with precedence **`!` (highest) → `
 
 ---
 
-## 5. End-to-End Workflow: Medieval Gatehouse & Weathered Courtyard
+## 5. Temporary boxes, points and loops
 
-Recreate the gatehouse shown at the top of this page in five commands:
+Keep your selection while filling a temporary `box=`. Use `at=` with `for=` to build ten steps in one undo, or skip the middle pillar for a gate. The limit is 4,096 repetitions. Invalid coordinates or values stop the loop before placement.
+
+```text
+/bp edit set stone_bricks box=pos1..10,70,20
+/bp edit set stone_bricks at=$i,63+$i,0 for=(i=1..10)
+/bp generate cylinder quartz_pillar 1 8 at=$i*6,64,0 for=(i=1..9,where=$i!=5)
+```
+
+## 6. End-to-End Workflow: Medieval Gatehouse & Weathered Courtyard
+
+Recreate the gatehouse shown at the top of this page in six commands:
 
 ```bash
 # 1. Weathered Perlin curtain wall with open archway
@@ -207,13 +272,13 @@ Recreate the gatehouse shown at the top of this page in five commands:
 
 ---
 
-## 6. Troubleshooting
+## 7. Troubleshooting
 
 ??? warning "My `/bp edit` command succeeded with 0 blocks changed"
     Check whether an active global mask (`/bp mask set`) is filtering out your selection. Look at the Mask widget in the bottom status bar or run `/bp mask set none` to clear it.
 
 ??? warning "`mask=stone,dirt` is rejected as a syntax error"
-    In BuildPali's canonical grammar, `,` mixes **patterns** while `|` combines **masks** (OR). Write `mask=stone|dirt`.
+    In BuildPali's canonical grammar, `,` mixes **patterns** while `|` combines **masks** (OR). Write `mask=stone|dirt`. For the compatibility forms `>stone`, `#solid` and `%50`, use `above(stone)`, `solid()` and `chance(0.5)` in `/bp`.
 
 ??? warning "My math expression or pattern function gets split into multiple arguments"
     Wrap any expression or function containing spaces in double quotes, e.g. `"y < sin(x/5)*5"`.

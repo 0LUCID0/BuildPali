@@ -1,504 +1,164 @@
-# 브러시 시스템 가이드
+# 브러시와 도구
 
-BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는 방법입니다.
+## 시작하기
 
----
+막대기를 들고 `/bp tool brush sphere stone 3`을 입력하세요. 블록을 우클릭하면 그 자리에 돌 구가 생깁니다. 허공을 우클릭하면 멀리 보이는 블록에 적용됩니다. 빈손으로는 설정할 수 없습니다.
 
-## 브러시란?
+| 예시 | 동작 |
+|---|---|
+| `/bp tool apply` | 바라보는 곳에 한 번 적용 |
+| `/bp tool info` | 손에 든 도구 확인 |
+| `/bp tool list` | 설정한 아이템 목록 |
+| `/bp tool unbind` | 도구를 풀고 평소대로 사용 |
 
-손에 든 아이템(도끼 등)을 **마법의 브러시**로 변환하여 우클릭만으로 블록을 배치하는 기능입니다.
+## 모양과 재료
 
-```
-아이템 + 브러시 설정 = 우클릭 시 블록 배치
-```
+반지름은 서버 한도 안에서 정하세요. 기본 상한은 64입니다. 원기둥은 반지름 다음에 높이(1부터 월드 높이까지)를 씁니다. 구와 원기둥에 `-h`를 붙이면 껍질만 남습니다.
 
----
+| 예시 | 동작 |
+|---|---|
+| `/bp tool brush sphere glass 5 -h` | 속이 빈 유리 구 |
+| `/bp tool brush cylinder stone_bricks 2 20` | 높이 20인 기둥 |
+| `/bp tool brush circle quartz_block 4` | 시선 방향으로 고리 그리기 |
+| `/bp tool brush set stone 3` | 범위에 돌 놓기 |
+| `/bp tool brush paint moss_block 4` | 겉면을 이끼로 덮기 |
+| `/bp tool brush surface grass_block 4` | 드러난 블록만 칠하기 |
+| `/bp tool brush recursive bricks 4` | 같은 종류로 이어진 블록 칠하기 |
+| `/bp tool brush gradient stone dirt 6` | 가운데는 돌, 가장자리는 흙 |
+| `/bp tool brush texture grass_block stone 6 0.5` | 평지는 잔디, 급경사는 돌 |
+| `/bp tool brush layer grass_block 5 mid=dirt base=stone` | 잔디 아래에 흙과 돌 깔기 |
+| `/bp tool brush scatter poppy 5 0.3` | 땅 위 빈칸에 꽃 심기 |
+| `/bp tool brush scatter stone 5 0.5 cells=all edge=5` | 벽이나 바닥 안쪽까지 섞고 가장자리는 옅게 |
 
-## 기본 사용법
+`scatter`의 밀도는 0~1이며 기본은 0.3입니다. 기본 `cells=ground`는 기둥마다 맨 위 블록 바로 위를 고릅니다. `cells=all`은 공기 칸도 칠하므로, 있는 블록만 바꾸려면 `/bp tool mask notair()`를 함께 거세요. `edge=5`는 바깥쪽 5블록에서 점점 옅어진다는 뜻입니다.
 
-### 1. 브러시 설정
-```bash
-# 손에 든 아이템을 브러시로 설정
-/bp tool brush sphere <블록> <크기>
-```
+## 지형과 정리
 
-### 2. 브러시 사용
-```
-손에 브러시를 들고 우클릭 → 블록 배치!
-```
-- 블록을 우클릭하면 그 블록에, 허공을 우클릭하면 바라보는 먼 블록(기본 256블록, `/bp tool range`로 변경)에 적용됩니다.
-- `/bp tool apply`는 손에 든 브러시를 바라보는 블록에 한 번 적용합니다.
+| 예시 | 동작 |
+|---|---|
+| `/bp tool brush raise 5` | 언덕 높이기 |
+| `/bp tool brush lower 5` | 골짜기 파기 |
+| `/bp tool brush pull 4` | 한 칸씩 내 쪽으로 당기기 |
+| `/bp tool brush smooth 5` | 튀어나오거나 빈 곳 다듬기 |
+| `/bp tool brush flatten 5 3` | 클릭한 높이에 맞추기 |
+| `/bp tool brush cliff 5 3` | 가장자리를 절벽으로 남기기 |
+| `/bp tool brush erode 3` | 튀어나온 곳 깎기 |
+| `/bp tool brush fillgaps 4` | 구멍과 안쪽 모서리 메우기 |
+| `/bp tool brush morph 5 3 1 4 1` | 깎고 다시 키우기, 각각 면 수와 횟수 지정 |
+| `/bp tool brush fill water 5 1` | 표면 아래 빈칸을 깊이 한 칸까지 채우기 |
+| `/bp tool brush noise perlin 5 2` | 불규칙한 표면 만들기 |
+| `/bp tool brush deform "y-=0.2" 5` | 수식으로 지형 변형 |
+| `/bp tool brush shatter stone 5 6` | 땅을 여러 조각으로 나누기 |
+| `/bp tool brush gravity 5` | 떠 있는 블록 떨어뜨리기 |
+| `/bp tool brush snow 5` | 눈 덮기 |
+| `/bp tool brush snowsmooth 5 2` | 눈 높이 두 번 다듬기 |
+| `/bp tool brush removemobs 5` | 적대적 몹만 제거 |
+| `/bp tool brush extinguish 5` | 불과 영혼 불 끄기 |
 
-### 3. 브러시 해제
-```bash
-/bp tool unbind                 # 브러시 제거
-```
+반지름 생략 시 `erode`는 3, `gravity`·`snow`·`removemobs`·`extinguish`는 5입니다. 몹 제거에는 서버 탐색 한도(기본 128)가 적용됩니다. `fill` 깊이는 1~256이며 기본 1입니다.
 
----
+## 그림, 곡선과 도장
 
-## 브러시 종류
+그림 이름은 서버에 준비한 파일로 바꾸세요. 도장을 쓰려면 먼저 구조물을 선택하고 `/bp clipboard copy`로 복사하세요.
 
-### 구 브러시 (Sphere)
-```bash
-/bp tool brush sphere <블록> <반지름> [h]   # 반지름은 서버 브러시 한도 이내(기본 64), h를 붙이면 속이 빈 구
+| 예시 | 동작 |
+|---|---|
+| `/bp tool brush heightmap hills 8 4` | 밝기로 땅 높이 조절 |
+| `/bp tool brush image logo 8` | 땅에 그림 그리기 |
+| `/bp tool brush stencil sand logo 8` | 밝기에 따라 모래 칠하기 |
+| `/bp tool brush line oak_log` | 두 클릭 사이에 직선 긋기 |
+| `/bp tool brush catenary chain 1.2 0` | 두 점 사이에 늘어진 사슬 걸기 |
+| `/bp tool brush spline stone 1` | 마지막 점을 다시 눌러 곡선 잇기 |
+| `/bp tool brush surfacespline gravel 2 0.5` | 땅을 따라 굽은 길 내기 |
+| `/bp tool brush clipboard` | 클릭한 블록에 복사본 가운데 맞추기 |
+| `/bp tool brush clipboard ground=true fillgap=true` | 도장을 땅에 맞추고 아래 틈 채우기 |
+| `/bp tool brush clipboard randomrotate=true randomflip=true` | 찍을 때마다 무작위로 돌리고 뒤집기 |
+| `/bp tool brush sweep 6` | 곡선을 따라 복사본 여섯 개 놓기 |
+| `/bp tool brush scatterclipboard 12 4 3` | 반경 12 안에 간격 3으로 네 곳에 도장 찍기 |
+| `/bp tool brush feature minecraft:oak 8 0.1` | 참나무 흩어 심기 |
+| `/bp tool brush structure minecraft:igloo` | 이글루 놓기 |
+| `/bp tool brush item bone_meal 4 0.5` | 뼛가루 사용 |
+| `/bp tool brush command 3 setblock ~ ~ ~ stone` | 클릭한 자리에서 내 권한으로 명령 실행 |
+| `/bp tool brush scattercommand 8 3 2 setblock ~ ~ ~ stone` | 무작위 지점에서 명령 실행 |
 
-# 예시
-/bp tool brush sphere stone 5         # 반지름 5 돌 구
-/bp tool brush sphere glass 3         # 반지름 3 유리 구
-/bp tool brush sphere oak_log 10      # 반지름 10 참나무
-```
+`/bp schematic loadall`로 설계도를 여러 개 불러 두면 클립보드 브러시가 찍을 때마다 그중 하나를 고릅니다.
 
-**사용 시나리오:**
-- 언덕 만들기
-- 동굴 파기
-- 구형 건물
+## 마우스 버튼과 설정
 
-### 원기둥 브러시 (Cylinder)
-```bash
-/bp tool brush cylinder <블록> <반지름> <높이> [h]   # 반지름은 서버 브러시 한도 이내(기본 64), 높이 1~256
+| 예시 | 동작 |
+|---|---|
+| `/bp tool primary sphere stone 5` | 우클릭에 돌 구 설정 |
+| `/bp tool secondary smooth 6` | 좌클릭에 다듬기 설정 |
+| `/bp tool size 8` | 재료를 유지하고 크기만 변경 |
+| `/bp tool mask !air` | 공기 이외의 칸만 변경 |
+| `/bp tool source solid()` | 조건에 맞지 않는 원본을 공기로 취급 |
+| `/bp tool range 128` | 원거리 클릭 거리 설정 |
+| `/bp tool tracemask !water` | 물을 통과해 조준 |
+| `/bp tool target face 0` | 면을 기준으로 조준, 다른 기준은 block과 point |
+| `/bp tool scroll size` | 휠로 크기 조절 |
+| `/bp tool seed 42` | 무작위 결과를 반복할 시드 지정 |
+| `/bp tool transform offset(0,2,0)` | 결과를 두 칸 올리기 |
 
-# 예시
-/bp tool brush cylinder stone_bricks 3 10  # 반지름 3, 높이 10 기둥
-/bp tool brush cylinder glass 2 5          # 유리 원기둥
-```
-
-**사용 시나리오:**
-- 기둥 세우기
-- 나무 만들기
-- 타워 건설
-
-### 클립보드 브러시 (Clipboard)
-```bash
-/bp tool brush clipboard              # 클립보드를 브러시로
-
-# 사용법
-# 1. 구조물 복사
-/bp clipboard copy
-
-# 2. 클립보드 브러시 설정
-/bp tool brush clipboard
-
-# 3. 우클릭으로 구조물 도장 찍기! (클릭한 블록이 구조물의 가운데)
-```
-- `/bp schematic loadall`로 여러 설계도를 불러 두었으면 찍을 때마다 그중 하나를 무작위로 씁니다.
-
-**사용 시나리오:**
-- 반복되는 구조물 배치 (가로등, 나무, 집 등)
-- 빠른 복제
-- 패턴 생성
-
-### 스무스 브러시 (Smooth)
-```bash
-/bp tool brush smooth <반지름>          # 서버 브러시 한도 이내(기본 64)
-
-# 예시
-/bp tool brush smooth 5               # 반지름 5 스무스
-```
-
-**사용 시나리오:**
-- 지형 다듬기
-- 언덕 부드럽게
-- 자연스러운 경사
-
-### 높이기 브러시 (Raise)
-```bash
-/bp tool brush raise <반지름>           # 서버 브러시 한도 이내(기본 64)
-
-# 예시
-/bp tool brush raise 5                # 지형 올리기
-```
-
-### 낮추기 브러시 (Lower)
-```bash
-/bp tool brush lower <반지름>           # 서버 브러시 한도 이내(기본 64)
-
-# 예시
-/bp tool brush lower 5                # 지형 내리기
-```
-
----
-
-## 고급 브러시
-
-### 그래디언트 브러시 (Gradient)
-```bash
-/bp tool brush gradient <블록1> <블록2> <반지름>   # 서버 브러시 한도 이내(기본 64)
-
-# 예시
-/bp tool brush gradient stone dirt 10
-/bp tool brush gradient sand gravel 5
-```
-
-**효과:**
-- 가운데는 블록1, 바깥으로 갈수록 블록2로 부드럽게 전환
-
-### 흩뿌리기 브러시 (Scatter)
-```bash
-/bp tool brush scatter <패턴> <반지름> [밀도] [cells=ground|all] [edge=<블록 수>]   # 밀도 0..1, 기본 0.3
-
-# 땅 위에 꽃 심기: 기둥마다 맨 위 블록의 바로 위 빈칸에 놓습니다 (cells=ground가 기본)
-/bp tool brush scatter poppy 5 0.3
-
-# 벽이나 바닥을 낡게 만들기: 공 모양 안의 모든 칸에 섞고, 가장자리로 갈수록 옅게
-/bp tool brush scatter stone 5 0.5 cells=all edge=5
-```
-
-- `cells=all`은 공기 칸도 칠합니다. 있는 블록만 바꾸려면 브러시 마스크를 `notair()`로 거세요.
-- `edge=5`는 바깥쪽 5블록에서 점점 옅어진다는 뜻입니다. 반지름과 같으면 가운데부터 옅어집니다.
-- 밀도 1은 옅어지는 가장자리를 빼고 모든 칸을 칠합니다.
-
-**효과:**
-- 가운데에서 멀어질수록 낮은 확률로 블록 배치
-- 자연스러운 효과
-
-### 침식 브러시 (Erode)
-```bash
-/bp tool brush erode [반지름]           # 서버 브러시 한도 이내(기본 64), 생략하면 3
-
-# 예시
-/bp tool brush erode 5
-/bp tool brush erode 10
-```
-
-**효과:**
-- 지형을 낮추고 느슨한 블록을 깎아 자연스럽게 침식
-- 사면/벼랑 자연화
-
-### 중력 브러시 (Gravity)
-```bash
-/bp tool brush gravity [반지름]         # 서버 브러시 한도 이내(기본 64), 생략하면 5
-
-# 예시
-/bp tool brush gravity 5
-/bp tool brush gravity 10
-```
-
-**효과:**
-- 공중에 떠있는 블록을 아래로 떨어뜨림
-- 자연 지형 정리
-
-### 몹 지우기 브러시 (Remove mobs)
-```bash
-/bp tool brush removemobs [반지름]         # 서버 탐색 한도 이내(기본 128), 생략하면 5
-
-# 예시
-/bp tool brush removemobs 10              # 반지름 내 적대적 몹 제거
-```
-
-**효과:**
-- 해당 반지름 내 적대적 몹만 제거 (동물·주민 등은 남음)
-- 건축 공간 정리
-
-### 소화 브러시 (Extinguish)
-```bash
-/bp tool brush extinguish [반지름]      # 서버 브러시 한도 이내(기본 64), 생략하면 5
-# 단축형
-/bp tool brush extinguish [반지름]
-
-# 예시
-/bp tool brush extinguish 10
-/bp tool brush extinguish 5
-```
-
-**효과:**
-- 불과 영혼 불 블록 제거
-
-### 채우기 브러시 (Fill)
-```bash
-/bp tool brush fill <블록> <반지름> [깊이]   # 서버 브러시 한도 이내(기본 64), 깊이 1~256 (기본 1)
-
-# 예시
-/bp tool brush fill water 5           # 반지름 5, 깊이 1
-/bp tool brush fill stone 3 3         # 깊이 3까지 채우기
-```
-
-**효과:**
-- 표면에서 아래로 깊이만큼 내려가며 빈 칸을 채움
-- 웅덩이/구멍 메우기
-
-### 직선 브러시 (Line)
-```bash
-/bp tool brush line <블록>
-
-# 예시
-/bp tool brush line stone
-/bp tool brush line oak_log
-```
-
-**효과:**
-- 첫 우클릭은 시작점만 기억하고, 두 번째 우클릭에서 두 점을 잇는 직선을 놓음
-- 계속 우클릭하면 직전 끝점에서 이어서 그림 (경계선/경로 그리기)
-
-### 눈 브러시 (Snow)
-```bash
-/bp tool brush snow [반지름]            # 서버 브러시 한도 이내(기본 64), 생략하면 5
-
-# 예시
-/bp tool brush snow 5
-/bp tool brush snow 10
-```
-
-**효과:**
-- 지표면 위에 눈 레이어 배치
-
----
+`/bp custom brush save cliff_sculpt`로 저장하고 `/bp custom brush load cliff_sculpt`로 불러오세요.
 
 ## 대칭
-```bash
-/bp tool symmetry x      # 지금 서 있는 곳을 지나는 면으로 좌우 대칭
-/bp tool symmetry r6     # 지금 서 있는 곳 둘레에 6조각으로 반복 (r2~r64)
-/bp tool symmetry xr6    # 조각마다 좌우 대칭도 함께
-/bp tool symmetry off
-```
+
+| 예시 | 동작 |
+|---|---|
+| `/bp tool symmetry x` | 지금 서 있는 곳을 지나는 면으로 좌우 대칭 |
+| `/bp tool symmetry r6` | 지금 서 있는 곳 둘레에 6조각으로 반복(2~64조각) |
+| `/bp tool symmetry xr6` | 조각마다 좌우 대칭도 함께 |
+| `/bp tool symmetry off` | 대칭 끄기 |
 
 브러시와 도형에 지정한 블록은 `/bp clipboard flip`과 같은 규칙으로 뒤집힙니다. X 대칭에서는 동쪽을 보는 계단이 서쪽을 보고, Z 대칭에서는 북쪽을 보는 계단이 남쪽을 봅니다. Y 대칭에서는 아래쪽 계단과 반 블록이 위쪽으로 뒤집힙니다. 여러 축을 켜면 각 축으로 뒤집은 뒤 조각 각도만큼 돌립니다. 패턴이 월드에서 읽은 블록은 그대로 둡니다.
 
 계단, 통나무, 문처럼 방향이 있는 블록은 90도의 배수만큼 떨어진 조각에서 자리와 함께 방향이 돕니다. 둥근 탑을 4조각으로 지으면 계단이 모두 바깥을 봅니다. 8조각의 사이 조각(45도)에서는 곧은 계단이 대각선을 보는 모서리 계단이 되고, 모서리 계단은 곧은 계단이 됩니다. 안쪽 모서리인지 바깥쪽 모서리인지는 옆에 있는 계단에 맞춰집니다. 옆에 맞는 계단이 없는 모서리 계단은, 나중에 바로 옆 블록이 바뀌면 게임이 곧은 계단으로 되돌립니다. 서 있는 표지판, 현수막, 머리는 방향이 16가지라서 조각 수와 상관없이 가장 가까운 방향으로 돕니다. 그 밖의 블록과, 5조각(72도)처럼 45도의 배수가 아닌 각도의 계단은 조각에 따라 더 돌지 않습니다. 놓는 모양 자체는 돌지 않습니다. 이미 지은 것을 돌려 붙이려면 `/bp edit revolve`를 쓰세요.
 
-## 도구·브러시 설정 기록 (Tool History)
+## 도구 묶기
 
-브러시·도구 **설정** 변경(브러시·도구 바인딩, 크기·마스크·소스·변환·스크롤, `range`·`target`·`tracemask`, 대칭, 시드; 마우스 휠 조작 제외)만 따로 기록합니다. 브러시로 바꾼 블록은 여기가 아니라 `/bp history undo`로 되돌립니다(아래 Undo/Redo 절).
+`/bp tool give selection`으로 완드를 받거나 손에 든 아이템에 아래 기능을 묶으세요.
 
-```bash
-/bp history tool            # 기록 항목 수
-/bp history undo tool       # 직전 도구·브러시 설정으로 되돌리기
-/bp history redo tool       # 되돌린 설정 다시 적용
-/bp history clear tool      # 기록 삭제
-```
+| 예시 | 동작 |
+|---|---|
+| `/bp tool bind selection` | 선택 모서리 지정 |
+| `/bp tool bind navwand` | 점프 또는 통과 |
+| `/bp tool bind replace glass` | 한 블록 교체 |
+| `/bp tool bind flood stone 4` | 이어진 블록 채우기 |
+| `/bp tool bind stacker 4 stone` | 면 바깥으로 돌 반복 |
+| `/bp tool bind longrangebuild air stone` | 멀리서 좌클릭으로 제거하고 우클릭으로 놓기 |
+| `/bp tool bind superpickaxe single` | 클릭한 블록만 깨기 |
+| `/bp tool bind superpickaxe area 2` | 주변 같은 종류 깨기 |
+| `/bp tool bind superpickaxe recursive 5` | 이어진 같은 종류 깨기 |
+| `/bp tool bind blockinfo` | 블록 상태 확인 |
+| `/bp tool bind cycler` | 블록 상태 전환 |
+| `/bp tool bind tree oak` | 나무 심기 |
+| `/bp tool bind deletetree` | 나무 제거 |
+| `/bp tool bind feature minecraft:oak` | 누른 면 옆에 참나무 생성 |
+| `/bp tool bind structure minecraft:igloo` | 해당 청크에 이글루 생성 |
+| `/bp tool bind command say Ready` | 우클릭으로 명령 실행 |
 
-- 플레이어마다 최근 20개까지 기억합니다.
+## 설정 기록과 실행 취소
 
-### 현재 브러시 확인
-```bash
-/bp tool info                   # 손에 든 브러시 정보
-/bp tool list                   # 브러시를 건 아이템 목록
-```
+`/bp history tool`로 설정 기록 수를 봅니다. `/bp history undo tool`과 `/bp history redo tool`은 설정을 되돌리고 다시 적용합니다. 휠 조작은 기록하지 않습니다. `/bp history clear tool`은 설정 기록을 지웁니다. 플레이어마다 최근 20개까지 기억합니다.
 
-**출력 예시:**
-```
-브러시 정보:
-  종류: sphere
-  크기: 5
-  블록: minecraft:stone
-```
+블록 편집에는 `/bp history undo`와 `/bp history redo`를 쓰세요.
 
-### 브러시 제거
-```bash
-/bp tool unbind                 # 손에 든 도구의 브러시 제거
-```
+## 건축 예시
 
-### 브러시 크기 조정
-```bash
-/bp tool size <크기>                  # 브러시 크기 변경 (서버 브러시 한도 이내, 기본 64)
+- 언덕은 `/bp tool brush sphere stone 5`로 쌓고 `/bp tool brush paint dirt 5`로 덮으세요. `/bp tool brush smooth 5`로 다듬고 `/bp tool brush scatter short_grass 5 0.5`로 풀을 심으세요.
+- 가로등 하나를 복사하고 `/bp tool brush clipboard`로 길을 따라 찍으세요. 기둥은 `/bp tool brush cylinder stone_bricks 2 20`으로 네 모서리를 누르세요.
+- `/bp tool brush sphere air 8`로 동굴을 파고 입구만 다듬으세요. 두꺼운 돔은 돌 구를 만든 뒤 같은 중심에 더 작은 공기 구를 찍으세요.
 
-# 예시
-/bp tool brush sphere stone 5
-/bp tool size 10                      # 크기를 10으로 변경
-```
-- 손에 든 아이템에 브러시가 없으면 바꾸지 않고 알립니다.
+## 팁과 주의사항
 
-### 브러시 재료 변경
-재료만 바꾸는 명령은 없습니다. 같은 브러시를 새 재료로 다시 지정합니다.
-```bash
-/bp tool brush sphere stone 5
-/bp tool brush sphere dirt 5          # 돌 → 흙으로 변경
-```
+아이템 종류별로 다른 브러시를 쓰세요. 한 사람당 10개까지이며 같은 아이템에는 다시 설정할 수 있습니다. 재료만 바꿀 때도 새 재료로 브러시를 다시 지정하세요.
 
----
+## 사용 전 확인
 
-## 실전 활용 예시
-
-### 예시 1: 자연스러운 언덕 만들기
-```bash
-# 1. 돌로 기본 형태
-/bp tool brush sphere stone 15
-[우클릭으로 여러 번 쌓기]
-
-# 2. 흙으로 표면 덮기
-/bp tool brush sphere dirt 16
-[표면 우클릭]
-
-# 3. 부드럽게 다듬기
-/bp tool brush smooth 10
-[전체적으로 우클릭]
-
-# 4. 잔디 추가
-/bp tool brush scatter short_grass 8 0.5
-[표면에 우클릭]
-```
-
-### 예시 2: 가로등 반복 배치
-```bash
-# 1. 가로등 하나 건축
-
-# 2. 선택 후 복사
-/bp tool give selection
-[가로등 선택]
-/bp clipboard copy
-
-# 3. 클립보드 브러시 설정
-/bp tool brush clipboard
-
-# 4. 도로를 따라 우클릭으로 가로등 배치!
-```
-
-### 예시 3: 빠른 기둥 건설
-```bash
-# 원기둥 브러시로 기둥 세우기
-/bp tool brush cylinder stone_bricks 2 20
-
-# 건물 모서리마다 우클릭
-[모서리 1 - 우클릭]
-[모서리 2 - 우클릭]
-[모서리 3 - 우클릭]
-[모서리 4 - 우클릭]
-```
-
-### 예시 4: 동굴 파기
-```bash
-# 공기 브러시로 동굴 파기
-/bp tool brush sphere air 8
-
-# 동굴 경로를 따라 우클릭
-[우클릭 - 우클릭 - 우클릭...]
-
-# 입구 다듬기
-/bp tool brush smooth 5
-[입구 주변 우클릭]
-```
-
----
-
-## 브러시 바인딩 (아이템별 설정)
-
-서로 다른 아이템에 서로 다른 브러시를 설정할 수 있습니다:
-
-```bash
-# 나무 도끼 - 돌 브러시
-[나무 도끼 들기]
-/bp tool brush sphere stone 5
-
-# 돌 도끼 - 흙 브러시
-[돌 도끼 들기]
-/bp tool brush sphere dirt 8
-
-# 다이아 도끼 - 클립보드 브러시
-[다이아 도끼 들기]
-/bp tool brush clipboard
-```
-
-**장점:**
-- 여러 브러시를 동시에 사용
-- 빠른 전환
-
-플레이어 한 명이 브러시를 걸 수 있는 아이템은 10개까지입니다. 이미 브러시가 있는 아이템에 다시 거는 것은 언제나 됩니다.
-
----
-
-## 팁 & 트릭
-
-### 정밀한 배치
-```bash
-# 작은 크기로 시작
-/bp tool brush sphere stone 2
-
-# 필요시 크기 증가
-/bp tool size 5
-/bp tool size 10
-```
-
-### 중공 구조물
-```bash
-# 속이 빈 구 한 번에
-/bp tool brush sphere stone 10 h
-[우클릭]
-
-# 또는 구 브러시로 외부를 만들고 작은 공기 브러시로 내부 비우기
-/bp tool brush sphere stone 10
-[우클릭]
-/bp tool brush sphere air 8
-[중심에 우클릭]
-```
-
-### 빠른 스택 생성
-```bash
-# 클립보드 브러시로 반복 구조
-/bp clipboard copy
-/bp tool brush clipboard
-
-# 일렬로 배치
-[우클릭 - 이동 - 우클릭 - 이동 - 우클릭]
-```
-
-### 재료 변경 없이 크기만 조정
-```bash
-/bp tool size 15                      # 크기만 변경
-```
-
----
-
-## 주의사항
-
-**우클릭 전 항상 확인하세요**
-- 브러시는 즉시 블록을 배치합니다
-- Undo로 되돌릴 수 있지만 조심하세요
-
-**큰 브러시는 서버에 부담을 줄 수 있습니다**
-- 권장 최대 크기: 반지름 20 이하
-- 너무 크면 렉이 발생할 수 있습니다
-
-**클립보드 브러시는 클립보드가 있어야 합니다**
-```bash
-# 에러: 클립보드가 없음
-/bp tool brush clipboard
-
-# 해결: 먼저 복사
-/bp clipboard copy
-/bp tool brush clipboard
-```
-
-**손에 든 아이템별로 브러시가 다릅니다**
-- 아이템을 바꾸면 브러시도 바뀝니다
-- 각 아이템마다 설정 필요
-
----
-
-## Undo/Redo
-
-브러시 작업도 Undo로 되돌릴 수 있습니다:
-
-```bash
-# 브러시로 작업
-[우클릭 - 실수!]
-
-# 되돌리기
-/bp history undo
-
-# 다시 실행
-/bp history redo
-```
-
----
-
-## 체크리스트
-
-브러시 사용 전:
-- [ ] 올바른 아이템을 들었는가?
-- [ ] 브러시 크기가 적절한가?
-- [ ] 재료가 올바른가?
-- [ ] 주변에 영향이 없는가?
-
-브러시 설정 후:
-- [ ] `/bp tool info`로 확인했는가?
-- [ ] 테스트 우클릭을 했는가?
-- [ ] Undo 가능 여부를 확인했는가?
-
----
+- [ ] 손에 든 아이템과 목표 지점을 확인했나요?
+- [ ] 작은 반지름으로 먼저 시험했나요? 큰 브러시는 서버에 부담을 줍니다.
+- [ ] 도장이 안 되면 먼저 복사했는지 확인했나요?
 
 ## 관련 가이드
 
-- [COMMAND_GUIDE.md](COMMAND_GUIDE.md) - 전체 명령어 레퍼런스
-- [CLIPBOARD_GUIDE.md](CLIPBOARD_GUIDE.md) - 클립보드 가이드
-- 지형 편집 가이드 (준비 중)
-
-[상세 동작 명세](../../spec/USER_OPERATIONS.md#브러시-동작-명세)
+[편집과 마스크](EDIT_GUIDE.md) · [주변 편집](NEAR_GUIDE.md) · [편집기](EDITOR_GUI_GUIDE.md) · [클립보드](CLIPBOARD_GUIDE.md)

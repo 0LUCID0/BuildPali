@@ -14,7 +14,7 @@ BuildPali runs on Fabric Loader with Fabric API. Install only the modules you ne
 | **GUI** (`buildpali-gui`) | Client | `Right Shift` Editor UI, 3D gizmos, dockable panels, ghost block previews, slice view | Recommended |
 | **3DIO** (`buildpali-3dio`) | Server & Client | `.schem` (WorldEdit/FAWE/Axiom), `.schematic`, `.litematic` I/O and schematic build verification | Optional |
 | **Terrain** (`buildpali-terrain`) | Server & Client | Procedural terrain generation (`/bp generate terrain`) and advanced terrain brushes | Optional |
-| **AI** (`buildpali-ai`) | Server & Client | `/bp ai` natural-language build agent, multi-step planner, local LLM (Ollama) & MCP server | Optional |
+| **AI** (`buildpali-ai`, in preparation) | Server & Client | `/bp ai` natural-language build agent, multi-step planner, local LLM (Ollama) & MCP server | Optional |
 
 !!! tip "Multiplayer Setup"
     With only `buildpali-core` on the server, players without the mod can use `/bp` commands and brushes. The editor, selection outlines, gizmos and paste previews need both `buildpali-core` and `buildpali-gui` in the player's own game.
