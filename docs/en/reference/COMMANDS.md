@@ -15,7 +15,7 @@ Every `/bp` command with its arguments and the description shown by the in-game 
 | `/bp clipboard cut` | `<opts>` | Cut selection (mask=: only these blocks, fill=: what to leave behind, entities=decor\|all: entities too, biomes=true: biomes too, which also stay) |
 | `/bp clipboard flip` | `<axis>` | Flip clipboard |
 | `/bp clipboard info` |  | Clipboard info |
-| `/bp clipboard paste` | `<opts>` | Paste the clipboard as it lay around you when copying (corner=true: its smallest corner at your block, origin=true: where it was copied from, mask=: only these blocks, biomes=true: the copied biomes too, selectonly=true: only select the place) |
+| `/bp clipboard paste` | `<opts>` | Paste the clipboard as it lay around you when copying (corner=true: its smallest corner at your block, origin=true: where it was copied from, mask=: only these blocks, biomes=true: the biomes of the whole copied box too, whatever mask= leaves out, selectonly=true: only select the place) |
 | `/bp clipboard received` | `<index>` | List or load clipboards shared by other players |
 | `/bp clipboard rotate` | `<angle> <axis>` | Rotate clipboard |
 | `/bp clipboard scale` | `<factor>` | Scale the clipboard (0.25 to 4 times) |

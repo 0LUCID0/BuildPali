@@ -141,7 +141,7 @@
 - `GENERATE_GUIDE.md` — Generation Guide (`generate`)
 - `GETTING_STARTED.md` — Installation & 5-Minute Quickstart
 - `LOCAL_LLM_GUIDE.md` — Connecting an AI Model
-- `MOD_COMPATIBILITY.md` — Mod Compatibility
+- `MOD_COMPATIBILITY.md` — Using BuildPali with Other Mods
 - `NEAR_GUIDE.md` — Instant Radius Editing Guide (`near`)
 - `OBJECT_AND_ENTITY_GUIDE.md` — World Objects & Entities Guide (`object` · `entity`)
 - `SCHEMATIC_AND_HISTORY_GUIDE.md` — Schematics & History Guide (`schematic` · `history`)
