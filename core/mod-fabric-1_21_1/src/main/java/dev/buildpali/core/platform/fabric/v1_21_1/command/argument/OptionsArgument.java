@@ -414,8 +414,8 @@ public final class OptionsArgument {
             }
             if (partial.startsWith("for=(") && !used.contains("for")) {
                 for (String list : BuildPaliCoreFabricMod.valueLists().names()) {
-                    String repeat = "for=(n=list(" + list + "))";
-                    if (repeat.startsWith(partial)) next.suggest(repeat, Text.literal("repeat, $n each line of the list"));
+                    String repeat = "for=(line=list(" + list + "))";
+                    if (repeat.startsWith(partial)) next.suggest(repeat, Text.literal("repeat, $line each line of the list"));
                 }
             }
             for (Map.Entry<String, CommandOptions.Kind> e : declared.entrySet()) {

@@ -52,14 +52,14 @@
 ```
 
 - 좌표·반지름 등 숫자 자리는 `$i*10`, `63+$f`처럼 자동 계산합니다. 어느 한 번이라도 값이 틀리면 아무것도 놓지 않고 오류 위치를 알려 줍니다.
-- **외부 파일 읽기(`list(이름)`)**: 서버의 `config/buildpali/lists/<이름>.txt`(UTF-8)에 한 줄씩 값을 적어 두면 `list(이름)`으로 불러옵니다. 쉼표로 구분된 열은 `$n.1`, `$n.2`로 참조합니다.
+- **외부 파일 읽기(`list(이름)`)**: 서버의 `config/buildpali/lists/<이름>.txt`(UTF-8)에 한 줄씩 값을 적어 두면 `list(이름)`으로 불러옵니다. 쉼표로 구분된 열은 `$name[0]`, `$name[1]`로 참조합니다. 줄도 열도 0부터 세므로 같은 `$i`가 `$wall[$i]`와 `list(names,$i)`에 맞습니다.
 
 ```bash
 # config/buildpali/lists/names.txt 예:
 #   Kim,101
 #   Lee,102
-/bp edit set "cycle(sign(oak_sign,'$n.1','$n.2호',n=list(names)))"
-/bp edit set "sign(oak_sign,'$n.1')" at=100+$i,64,0 for=(i=1..50,n=list(names,$i))
+/bp edit set "cycle(sign(oak_sign,'$name[0]','$name[1]호',name=list(names)))"
+/bp edit set "sign(oak_sign,'$name[0]')" at=100+$i,64,0 for=(i=0..49,name=list(names,$i))
 ```
 
 ---

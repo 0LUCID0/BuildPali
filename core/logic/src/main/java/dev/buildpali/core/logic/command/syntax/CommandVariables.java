@@ -336,21 +336,32 @@ public final class CommandVariables {
         private final String name;
         private final boolean brackets;
         private final boolean calculation;
+        /** The digits of an item number typed so far ({@code $wall[1}), or null while the name is typed. */
+        private final String item;
 
-        private Typed(int start, String name, boolean brackets, boolean calculation) {
+        private Typed(int start, String name, boolean brackets, boolean calculation, String item) {
             this.start = start;
             this.name = name;
             this.brackets = brackets;
             this.calculation = calculation;
+            this.item = item;
         }
 
         /**
-         * What can be written here: the names that start as typed, and {@code $calc(}.
+         * What can be written here: the names that start as typed, and {@code $calc(}; after {@code $wall[} its items.
          *
          * @param numbersOnly whether only a number fits; inside {@code $calc(...)} that is always so
          */
         public List<String> choices(ValueTemplate.Scope scope, boolean numbersOnly) {
             List<String> out = new ArrayList<>();
+            if (item != null) {
+                List<String> items = scope.value(name) == null ? null : scope.items(name);
+                for (int i = 0; items != null && i < items.size(); i++) {
+                    if (!String.valueOf(i).startsWith(item) || (numbersOnly || calculation) && !isNumber(items.get(i))) continue;
+                    out.add("$" + name + "[" + i + "]");
+                }
+                return out;
+            }
             for (String candidate : scope.names()) {
                 if (!candidate.startsWith(name)) continue;
                 if ((numbersOnly || calculation) && !isNumber(scope.value(candidate))) continue;
@@ -369,15 +380,21 @@ public final class CommandVariables {
     public static Typed typed(String line, Predicate<String> category) {
         int from = bodyStart(line);
         if (from < 0) return null;
-        int nameStart = line.length();
+        int nameEnd = line.length();
+        while (nameEnd > from && Character.isDigit(line.charAt(nameEnd - 1))) nameEnd--;
+        boolean item = nameEnd > from && line.charAt(nameEnd - 1) == '[';
+        nameEnd = item ? nameEnd - 1 : line.length();
+        int nameStart = nameEnd;
         while (nameStart > from && isNameChar(line.charAt(nameStart - 1))) nameStart--;
-        boolean brackets = nameStart > from && line.charAt(nameStart - 1) == '(';
+        boolean brackets = !item && nameStart > from && line.charAt(nameStart - 1) == '(';
         int dollar = nameStart - (brackets ? 2 : 1);
         if (dollar < from || line.charAt(dollar) != '$' || dollar >= keptFrom(line, from, category)) return null;
         int run = dollar;
         while (run > from && line.charAt(run - 1) == '$') run--;
         if ((dollar - run) % 2 != 0) return null;   // $$ is a plain $
-        return new Typed(dollar, line.substring(nameStart), brackets, insideCalculation(line, dollar));
+        if (item && nameStart == nameEnd) return null;
+        return new Typed(dollar, line.substring(nameStart, nameEnd), brackets, insideCalculation(line, dollar),
+            item ? line.substring(nameEnd + 1) : null);
     }
 
     /** Whether only a number can stand in the word {@code line} ends with. */

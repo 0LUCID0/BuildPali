@@ -98,13 +98,13 @@
 - 숫자 자리에서는 `100+$r`, `$i*10`처럼 바로 계산합니다. 좌표는 정수가 되어야 합니다. 값이 하나라도 틀리면 아무것도 놓지 않고 어느 줄인지 알려 줍니다.
 - 모두 합쳐 4096번까지입니다.
 
-**파일에서 값 읽기.** 서버의 `config/buildpali/lists` 폴더에 글 파일을 두면 범위 자리에 `list(이름)`으로 씁니다. 한 줄이 값 하나입니다.
+**파일에서 값 읽기.** 서버의 `config/buildpali/lists` 폴더에 글 파일을 두면 범위 자리에 `list(이름)`으로 씁니다. 한 줄이 값 하나입니다. 줄 번호는 0부터 세므로 같은 `$i`가 `$wall[$i]`와 `list(names,$i)`에 맞습니다.
 
 ```
 # config/buildpali/lists/names.txt        Kim,101
 #                                         Lee,102
-/bp edit set cycle(sign(oak_sign,'$n.1','$n.2호',n=list(names)))       # 목록 순서대로 표지판에. 쉼표 앞은 $n.1, 뒤는 $n.2
-/bp edit set sign(oak_sign,'$n.1') at=100+$i,64,0 for=(i=1..50,n=list(names,$i))   # i번째 줄은 i번째 자리에. 줄이 끝나면 멈춤
+/bp edit set cycle(sign(oak_sign,'$name[0]','$name[1]호',name=list(names)))       # 목록 순서대로 표지판에. 쉼표 앞은 $name[0], 뒤는 $name[1]
+/bp edit set sign(oak_sign,'$name[0]') at=100+$i,64,0 for=(i=0..49,name=list(names,$i))   # 줄 번호를 자리에도 쓸 때. 줄이 끝나면 멈춤
 ```
 
 - 파일은 UTF-8로 저장하고, 이름에는 글자·숫자·`_`·`-`만 씁니다. 고친 파일은 다음 명령부터 바로 쓰입니다.
