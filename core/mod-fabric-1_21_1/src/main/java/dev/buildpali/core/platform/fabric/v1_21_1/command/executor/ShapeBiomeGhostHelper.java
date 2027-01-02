@@ -28,6 +28,7 @@ import org.slf4j.LoggerFactory;
 import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.BiomeEdits;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EditLimits;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.EditorCameraChunks;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
 import net.minecraft.block.Block;
@@ -236,6 +237,12 @@ public final class ShapeBiomeGhostHelper {
                         Math.max(rawMin.getX(), rawMax.getX()),
                         Math.min(world.getTopY() - 1, Math.max(rawMin.getY(), rawMax.getY())),
                         Math.max(rawMin.getZ(), rawMax.getZ()));
+                // near biome and the editor's brush give a place and a radius; edit biome set was held to this already
+                long blocks = (max.getX() - min.getX() + 1L) * (max.getZ() - min.getZ() + 1L) * Math.max(0, max.getY() - min.getY() + 1L);
+                if (EditLimits.refuses(source, blocks, 0)) {
+                    end.accept(null);
+                    return;
+                }
                 // each cell's old biome goes to the player's history: undo puts it back
                 String sourceId = player != null ? player.getUuidAsString() : "server";
                 var change = BiomeEdits.paint(world, player, sourceId, min, max, biome);

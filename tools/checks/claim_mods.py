@@ -4,7 +4,9 @@ Parts:
 - the mods' jars come from a folder given on the command line (nothing is downloaded) and go into a server made for this run
 - program: an outside program over MCP when its owner loses a right, and under the limits of the owner's group
 - luckperms: every node denied and granted, the limits of a group, a change while the player is in the game
-- flan, opac: another player's claim against blocks, biomes, entities, paste, brush, undo and navigate up
+- flan, opac: another player's claim against blocks, biomes, entities, paste, brush, undo and navigate up, also when the
+  player has left before the edit begins
+- left_limit: the block limit of a group for an edit whose player has left
 - together: all mods at once, then the server without them
 """
 import argparse
@@ -595,6 +597,145 @@ def cost_filter(s):
     time.sleep(1)
 
 
+class Held:
+    """Large edits of Olga's over x 24..223, one after the other for many seconds: the edits behind them wait. They change
+    only far blocks. (Pausing one is no use here: a pause takes hold only after a moment, and a quick edit is over by then.)"""
+
+    ENDS = ("white_wool", "red_wool", "blue_wool", "lime_wool", "pink_wool", "gray_wool")
+
+    def __init__(self, s, edits=30):
+        self.edits = edits
+        self.s, self.olga, self.now, self.ends = s, s.player("Olga", op=True), "sandstone", list(self.ENDS)
+        s.rc.cmd("gamemode creative Olga")
+        s.rc.cmd("forceload add 64 0 223 159")
+        select(self.olga, (64, 140, 0), (223, 259, 159))
+        self.olga.bp("edit set sandstone")
+        s.wait(60, lambda: s.has((223, 259, 159), "sandstone"))
+        select(self.olga, (24, 100, 0), (223, 259, 159))
+
+    def hold(self):
+        end = self.ends.pop(0)
+        for i in range(self.edits):
+            to = end if i == self.edits - 1 else "glass" if i % 2 == 0 else "sandstone"
+            self.olga.bp(f"edit replace {self.now} {to}")
+            self.now = to
+
+    def holds(self):
+        """Its last edit has not ended, nor those behind it begun."""
+        return not self.s.has((223, 259, 159), self.now)
+
+    def over(self):
+        self.s.wait(180, lambda: not self.holds())
+
+    def close(self):
+        self.olga.close()
+
+
+def leaving(s, name, claim, unclaim):
+    """Edits still waiting behind a long one when their player leaves: they write what they would with the player there, and
+    leave other land alone. Likewise when the player is back before they begin, and for an undo."""
+    s.rc.cmd("fill 24 100 32 55 103 47 stone")
+    far = Held(s)
+    ann, bea = s.player("Ann", op=True), s.player("Bea", op=True)
+    lo, hi = (24, 100, 32), (55, 103, 47)
+    free, hers = (26, 101, 40), (40, 101, 40)
+    biome = lambda x: next((b for b in ("plains", "desert") if "passed" in s.rc.cmd(f"execute if biome {x} 102 40 {b}").lower()), "?")
+
+    def leaves(p, name_, line, untouched):
+        """line behind a held edit, then its player leaves; whether it had not begun when they were gone."""
+        far.hold()
+        select(p, lo, hi)
+        p.bp(line)
+        time.sleep(0.5)
+        p.close()
+        return s.wait(5, lambda: name_ not in s.rc.cmd("list")) and untouched() and far.holds()
+
+    def now(what, waited, want, ended):
+        far.over()
+        s.wait(60, ended)
+        time.sleep(1)
+        found = [next((b for b in ("stone", "dirt", "gold_block", "sand") if s.has(at, b)), "?") for at in (free, hers)] + [biome(26), biome(40)]
+        check(f"{name}.{what}", waited and found == want, ["waited" if waited else "had begun already", found])
+
+    select(bea, lo, hi)
+    said(bea, "edit biome set plains", 2)
+    said(bea, "edit biome set desert", 2)
+    print(f"     {name}: claimed: {claim(ann)}", flush=True)
+    waited = leaves(bea, "Bea", "edit set dirt", lambda: s.has(free, "stone"))
+    now("edit_of_one_who_left", waited, ["dirt", "stone", "desert", "desert"], lambda: s.has(free, "dirt"))
+
+    bea = s.player("Bea", op=True)
+    waited = leaves(bea, "Bea", "edit set sand", lambda: s.has(free, "dirt"))
+    bea = s.player("Bea", op=True)
+    waited &= s.has(free, "dirt") and far.holds()
+    now("edit_of_one_who_is_back", waited, ["sand", "stone", "desert", "desert"], lambda: s.has(free, "sand"))
+
+    # the sand, the dirt and the desert
+    waited = leaves(bea, "Bea", "history undo block 3", lambda: s.has(free, "sand"))
+    now("undo_of_one_who_left", waited, ["stone", "stone", "plains", "desert"], lambda: biome(26) == "plains")
+
+    bea = s.player("Bea", op=True)
+    waited = leaves(bea, "Bea", "edit regenerate", lambda: s.has(free, "stone"))
+    now("regenerate_of_one_who_left", waited, ["?", "stone", "plains", "desert"], lambda: not s.has(free, "stone"))
+
+    lo, hi = (32, 100, 32), (47, 103, 47)
+    waited = leaves(ann, "Ann", "edit set gold_block", lambda: s.has(hers, "stone"))
+    now("own_land_of_one_who_left", waited, ["?", "gold_block", "plains", "desert"], lambda: s.has(hers, "gold_block"))
+    ann = s.player("Ann", op=True)
+    s.rc.cmd("fill 24 100 32 55 103 47 air")
+    unclaim(ann)
+    ann.close()
+    far.close()
+    time.sleep(1)
+
+
+def left_limit(s):
+    """A group's 50 blocks at once hold for an edit whose size is known only when it runs, also once its player has left."""
+    p, far = s.player("Nora", op=True), Held(s, 90)   # changing the group takes seconds too
+    s.rc.cmd("gamemode creative Nora")
+    s.rc.cmd("fill 0 99 0 31 99 31 dirt")
+    lp(s, "creategroup fifty")
+    lp(s, "group fifty permission set buildpali.limits.fifty true")
+    line, at = "near replace dirt gold_block 12 at=12,99,12", (12, 99, 12)
+    gold = lambda: s.has(at, "gold_block")
+
+    said(p, line, 2)
+    check("left.without_a_group_it_writes", gold(), texts(p)[-2:])
+    for back in (None, False, True):
+        said(p, "history undo block", 2)
+        if back is not None:
+            far.hold()
+        lp(s, "user Nora parent add fifty")
+        time.sleep(2.5)
+        before = len(texts(p))
+        p.bp(line)
+        time.sleep(0.5)
+        if back is None:
+            time.sleep(1.5)
+            told = texts(p)[before:]
+            check("left.limit_of_one_who_is_there", not gold() and any("maxBlocksPerEdit" in t or "50" in t for t in told), told)
+            told = said(p, "near biome desert 3 at=12,99,12", 2)
+            check("left.near_biome_is_held_too", any("maxBlocksPerEdit" in t for t in told), told)
+        else:
+            p.close()
+            s.wait(5, lambda: "Nora" not in s.rc.cmd("list"))
+            waited = far.holds()
+            if back:
+                p = s.player("Nora", op=True)
+                waited = waited and far.holds()
+            far.over()
+            time.sleep(4)
+            check("left.limit_of_one_who_" + ("is_back" if back else "left"), waited and not gold(),
+                  ["waited" if waited else "had begun already", "gold" if gold() else "dirt"])
+            if not back:
+                p = s.player("Nora", op=True)
+        lp(s, "user Nora parent remove fifty")
+        time.sleep(2.5)
+        s.rc.cmd("fill 0 99 0 31 99 31 dirt")
+    p.close()
+    far.close()
+
+
 def claims(s, name, claim, unclaim):
     """Edits of Bea, an operator without the bypass, into the land of Ann: x 32..47, z 32..47, an edit over x 24..55."""
     s.rc.cmd("fill 24 100 32 55 104 47 air")
@@ -727,6 +868,7 @@ def opac(s):
     check("opac.connected_by_itself", "Open Parties and Claims connected" in s.text())
     opac_claims(s, "opac")
     biomes(s, "opac", lambda ann: stand_and(s, ann, "/oclaims claim"), lambda ann: stand_and(s, ann, "/oclaims unclaim"))
+    leaving(s, "opac", lambda ann: stand_and(s, ann, "/oclaims claim"), lambda ann: stand_and(s, ann, "/oclaims unclaim"))
 
 
 def opac_claims(s, name):   # a claim is the chunk she stands in
@@ -740,6 +882,7 @@ def flan(s):
     check("flan.found_by_itself", "no protection providers connected" not in s.text())
     claims(s, "flan", lambda ann: typed(ann, FLAN_LAND), lambda ann: stand_and(s, ann, "/flan delete"))
     biomes(s, "flan", lambda ann: typed(ann, FLAN_LAND), lambda ann: stand_and(s, ann, "/flan delete"))
+    leaving(s, "flan", lambda ann: typed(ann, FLAN_LAND), lambda ann: stand_and(s, ann, "/flan delete"))
 
 
 def stand_and(s, p, line):
@@ -770,7 +913,7 @@ def main():
     p.add_argument("--work-dir", default=os.path.join(os.path.expanduser("~"), "dev-out", "bp-claim-mods"))
     p.add_argument("--ready-server", default=os.path.join(os.path.expanduser("~"), "dev-out", "bp-bench-ab", "fabric"))
     p.add_argument("--mods-from", default=os.path.join(os.path.expanduser("~"), "dev-out", "test-mods"))
-    p.add_argument("--only", default="luckperms,every_edit,program,flan,opac,together,without")
+    p.add_argument("--only", default="luckperms,every_edit,left_limit,program,flan,opac,together,without")
     p.add_argument("--ask", help="server commands to run with the mods of --only, separated by ';': prints their answers and ends")
     p.add_argument("--accept-eula", action="store_true")
     args = p.parse_args()
@@ -782,13 +925,13 @@ def main():
     s = base.Server(args.work_dir, base.bench.resolve_java21(""))
     for part in args.only.split(","):
         mods = {"together": list(JARS), "flan": ["flan", "ai"], "opac": ["opac", "ai"], "cost_without": [],
-                "cost_flan": ["flan"], "cost_flan_inside": ["flan"], "cost_opac": ["opac"], "cost_drag": [], "cost_filter": [], "without": [], "program": ["luckperms", "ai"], "every_edit": ["luckperms"]}.get(part, [part])
+                "cost_flan": ["flan"], "cost_flan_inside": ["flan"], "cost_opac": ["opac"], "cost_drag": [], "cost_filter": [], "without": [], "program": ["luckperms", "ai"], "every_edit": ["luckperms"], "left_limit": ["luckperms"]}.get(part, [part])
         put_mods(args.work_dir, args.mods_from, mods)
         config = os.path.join(args.work_dir, "config", "buildpali-core.json")
         os.makedirs(os.path.dirname(config), exist_ok=True)
         with open(config, "w", encoding="utf-8") as f:
             json.dump({"groupLimits": {"small": {"maxBlocksPerEdit": 50, "maxBrushRadius": 3, "maxUndoSteps": 3, "maxJobs": 2},
-                                       "big": {"maxBlocksPerEdit": 1000},
+                                       "big": {"maxBlocksPerEdit": 1000}, "fifty": {"maxBlocksPerEdit": 50},
                                        "one": {"maxBlocksPerEdit": 1000000, "maxJobs": 1}}}, f)
         try:
             s.start()
@@ -810,7 +953,7 @@ def main():
     sys.exit(0 if all(base.RESULTS) else 1)
 
 
-PARTS = {"luckperms": luckperms, "every_edit": every_edit, "program": program, "flan": flan, "together": together, "opac": opac, "without": without,
+PARTS = {"luckperms": luckperms, "every_edit": every_edit, "left_limit": left_limit, "program": program, "flan": flan, "together": together, "opac": opac, "without": without,
          "cost_without": cost_without, "cost_flan": cost_flan, "cost_flan_inside": cost_flan_inside, "cost_opac": cost_opac, "cost_drag": cost_drag, "cost_filter": cost_filter}
 
 if __name__ == "__main__":

@@ -5,7 +5,6 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 /**
@@ -14,23 +13,14 @@ import java.util.function.Function;
  */
 public class ClipboardMask implements WorldAwareMask {
 
-    private static final Map<String, Function<BlockPos3i, Block>> BOUND = new ConcurrentHashMap<>();
-
     private WorldAccessor world;
     private Function<BlockPos3i, Block> clipboard;
-
-    /** What {@code playerId}'s clipboard holds at a world position, null outside it; null clears it. */
-    public static void bind(String playerId, Function<BlockPos3i, Block> blockAt) {
-        if (playerId == null) return;
-        if (blockAt == null) BOUND.remove(playerId);
-        else BOUND.put(playerId, blockAt);
-    }
 
     @Override
     public void bindWorld(WorldAccessor accessor) {
         world = accessor;
         String player = accessor == null ? null : accessor.playerId();
-        clipboard = player == null ? null : BOUND.get(player);
+        clipboard = MaskBinding.clipboard(player);
     }
 
     @Override

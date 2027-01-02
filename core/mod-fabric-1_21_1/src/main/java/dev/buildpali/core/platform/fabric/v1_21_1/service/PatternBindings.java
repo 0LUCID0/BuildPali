@@ -5,7 +5,6 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionSer
 import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
-import dev.buildpali.core.logic.edit.mask.ClipboardMask;
 import dev.buildpali.core.logic.edit.pattern.ClipboardPattern;
 import dev.buildpali.core.logic.edit.pattern.HandPattern;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
@@ -58,6 +57,7 @@ public final class PatternBindings {
         Map<HandPattern.Source, Block> held = new EnumMap<>(HandPattern.Source.class);
         if (player.getMainHandStack().getItem() instanceof BlockItem b) held.put(HandPattern.Source.HAND, blockOf(b));
         if (player.getOffHandStack().getItem() instanceof BlockItem b) held.put(HandPattern.Source.OFFHAND, blockOf(b));
+        PatternBiomes.writesFor(player);
         HandPattern.bind(id, held);
         HandPattern.bindCorner(id, pos1);
         Map<Integer, Block> slots = new HashMap<>();
@@ -77,20 +77,24 @@ public final class PatternBindings {
         if (sel != null && sel.isComplete()) PlayerEditState.bindSelection(id, sel.getMin(), sel.getMax());
         else PlayerEditState.bindSelection(id, null, null);
 
+        Tiled tiled = current(id);
+        if (tiled == null) ClipboardPattern.unbind(id);
+        else ClipboardPattern.bind(id, tiled, BlockPos3i.ORIGIN);
+    }
+
+    /** The current copy in world coordinates, even when no pattern has been used since copying. */
+    public static java.util.function.Function<BlockPos3i, Block> clipboardAtOrigin(String id) {
+        Tiled tiled = current(id);
+        return tiled == null ? null : tiled.inPlace();
+    }
+
+    private static Tiled current(String id) {
         Clipboard cb = BuildPaliCoreFabricMod.getPlayerClipboard(id);
         if (cb == null || cb.getBlockCount() == 0) {
-            ClipboardPattern.unbind(id);
-            ClipboardMask.bind(id, null);
             TILED.remove(id);
-            return;
+            return null;
         }
-        Tiled tiled = TILED.get(id);
-        if (tiled == null || tiled.source != cb) {
-            tiled = new Tiled(cb);
-            TILED.put(id, tiled);
-        }
-        ClipboardPattern.bind(id, tiled, BlockPos3i.of(0, 0, 0));   // world coordinates, tiled
-        ClipboardMask.bind(id, tiled.inPlace());
+        return TILED.compute(id, (key, old) -> old != null && old.source == cb ? old : new Tiled(cb));
     }
 
     private static Block blockOf(BlockItem item) {

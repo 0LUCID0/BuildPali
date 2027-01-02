@@ -245,7 +245,7 @@
 | CMD-PAT-22 | `anystate(oak_stairs[half=bottom])`은 적은 속성이 모두 같은 상태 중에서 고른다. 나머지 속성은 칸과 시드에 따라 달라진다 | `MaskPatternSyntaxTest` | `PatternFunctions`, `RandomPattern` |
 | CMD-PAT-23 | `nbt(...)`·`sign(...)`의 값에 `이름=pick(1..9)`나 `이름=pick(a,b)`를 쓰면 칸마다 하나를 위치와 명령 시드로 고른다. 범위(`이름=1..9`)와 달리 목록 원소 수를 늘리지 않는다. 고를 것이 하나뿐이거나 비면 거절한다 | `NbtFunctionsTest` | `NbtFunctions`, `PositionChoices` |
 | CMD-PAT-27 | `slot(n)`은 인벤토리 칸 0~35(0~8이 핫바)에 든 블록이고 비었으면 칸을 그대로 둔다. `expr(식)`은 식의 값을 1.12 숫자 ID로 읽은 블록이고, 블록이 아니던 번호면 칸을 그대로 둔다. `anglecolor(거리)`는 양옆 거리(1~64)칸에 걸친 경사를 쓴다 | `PatternCellsTest`, `FawePatternSyntaxTest` | `HandPattern`, `ExpressionPattern`, `SlopeMask`, `PatternFunctions` |
-| CMD-PAT-28 | 숫자 블록 ID(`35:14`)는 별칭 묶음에서 지금 이름으로 바뀌고, `/bp`에 직접 쓰면 그 이름을 보여 주며 거절된다. 표의 블록 이름은 모두 게임에 있는 블록이다 | `WorldEditNotationTest`, `NumberIdsInGameTest` | `NumberIds`, `WorldEditPatterns`, `WorldEditMasks` |
+| CMD-PAT-28 | 숫자 블록 ID(`35:14`)는 별칭 묶음에서 지금 이름으로 바뀌고, `/bp`에 직접 쓰면 그 이름을 보여 주며 거절된다. 없는 번호나 데이터 값은 가중치로 해석하지 않고 입력한 숫자를 보여 주며 거절한다. 표의 블록 이름은 모두 게임에 있는 블록이다 | `AliasArgsTest`, `WorldEditNotationTest`, `NumberIdsInGameTest` | `NumberIds`, `WorldEditPatterns`, `WorldEditMasks`, `AliasArgs` |
 
 #### 마스크 (Mask) — 편집 필터
 
@@ -263,7 +263,7 @@
 | CMD-MASK-10 | `region()`은 내 선택 영역 안의 칸이다. 선택이 없으면 `!region()`을 포함해 그 마스크를 쓰는 명령, 붓질, 도구 클릭이 쓰기 전에 거절되고 선택이 없다고 알린다. 플레이어 없이 실행되면 아무 칸도 고르지 않는다. 패턴 안의 마스크도 같은 선택을 읽는다 | `MaskCellsTest`, `PatternCellsTest` | `SelectionRegionMask`, `MaskBinding`, `MaskedPattern`, `SessionEditRunner`, `BrushApplyExecutor`, `ToolTrace` |
 | CMD-MASK-11 | 이웃을 보는 마스크(`surface`, `wall`, `underground`, `beside`, `touching`, `around`, `near`, `above`, `below`, `angle`, `surfaceangle` 등)에게 월드 맨 아래층 밑은 공기가 아니고, 맨 위층 위는 공기다. 불러오지 않은 청크는 불러와서 읽는다 | `MaskCellsTest`, `MaskCombinationTest` | `MaskBinding`, `WorldAccess`, `SurfaceMask`, `AdjacentMask` |
 | CMD-MASK-12 | `bend(범위)`는 경사가 꺾이는 정도로 칸을 고른다(오르막이 시작되면 0보다 크고, 꺾여 내려가면 0보다 작다). `peaks(범위)`는 양쪽이 모두 낮은 봉우리, `pits(범위)`는 양쪽이 모두 높은 구덩이이고, 둘 다 수는 0 이상이며 끝을 생략할 수 있다(`peaks(1..)`). 평평한 땅은 어느 쪽도 아니다. FAWE의 `#extrema[a][b]`는 부호와 끝 값의 뜻을 그대로 지킨다 | `FaweMaskSyntaxTest`, `MaskCellsTest` | `SlopeMask`, `MaskFunctions`, `WorldEditMasks` |
-| CMD-MASK-13 | `clipboard()`는 클립보드를 복사한 그 자리에서 견주어, 복사했을 때와 블록과 상태가 같은 칸에 맞는다. 복사한 상자 밖과 클립보드가 없을 때는 맞는 칸이 없다 | `MaskCellsTest`, `clipboard.paste_part_and_biomes` | `ClipboardMask`, `PatternBindings` |
+| CMD-MASK-13 | `clipboard()`는 선택 필터와 복사 마스크를 포함해 매번 현재 클립보드를 복사한 그 자리에서 견주어, 복사했을 때와 블록과 상태가 같은 칸에 맞는다. 복사한 상자 밖과 클립보드가 없을 때는 맞는 칸이 없다 | `MaskCellsTest`, `clipboard.paste_part_and_biomes` | `MaskBinding`, `ClipboardMask`, `PatternBindings`, `BuildPaliCoreFabricMod` |
 
 ### 도형과 지형 생성
 
@@ -457,7 +457,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-HISTORY-01 | `history undo`/`redo`는 한 번에 한 단계씩, 블록 편집과 선택 영역 변경을 한 순서로 거슬러 간다. 편집 뒤에 선택 영역을 여러 번 바꿨어도 그 변경을 하나씩 되돌린 다음 그 편집을 되돌리고, `redo`는 같은 순서로 돌아온다. `undo 3`은 세 단계다. 편집이 아직 돌거나 대기 중이면 그 편집을 되돌린다 | `HistoryStepsTest`, `JobsAheadTest`, `history.undo_through_selection`, `history.undo_big_chunk_edit`, `HistoryServiceImplTest` | `UnifiedHistoryService`, `UnifiedHistoryHandler`, `HistorySteps`, `HistoryCommands` |
+| CMD-HISTORY-01 | `history undo`/`redo`는 한 번에 한 단계씩, 블록 편집과 선택 영역 변경을 한 순서로 거슬러 간다. 편집 뒤에 선택 영역을 여러 번 바꿨어도 그 변경을 하나씩 되돌린 다음 그 편집을 되돌리고, `redo`는 같은 순서로 돌아온다. `undo 3`은 세 단계다. 편집이 아직 돌거나 대기 중이면 그 편집을 되돌린다. 통합 기록은 실제로 되돌리거나 다시 실행한 단계만큼만 이동한다 | `HistoryStepsTest`, `JobsAheadTest`, `history.undo_through_selection`, `history.undo_big_chunk_edit`, `HistoryServiceImplTest` | `UnifiedHistoryService`, `UnifiedHistoryHandler`, `HistorySteps`, `HistoryCommands`, `HistoryCommandHandler`, `CommandResult`, `ShapeCommandExecutor` |
 | CMD-HISTORY-02 | `history undo [1~1000]` 또는 `history undo <auto/block/selection/clipboard/tool/all> [1~1000]`는 그 종류를 그 횟수만큼 되돌리고, 모르는 종류는 거절한다 | `edit.section_fill_undo`, `OptionsSiblingOrderingTest` | `UnifiedHistoryHandler`, `HistoryCommands` |
 | CMD-HISTORY-03 | 여러 사람이 같은 칸을 고쳤을 때 `undo`는 자기 편집만 없던 일로 한다: 뒤에 다른 사람이 바꾼 칸은 그대로 두고, 그 사람이 나중에 되돌리면 두 편집 전 블록이 돌아온다. `redo`는 지금 하는 새 편집처럼 그 칸을 덮어쓰고, 다시 `undo`하면 덮어쓴 칸이 다른 사람의 블록으로 돌아온다. 남겨 두거나 덮어쓴 칸이 있으면 그 수를 알린다 | `CrossSourceUndoTest` | `HistoryServiceImpl`, `HistoryCommandHandler`, `ShapeCommandExecutor` |
 | CMD-HISTORY-15 | 되돌릴 수 있는 편집 수(`historyMaxUndoCount`, 기본 20)를 넘으면 가장 오래된 편집 하나만 잊는다. 남은 편집은 디스크로 옮겨진 것도 모두 되돌릴 수 있고, 한도를 바꾸고 설정을 다시 읽으면 바로 적용된다 | `HistoryStorageModeTest` | `HistoryServiceImpl`, `BuildPaliCoreFabricMod` |
@@ -556,7 +556,7 @@
 | CMD-SYS-JOB-02 | `pause`/`resume`/`stop`/`cancel [id/all]`는 내 작업을 멈추거나 끝낸다. `stop`은 지금까지 놓은 블록을 남기고 그 수를 알리며, 남은 것은 되돌리기 한 단계다. 없는 id에는 그렇다고 답한다 | `EndedEditTest`, `jobs.monitor_live`, `cmd.refusals_and_sys_answers` | `PlayerJobControlManager`, `PlayerWorkQueue`, `JobControlCommands` |
 | CMD-SYS-JOB-03 | 작업을 취소하면 막 시작했든, 계산 중이든, 놓는 중이든 더 쓰지 않고, 놓은 칸을 모두 되돌린 뒤 몇 칸이었는지 알린다. 되돌리기 단계는 남지 않는다. 명령, 붙여넣기, 도구, 롤백, 재생성, 편집기의 작업 모니터가 모두 같다. 되돌리는 동안 서버는 멈추지 않고, 같은 곳의 다음 편집은 그 뒤에 쓰므로 남는다 | `EndedEditTest`, `CancelBeforeItBeganTest`, `jobs.cancel_takes_back`, 수동 | `HistoryAwareBatchQueue`, `PlayerWorkQueue`, `SessionEditRunner`, `EditJob` |
 | CMD-SYS-JOB-04 | 반복 줄이나 엔티티가 든 붙여넣기처럼 작업 여럿이 편집 하나인 것을 취소하면 앞서 끝난 작업이 바꾼 것도 되돌리고, 그사이 다른 사람이 바꾼 칸은 남긴다 | `EndedEditTest`, `jobs.cancel_takes_back` | `PlayerWorkQueue`, `HistoryServiceImpl` |
-| CMD-SYS-JOB-05 | 되돌리기와 다시 실행은 중간에 취소하거나 중지할 수 없다. 그렇다고 알리고 끝까지 간다 | `CancelBeforeItBeganTest`, `jobs.cancel_takes_back` | `PlayerWorkQueue`, `ShapeCommandExecutor` |
+| CMD-SYS-JOB-05 | `cancel all`과 `stop all`은 대기 중인 되돌리기와 다시 실행을 제거한다. 이미 시작한 되돌리기와 다시 실행은 끝까지 진행한다고 알린다. 취소한 편집을 원상복구하는 작업은 대기 중에도 제거하지 않는다 | `CancelBeforeItBeganTest`, `jobs.cancel_takes_back` | `PlayerWorkQueue`, `ShapeCommandExecutor` |
 
 #### 성능
 
@@ -927,6 +927,7 @@
 | ADM-LAND-06 | 엔티티는 서 있는 칸으로 판단해, 남의 땅에 있는 엔티티는 옮기거나 고치거나 지우지 않고 남의 땅으로 옮기거나 복사하거나 붙여 넣지도 않으며, 건너뛴 개수를 알린다 | `protection.on_by_itself` | `FabricLandProtectionService`, `DisplayEdits`, `EntityHistory`, `EntityCopies` |
 | ADM-LAND-07 | Open Parties and Claims가 지키는 땅은 그 모드의 공개 API에 물어, 다른 땅 보호 모드와 똑같이 편집·붙여넣기·되돌리기·엔티티 편집이 건너뛴다. 그 API의 메서드가 없으면 경고 한 번과 함께 연결하지 않는다 | `수동` | `OpacClaims`, `FabricLandProtectionService` |
 | ADM-LAND-08 | 바이옴은 4×4×4 칸이 통째로 바뀌므로, 플레이어가 수정할 수 없는 블록이 한 칸이라도 든 바이옴 칸은 그대로 두고 그 개수를 알린다(`edit biome set`, `near biome`, 편집기의 바이옴 칠하기, `biome()` 패턴). 되돌리기와 다시 하기도 블록과 같이 지금 남의 땅인 칸은 건너뛰고, 관리자의 롤백은 땅 보호를 보지 않는다 | `protection.biomes` | `BiomeEdits`, `FabricLandProtectionService`, `FabricWorldAccess` |
+| ADM-LAND-09 | 대기 중인 편집은 명령을 낸 플레이어의 것으로 남는다. 플레이어가 나가거나 나갔다 들어온 뒤에 시작돼도 그 플레이어의 땅 보호, 우회 권한, 그룹 제한을 지키고, 나간 플레이어의 권한은 나갈 때의 답을 쓴다. 답을 알 수 없으면 막는다 | `수동` | `FabricWorldAccess`, `PermissionService`, `PermissionSyncService`, `EditLimits` |
 
 ### 함께 쓰는 모드
 

@@ -100,7 +100,7 @@ public class HistoryCommandHandler extends BaseCommandHandler {
             }
 
             String done = "Undone " + undone + " operation(s)";
-            return CompletableFuture.completedFuture(settled(done, "msg.history.undo.kept_others"));
+            return CompletableFuture.completedFuture(settled(done, "msg.history.undo.kept_others").withHistorySteps(-undone));
         } catch (InputException e) {   // its world is gone: said, and the edit stays on the list; its saved history is: skipped
             return CompletableFuture.completedFuture(CommandResult.refused(e.getKey(), e.getArgs()));
         } catch (Exception e) {
@@ -128,7 +128,7 @@ public class HistoryCommandHandler extends BaseCommandHandler {
             }
 
             String done = "Redone " + redone + " operation(s)";
-            return CompletableFuture.completedFuture(settled(done, "msg.history.redo.over_others"));
+            return CompletableFuture.completedFuture(settled(done, "msg.history.redo.over_others").withHistorySteps(redone));
         } catch (InputException e) {
             return CompletableFuture.completedFuture(CommandResult.refused(e.getKey(), e.getArgs()));
         } catch (Exception e) {

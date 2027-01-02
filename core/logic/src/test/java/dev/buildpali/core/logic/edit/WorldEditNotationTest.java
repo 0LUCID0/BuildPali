@@ -134,6 +134,19 @@ class WorldEditNotationTest {
         }
     }
 
+    @Test
+    void invalidNumbersNeverBecomeWeightedBlocksOrNegatedUnknownMasks() {
+        for (String number : new String[]{"0:99", "0:1", "0:999", "0:1.0", "0:0:2", "9999"}) {
+            for (String pattern : new String[]{number, "stone," + number, "50%" + number}) {
+                InputException error = assertThrows(InputException.class, () -> WorldEditPatterns.convert(pattern), pattern);
+                assertTrue(Arrays.asList(error.getArgs()).contains(number));
+            }
+            InputException error = assertThrows(InputException.class, () -> WorldEditMasks.convert("!" + number));
+            assertTrue(Arrays.asList(error.getArgs()).contains(number));
+        }
+        assertEquals("weight(2,stone)", WorldEditPatterns.convert("stone:2"));
+    }
+
     /** /bp itself takes one spelling: it refuses these and names the block. */
     @Test
     void theCommandRefusesNumbersAndNamesTheBlock() {

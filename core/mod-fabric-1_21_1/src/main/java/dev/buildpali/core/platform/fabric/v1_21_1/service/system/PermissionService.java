@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.system;
 
+import java.util.HashMap;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.OwnedBuilder;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.ServerBuilder;
 import dev.buildpali.core.logic.permission.PermissionMapper;
@@ -50,6 +51,8 @@ public final class PermissionService {
 
     // node|level|uuid (or console) -> answer, for a moment: the command tree asks for every node often
     private static final ConcurrentHashMap<String, Cached> CACHE = new ConcurrentHashMap<>();
+    /** What was answered about players who left with edits still to run, as they left ({@link #leaving}). */
+    private static final Map<UUID, Map<String, Boolean>> LEFT = new ConcurrentHashMap<>();
     private static volatile PermissionMapper mapper = new PermissionMapper(Map.of());
 
     private PermissionService() {}
@@ -110,6 +113,15 @@ public final class PermissionService {
         if (source == null) return false;
         if (node != null && isToolNode(node) && !modeAllowsTools(source)) return false;
         var player = source.getPlayer();
+        if (player != null && node != null && !ServerBuilder.is(player)) {
+            Map<String, Boolean> kept = LEFT.get(player.getUuid());
+            if (kept != null) return kept.getOrDefault(node, false);
+            if (player.isDisconnected()) {   // a job of theirs from before they left and came back
+                player = player.getServer().getPlayerManager().getPlayer(player.getUuid());
+                if (player == null) return false;
+                source = player.getCommandSource();
+            }
+        }
         if (node == null || node.isBlank()) {
             try {
                 return (fallbackLevel <= 4 && isSingleplayerHost(player)) || source.hasPermissionLevel(fallbackLevel);
@@ -152,7 +164,29 @@ public final class PermissionService {
         return allowed;
     }
 
-    /** Forgets the answers kept for a player who left. */
+    /**
+     * To call as {@code player} leaves, before a permission mod forgets them: their edits still waiting are held to what
+     * {@code nodes} (each with its operator level) answer now. Every other node is refused to them until they are back.
+     */
+    public static void leaving(ServerPlayerEntity player, Map<String, Integer> nodes) {
+        Map<String, Boolean> answers = new HashMap<>();
+        nodes.forEach((node, level) -> answers.put(node, hasPermission(player.getCommandSource(), node, level)));
+        LEFT.put(player.getUuid(), Map.copyOf(answers));
+    }
+
+    /** They are here again, and a permission mod can be asked. */
+    public static void back(UUID player) {
+        LEFT.remove(player);
+    }
+
+    /** Whether nothing can tell what {@code source}'s player may do: they left, and {@link #leaving} kept no answers. */
+    public static boolean unknown(ServerCommandSource source) {
+        var player = source.getPlayer();
+        return player != null && !ServerBuilder.is(player) && player.isDisconnected() && !LEFT.containsKey(player.getUuid())
+            && player.getServer().getPlayerManager().getPlayer(player.getUuid()) == null;
+    }
+
+    /** Forgets the cached answers about a player who left. */
     public static void forget(UUID player) {
         String end = "|" + player;
         CACHE.keySet().removeIf(key -> key.endsWith(end));

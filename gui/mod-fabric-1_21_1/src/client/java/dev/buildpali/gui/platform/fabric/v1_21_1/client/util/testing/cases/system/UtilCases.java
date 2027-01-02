@@ -1032,7 +1032,7 @@ public final class UtilCases {
             }
             default -> {
                 if (cancelStone() != 0) return false;
-                if (!chatSince(cancelMark, "runs to its end") && !chatSince(cancelMark, "끝까지 갑니다")) {
+                if (!chatSince(cancelMark, "must finish") && !chatSince(cancelMark, "진행 중인 되돌리기와 다시 실행, 취소한 편집의 원상복구는 끝까지 진행됩니다.")) {
                     CANCEL_WRONG.append(" an undo did not say it runs to its end;");
                 }
                 cancelStage = 7;

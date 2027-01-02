@@ -56,6 +56,12 @@ public final class HeldInOrder<K> {
         }
     }
 
+    /** Discards commands that relied on a failed answer, reporting whether any were dropped. */
+    public boolean failed(K key) {
+        Queue<Runnable> waiting = held.remove(key);
+        return waiting != null && !waiting.isEmpty();
+    }
+
     /** Drops what waits (the player left). */
     public void forget(K key) {
         held.remove(key);

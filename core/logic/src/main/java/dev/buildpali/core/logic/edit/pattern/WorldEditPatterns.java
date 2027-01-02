@@ -96,7 +96,7 @@ public final class WorldEditPatterns {
 
     /** Whether {@code t} is {@code slot5}, {@code =x%16} or a number ID. */
     static boolean isSlotFormulaOrNumber(String t) {
-        return t.startsWith("=") || SLOT.matcher(t).matches() || NumberIds.block(t) != null;
+        return t.startsWith("=") || SLOT.matcher(t).matches() || NumberIds.convertToken(t) != null;
     }
 
     /** Returns {@code true} if {@code token} is a legacy `#name` without arguments. */
@@ -158,7 +158,7 @@ public final class WorldEditPatterns {
         if (t.startsWith("=")) return "expr(" + WorldEditExpressions.convert(t.substring(1)).trim() + ")";
 
         // 35:14, before the :14 reads as a ratio
-        String numbered = NumberIds.block(t);
+        String numbered = NumberIds.convertToken(t);
         if (numbered != null) return numbered;
 
         // FAWE: a colour's name alone is that wool
