@@ -29,8 +29,10 @@ import java.util.ArrayList;
 import java.util.HashSet;
 
 /**
- * Manages work queue for a player's concurrent jobs.
- * Extracted from BuildPaliCommandRegistry for modularity.
+ * A player's edits in the order issued: which may run now beside everyone else's, and how a running one is ended.
+ *
+ * <p>Parts: one edit made of several jobs ({@link OneEdit}) · a running job's place ({@link Slot}) · cancel and stop ·
+ * admission across players · progress for the job list
  */
 public class PlayerWorkQueue {
 
@@ -392,6 +394,41 @@ public class PlayerWorkQueue {
         }
         for (OneEdit edit : edits) edit.endIfDone();   // no job may be left that would end it
         return new Ended(ended, waiting, whole, blocks);
+    }
+
+    /**
+     * What this player's jobs, running or waiting, still bring to the history once each has had its turn: {@code edits}
+     * that no undo behind them takes back, and how many of them an undo does ({@code undone}), for a redo.
+     */
+    public record Ahead(int edits, int undone) {}
+
+    public Ahead ahead() {
+        List<String> labels = new ArrayList<>();
+        synchronized (ADMISSION) {
+            for (Slot s : running) labels.add(s.label);
+            for (Waiting w : WAITING) if (w.queue == this && waitingQueue.contains(w.marker)) labels.add(w.label);
+        }
+        return ahead(labels);
+    }
+
+    /** {@link #ahead()} of jobs with these labels, in their order. */
+    static Ahead ahead(List<String> labels) {
+        int edits = 0, undone = 0;
+        for (String label : labels) {
+            if ("undo".equals(label)) {
+                if (edits == 0) continue;   // it takes back an edit already in the history
+                edits--;
+                undone++;
+            } else if ("redo".equals(label)) {
+                if (undone == 0) continue;
+                undone--;
+                edits++;
+            } else {
+                edits++;
+                undone = 0;
+            }
+        }
+        return new Ahead(edits, undone);
     }
 
     /** This player's jobs running or waiting, without those of the edit this thread is issuing (it is one). */

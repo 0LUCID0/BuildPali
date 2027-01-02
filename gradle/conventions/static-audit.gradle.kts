@@ -27,6 +27,7 @@ import org.gradle.api.GradleException
  *  28. Version-independent modules (api, core/logic, gui/common) must not import Minecraft, loader, ImGui, or LWJGL
  *  29. Messages to a client sent past ModClients, which asks whether the client takes them
  *  30. Text.translatable of our own keys on the server: a client without the mod shows the key
+ *  31. Harness cases and HarnessRegistry.RUN_ORDER: each listed once, none missing, none nobody defines (also before a harness run starts)
  * Judgement calls (do the docs describe what the code does, are the expected values right) stay in docs/AUDITS.md.
  */
 
@@ -505,6 +506,41 @@ fun Project.editorReportName(): String {
     }
 }
 
+/** What is wrong between the harness cases and RUN_ORDER. Families added to the sweep run after the list and are not in it. */
+fun harnessOrderProblems(root: File): List<String> {
+    val dir = File(root, "gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/util/testing")
+    val registry = File(dir, "HarnessRegistry.java").readText()
+    val list = Regex("""RUN_ORDER = \{(.*?)\n    };""", RegexOption.DOT_MATCHES_ALL).find(registry)?.groupValues?.get(1)
+        ?: return listOf("HarnessRegistry.RUN_ORDER not found")
+    val order = Regex(""""([^"]+)"""").findAll(list.replace(Regex("//.*"), "")).map { it.groupValues[1] }.toList()
+    val sweep = Regex("""(\w+)\.add\(sweep\)""").findAll(registry).map { it.groupValues[1] }.toSet()
+    val case = Regex("""(?:new Case\(|(?:keyCase|single|twin)\(CASES,)\s*(?:"([^"]+)"(?!\s*\+)|([A-Z_]+)\s*,)""")
+    val joined = Regex("""new Case\(\s*"([^"]+)"\s*\+""")   // a family made in a loop: only the start of its names is readable
+    val starts = mutableSetOf<String>()
+    val listed = mutableSetOf<String>()
+    val afterList = mutableSetOf<String>()
+    dir.walkTopDown().filter { it.extension == "java" }.forEach { f ->
+        val text = f.readText()
+        if (f.nameWithoutExtension !in sweep) joined.findAll(text).forEach { starts += it.groupValues[1] }
+        case.findAll(text).forEach { m ->
+            val name = m.groupValues[1].ifEmpty { Regex("""String ${m.groupValues[2]} = "([^"]+)"""").find(text)?.groupValues?.get(1).orEmpty() }
+            if (name.isNotEmpty()) (if (f.nameWithoutExtension in sweep) afterList else listed) += name
+        }
+    }
+    return order.groupingBy { it }.eachCount().filter { it.value > 1 }.map { "RUN_ORDER lists ${it.key} ${it.value} times" } +
+        (listed - order.toSet()).sorted().map { "harness case $it is not in RUN_ORDER" } +
+        (order.toSet() - listed).filter { name -> starts.none { name.startsWith(it) } }.sorted().map {
+            if (it in afterList) "RUN_ORDER lists $it, whose family runs after the list: take it out" else "RUN_ORDER names $it, which no case defines"
+        }
+}
+
+/** Why a finished harness run did not do what was asked: its own error, or a case asked for by name that is not in the report. */
+fun harnessNotRun(report: List<String>, asked: List<String>): List<String> {
+    val ran = report.mapNotNull { Regex("""^\s+([a-z0-9_]+\.[a-z0-9_.]+)\s+apply=""").find(it)?.groupValues?.get(1) }
+    return report.map { it.trim() }.filter { it.startsWith("HARNESS ERROR:") || it == "NO CASES RAN" } +
+        asked.filter { a -> ran.none { if (a.endsWith("*")) it.startsWith(a.dropLast(1)) else it == a } }.map { "$it was asked for and did not run" }
+}
+
 val editorHarnessRunDir = File(rootDir.parentFile, ".gradle/mc-run")
 rootProject.extra["editorHarnessRunDir"] = editorHarnessRunDir
 var activeHarnessReport: File? = null
@@ -558,6 +594,13 @@ tasks.register("specVerify") {
         confirmFromEvidence(root, ranNow)
         writeSpecStatus(root)
         logger.lifecycle("specVerify: ${ranNow.size} new evidence results, docs/spec/STATUS.md rewritten")
+        // last, so that what did run is recorded
+        if (activeHarnessReport != null || project.hasProperty("editorTestReport")) {
+            val narrowed = listOf("editorTestShard", "editorTestLevel", "editorTestSuite").any { project.hasProperty(it) }   // takes some of the asked ones away
+            val asked = if (narrowed) "" else project.findProperty("editorTestOnly")?.toString().orEmpty()
+            val wrong = harnessNotRun(report.readLines(), asked.split(",").map { it.trim() }.filter { it.isNotEmpty() })
+            if (wrong.isNotEmpty()) throw GradleException("The harness run is not complete ($report):\n  " + wrong.joinToString("\n  "))
+        }
     }
 }
 
@@ -597,6 +640,7 @@ subprojects {
     tasks.matching { it.name == "test" }.configureEach { finalizedBy(rootProject.tasks.named("specVerify")) }
     if (hasProperty("editorTest") || System.getProperty("buildpali.editorTest") == "true") tasks.withType<JavaExec>().matching { it.name == "runClient" }.configureEach {
         doFirst {
+            harnessOrderProblems(rootDir).takeIf { it.isNotEmpty() }?.let { throw GradleException("The harness would not run:\n  " + it.joinToString("\n  ")) }
             val report = editorHarnessRunDir.resolve(project.editorReportName()).absoluteFile
             activeHarnessReport = report
             previousReportTime = report.lastModified()
@@ -1135,6 +1179,9 @@ tasks.register("staticAudit") {
                 problems += "${f.relativeTo(root).path.replace('\\', '/')}: Text.translatable shows its key without the mod; use LocalizationService.translated"
             }
         }
+
+        // 31. the harness order list matches the cases
+        problems += harnessOrderProblems(root)
 
         if (problems.isNotEmpty()) {
             problems.sorted().forEach { logger.error(it) }

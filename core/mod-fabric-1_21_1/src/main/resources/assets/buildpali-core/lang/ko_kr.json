@@ -1491,6 +1491,7 @@
   "msg.sel.expand_vert.done": "{prefix} §a선택 영역을 위아래 끝까지 넓혔습니다: Y=§e{minY}§r ~ Y=§e{maxY}§r",
   "msg.sel.filter.done": "§a선택을 걸렀습니다: {mask}에 맞는 블록 {count}개",
   "msg.sel.filter.none": "선택 안에 {mask}에 맞는 블록이 없습니다",
+  "msg.sel.filter.not_loaded": "§e선택 영역의 청크 {count}개는 불러오지 않아 뺐습니다",
   "msg.sel.filter.too_big": "§c선택이 너무 큽니다 (최대 블록 {max}개)",
   "msg.sel.filter.too_big_volume": "거르기에는 선택이 너무 큽니다 (블록 {volume}개, 최대 {max}개)",
   "msg.sel.filter.too_many": "맞는 블록이 너무 많습니다 ({max}개 넘음)",

@@ -374,6 +374,12 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
             }
 
             @Override
+            public void clearHistory(String sourceId) {
+                super.clearHistory(sourceId);
+                UnifiedHistoryService.clear(sourceId, UnifiedHistoryService.Type.BLOCK_EDIT);
+            }
+
+            @Override
             protected int maxDepth(String sourceId) {
                 return EditLimits.undoSteps(getServer(), sourceId);
             }

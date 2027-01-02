@@ -318,14 +318,6 @@ public final class SelTransformHandler {
         return SelConnectedHandler.connectedSelectAt(player, target, options);
     }
 
-    /**
-     * Filter Selection (Axiom's): the selection becomes just its blocks that match
-     * {@code maskExpr} — a block set, its box shrunk around them. Keeps to a non-box selection.
-     */
-    public static int filterSelection(ServerPlayerEntity player, String maskExpr, int maxBlocks) {
-        return SelMaskFilterHandler.filterSelection(player, maskExpr, maxBlocks);
-    }
-
     /** Most blocks a painted (freehand) selection may hold. */
     public static final int MAX_PAINTED = SelMaskFilterHandler.MAX_PAINTED;
 

@@ -13,7 +13,7 @@
 
 ### 서버 스레드에서 청크 생성 Future를 `join()`하지 않는다
 - **생긴 일:** `/bp edit regenerate`이 새 월드에서 서버를 멈췄습니다. 작업 스레드의 `populateNoise`가 주변 구조물 청크를 `World.getChunk`로 요청하는데, 그 요청이 서버 스레드로 돌아옵니다. 그런데 서버 스레드는 `join()`에서 기다리고 있었습니다.
-- **지금:** `RegenEngine.await`이 기다리는 동안 `ServerChunkManager.executeQueuedTasks()`를 돌립니다. 바닐라의 메인 스레드 `getChunk`와 같은 방식입니다.
+- **지금:** `RegenEngine`은 작업 대기열에서 서버 스레드 밖에 있는 동안만 `join()`합니다. 서버 스레드가 비어 있어 그 요청에 답합니다. 월드를 한 칸씩 읽는 표면 만들기만 청크 하나씩 서버 스레드에 맡깁니다.
 - **증상:** 하네스에 "server query failed: TimeoutException"이 연달아 나오고, jstack에서 Server thread가 `join()`에 멈춰 있습니다.
 
 ### `getChunkFutureSyncOnMainThread`를 서버 스레드에서 부르지 않는다
@@ -181,7 +181,8 @@
 - **상태가 있는 블록을 씁니다.** 예: `oak_stairs[facing=east,half=top]`. 상태 없는 블록만 쓴 케이스들은 모든 쓰기가 속성을 잃는 버그를 숨겼습니다.
 - **케이스를 추가할 때:**
   - 영역 `*Cases.java`(`client/util/testing/cases/<core|tools|ui|system>/`)에 정의합니다.
-  - `HarnessRegistry.RUN_ORDER`에 이름을 넣습니다.
+  - `HarnessRegistry.RUN_ORDER`에 이름을 넣습니다. 빠지거나 겹치면 staticAudit 31번과 하네스 실행이 게임을 켜기 전에 실패합니다.
+  - 이름으로 지정한 케이스가 돌지 않으면 실행이 실패로 끝납니다(`specVerify`).
   - 필요하면 레벨 목록에도 넣습니다.
 - **고친 영역의 묶음만 돌립니다:** `-PeditorTestOnly=a.*,b.c` 또는 도메인 스위트 `-PeditorTestSuite=contract,ai-mcp`. 전체 실행은 넓은 변경에만 합니다.
 - **전체 392+ 케이스를 단일 클라이언트로 1시간 이상 연속 실행하지 않습니다.** 장시간 단일 세션에서는 MC 1.21.1 `BitmapFont$BitmapFontGlyph$1.upload`가 `IllegalStateException: Image is not allocated.`로 크래시할 수 있습니다(단독 실행 시 정상 통과). 전체 회귀는 `-PeditorTestShard=k/N`과 `-PeditorTestLane=(k-1)%8`, 또는 `tools/scripts/run-editor-tests-sharded.ps1 -Shards 4`로 새 JVM과 독립 레인으로 분할 실행합니다.
