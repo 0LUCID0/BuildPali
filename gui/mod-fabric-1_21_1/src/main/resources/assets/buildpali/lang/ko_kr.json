@@ -1399,6 +1399,9 @@
   "gui.panel.clip.paste": "붙여넣기",
   "gui.panel.clip.paste_hint": "미리보기가 보이는 곳을 클릭하면 놓입니다.",
   "gui.panel.clip.random_flip": "붙여넣을 때 무작위 반전",
+  "gui.panel.clip.ground": "지면에 맞추기",
+  "gui.panel.clip.fill_gap": "아래 틈 채우기",
+
   "gui.panel.clip.random_rotate": "붙여넣을 때 무작위 회전",
   "gui.panel.clip.received": "받은 것",
   "gui.panel.clip.rotate": "회전",

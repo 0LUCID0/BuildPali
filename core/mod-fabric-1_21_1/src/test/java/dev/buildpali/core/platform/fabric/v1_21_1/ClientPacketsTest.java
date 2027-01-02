@@ -4,6 +4,8 @@ import dev.buildpali.core.platform.fabric.v1_21_1.network.ClientPackets;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.EditorActionPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SculptActionPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.WandActionPayload;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.command.EditorOpLine;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.util.math.BlockPos;
@@ -39,6 +41,17 @@ class ClientPacketsTest {
         // a packet anybody may send changes nothing but the sender's own state: think before adding one here
         assertEquals(Set.of("visualizer_handshake", "block_colors", "obj_thumb_upload"), open);
         assertEquals(8, ClientPackets.all().size());
+    }
+
+    @Test
+    void anOperationsEmptySlotsArriveEmpty() {
+        PacketByteBuf b = buf();
+        EditorActionPayload.CODEC.encode(b, new EditorActionPayload("op", "paste_at", "", "", 1, 1, new BlockPos(1, 2, 3), ""));
+        EditorActionPayload got = EditorActionPayload.CODEC.decode(b);
+        assertEquals("", got.brushType());
+        assertEquals("", got.block());
+        assertEquals("clipboard paste at=1,2,3", EditorOpLine.of(got.action(), got.block(), got.brushType(), got.mask(),
+            got.amount(), got.radius(), BlockPos3i.of(1, 2, 3)));
     }
 
     @Test

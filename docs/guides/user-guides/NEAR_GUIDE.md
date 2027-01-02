@@ -26,7 +26,7 @@
 | **공통 옵션** | `mask=` `box=` `seed=` `for=` | `at=` `mask=` `seed=` `for=` | `/bp tool size` `mask` `symmetry` |
 
 !!! note "안전한 되돌리기와 서버 한도"
-    모든 `/bp near` 작업은 일반 편집과 똑같이 `/bp history undo` 한 번으로 되돌릴 수 있습니다. 반경 상한은 서버의 작업량 한도(`maxSearchRadius` 등)를 따르며, 멀티플레이에서는 땅 보호 구역을 자동으로 존중합니다.
+    모든 `/bp near` 작업은 일반 편집과 똑같이 `/bp history undo` 한 번으로 되돌릴 수 있습니다. 몹이나 엔티티를 제거할 때 반경을 생략하면 서버의 `maxSearchRadius`를 씁니다. 작업별로 서버 반경 한도가 적용되며, 멀티플레이에서는 땅 보호 구역을 자동으로 존중합니다.
 
 ---
 
@@ -41,6 +41,16 @@
 | `/bp near fix lava` | `<반경> [at=] [mask=]` | 흐르는 용암을 용암 근원 블록으로 복원 |
 | `/bp near fix liquid` | `<반경> [at=] [mask=]` | 물과 용암의 흐름을 동시에 근원 블록으로 복원 |
 | `/bp near extinguish` | `[반경] [at=] [mask=]` | 주변의 불 끄기 (반경 생략 시 기본 40) |
+
+물을 빼거나 흐르는 액체를 멈추려면 한 줄을 고르세요. 마지막 줄은 불을 끕니다.
+
+```text
+/bp near drain 8
+/bp near fix water 8
+/bp near fix lava 8
+/bp near fix liquid 8
+/bp near extinguish 8
+```
 
 ### 2.2 구멍 채우기 · 주변 치환 · 블록/엔티티 제거
 
@@ -91,7 +101,7 @@
 /bp tool symmetry x
 ```
 
-1. 감쇠 곡선(`falloff`)은 `cosine`(자연스러운 S자), `linear`(원뿔형), `smooth`(완만한 돔) 등을 지정해 언덕 실루엣을 조절합니다.
+1. 감쇠 곡선(`falloff`)은 `cosine`(자연스러운 S자), `linear`(원뿔형), `gaussian`(가운데가 높은 언덕), `sharp`(뾰족한 봉우리) 중에서 지정해 언덕 실루엣을 조절합니다.
 2. `near layer`는 노출된 지형 표면의 깊이에 따라 3개 지층을 자동으로 나눠 배치합니다.
 
 | GUI 패널 위젯 (`Sculpt · v More`) | 대응 `/bp` 인자 |
@@ -144,13 +154,13 @@
 
 | 명령 | 예시 | 설명 |
 |---|---|---|
-| `/bp near raise <r> [양]` / `lower <r> [양]` | `/bp near raise 8 3 at=aim` | 반경 내 지표를 지정 칸만큼 올리거나 내림 |
+| `/bp near raise <r> [양]` / `lower <r> [양]` | `/bp near raise 8 3 at=aim` / `/bp near lower 8 3 at=aim` | 반경 내 지표를 지정 칸만큼 올리거나 내림 |
 | `/bp near flatten <r> [깊이]` | `/bp near flatten 10` | 현재 높이 기준으로 평탄화(기본 깊이 8) |
-| `/bp near erode <r>` / `fillgaps <r>` | `/bp near erode 6 at=aim` | 침식(깎아 닳게) / 패인 곳과 안쪽 모서리 메우기(평평한 땅은 그대로) |
+| `/bp near erode <r>` / `fillgaps <r>` | `/bp near erode 6 at=aim` / `/bp near fillgaps 6 at=aim` | 침식(깎아 닳게) / 패인 곳과 안쪽 모서리 메우기(평평한 땅은 그대로) |
 | `/bp near morph <r> <깎을면> <횟수> <채울면> <횟수>` | `/bp near morph 6 3 1 3 1` | 열린 면 수 기준으로 깎은 뒤 키워 거친 돌출부 정리 |
-| `/bp near pull <r>` / `gravity <r>` | `/bp near gravity 8` | 지형을 중심으로 당기기 / 떠 있는 블록 아래로 떨어뜨리기 |
-| `/bp near layer <상층> <r> [mid=] [base=]` | `/bp near layer grass_block 12 mid=dirt base=stone` | 표면에 최대 3층 지질 구조 덮기 |
-| `/bp near scatter <패턴> <r> [밀도] [cells=] [edge=]` | `/bp near scatter moss_block 8 0.25 at=aim` | 땅 위에 흩뿌리기(밀도 기본 0.3). `cells=all`이면 모든 칸에 섞고 `edge=`로 가장자리를 옅게 |
+| `/bp near pull <r>` / `gravity <r>` | `/bp near pull 6 at=aim` / `/bp near gravity 8` | 지형을 중심으로 당기기 / 떠 있는 블록 아래로 떨어뜨리기 |
+| `/bp near layer <상층> <r> [mid=] [base=]` | `/bp near layer grass_block 12 mid=dirt base=stone at=aim` | 표면에 최대 3층 지질 구조 덮기 |
+| `/bp near scatter <패턴> <r> [밀도] [cells=] [edge=]` | `/bp near scatter moss_block 8 0.25 at=aim` / `/bp near scatter cobblestone 8 0.2 cells=all edge=8 at=aim` | 땅 위에 흩뿌리기(밀도 기본 0.3). `cells=all`이면 모든 칸에 섞고 `edge=`로 가장자리를 옅게 |
 
 ---
 
@@ -168,7 +178,7 @@
 /bp near forest oak 16 0.08
 /bp near pumpkins 12 0.05
 
-# 원형 반경 바이옴 칠하기 (반경 0~64; 선택 영역 전체는 /bp edit biome set)
+# 원형 반경 바이옴 칠하기 (반경 0부터 서버 브러시 한도까지, 기본 상한 64; 선택 영역 전체는 /bp edit biome set cherry_grove)
 /bp near biome cherry_grove 20 at=aim
 ```
 
@@ -193,7 +203,7 @@
 ## 6. 실전 워크플로: 1분 만에 호숫가 언덕 만들기
 
 ```bash
-# 1. 쌍둥이 언덕 솟아올리기
+# 1. 언덕을 올리고 다듬기
 /bp near sculpt raise 16 9.0 cosine stone at=aim
 /bp near sculpt smooth 18 1.5 at=aim
 
@@ -201,7 +211,7 @@
 /bp near layer grass_block 22 mid=dirt base=stone at=aim
 /bp near dress decorations 22 at=aim
 
-# 3. 벚나무·참나무를 언덕 주변에 심고 벚꽃 숲 바이옴으로 색감 통일
+# 3. 벚꽃 숲 바이옴을 칠하고 벚나무 심기
 /bp near biome cherry_grove 24 at=aim
 /bp generate tree cherry at=aim seed=7
 ```
@@ -216,7 +226,7 @@
 ??? warning "`near drain` 후에도 물이 다시 흘러들어와요"
     반경 바깥에 남아 있던 물 근원이 다시 흘러든 경우입니다. 반경을 2~4칸 더 넓혀 `/bp near drain`을 실행하거나, 먼저 임시 벽으로 수원을 막은 뒤 배수하세요.
 
-??? warning "`near dress crops`를 썼는데 작물이 심어지지 않아요"
+??? warning "`/bp near dress crops`를 썼는데 작물이 심어지지 않아요"
     `near dress crops`는 바닐라 규칙대로 **젖은 경작지(`farmland`) 위**에만 작물을 심습니다. 먼저 경작지와 수로를 마련한 뒤 실행하세요.
 
 ---

@@ -14,7 +14,7 @@
 | **GUI** (`buildpali-gui`) | 클라이언트 | `Right Shift` 에디터 화면, 3D 기즈모, 도킹 패널, 유령 미리보기, 단면 보기 | 권장 |
 | **3DIO** (`buildpali-3dio`) | 서버 · 클라이언트 | `.schem`(WorldEdit/FAWE/Axiom), `.schematic`, `.litematic` 읽기/내보내기, 설계도 시공 검증 | 선택 |
 | **Terrain** (`buildpali-terrain`) | 서버 · 클라이언트 | 절차적 지형 생성(`/bp generate terrain`) 및 고급 지형 브러시 | 선택 |
-| **AI** (`buildpali-ai`) | 서버 · 클라이언트 | `/bp ai` 자연어 건축 에이전트, 다단계 플래너, 로컬 LLM(Ollama) 및 MCP 서버 | 선택 |
+| **AI** (`buildpali-ai`, 준비 중) | 서버 · 클라이언트 | `/bp ai` 자연어 건축 에이전트, 다단계 플래너, 로컬 LLM(Ollama) 및 MCP 서버 | 선택 |
 
 !!! tip "멀티플레이 설치 기준"
     서버에 `buildpali-core`만 설치하면 모드가 없는 플레이어도 `/bp` 명령과 브러시를 씁니다. 에디터, 선택 상자 외곽선, 기즈모, 붙여넣기 미리보기는 플레이어의 게임에 `buildpali-core`와 `buildpali-gui`를 모두 설치해야 보입니다.

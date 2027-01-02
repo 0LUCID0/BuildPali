@@ -6,6 +6,8 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.block.Block;
 import net.minecraft.block.StairsBlock;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.FlipAxis;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.MinecraftStateTransformer;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.SliceTurn;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.SymmetryState;
 import dev.buildpali.gui.integration.GuiEditorPackets;
@@ -65,6 +67,7 @@ public final class SymmetryCases {
         for (Object[] one : TURNS) {
             cases.add(new Case("tool.symmetry_turns_" + one[0], 476, () -> { }, () -> place(one), () -> compare(one), 1));
         }
+        cases.add(new Case("tool.symmetry_mirror_states", 476, () -> { }, SymmetryCases::placeMirrors, SymmetryCases::compareMirrors, 1));
         cases.add(panel());
         cases.add(rings());
     }
@@ -92,13 +95,54 @@ public final class SymmetryCases {
     }
 
     private static void place(Object[] one) {
+        shown.clear();
+        place((boolean) one[2], (String) one[4], middle().add((int) one[3], 0, 0), (int) one[1], false);
+    }
+
+    private static final String BRUSH_STAIRS = "oak_stairs[facing=east,half=top]";
+    private static final String SHAPE_STAIRS = "oak_stairs[facing=north,half=bottom]";
+
+    private static void placeMirrors() {
+        shown.clear();
+        place(true, BRUSH_STAIRS, middle().add(1, 1, 1), 1, true);
+        place(false, SHAPE_STAIRS, middle().add(3, 2, 3), 1, true);
+    }
+
+    private static String compareMirrors() {
+        return onServer(sv -> {
+            BlockPos r = regionMin(476);
+            for (BlockPos p : BlockPos.iterate(r, r.add(REGION - 1, REGION - 1, REGION - 1))) {
+                BlockState actual = sv.getOverworld().getBlockState(p);
+                if (!actual.equals(shown.getOrDefault(p, Blocks.AIR.getDefaultState()))) {
+                    return "FAIL ghost at " + p + " showed " + shown.get(p) + " but placed " + actual;
+                }
+            }
+            for (int x : new int[]{1, -1}) for (int y : new int[]{1, -1}) for (int z : new int[]{1, -1}) {
+                for (boolean brush : new boolean[]{true, false}) {
+                    BlockPos center = middle().add(brush ? x : 3 * x, brush ? y : 2 * y, brush ? z : 3 * z);
+                    String material = brush ? BRUSH_STAIRS : SHAPE_STAIRS;
+                    MinecraftStateTransformer clipboard = MinecraftStateTransformer.INSTANCE;
+                    if (x < 0) material = clipboard.flip(material, FlipAxis.X);
+                    if (y < 0) material = clipboard.flip(material, FlipAxis.Y);
+                    if (z < 0) material = clipboard.flip(material, FlipAxis.Z);
+                    BlockState actual = sv.getOverworld().getBlockState(center);
+                    if (!actual.equals(MinecraftStateTransformer.parse(material))) {
+                        return "FAIL at " + center + " expected " + material + " but placed " + actual;
+                    }
+                }
+            }
+            return "PASS all eight brush and shape images match clipboard flips and the ghost";
+        }, "FAIL no server");
+    }
+
+    private static void place(boolean brush, String block, BlockPos at, int slices, boolean mirrors) {
         EditorState st = EditorState.get();
-        BlockPos o = middle(), at = o.add((int) one[3], 0, 0);
-        String block = (String) one[4], toolWas = st.activeTool, typeWas = st.shapePreviewType, materialWas = st.shapePreviewMaterial;
+        String toolWas = st.activeTool, typeWas = st.shapePreviewType, materialWas = st.shapePreviewMaterial;
         String brushTypeWas = st.brushType, brushBlockWas = st.brushBlock;
         int radiusWas = st.shapePreviewRadius, brushRadiusWas = st.brushRadius;
-        boolean brush = (boolean) one[2], shapeWas = st.shapePreviewActive;
-        symmetry((int) one[1], o);
+        boolean shapeWas = st.shapePreviewActive;
+        st.mirrorX = st.mirrorY = st.mirrorZ = mirrors;
+        symmetry(slices, middle());
         st.activeTool = brush ? "left_brush" : "shape";
         st.shapePreviewActive = !brush;
         st.brushType = st.shapePreviewType = "sphere";
@@ -106,7 +150,6 @@ public final class SymmetryCases {
         st.brushRadius = 0;
         st.shapePreviewRadius = 1;
         GhostPreviewRenderer.invalidateCache();
-        shown.clear();
         shown.putAll(GhostBlockRenderer.shown(st, GhostPreviewRenderer.copies(at)));   // what the ghost draws
         if (brush) {
             GuiEditorPackets.configureBrush("sphere", block, 0, 1, "");
@@ -116,6 +159,7 @@ public final class SymmetryCases {
         } else {
             GuiEditorPackets.applyShape("sphere", block, 1, 1, at);
         }
+        st.mirrorX = st.mirrorY = st.mirrorZ = false;
         symmetryOff();
         st.activeTool = toolWas;
         st.shapePreviewActive = shapeWas;

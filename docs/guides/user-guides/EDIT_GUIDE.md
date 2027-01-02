@@ -56,27 +56,70 @@
 | `/bp edit surface` | `<패턴> [depth=<n>] [mask=] [box=]` | 각 기둥의 땅 맨 위부터 `depth`칸(기본 1)을 패턴으로 다시 칠하기 |
 | `/bp edit raise` / `lower` | `<높이> [edge=<n>] [mask=] [box=]` | 모든 기둥의 지표를 올리거나 내림 (`edge=4`면 경계 4칸에서 완만하게 감쇠) |
 | `/bp edit flatten` | `<y> [edge=<n>] [mask=] [box=]` | 모든 기둥의 지표를 높이 `y`에 맞춤(위는 깎고 아래는 맨 위 블록으로 채움) |
-| `/bp edit erode` / `fillgaps` / `morph` | `[횟수 1..5] [edge=<n>]` | 드러난 지형 침식 / 패인 곳 채우기 / 깎은 뒤 채우기 조합 |
+| `/bp edit erode` / `fillgaps` / `morph` | `[횟수 1..5] [edge=<n>]` / — / `<깎을 면 수> <횟수> <채울 면 수> <횟수>` | 드러난 지형 침식 / 패인 곳 채우기 / 깎은 뒤 채우기 조합 |
 | `/bp edit scatter` | `<패턴> [밀도 0..1, 기본 0.3] [cells=ground\|all] [edge=<n>]` | 땅 위에 흩뿌리기. `cells=all`이면 선택 영역의 모든 칸에 섞기(벽·바닥을 낡게) |
-| `/bp edit green` / `flora` / `forest` | `[밀도] [종류]` | 흙을 잔디로 / 풀·꽃 심기 / 나무 심기 |
+| `/bp edit green` / `flora` / `forest` | `— / [밀도] / [종류] [밀도]` | 흙을 잔디로 / 풀·꽃 심기 / 나무 심기 |
 | `/bp edit snow` / `snowsmooth` / `thaw` | `[횟수]` | 눈 덮기 / 쌓인 눈 층을 8단계 높이로 매끄럽게 / 눈·얼음 녹이기 |
-| `/bp edit fall` / `noise` / `biome set` | `<타입> [스케일]` / `<바이옴>` | 떠 있는 블록 중력 낙하 / 노이즈 높이 변형 / 선택 영역 바이옴 지정 |
-| `/bp edit autoshade` | `<어두운..밝은 팔레트> <빛벡터>` | 표면 법선과 빛 방향 각도에 따라 어두운 블록부터 밝은 블록까지 자동 음영 칠하기 |
+| `/bp edit fall` / `noise` / `biome set` | — / `<타입> [스케일]` / `<바이옴>` | 떠 있는 블록 중력 낙하 / 노이즈 높이 변형 / 선택 영역 바이옴 지정 |
+| `/bp edit autoshade` | `<어두운..밝은 팔레트> [빛 방향]` | 표면 법선과 빛 방향 각도에 따라 어두운 블록부터 밝은 블록까지 자동 음영 칠하기 |
+
+한 줄씩 골라 쓰세요. 침식과 채우기를 합칠 때는 깎을 면 수와 횟수, 키울 면 수와 횟수를 차례로 적습니다. 음영 팔레트는 어두운 순서로 씁니다.
+
+```text
+/bp edit smooth 2
+/bp edit naturalize
+/bp edit overlay moss_carpet
+/bp edit surface dirt depth=2
+/bp edit raise 3 edge=4
+/bp edit lower 2
+/bp edit flatten 64
+/bp edit erode 2
+/bp edit fillgaps
+/bp edit morph 3 1 4 1
+/bp edit scatter poppy 0.3
+/bp edit green
+/bp edit flora 0.1
+/bp edit forest oak 0.05
+/bp edit snow
+/bp edit snowsmooth 2
+/bp edit thaw
+/bp edit fall
+/bp edit noise perlin 1
+/bp edit biome set forest
+/bp edit autoshade black_concrete,gray_concrete,white_concrete up
+```
 
 ### 2.3 이동 · 쌓기 · 복제 · 제자리 변형
 
 | 명령 | 주요 인자·옵션 | 동작 설명 |
 |---|---|---|
-| `/bp edit move` | `<거리> [방향] [mask=]` | 선택 영역을 지정 방향으로 이동(원래 자리는 공기, 생략 시 바라보는 방향) |
-| `/bp edit stack` | `<횟수> [방향] [mask=]` | 선택 영역 전체를 인접하게 N번 반복 쌓기(다리·성벽·기둥 반복에 최적) |
-| `/bp edit clone` | `<횟수> [방향] [mask=]` | 원본을 유지한 채 지정 방향으로 복제 |
-| `/bp edit extrude` | `<거리> [방향] [mask=]` | 면을 바깥으로 밀어내거나 음수로 안쪽을 깎아내기 |
-| `/bp edit rotate` | `<각도> [축 x\|y\|z] [displays]` | 선택 영역을 제자리에서 회전 (`displays` 옵션으로 임의 각도 블록 디스플레이 변환 가능) |
+| `/bp edit move` | `<거리> [방향] [-a] [-s] [-e] [mask=] [box=]` | 선택 영역을 지정 방향으로 이동(원래 자리는 공기, 생략 시 바라보는 방향) |
+| `/bp edit stack` | `<횟수> [방향] [-s] [-e] [mask=] [box=]` | 선택 영역 전체를 인접하게 N번 반복 쌓기(다리·성벽·기둥 반복에 최적) |
+| `/bp edit clone` | `<거리> [방향] [-s] [-e] [mask=] [box=]` | 원본을 유지한 채 지정 거리만큼 복제 |
+| `/bp edit extrude` | `<거리> [방향] [box=]` | 면을 바깥으로 밀어내거나 음수로 안쪽을 깎아내기 |
+| `/bp edit rotate` | `<각도> [축 x\|y\|z] [displays=true]` | 선택 영역을 제자리에서 회전 (`displays` 옵션으로 임의 각도 블록 디스플레이 변환 가능) |
 | `/bp edit flip` | `[축 x\|y\|z]` | 선택 영역을 제자리에서 반전(계단·문 방향 자동 반전) |
 | `/bp edit deform` | `<수학식> [raw=true] [origin=true]` | 좌표를 수식으로 왜곡(기본은 -1..1 정규화 좌표, `raw=true`면 월드 블록 좌표) |
 | `/bp edit distort` / `shatter` | `<크기> <세기>` / `<조각수> <균열폭>` | 부드러운 3D 노이즈 일그러뜨리기 / 금이 간 파편 조각으로 깨뜨리기 |
 | `/bp edit update` | `[shapes\|physics]` | 울타리·유리판·계단 연결 모양 갱신(`shapes`) 또는 물·모래 물리 갱신(`physics`) |
 | `/bp edit regenerate` | `[box=]` | 현재 월드 시드 기준 원래 자연 지형으로 선택 영역 복원 |
+
+이동·쌓기·복제에서 `-s`는 선택도 옮기고 `-e`는 엔티티도 포함합니다. 이동의 `-a`는 공기를 건너뜁니다. 아래는 각각 독립된 예시입니다.
+
+```text
+/bp edit move 5 east -a
+/bp edit stack 3 up -s
+/bp edit clone 12 north -e
+/bp edit extrude 2 up
+/bp edit rotate 90 y
+/bp edit flip x
+/bp edit deform "y-=0.2"
+/bp edit distort 8 2
+/bp edit shatter 6 1
+/bp edit update shapes
+/bp edit update physics
+/bp edit regenerate
+```
 
 ### 2.4 자동 최소 광원 배치와 조명 (`/bp edit light`)
 
@@ -236,7 +279,7 @@
 # 2. for=로 계단 10칸을 한 번에 배치 (전체가 되돌리기 1회)
 /bp edit set stone_bricks at=$i,63+$i,0 for=(i=1..10)  # (1)!
 
-# 3. 2중 반복과 조건(where=)으로 가운데 문이 비워진 기둥 열 만들기
+# 3. 반복과 조건(where=)으로 가운데 문이 비워진 기둥 열 만들기
 /bp generate cylinder quartz_pillar 1 8 at=$i*6,64,0 for=(i=1..9,where=$i!=5)
 ```
 
@@ -251,6 +294,9 @@
 ```bash
 # 1. 중앙 성벽 영역에 Perlin 노이즈로 풍화 석조 벽 세우기
 /bp edit set "noise(perlin,stone_bricks,mossy_stone_bricks,cracked_stone_bricks,cobblestone,size=5)" box=100,64,100..132,74,102 seed=108
+
+# 성문을 낼 일곱 칸 비우기
+/bp edit set air box=113,64,100..119,70,102
 
 # 2. 좌·우 쌍둥이 탑에 아래→위 블루 디더 그라디언트 입히기
 /bp edit set "gradient(y,deepslate_bricks,stone_bricks,andesite,calcite,dither=blue)" box=98,64,98..104,82,104 seed=12
@@ -267,7 +313,7 @@
 
 ## 7. 자주 겪는 문제 해결
 
-??? warning "명령을 실행했는데 블록이 하나도 바뀌지 않아요"
+??? warning "`/bp edit` 명령을 실행했는데 블록이 하나도 바뀌지 않아요"
     전역 마스크(`/bp mask set`)가 켜져 있어 현재 선택 영역과 겹치는 칸이 없을 가능성이 높습니다. 하단 상태바의 마스크 표시를 확인하거나 `/bp mask set none`으로 전역 마스크를 해제한 뒤 다시 실행하세요.
 
 ??? warning "`mask=stone,dirt`가 문법 오류로 거절돼요"

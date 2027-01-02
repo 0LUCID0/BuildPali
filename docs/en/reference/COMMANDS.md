@@ -15,7 +15,7 @@ Every `/bp` command with its arguments and the description shown by the in-game 
 | `/bp clipboard cut` | `<opts>` | Cut selection (mask=: only these blocks, fill=: what to leave behind, entities=decor\|all: entities too, biomes=true: biomes too, which also stay) |
 | `/bp clipboard flip` | `<axis>` | Flip clipboard |
 | `/bp clipboard info` |  | Clipboard info |
-| `/bp clipboard paste` | `<opts>` | Paste the clipboard as it lay around you when copying (corner=true: its smallest corner at your block, origin=true: where it was copied from, mask=: only these blocks, biomes=true: the biomes of the whole copied box too, whatever mask= leaves out, selectonly=true: only select the place) |
+| `/bp clipboard paste` | `<opts>` | Paste the clipboard as it lay around you when copying (corner=true: its smallest corner at your block, origin=true: where it was copied from, mask=: only these blocks, biomes=true: the biomes of the whole copied box too, whatever mask= leaves out, selectonly=true: only select the place, held=true for the current copy only, ground=true to settle, fillgap=true to extend the ground, randomrotate=true for quarter turns, randomflip=true for mirrors, seed= to repeat) |
 | `/bp clipboard received` | `<index>` | List or load clipboards shared by other players |
 | `/bp clipboard rotate` | `<angle> <axis>` | Rotate clipboard |
 | `/bp clipboard scale` | `<factor>` | Scale the clipboard (0.25 to 4 times) |
@@ -484,7 +484,7 @@ Every `/bp` command with its arguments and the description shown by the in-game 
 | `/bp tool brush catenary` | `<pattern> <slack> <radius> <opts>` | A rope hanging between two clicks |
 | `/bp tool brush circle` | `<pattern> <radius> <opts>` | A ring (-f: a disc) facing where you look |
 | `/bp tool brush cliff` | `<radius> <depth>` | Level to the click, leaving a cliff |
-| `/bp tool brush clipboard` |  | Clipboard brush |
+| `/bp tool brush clipboard` | `<opts>` | Clipboard brush (ground=true to settle, fillgap=true to extend the ground, randomrotate=true for quarter turns, randomflip=true for mirrors, seed= to repeat) |
 | `/bp tool brush command` | `<radius> <commands>` | Runs commands as you at the clicked block |
 | `/bp tool brush cylinder` | `<pattern> <radius> <height> <opts>` | Cylinder brush |
 | `/bp tool brush deform` | `<expression> <radius>` | Deforms the ground by an expression |

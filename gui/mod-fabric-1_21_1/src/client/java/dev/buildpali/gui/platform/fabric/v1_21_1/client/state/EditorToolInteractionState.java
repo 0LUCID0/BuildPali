@@ -144,6 +144,9 @@ public class EditorToolInteractionState extends EditorSelectionState {
     /** Mirrors the server's per-player physics setting (default off, Axiom-style). */
     public boolean physicsEnabled = false;
     public int clipboardW = 0, clipboardH = 0, clipboardD = 0;
+    public boolean stampGround, stampFillGap;
+    public int stampIndex;
+    public long stampSeed = dev.buildpali.core.logic.edit.pattern.PositionRandom.freshSeed();
     public boolean stampRandomRotate = false;
     public boolean stampRandomFlip = false;
 

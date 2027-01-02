@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.world;
 
+import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.FlipAxis;
 import dev.buildpali.core.platform.fabric.v1_21_1.mixin.StairsBlockInvoker;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.StairsBlock;
@@ -15,21 +16,34 @@ import net.minecraft.world.BlockView;
 import java.util.function.Function;
 
 /**
- * How a block turns with its slice of a symmetry, as far as it has directions for it; the edit and its ghost both ask here.
+ * Mirrors a symmetry image's blocks before turning them with its slice, for both the edit and its ghost.
  * Blocks with sixteen directions (standing signs, banners, heads) take the nearest one, stairs also turn by an eighth of a
  * circle (straight ones become corners and corners straight), all others only by whole quarters.
  *
  * @param sixteenths the turn clockwise from above, to the nearest sixteenth of a circle
  * @param exact      whether the slice is a whole number of eighths of a circle away
  */
-public record SliceTurn(int sixteenths, boolean exact) {
+public record SliceTurn(int sixteenths, boolean exact, boolean flipX, boolean flipY, boolean flipZ) {
+
+    public SliceTurn(int sixteenths, boolean exact) {
+        this(sixteenths, exact, false, false, false);
+    }
 
     public static final SliceTurn NONE = new SliceTurn(0, true);
 
     /** The turn of slice number {@code slice} of {@code slices}. */
     public static SliceTurn of(int slice, int slices) {
+        return NONE.inSlice(slice, slices);
+    }
+
+    public SliceTurn mirrored(FlipAxis axis) {
+        return new SliceTurn(sixteenths, exact, flipX ^ (axis == FlipAxis.X),
+            flipY ^ (axis == FlipAxis.Y), flipZ ^ (axis == FlipAxis.Z));
+    }
+
+    public SliceTurn inSlice(int slice, int slices) {
         int sixteenths = Math.floorMod(Math.round(16f * slice / slices), 16);
-        return sixteenths == 0 ? NONE : new SliceTurn(sixteenths, slice * 8 % slices == 0);
+        return sixteenths == 0 ? this : new SliceTurn(sixteenths, slice * 8 % slices == 0, flipX, flipY, flipZ);
     }
 
     public boolean quarters() {
@@ -42,6 +56,11 @@ public record SliceTurn(int sixteenths, boolean exact) {
     }
 
     public BlockState turn(BlockState state) {
+        if (this == NONE || state.getProperties().isEmpty()) return state;
+        if (flipX) state = MinecraftStateTransformer.mirror(state, FlipAxis.X);
+        if (flipY) state = MinecraftStateTransformer.mirror(state, FlipAxis.Y);
+        if (flipZ) state = MinecraftStateTransformer.mirror(state, FlipAxis.Z);
+        if (sixteenths == 0) return state;
         if (state.contains(Properties.ROTATION)) {
             return state.with(Properties.ROTATION, (state.get(Properties.ROTATION) + sixteenths) % 16);
         }

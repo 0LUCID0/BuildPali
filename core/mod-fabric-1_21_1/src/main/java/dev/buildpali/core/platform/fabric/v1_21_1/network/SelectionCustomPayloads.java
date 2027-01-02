@@ -4,6 +4,8 @@ import dev.buildpali.core.logic.network.ProtectionPreviewLimit;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
+import dev.buildpali.core.logic.clipboard.transform.PasteStamp;
+import dev.buildpali.api.world.BlockPos3i;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.Map;
@@ -66,6 +68,19 @@ public final class SelectionCustomPayloads {
                     }
                     buf.writeBoolean(payload == null || payload.clipboard());
                     buf.writeBoolean(payload == null || payload.whole());
+                    if (payload != null && payload.box() != null) {
+                        var box = payload.box();
+                        for (var p : new BlockPos3i[]{box.min, box.max}) {
+                            buf.writeInt(p.getX());
+                            buf.writeInt(p.getY());
+                            buf.writeInt(p.getZ());
+                        }
+                        buf.writeBoolean(payload.implicitAir());
+                        buf.writeBoolean(payload.heights() != null);
+                        if (payload.heights() != null) {
+                            for (int y : payload.heights()) buf.writeVarInt(y);
+                        }
+                    }
                 } catch (Throwable t) {
                     buf.writeInt(0);
                     buf.writeBoolean(true);
@@ -82,7 +97,18 @@ public final class SelectionCustomPayloads {
                         map.put(p, id);
                     }
                     boolean clipboard = !buf.isReadable() || buf.readBoolean();
-                    return new GhostPacketPayload(map, clipboard, !buf.isReadable() || buf.readBoolean());
+                    boolean whole = !buf.isReadable() || buf.readBoolean();
+                    if (!clipboard || !buf.isReadable()) return new GhostPacketPayload(map, clipboard, whole);
+                    var box = new PasteStamp.Box(BlockPos3i.of(buf.readInt(), buf.readInt(), buf.readInt()),
+                        BlockPos3i.of(buf.readInt(), buf.readInt(), buf.readInt()));
+                    boolean implicitAir = buf.readBoolean();
+                    int[] heights = null;
+                    if (buf.readBoolean()) {
+                        if (whole || box.columns() > PasteStamp.Box.MAX_COLUMNS) throw new IllegalArgumentException("Invalid ghost footprint");
+                        heights = new int[(int) box.columns()];
+                        for (int i = 0; i < heights.length; i++) heights[i] = buf.readVarInt();
+                    }
+                    return new GhostPacketPayload(map, true, whole, box, heights, implicitAir);
                 } catch (Throwable t) {
                     return new GhostPacketPayload(Map.of());
                 }
@@ -100,7 +126,12 @@ public final class SelectionCustomPayloads {
      *                  the paste preview showed.
      * @param whole     false when blocks are missing: too many, or in chunks that are not loaded
      */
-    public record GhostPacketPayload(Map<BlockPos, Integer> blocks, boolean clipboard, boolean whole) implements CustomPayload {
+    public record GhostPacketPayload(Map<BlockPos, Integer> blocks, boolean clipboard, boolean whole,
+                                     PasteStamp.Box box, int[] heights, boolean implicitAir) implements CustomPayload {
+        public GhostPacketPayload(Map<BlockPos, Integer> blocks, boolean clipboard, boolean whole) {
+            this(blocks, clipboard, whole, null, null, false);
+        }
+
         public GhostPacketPayload(Map<BlockPos, Integer> blocks) {
             this(blocks, true, true);
         }

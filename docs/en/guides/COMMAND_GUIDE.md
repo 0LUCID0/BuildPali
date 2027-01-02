@@ -5,7 +5,7 @@
 ## How commands are arranged
 
 - Every command has the form `/bp <category> <subcommand>`.
-- Main categories: `selection`, `edit`, `clipboard`, `generate`, `tool` (brushes included), `object` (things in the world as objects), `entity` (displays and armor stands), `ai` (AI assistant and planner), `schematic`, `near`, `world`, `mask`, `navigate`, `history`, `custom` (aliases, macros, variables), `system` (jobs, settings).
+- Use `selection`, `edit`, `clipboard`, `generate`, `tool`, `object`, `entity`, `schematic`, `near`, `world`, `mask`, `navigate`, `history`, `query`, `custom`, `run`, `system`. Manage aliases, variables and macros with `custom`. The optional `ai` module is in preparation.
 
 ## Permissions
 
@@ -63,7 +63,7 @@ Patterns that pick at random, such as lists, `weight`, `scatter` and `spread`, p
 
 Fill, replace, move and reshape the blocks in your selection.
 
-> **Another box for one command:** most `/bp edit` commands (`set`, `replace`, `walls`, `faces`, `center`, `line`, `hollow`, `smooth`, `naturalize`, `overlay`, `flora`, `green`, `snow`, `thaw`, `fall`, `swap`, `move`, `stack`, `clone`, `rotate`, `flip`, `forest`, `snowsmooth`, `update`, `regenerate`, `remap`, `deform` and others) take `box=x1,y1,z1..x2,y2,z2` and work on that box without changing your selection. This is handy in command blocks and macros.
+> **Another box for one command:** most `/bp edit` commands (`set`, `replace`, `walls`, `faces`, `center`, `line`, `hollow`, `smooth`, `naturalize`, `overlay`, `flora`, `green`, `snow`, `thaw`, `fall`, `swap`, `move`, `stack`, `clone`, `rotate`, `flip`, `forest`, `snowsmooth`, `update`, `light relight`, `regenerate`, `remap`, `deform` and others) take `box=x1,y1,z1..x2,y2,z2` and work on that box without changing your selection. This is handy in command blocks and macros.
 
 #### 1. Filling and replacing
 ```bash
@@ -294,12 +294,23 @@ WorldEdit and FAWE notation (`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, 
 #### Counting blocks
 ```bash
 /bp selection count <block>               # how many of a block or pattern
-/bp selection distribution [-d|-c]        # share of each block (-d: with states, -c: the clipboard)
+/bp selection distribution from=clipboard   # Count the clipboard. Add -d for states.
 /bp system searchitem <text> [page]       # search blocks and items by ID or name
 
 /bp selection count stone
+/bp selection distribution
 /bp selection distribution -d
+/bp system searchitem stone
 /bp system searchitem stone 2             # page 2
+```
+
+Use these read-only commands to inspect a build. Check stone blocks and biome distribution in the selection, then review scanned objects and edit history.
+
+```text
+/bp query blocks where stone
+/bp query biomes
+/bp query objects
+/bp query history
 ```
 
 #### Physics check
@@ -331,14 +342,14 @@ Only reads the box around the selection and changes nothing.
 | Shape | Command | Range | Hollow |
 |---|---|---|---|
 | Sphere | `/bp generate sphere <pattern> <radius>` | radius 0.1 to 1000 | Empty inside |
-| Cylinder | `/bp generate cylinder <pattern> <radius> <height>` | radius 0.1 to 1000, height 1 to 1000 | Empty inside |
-| Cone | `/bp generate cone <pattern> <radius> <height>` | radius 0.1 to 1000, height 1 to 1000 | Empty inside |
+| Cylinder | `/bp generate cylinder <pattern> <radius> <height>` | radius 0.1 to 1000, height 1 to world height | Empty inside |
+| Cone | `/bp generate cone <pattern> <radius> <height>` | radius 0.1 to 1000, height 1 to world height | Empty inside |
 | Pyramid | `/bp generate pyramid <pattern> <base> [height=<height>]` | 1 to 500 (height is the same as the base if left out) | Empty inside |
 | Torus | `/bp generate torus <pattern> <major radius> <minor radius>` | 1 to 500, 0.1 to 100 | Empty inside |
 | Dome | `/bp generate dome <pattern> <radius>` | 0.1 to 1000 | Empty inside |
 | Circle | `/bp generate circle <pattern> <radius> [axis]` | 0.1 to 1000 | Outline |
 | Ellipsoid | `/bp generate ellipsoid <pattern> <rx> <ry> <rz>` | 0.1 to 500 each | Empty inside |
-| Cuboid | `/bp generate cuboid <pattern> <width> <height> <depth>` | 1 to 256 each | Empty inside |
+| Cuboid | `/bp generate cuboid <pattern> <width> <height> <depth>` | width and depth 1–256, height 1 to world height | Empty inside |
 
 ```bash
 /bp generate sphere stone 10
@@ -368,13 +379,13 @@ Only reads the box around the selection and changes nothing.
 | Fill a box and keep your selection | `/bp edit set stone box=100,64,200..105,70,205` |
 | Fill only within 5 blocks of a point | `/bp edit set if(within(position(100,64,200),5),stone)` |
 
-Without `at=`, shapes go to the default place. Without `box=`, edits use your selection. From the console or a command block, give the position with these options.
+Without `at=`, shapes go to the default place. Without `box=`, edits use your selection. Get a wand with `/bp tool give selection`, then left-click and right-click opposite corners. From the console or a command block, give the position with these options.
 
 ---
 
 ### Clipboard (`/bp clipboard`)
 
-Copy the selection (`copy`, `cut`), paste it (`paste`), rotate, flip and scale it, and keep copies in named slots (`save`, `load`). Where a paste lands, flags, transforms and slots are in the [Clipboard Guide](CLIPBOARD_GUIDE.md).
+Copy the selection (`copy`, `cut`), paste it (`paste`), rotate, flip and scale it, and recall copies by history number. Save to a file with `/bp schematic save tower`. Where a paste lands, flags, transforms and slots are in the [Clipboard Guide](CLIPBOARD_GUIDE.md).
 
 ```bash
 /bp clipboard copy -e                   # with entities
@@ -426,6 +437,8 @@ Copy the selection (`copy`, `cut`), paste it (`paste`), rotate, flip and scale i
 /bp edit maze stone 3 1 loops=0.3                           # 30% of dead ends opened
 /bp edit maze stone_bricks 2 1 levels=3 difficulty=hard climb=ladder goal=gold_block entrances=s,top:n
 /bp edit maze stone 3 1 goal=gold_block path=red_carpet     # a goal, and a carpet from it to the exit
+/bp edit maze stone 3 1 entrances=n,s goal=gold_block path=red_carpet,first
+/bp edit maze stone 3 1 algo=prim shape=circle
 /bp edit maze stone_bricks 2 1 levels=3 materials=stone_bricks/mossy_stone_bricks/cracked_stone_bricks
 /bp generate maze stone_bricks 31 31 3 1 shape=circle entrances=n,s    # 31x31, no selection needed
 /bp generate maze stone 25 25 3 1 shape=half dir=east at=100,64,100    # half circle facing east
@@ -475,7 +488,7 @@ Copy the selection (`copy`, `cut`), paste it (`paste`), rotate, flip and scale i
 
 #### Painting biomes
 ```bash
-/bp near biome <biome> <radius 0~64> [at=x,y,z]   # in a circle around you, or around at=
+/bp near biome <biome> <radius 0 to brush limit (default 64)> [at=x,y,z]   # in a circle around you, or around at=
 /bp near biome forest 16
 /bp near biome desert 8 at=aim
 /bp edit biome set swamp                          # the whole selection
@@ -487,11 +500,12 @@ Copy the selection (`copy`, `cut`), paste it (`paste`), rotate, flip and scale i
 /bp generate path line <pattern> [t] [thick]      # draw a curve through the points
 /bp generate path line <pattern> width=5 ground=true  # a flat path along the ground (width=7..3 gets narrower)
 /bp generate slope <width> [pattern] [sides=]     # a ramp between two points: fills below, cuts above
+/bp edit maze stone 3 1 algo=prim shape=circle    # Circular maze inside the selection
 ```
 
 ---
 
-WorldEdit names (`//set`, `//copy`, `/brush`) are taken by the built-in `we_compat` preset. It is off when WorldEdit is installed; change it with `/bp custom preset on we_compat` and `off` (see [Coming from WorldEdit](FROM_WORLDEDIT.md)). For example stone patterns, put a JSON file from the [optional packs](../../../examples/presets) in the server's `config/buildpali/presets/` and start the server. `/bp custom preset list` shows the presets.
+WorldEdit compatibility names (`//set`, `//copy`, `/brush`) are taken by the built-in `we_compat` preset. It is off when WorldEdit is installed; change it with `/bp custom preset on we_compat` and `off` (see [Coming from WorldEdit](FROM_WORLDEDIT.md)). For example stone patterns, put a JSON file from the [optional packs](../../../examples/presets) in the server's `config/buildpali/presets/` and start the server. `/bp custom preset list` shows the presets.
 
 ### Aliases
 
@@ -690,6 +704,9 @@ When several people changed the same block:
 /bp near remove mobs [radius] [-r] [at=x,y,z]      # hostile mobs (-r: armor stands too)
 /bp near remove entity <type> [radius] [at=x,y,z]  # entities of one type
 
+/bp edit fall                         # Drop floating blocks in the selection
+/bp selection distribution -d        # Count each block state separately
+
 /bp world relight                             # calculate light again in the loaded chunks of this dimension
 /bp world chunk info                          # the chunk you are in and its region file
 /bp world chunk pregenerate [radius|status|stop]
@@ -731,11 +748,15 @@ When several people changed the same block:
 
 ### Getting around
 
+#### Using a compass
+
 With the compass in hand, left-click jumps to the block you look at (`/bp navigate jumpto`) and right-click goes through the wall in front of you (`/bp navigate through`). More are in the [Automation & World Guide](AUTOMATION_AND_WORLD_GUIDE.md).
 
 ---
 
-### Variables (`$name`)
+### Working with arguments
+
+#### Custom variables (`$name`)
 ```bash
 /bp custom arguments add <name> <value>
 /bp edit set $<name>          # inside a word too: weight(3,$<name>),dirt
@@ -757,7 +778,9 @@ With the compass in hand, left-click jumps to the block you look at (`/bp naviga
 
 ---
 
-### Speed, side effects and messages
+### Performance and side effects
+
+#### Fast mode, side effects and messages
 
 ```bash
 /bp system configuration fast [on|off|toggle]                # fast placing
@@ -833,6 +856,8 @@ Find a tree or a building as one **object**, then select, move, copy or turn it.
 ---
 
 ### AI assistant and planner (`/bp ai`)
+
+> AI features are in preparation. Commands and settings may change.
 
 Needs the AI module and a model: see [Connecting an AI Model](LOCAL_LLM_GUIDE.md) and the [AI guide](AI_AGENT_GUIDE.md).
 
@@ -910,7 +935,16 @@ Needs the AI module and a model: see [Connecting an AI Model](LOCAL_LLM_GUIDE.md
 
 #### 7. Other programs (`/bp ai mcp`)
 
-What the levels mean is in the [AI guide](AI_AGENT_GUIDE.md#mcp).
+External tools can act only while you are online and only within your permissions. See the [AI guide](AI_AGENT_GUIDE.md#mcp).
+
+| Level | What the tool can do |
+|---|---|
+| `look` | Read blocks only |
+| `propose` (default) | Wait for your approval before editing |
+| `selection` | Edit inside your selection and request approval elsewhere |
+| `owner` | Edit anywhere you can |
+
+Undo any unwanted edits before removing the connection. Afterwards, you cannot look up the tool by name.
 
 ```bash
 /bp ai mcp start [port]                # accept connections, from this computer only (default port 25580)
@@ -1029,17 +1063,31 @@ In multiplayer the server's definitions are used. To use them in previews your o
 
 ---
 
+## Tips
+
+### Tab completion
+
+Try `/bp generate sphere` followed by Tab, or type `minecraft:oa` first to narrow the choices.
+
+### Movement speed
+
+Try `/bp system speed 0.5` for detail, 1 for normal movement, 2–3 for fast travel and 5–10 for very fast travel.
+
+### Hollow shapes
+
+Use `/bp generate sphere stone 10 -h` or `/bp generate sphere stone 10 hollow=true`.
+
 ## Before you start
 
-1. `/bp edit` commands need a selection (`pos1`, `pos2`) or `box=`.
-2. Shapes go where you stand; use `at=x,y,z` for another place.
-3. Press Tab for what can come next, as in `/bp generate sphere minecraft:oa[TAB]`.
+1. Give `/bp edit set` a selection, `box=` or `at=`.
+2. Shapes start at your position unless you supply `at=x,y,z`.
+3. Large shapes can slow the server. Test a small radius first.
 
 ## Troubleshooting
 
 | Problem | What to do |
 |------|------|
 | "No selection" | Get the wand with `/bp tool give selection` and click two corners |
-| "Unknown block" | Press Tab to see block names |
+| "Unknown block" | Type `/bp generate sphere ` and press Tab for block names. |
 | An alias does not work | Check `/bp custom alias list` |
 | Flying is slow | `/bp system speed 3` |

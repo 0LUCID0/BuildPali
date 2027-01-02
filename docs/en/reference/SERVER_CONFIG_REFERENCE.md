@@ -53,6 +53,16 @@ Server-wide settings live in `config/buildpali-core.json` and can be inspected o
 
 ---
 
+Grant `buildpali.limits.builder` through a permissions mod. OP level alone does not assign a group. With no group, the server defaults apply and there is no group cap on blocks per edit or on running and queued jobs. For example, add this group to the existing configuration.
+
+```json
+{
+  "groupLimits": {
+    "builder": { "maxBlocksPerEdit": 2000000, "maxBrushRadius": 32, "maxUndoSteps": 50, "maxJobs": 4 }
+  }
+}
+```
+
 ## 2. Personal Session Keys (`/bp system configuration <key> [value]`)
 
 | Key | Allowed Values | Behavior |
@@ -71,7 +81,17 @@ Server-wide settings live in `config/buildpali-core.json` and can be inspected o
 
 ---
 
+Inspect the settings, change the tick budget or adjust your own messages. Use `/bp system reload` after editing the configuration file.
+
+```text
+/bp system configuration
+/bp system configuration tickTimeBudgetMs 25
+/bp system configuration output.progress actionbar
+/bp system configuration output.coalesce on
+/bp system reload
+```
+
 ## Related Docs
 
 - [Server Administration Guide](../guides/SERVER_ADMIN_GUIDE.md)
-- [Automation, World, Navigation & System Guide](../guides/AUTOMATION_AND_WORLD_GUIDE.md)
+- [Automation, World, Navigation & System Guide](../guides/AUTOMATION_AND_WORLD_GUIDE.md) — manage background edits with `/bp system job`

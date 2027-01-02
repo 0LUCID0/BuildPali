@@ -1055,6 +1055,7 @@ bp tool brush circle <pattern> <radius> <opts>
 bp tool brush cliff <radius>
 bp tool brush cliff <radius> <depth>
 bp tool brush clipboard
+bp tool brush clipboard <opts>
 bp tool brush command <radius> <commands>
 bp tool brush cylinder
 bp tool brush cylinder <pattern> <radius> <height>

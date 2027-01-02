@@ -1,6 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard;
 
 import dev.buildpali.api.clipboard.Clipboard;
+import dev.buildpali.core.logic.edit.pattern.PositionRandom;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 
 import java.util.ArrayList;
@@ -63,10 +64,17 @@ public final class ClipboardPool {
 
     /** What a paste uses: one of the pool at random, or the player's clipboard when there's no pool. */
     public static Clipboard forPaste(String playerId) {
+        return forPaste(playerId, null);
+    }
+
+    /** A seeded stamp repeats the chosen blueprint as well as its orientation. */
+    public static Clipboard forPaste(String playerId, Long seed) {
         Pool pool = live(playerId);
         if (pool == null) return BuildPaliCoreFabricMod.getPlayerClipboard(playerId);
         List<Clipboard> all = new ArrayList<>(pool.clipboards().values());
-        return all.get(ThreadLocalRandom.current().nextInt(all.size()));
+        int index = seed == null ? ThreadLocalRandom.current().nextInt(all.size())
+            : PositionRandom.nextInt(PositionRandom.hash(seed, PositionRandom.salt("clipboard", "pool"), 0, 0, 0), all.size());
+        return all.get(index);
     }
 
     private static Pool live(String playerId) {

@@ -5,6 +5,8 @@ import dev.buildpali.gui.integration.SelectionCommandHelper;
 import net.minecraft.text.Text;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostBlockRenderer;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.ShareClipboardHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads.GhostPacketPayload;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.PastePreview;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
 
@@ -645,6 +647,118 @@ public final class ClipboardCases {
             MouseCases::run,
             () -> opsProblems.isEmpty() ? "PASS the panel keeps own and received clipboards; a double click on the received one started placing it"
                 : "FAIL " + opsProblems, 0));
+
+        CASES.add(new Case("clipboard.drop_ground", 442,
+            () -> { },
+            () -> {
+                MouseCases.begin();
+                opsProblems.clear();
+                BlockPos r = regionMin(442);
+                MouseCases.step(6, () -> {
+                    EntityCases.clearBlocks(442);
+                    teleportLooking(r.add(6, 3, 6), 0f, 60f);
+                });
+                MouseCases.step(6, () -> {
+                    line(r.add(1, 1, 4), r.add(2, 6, 4), "air");
+                    line(r.add(1, 1, 4), r.add(1, 3, 4), "stone");
+                    line(r.add(2, 1, 4), r.add(2, 1, 4), "iron_block");
+                    line(r.add(1, 1, 1), r.add(2, 1, 1), "gold_block");
+                });
+                MouseCases.stepUntil(2, 80, () -> bpJobs() == 0);
+                MouseCases.step(6, () -> {
+                    select(r.add(1, 1, 1), r.add(2, 1, 1));
+                    AliasArgCases.run("/bp clipboard copy");
+                    AliasArgCases.run("/bp clipboard paste ground=true fillgap=true at=" + at(r.add(1, 6, 4)));
+                });
+                MouseCases.stepUntil(2, 80, () -> bpJobs() == 0);
+                MouseCases.step(6, () -> {
+                    expectRow(r.add(1, 4, 4), "floor", "gold_block", "gold_block");
+                    for (int y : new int[]{2, 3}) expectRow(r.add(1, y, 4), "gap", "stone", "iron_block");
+                    AliasArgCases.run("/bp history undo");
+                });
+                MouseCases.stepUntil(2, 80, () -> bpJobs() == 0);
+                MouseCases.step(6, () -> {
+                    expectRow(r.add(1, 4, 4), "undo floor", "air", "air");
+                    expectRow(r.add(1, 2, 4), "undo gap", "stone", "air");
+                    EntityCases.clearBlocks(442);
+                });
+            }, () -> { }, MouseCases::run,
+            () -> opsProblems.isEmpty() ? "PASS first contact and support undone together" : "FAIL " + opsProblems, 0));
+
+        CASES.add(new Case("clipboard.random_stamp", 443,
+            () -> { },
+            () -> {
+                MouseCases.begin();
+                opsProblems.clear();
+                BlockPos r = regionMin(443);
+                MouseCases.step(6, () -> {
+                    EntityCases.clearBlocks(443);
+                    teleportLooking(r.add(6, 3, 6), 0f, 60f);
+                });
+                MouseCases.step(6, () -> resetRow(r));
+                MouseCases.stepUntil(2, 80, () -> bpJobs() == 0);
+                MouseCases.step(8, () -> {
+                    select(r.add(1, 1, 1), r.add(2, 1, 1));
+                    AliasArgCases.run("/bp clipboard copy");
+                });
+                MouseCases.step(10, () -> {
+                    var stamp = new dev.buildpali.core.logic.clipboard.transform.PasteStamp(false, false, true, true, 2);
+                    var state = EditorState.get();
+                    boolean ground = state.stampGround, rotate = state.stampRandomRotate, flip = state.stampRandomFlip;
+                    long seed = state.stampSeed;
+                    int index = state.stampIndex;
+                    var full = ClipboardGhostStore.snapshot();
+                    try {
+                        state.stampGround = false;
+                        state.stampRandomRotate = state.stampRandomFlip = true;
+                        state.stampSeed = stamp.seed();
+                        state.stampIndex = 0;
+                        var ghost = PastePreview.at(state, r.add(1, 1, 4));
+                        if (ghost == null || !ghost.blocks().containsKey(BlockPos.ORIGIN)
+                            || !ghost.blocks().containsKey(new BlockPos(0, 0, 1))
+                            || !net.minecraft.block.Block.getStateFromRawId(ghost.blocks().get(BlockPos.ORIGIN))
+                                .isOf(net.minecraft.block.Blocks.GOLD_BLOCK)) {
+                            opsProblems.add("the next ghost did not show gold followed by stone");
+                        }
+                        // Keep only stone. The omitted gold still sets the extent for the mirror.
+                        var aim = r.add(1, 1, 4);
+                        if (full.box() == null || !full.blocks().containsKey(BlockPos.ORIGIN)) {
+                            opsProblems.add("no clipboard bounds or first cell");
+                        } else {
+                            ClipboardGhostStore.setClipboardBlocks(new GhostPacketPayload(
+                                java.util.Map.of(BlockPos.ORIGIN, full.blocks().get(BlockPos.ORIGIN)),
+                                true, false, full.box(), null, false));
+                            state.stampGround = true;
+                            var partial = PastePreview.at(state, aim);
+                            if (partial == null || !aim.equals(partial.anchor())
+                                || !partial.blocks().keySet().equals(java.util.Set.of(new BlockPos(0, 0, 1)))) {
+                                opsProblems.add("partial ghost lost the full bounds or guessed a landing");
+                            }
+                            state.stampGround = false;
+                            GuiEditorPackets.pasteAt(aim, PastePreview.nextStamp(state));
+                        }
+                    } finally {
+                        ClipboardGhostStore.setClipboardBlocks(full);
+                        state.stampGround = ground;
+                        state.stampRandomRotate = rotate;
+                        state.stampRandomFlip = flip;
+                        state.stampSeed = seed;
+                        state.stampIndex = index;
+                    }
+                    AliasArgCases.run("/bp clipboard paste randomrotate=true randomflip=true seed=2 at=" + at(r.add(3, 1, 4)));
+                });
+                MouseCases.step(12, () -> GuiEditorPackets.pasteAt(r.add(1, 1, 7)));
+                MouseCases.stepUntil(3, 80, () -> bpJobs() == 0);
+                MouseCases.step(6, () -> {
+                    for (int x : new int[]{1, 3}) {
+                        expectRow(r.add(x, 1, 4), "turned then mirrored", "gold_block");
+                        expectRow(r.add(x, 1, 5), "turned then mirrored", "stone");
+                    }
+                    expectRow(r.add(1, 1, 7), "original", "stone", "gold_block");
+                    EntityCases.clearBlocks(443);
+                });
+            }, () -> { }, MouseCases::run,
+            () -> opsProblems.isEmpty() ? "PASS packet and command repeat without changing the copy" : "FAIL " + opsProblems, 0));
 
         // mask= takes only the matching blocks (the rest of the paste's box stays, the preview lies where they go), and
         // a cut leaves fill= in exactly those cells; the left dock's two fields send the same.

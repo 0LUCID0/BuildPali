@@ -18,7 +18,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.GradientToolLogic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.SlopeToolLogic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.StructureToolLogic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.TextToolLogic;
-import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.registry.Registries;
 
 /**
@@ -197,15 +196,7 @@ public final class ActiveToolExecutionHandler {
 
             case "paste_place": {
                 // place the clipboard where its preview is (the face under the cursor)
-                if (!ClipboardCommandHelper.sendPasteCommand()) return true;
-                // Axiom's stamp: the next one at a random quarter turn (the paste above already
-                // holds its clipboard; the preview shows the turned one)
-                if (state.stampRandomRotate) {
-                    GuiEditorPackets.op("rotate", 90 * (1 + ThreadLocalRandom.current().nextInt(3)));
-                }
-                if (state.stampRandomFlip && ThreadLocalRandom.current().nextBoolean()) {
-                    ClipboardCommandHelper.sendFlipCommand(ThreadLocalRandom.current().nextBoolean() ? "x" : "z");
-                }
+                ClipboardCommandHelper.sendPasteCommand();
                 return true;
             }
 

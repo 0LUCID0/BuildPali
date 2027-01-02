@@ -1,39 +1,49 @@
-# Region Selection & Physics Check Guide (`selection`)
+# Selecting a region and checking its physics
 
-The `/bp selection` category defines the 3D region targeted by `/bp edit`, `/bp clipboard`, and `/bp history snapshot`. BuildPali supports cuboids, spheres, cylinders, ellipsoids, 2D/3D lassos, connected magic-wand selections, boolean combinations, named region saves, and build physics checks.
+Choose the blocks you want to work on.
 
----
+## What is a selection?
 
-## 1. Selection Wand & Basic Corners
+A selection marks the area for editing, copying or taking a snapshot.
 
-=== "Commands (/bp)"
+## Make a selection
 
-    ```bash
-    # Get the selection wand (wooden axe)
-    /bp tool give selection
+### Use a wand
 
-    # Or set corners directly (current position, aim, or coordinates)
-    /bp selection pos1
-    /bp selection pos2 aim
-    /bp selection pos1 100 64 200
-    /bp selection pos2 120 80 220
+Left-click with the wooden axe for pos1 and right-click for pos2. Sneak and click the air to reach a distant block. Reach defaults to 256 blocks. Set it with `/bp tool range 128` (1–1024). Survival requires `buildpali.survival`.
 
-    # Inspect or clear
-    /bp selection info
-    /bp selection clear
-    ```
+Pause and resume selection clicks with `/bp selection wand off` and `/bp selection wand on`. Use `/bp tool unbind` to remove the tool and both brushes from the held item type. Inspect the mode or choose a sphere. You can also bind a selection wand or a face selection command.
 
-=== "Wand Controls"
+```text
+/bp tool give selection
+/bp selection wand mode
+/bp selection wand mode sphere
+/bp tool bind selection
+/bp tool bind command bp selection face
+```
 
-    | Input | Action |
-    |---|---|
-    | **Left Click** | Set `pos1` |
-    | **Right Click** | Set `pos2` |
-    | **Shift + Left/Right Click (air)** | Set `pos1` / `pos2` at targeted distant block (default 256 blocks, adjust via `/bp tool range`) |
+### Set corners by command
 
-Toggle wand clicks without unbinding using `/bp selection wand off` and `/bp selection wand on`, or switch wand shape mode with `/bp selection wand mode sphere`.
+Use your position, coordinates or the block you aim at.
 
-### CLI ↔ GUI Symmetry: Select Tool (`Box` · `v More` All Parameters)
+```text
+/bp selection pos1
+/bp selection pos2
+/bp selection pos1 100 64 200
+/bp selection pos2 ~5 ~ ~5
+/bp selection pos1 aim
+/bp selection pos2 aim
+```
+
+### Select a chunk
+
+Select the chunk you stand in.
+
+```text
+/bp selection chunk
+```
+
+### Selection commands and the editor
 
 <div class="bp-symmetry bp-symmetry--panel" markdown>
 <div class="bp-sym-col" markdown>
@@ -83,85 +93,326 @@ Scroll the docked `Select (Box)` panel to inspect every `v More` option: post-se
 
 ---
 
-## 2. Selection Shapes & Smart Selectors
+## Adjust the selection
 
-| Command | Description | Example |
-|---|---|---|
-| `/bp selection sphere <radius>` | Spherical selection around you or `at=x,y,z` | `/bp selection sphere 12 at=aim` |
-| `/bp selection cylinder <radius> <height>` | Cylindrical selection | `/bp selection cylinder 8 20` |
-| `/bp selection ellipsoid <rx> <ry> <rz>` | Ellipsoidal selection | `/bp selection ellipsoid 12 6 8` |
-| `/bp selection chunk` | Select the current chunk | `/bp selection chunk` |
-| `/bp selection connected [limit]` | Magic-wand flood selection of connected matching blocks | `/bp selection connected 4096` |
-| `/bp selection face [limit]` | Select connected matching blocks on the aimed face | `/bp selection face 1024` |
-| `/bp selection lasso add` / `finish <minY> <maxY>` | 2D polygon lasso extruded between two heights | `/bp selection lasso finish 60 80` |
-| `/bp selection lasso3d add` / `finish` | Freeform 3D polygon selection | `/bp selection lasso3d finish` |
+### Expand
 
----
+Choose up, down, north, south, east or west. With `me` or no direction, looking at least 45° up or down picks that vertical direction. Use `forward`, `back`, `left` or `right` for horizontal directions.
 
-## 3. Adjusting, Refining & Boolean Operations
-
-### Expand, Contract, Shift & Trim
-
-```bash
-/bp selection expand 10 up            # Expand 10 blocks upward
-/bp selection expand max vertical     # Expand from world bottom to world top
-/bp selection contract 3 north        # Shrink from the north face
-/bp selection shift 5 east            # Move the selection box without moving blocks
-/bp selection outset 4                # Expand all faces outward
-/bp selection inset 2                 # Shrink all faces inward
-/bp selection trim !air               # Shrink box tightly around matching blocks
+```text
+/bp selection expand 10 up
+/bp selection expand 5 down
+/bp selection expand north=10 south=3
+/bp selection expand 20 north
+/bp selection expand 10
 ```
 
-### Shape Refinement (`/bp selection refine`)
+### Contract
 
-Modify only the selection shape—world blocks stay untouched:
+Pull the named face inward. At least one layer remains.
 
-```bash
-/bp selection refine grow 2           # Dilate selection outward (1–8 blocks)
-/bp selection refine shrink 2         # Erode selection inward (1–8 blocks)
-/bp selection refine smooth 2 0.5     # Smooth jagged selection edges
-/bp selection refine distort 8 2      # Organic noise distortion
-/bp selection refine convex           # Fill concavities into a convex hull
-/bp selection refine box              # Convert back to its bounding cuboid
+```text
+/bp selection contract up=2 east=1
+/bp selection contract 5 up
+/bp selection contract 3
 ```
 
-### Saved Regions & Boolean Logic
+### Shift
 
-Save named selections (persisted across reconnects) and combine them with boolean set operations:
+Move only the selection. Blocks stay put.
 
-```bash
+```text
+/bp selection shift 10 north
+/bp selection shift 5 up
+```
+
+### Inset and outset
+
+Shrink or expand on every side. Spheres, cylinders and polygons keep their shape when resized or shifted.
+
+```text
+/bp selection inset 3
+/bp selection outset 5
+```
+
+## Selection details
+
+### Inspect the selection
+
+Read both corners, dimensions and block count, or a message if nothing is selected.
+
+```text
+/bp selection info
+```
+
+### Clear the selection
+
+Clear the active selection with the first command. The second forgets every region stored with `/bp selection region save`.
+
+```text
+/bp selection clear
+/bp selection region clear
+```
+
+## Edit the selected area
+
+See the [command guide](COMMAND_GUIDE.md) for more editing examples.
+
+### Fill
+
+Fill with stone, clear with air or mix stone and dirt.
+
+```text
+/bp edit set stone
+/bp edit set air
+/bp edit set stone,dirt
+```
+
+### Replace
+
+The first argument is a mask. Stone alone does not match stone bricks.
+
+```text
+/bp edit replace dirt stone
+/bp edit replace oak_log birch_log
+```
+
+### Walls
+
+Build the four vertical walls.
+
+```text
+/bp edit walls stone_bricks
+```
+
+### Faces
+
+Cover all six faces.
+
+```text
+/bp edit faces glass
+```
+
+### Hollow
+
+Empty the inside and leave a shell 1–10 blocks thick.
+
+```text
+/bp edit hollow 1
+/bp edit hollow
+/bp edit hollow 2
+```
+
+## Advanced selections
+
+### Polygon and 3D lassos
+
+Aim at a different vertex and repeat add for each point. Finish a 2D polygon between two heights. For a 3D convex hull, add at least four vertices. The enclosing box cannot exceed four million blocks. Clear discards unfinished points. You can also draw a lasso in the editor.
+
+```text
+/bp selection lasso add aim
+/bp selection lasso finish 60 80
+/bp selection lasso clear
+/bp selection lasso3d add aim
+/bp selection lasso3d finish
+/bp selection lasso3d clear
+```
+
+### Ellipsoid
+
+Give three radii from 1 to the workload limit (default 256, maximum 512). The centre defaults to your position.
+
+```text
+/bp selection ellipsoid 10 5 10 at=100,64,200
+```
+
+### Connected blocks, growth and saved regions
+
+Connected starts from the targeted block. Choose `connect=face` (default), `edge` or `corner`. Match by `block` (default), `state`, `solid` or `any` for any non-air block. Grow takes in touching blocks. Expand max reaches both world limits by default, or specify up or down.
+
+Save a courtyard, select another area and choose union, intersect or subtract to add the saved area, keep the overlap or remove it. Delete only when finished.
+
+```text
+/bp selection connected 4096
+/bp selection connected connect=corner
+/bp selection connected match=any
+/bp selection grow 1
+/bp selection expand max
+/bp selection expand max vertical
 /bp selection region save courtyard
 /bp selection region list
-/bp selection region delete courtyard
-
-# Combine active selection with a saved region
 /bp selection union
 /bp selection intersect
 /bp selection subtract
+/bp selection region delete courtyard
 ```
 
----
+### Refine and inspect the shape
 
-## 4. Inspection & Build Physics Checks
+Use `/bp selection face 1024` to select a connected face under the crosshair. Tighten the box around non-air blocks with `/bp selection trim !air`. Use the following examples separately. Refinement changes the selection only. Checks leave blocks untouched.
 
-Inspect block counts, distributions, and structural physics without modifying a single block:
+| Example | What it does |
+|---|---|
+| `/bp selection refine grow 2` | Grow outwards by 1–8 blocks |
+| `/bp selection refine shrink 2` | Shrink inwards by 1–8 blocks |
+| `/bp selection refine smooth 2 0.5` | Smooth with radius 2 and inclusion threshold 0.5 |
+| `/bp selection refine distort 8 2` | Distort with bump size 8 and strength 2 |
+| `/bp selection refine convex` | Fill dents with a convex hull |
+| `/bp selection refine box` | Return to the bounding box |
+| `/bp selection count stone_bricks` | Count stone bricks |
+| `/bp selection distribution from=clipboard` | Inspect clipboard distribution |
+| `/bp selection distribution -d` | Inspect distribution by block state |
+| `/bp selection chunks` | List intersecting chunks |
+| `/bp selection check walk` | Check walkable, jumpable and blocked steps |
+| `/bp selection check water level=70` | Find leaks up to water level 70 |
+| `/bp selection check gravity` | Locate unsupported sand, gravel and concrete powder |
 
-```bash
-# Block counts and detailed distribution (-d includes block states, -c inspects clipboard)
-/bp selection count stone_bricks
-/bp selection distribution -d
-/bp selection chunks
+## Building examples
 
-# Read-only build physics diagnostics
-/bp selection check walk              # Walkable / jumpable / blocked top-surface step ratio
-/bp selection check water level=70    # Check whether a basin holds water up to Y=70 (reports leak coordinates)
-/bp selection check gravity           # Find unsupported sand, gravel, or concrete powder
+### Walls and a floor
+
+Select one floor layer with the wand. Extend it upwards, build walls, then bring the top back down to fill the floor.
+
+```text
+/bp tool give selection
+/bp selection expand 10 up
+/bp edit walls stone_bricks
+/bp selection contract 10 up
+/bp edit set stone
 ```
 
----
+### An exact box
 
-## Related Guides
+Both endpoints count. These corners make a 51 × 11 × 51 box.
 
-- [Edit & Mask Guide](EDIT_GUIDE.md) — Fill, replace, sculpt, and light your selection
-- [Clipboard Guide](CLIPBOARD_GUIDE.md) — Copy, cut, rotate, and paste selections
-- [Editor GUI Guide](EDITOR_GUI_GUIDE.md) — Drag selection boxes and use Magic/Lasso tools visually
+```text
+/bp selection pos1 0 60 0
+/bp selection pos2 50 70 50
+/bp selection info
+/bp edit set quartz_block
+```
+
+### Level a plot
+
+Set the two corners below, or start with the bottom layer and run `/bp selection expand 4 up`. Fill five layers with dirt. Raise the bottom four blocks so only the top layer becomes grass.
+
+```text
+/bp tool give selection
+/bp selection pos1 100 60 200
+/bp selection pos2 120 64 220
+/bp edit set dirt
+/bp selection contract 4 down
+/bp edit set grass_block
+```
+
+### Carve a cave
+
+Move between corners. Clear the inside, then smooth once.
+
+```text
+/bp selection pos1
+/bp selection pos2
+/bp edit set air
+/bp edit smooth 1
+```
+
+## Patterns
+
+Mix materials by weight. See [patterns](COMMAND_GUIDE.md#patterns).
+
+```text
+/bp edit set weight(6,stone),weight(3,cobblestone),andesite
+```
+
+## Coordinates
+
+Omit the point or use `me` for your position. Use absolute coordinates, relative `~` coordinates, local `^` coordinates, existing corners (`pos1` or `pos2`), or `aim` for a visible block within 256 blocks.
+
+```text
+/bp selection pos1
+/bp selection pos2
+/bp selection pos1 100 64 200
+/bp selection pos2 120 80 220
+/bp selection pos2 ^ ^ ^2
+/bp selection pos1 aim
+/bp selection pos2 aim
+```
+
+## Tips
+
+### Check corners
+
+Check dimensions before editing.
+
+```text
+/bp selection info
+```
+
+### An exact cube
+
+A span of 0 through 9 gives ten blocks.
+
+```text
+/bp selection pos1 0 64 0
+/bp selection pos2 9 73 9
+```
+
+### A vertical column
+
+Set both corners at your feet and expand up.
+
+```text
+/bp selection pos1
+/bp selection pos2
+/bp selection expand 256 up
+```
+
+### A thin wall
+
+Keep X fixed for a wall 1 × 11 × 21.
+
+```text
+/bp selection pos1 0 64 0
+/bp selection pos2 0 74 20
+```
+
+## Cautions
+
+Selections are personal and restored on rejoin or restart. Either corner can come first. Split large areas or shrink them before editing.
+
+```text
+/bp selection info
+/bp selection inset 10
+```
+
+## Checklist
+
+- [ ] Right tool in hand and both corners set with `/bp tool give selection`?
+- [ ] Correct area and size in `/bp selection info`?
+- [ ] Checked the command, backup and undo options?
+
+## Shape selections
+
+The corners enclose the shape. Edits stay inside the shape.
+
+### Sphere
+
+Radius runs from 1 to the workload limit (default 256, maximum 512). The centre defaults to your position. Use `at=100,64,200` or `at=aim` to move it.
+
+```text
+/bp selection sphere 20 at=100,64,200
+/bp selection sphere 10
+```
+
+### Cylinder
+
+Radius runs from 1 to the workload limit (default 256, maximum 512). Height runs from 1 to the world height. The base centre defaults to your position. Use `at=` for a different base.
+
+```text
+/bp selection cylinder 15 30 at=100,60,200
+/bp selection cylinder 10 20
+```
+
+## Related guides
+
+[Commands](COMMAND_GUIDE.md) · [Clipboard](CLIPBOARD_GUIDE.md) · [Brushes](BRUSH_GUIDE.md)

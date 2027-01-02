@@ -8,7 +8,7 @@ Axiom 쪽 설명은 Axiom 공개 문서를 읽고 비교한 것입니다([AUDITS
 
 ### 1.1 말로 시키는 편집
 
-`/bp ai`에 원하는 것을 말로 적으면 계획을 보여 주고, 승인하면 짓습니다. 로컬 모델을 먼저 쓰며, 결과도 다른 편집처럼 되돌릴 수 있습니다. 다른 AI 도구가 붙는 MCP 서버도 있습니다([AI 가이드](../ai/AI_AGENT_GUIDE.md)).
+AI 모듈은 준비 중입니다. `/bp ai agent "돌 아치를 지어 줘"`로 계획을 요청하고, 내용을 확인한 뒤 승인하세요. 건축 결과를 되돌릴 수 있고 MCP로 외부 도구도 연결할 수 있습니다. [AI 가이드](../ai/AI_AGENT_GUIDE.md)를 참고하세요.
 
 ### 1.2 화면에서 한 일을 명령과 별칭으로 이어 가기
 
@@ -18,7 +18,7 @@ GUI의 버튼, 기즈모 끌기, 브러시 클릭은 모두 `/bp` 명령 하나�
 - GUI에서 만든 프리셋(패턴, 도구)은 명령에서도 이름으로 부릅니다. 반대로 명령에서 만든 별칭은 명령 팔레트에서 부릅니다.
 - 옵션은 원래 형태(`hollow=true`, `entities=true`)로 기록됩니다. 다른 사람이 복사해 실행해도 같은 결과가 나옵니다. 명령 줄에서는 한 글자 플래그(`-h`, `-e`)로 줄여 쓸 수 있습니다([WorldEdit 사용자 안내](FROM_WORLDEDIT.md) 2.3).
 
-명령은 `/bp <분류> <동작>` 모양이고, 분류는 `selection`, `edit`, `generate`, `clipboard`, `schematic`, `history`, `tool`, `near`, `world`, `mask`, `navigate`, `system`, `object`, `ai`입니다. 전체는 [명령 레퍼런스](COMMAND_GUIDE.md)와 게임 안의 `/bp help`입니다.
+명령은 `/bp <분류> <동작>`으로 씁니다. 주요 분류는 `selection`, `edit`, `clipboard`, `generate`, `tool`, `object`, `entity`, `schematic`, `near`, `world`, `mask`, `navigate`, `history`, `query`, `custom`, `run`, `system`입니다. [명령 가이드](COMMAND_GUIDE.md)나 게임 안의 `/bp help`에서 확인하세요.
 
 ### 1.3 같은 결과 다시 만들기
 

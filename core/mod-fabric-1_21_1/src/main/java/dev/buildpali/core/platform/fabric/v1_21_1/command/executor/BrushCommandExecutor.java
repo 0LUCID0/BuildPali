@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.BasicClipboardActionHandler;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import com.mojang.brigadier.Command;
@@ -163,7 +164,7 @@ public final class BrushCommandExecutor {
         }
     }
 
-    public static int executeBrushClipboard(CommandContext<ServerCommandSource> ctx) {
+    public static int executeBrushClipboard(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
         ServerCommandSource source = ctx.getSource();
 
         try {
@@ -177,7 +178,10 @@ public final class BrushCommandExecutor {
                 return 0;
             }
 
+            var stamp = BasicClipboardActionHandler.stamp(source, source.getPlayerOrThrow(), options);
+            if (stamp == null) return 0;
             ClipboardBrush brush = new ClipboardBrush(BuildPaliCoreFabricMod.getClipboardManager(), binding.playerId());
+            brush.setStamp(stamp);
 
             if (bindAndRecord(binding.playerId(), binding.itemId(), brush)) {
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.clipboard_bound", "item", binding.itemId()), false);

@@ -125,6 +125,7 @@ Transforms clipboard geometry and directional block states.
 - `MirrorTransform.java` — Mirror along axis: "x" or "z".
 - `OffsetParser.java` — Parses the x,y,z arguments of the offset clipboard transform token into an OffsetTransform.
 - `OffsetTransform.java` — Offset transform: translate clipboard by dx,dy,dz
+- `PasteStamp.java` — Chooses one stamp's orientation and finds first contact under its occupied columns for preview and paste.
 - `RotateParser.java` — Parse examples: - "90" -> rotate 90 - "" or null -> rotate 90 (default)
 - `RotateTransform.java` — A simple rotate transform which stores rotation degrees around Y axis (for example).
 - `ScaleParser.java` — Parses the integer factor of the scale clipboard transform token (for example #scale[2]) into a ScaleTransform.
@@ -822,6 +823,7 @@ Regression tests for core logic clipboard transform behavior.
 - `ClipboardAxisRotationTest.java` — Rotation about X and Z: cells, sizes and block states, each a quarter turn of its own plane as the Y turn is.
 - `ClipboardFreeRotationTest.java` — Rotation by any angle: three shears move each block to exactly one cell, undone by the opposite turn; states take the nearest quarter turn.
 - `ClipboardTransformTest.java` — Unit tests for ClipboardTransform (rotate, flip).
+- `PasteStampTest.java` — Checks first contact, support materials, repeatable stamp choices and the editor's paste packet.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/command
 
@@ -1685,7 +1687,7 @@ Reads and writes world blocks and their states.
 - `FabricBlockStates.java` — Converts between Minecraft block states and the API's id + name→value property maps — the one place both directions live.
 - `MinecraftStateTransformer.java` — Rotates and mirrors block states with Minecraft's own per-block rules (BlockState#rotate, BlockState#mirror) — the same ones structure blocks use.
 - `OverlayStructureWorld.java` — A world for vanilla features and structures to generate into without touching the real one: reads see the real world under whatever was written, and every write stays in this overlay.
-- `SliceTurn.java` — How a block turns with its slice of a symmetry, as far as it has directions for it; the edit and its ghost both ask here.
+- `SliceTurn.java` — Mirrors a symmetry image's blocks before turning them with its slice, for both the edit and its ghost.
 
 ## core/mod-fabric-1_21_1/src/main/resources
 

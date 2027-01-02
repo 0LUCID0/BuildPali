@@ -30,14 +30,14 @@
 | 도형 | 명령 형식 | 허용 범위 | 속 비우기 | 대표 예시 |
 |---|---|---|---|---|
 | **구** | `/bp generate sphere <패턴> <반지름>` | 반지름 `0.1..1000` | 속 빔 | `/bp generate sphere glass 12 -h` |
-| **원기둥** | `/bp generate cylinder <패턴> <반지름> <높이>` | 반지름 `0.1..1000`, 높이 `1..1000` | 속 빔 | `/bp generate cylinder oak_log 3 16 dir=east` |
-| **원뿔** | `/bp generate cone <패턴> <반지름> <높이>` | 반지름 `0.1..1000`, 높이 `1..1000` | 속 빔 | `/bp generate cone copper_block,exposed_copper 5 11` |
+| **원기둥** | `/bp generate cylinder <패턴> <반지름> <높이>` | 반지름 `0.1..1000`, 높이 1부터 월드 높이까지 | 속 빔 | `/bp generate cylinder oak_log 3 16 dir=east` |
+| **원뿔** | `/bp generate cone <패턴> <반지름> <높이>` | 반지름 `0.1..1000`, 높이 1부터 월드 높이까지 | 속 빔 | `/bp generate cone copper_block,exposed_copper 5 11` |
 | **피라미드** | `/bp generate pyramid <패턴> <밑변> [height=<높이>]` | `1..500` (높이 생략 시 밑변과 동일) | 속 빔 | `/bp generate pyramid sandstone 21 height=8` |
 | **토러스** | `/bp generate torus <패턴> <주반경> <부반경>` | 주 `1..500`, 부 `0.1..100` | 속 빔 | `/bp generate torus quartz_block 12 2 dir=south` |
 | **반구(돔)** | `/bp generate dome <패턴> <반지름>` | 반지름 `0.1..1000` | 속 빔 | `/bp generate dome light_blue_stained_glass 10 -h` |
 | **원** | `/bp generate circle <패턴> <반지름> [축]` | 반지름 `0.1..1000` | 테두리 | `/bp generate circle stone 10 dir=north -h` |
 | **타원체** | `/bp generate ellipsoid <패턴> <rx> <ry> <rz>` | 각 `0.1..500` | 속 빔 | `/bp generate ellipsoid calcite 12 6 8 -h` |
-| **직육면체** | `/bp generate cuboid <패턴> <너비> <높이> <깊이>` | 각 `1..256` | 속 빔 | `/bp generate cuboid oak_planks 10 8 12 -h` |
+| **직육면체** | `/bp generate cuboid <패턴> <너비> <높이> <깊이>` | 너비·깊이 `1..256`, 높이 1부터 월드 높이까지 | 속 빔 | `/bp generate cuboid oak_planks 10 8 12 -h` |
 | **덩어리** | `/bp generate blob <패턴> <반지름> [주파수] [진폭]` | 노이즈 울퉁불퉁 암석·구름 | — | `/bp generate blob stone,andesite 8 0.25 0.4` |
 
 ---
@@ -221,6 +221,8 @@
 | `palette=` | 사용할 블록 마스크 (생략 시 콘크리트·양털·테라코타). 블록만 보는 마스크를 받습니다 |
 | `map=` | `flat`(평평한 지도 색), `steps`(높낮이 단차로 지도 명암 3단계까지 구현) |
 
+지도 아트는 `wall=true`와 함께 쓸 수 없습니다. `at=`으로 정한 북서쪽 모서리 북쪽에 기준 줄 한 칸을 비워 두세요.
+
 ### 5.2 높이맵 지형 (`/bp generate heightmap`)
 
 ```bash
@@ -283,5 +285,5 @@
 ## 관련 가이드
 
 - [오브젝트·엔티티 가이드](OBJECT_AND_ENTITY_GUIDE.md) — `object=true`로 만든 도형을 자유 회전·크기 조절하기
-- [편집·패턴·마스크 가이드](EDIT_GUIDE.md) — 수학식 생성(`/bp edit generate`)과 패턴 함수
+- [편집·패턴·마스크 가이드](EDIT_GUIDE.md) — 수학식 생성(`/bp edit generate stone "x*x+y*y+z*z<100"`)과 패턴 함수
 - [브러시·도구 가이드](BRUSH_GUIDE.md) — 이미지·스텐실·높이맵·지형지물을 브러시로 칠하기

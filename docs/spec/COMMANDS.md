@@ -15,7 +15,7 @@
 | `/bp clipboard cut` | `<opts>` | 선택 영역 잘라내기 (mask=: 이 블록만, fill=: 그 자리에 남길 블록, entities=decor\|all: 엔티티도, biomes=true: 바이옴도 복사하고 원래 자리에는 그대로 둠) |
 | `/bp clipboard flip` | `<axis>` | 클립보드 뒤집기 |
 | `/bp clipboard info` |  | 클립보드 정보 |
-| `/bp clipboard paste` | `<opts>` | 복사할 때 서 있던 자리를 기준으로 붙여넣기 (corner=true: 가장 작은 모서리를 내 블록에, origin=true: 복사한 원래 자리에, mask=: 이 블록만, biomes=true: 바이옴도(mask=와 상관없이 복사한 상자 전체), selectonly=true: 놓지 않고 자리만 선택) |
+| `/bp clipboard paste` | `<opts>` | 복사할 때 서 있던 자리를 기준으로 붙여넣기 (corner=true: 가장 작은 모서리를 내 블록에, origin=true: 복사한 원래 자리에, mask=: 이 블록만, biomes=true: 바이옴도(mask=와 상관없이 복사한 상자 전체), selectonly=true: 놓지 않고 자리만 선택, held=true로 현재 클립보드만 사용, ground=true로 지면에 맞추기, fillgap=true로 아래 틈 채우기, randomrotate=true로 무작위 회전, randomflip=true로 무작위 반전, seed=로 재현) |
 | `/bp clipboard received` | `<index>` | 다른 플레이어가 보낸 클립보드 목록 보기 또는 불러오기 |
 | `/bp clipboard rotate` | `<angle> <axis>` | 클립보드 회전 |
 | `/bp clipboard scale` | `<factor>` | 클립보드 크기 바꾸기 (0.25~4배) |
@@ -484,7 +484,7 @@
 | `/bp tool brush catenary` | `<pattern> <slack> <radius> <opts>` | 두 클릭 사이에 늘어진 줄 |
 | `/bp tool brush circle` | `<pattern> <radius> <opts>` | 바라보는 방향을 향한 고리 (-f: 원판) |
 | `/bp tool brush cliff` | `<radius> <depth>` | 클릭 높이로 평탄화, 가장자리는 절벽 |
-| `/bp tool brush clipboard` |  | 클립보드 브러시 |
+| `/bp tool brush clipboard` | `<opts>` | 클립보드 브러시 (ground=true로 지면에 맞추기, fillgap=true로 아래 틈 채우기, randomrotate=true로 무작위 회전, randomflip=true로 무작위 반전, seed=로 재현) |
 | `/bp tool brush command` | `<radius> <commands>` | 클릭한 곳에서 명령을 실행하는 브러시 |
 | `/bp tool brush cylinder` | `<pattern> <radius> <height> <opts>` | 원기둥 브러시 |
 | `/bp tool brush deform` | `<expression> <radius>` | 식으로 땅을 변형하는 브러시 |

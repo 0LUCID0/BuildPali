@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.core.logic.clipboard.transform.PasteStamp;
 import dev.buildpali.api.world.Block;
 
 /**
@@ -9,6 +10,17 @@ public class ClipboardBrush extends AbstractBrush implements BrushTool {
 
     private final Object clipboardManager; // Generic reference to avoid circular dependency
     private final String playerId;
+    private PasteStamp stamp = PasteStamp.NONE;
+    private int dab;
+
+    public void setStamp(PasteStamp stamp) {
+        this.stamp = stamp;
+        dab = 0;
+    }
+
+    public PasteStamp nextStamp() {
+        return stamp.dab(dab++);
+    }
 
     public ClipboardBrush(Object clipboardManager, String playerId) {
         this.clipboardManager = clipboardManager;
@@ -51,6 +63,8 @@ public class ClipboardBrush extends AbstractBrush implements BrushTool {
     public BrushTool copy() {
         ClipboardBrush copy = new ClipboardBrush(clipboardManager, playerId);
         copy.setSize(size);
+        copy.stamp = stamp;
+        copy.dab = dab;
         return copy;
     }
 

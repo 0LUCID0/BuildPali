@@ -69,6 +69,7 @@
 - `torus.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
 - `tree.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
 - `wave_smooth.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
+- `wedge.png` — Real 16x16 BuildPali editor tool icons copied from the GUI module for the interactive Left Dock launcher in the docs.
 
 ## docs/assets/images
 
@@ -131,8 +132,8 @@
 
 - `AI_AGENT_GUIDE.md` — AI Agent, Planner and MCP Server
 - `AUTOMATION_AND_WORLD_GUIDE.md` — Automation, World, Navigation & System Guide (`custom` · `run` · `world` · `navigate` · `system`)
-- `BRUSH_GUIDE.md` — Brushes & Tools Guide (`tool`)
-- `CLIPBOARD_GUIDE.md` — Clipboard Copy, Paste & Sharing Guide (`clipboard`)
+- `BRUSH_GUIDE.md` — Brushes and tools
+- `CLIPBOARD_GUIDE.md` — Copying, pasting and sharing builds
 - `COMMAND_GUIDE.md` — Command Guide (Usage and Examples)
 - `EDITOR_GUI_GUIDE.md` — Integrated 3D Editor GUI Guide (1:1 CLI ↔ GUI Symmetry)
 - `EDIT_GUIDE.md` — Editing, Patterns & Masks Guide (`edit` · `mask`)
@@ -145,7 +146,7 @@
 - `NEAR_GUIDE.md` — Instant Radius Editing Guide (`near`)
 - `OBJECT_AND_ENTITY_GUIDE.md` — World Objects & Entities Guide (`object` · `entity`)
 - `SCHEMATIC_AND_HISTORY_GUIDE.md` — Schematics & History Guide (`schematic` · `history`)
-- `SELECTION_GUIDE.md` — Region Selection & Physics Check Guide (`selection`)
+- `SELECTION_GUIDE.md` — Selecting a region and checking its physics
 - `SERVER_ADMIN_GUIDE.md` — Server Administration Guide
 
 ## docs/en/reference
@@ -209,7 +210,7 @@
 ## docs/guides/user-guides
 
 - `AUTOMATION_AND_WORLD_GUIDE.md` — 자동화 · 월드 · 이동 · 시스템 가이드 (`custom` · `run` · `world` · `navigate` · `system`)
-- `BRUSH_GUIDE.md` — 브러시 시스템 가이드
+- `BRUSH_GUIDE.md` — 브러시와 도구
 - `CLIPBOARD_GUIDE.md` — 클립보드 시스템 가이드
 - `COMMAND_GUIDE.md` — BuildPali 명령 안내 (사용법과 예시)
 - `EDITOR_GUI_GUIDE.md` — 에디터 GUI 가이드 (CLI ↔ GUI 1:1 대칭)

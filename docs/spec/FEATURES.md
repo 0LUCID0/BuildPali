@@ -104,6 +104,7 @@
 
 | ID | 기능 | 기준 제품 | 구현 | 검증 | 증거 | 관련 코드 |
 |----|------|-----------|------|------|------|----------|
+| CLIP-08 | 지면에 맞추기·아래 틈 채우기·무작위 회전과 반전 | 클립보드 붙여넣기와 브러시 | 구현 | 단위·통합 | `PasteStampTest`, `clipboard.drop_ground`, `clipboard.random_stamp` | `PasteStamp`, `ClipboardEngine`, `PastePreview`, `ClipboardToolOptions` |
 | CLIP-01 | 복사·잘라내기·붙여넣기 | `//copy` `//cut` `//paste` | 완료 | 통합 | `clipboard.copy_paste`, `ClipboardImplTest` | `ClipboardEngine`, `ClipboardImpl`, `BasicClipboardActionHandler`, `ClipCommands` |
 | CLIP-02 | 회전·뒤집기 | `//rotate` `//flip` | 완료 | 통합 | `clipboard.rotate`, `ClipboardTransformTest`, `ClipboardAxisRotationTest` | `ClipboardTransformService`, `ClipboardTransform`, `ClipboardEngine`, `BasicClipboardActionHandler` |
 | CLIP-03 | 블록 상태 보존(방향·반 블록) | WorldEdit 동작 | 완료 | 통합 | `state.rotate_all_properties`, `state.flip_y_slab` | `MinecraftStateTransformer`, `ClipboardTransformService`, `ClipboardEngine` |

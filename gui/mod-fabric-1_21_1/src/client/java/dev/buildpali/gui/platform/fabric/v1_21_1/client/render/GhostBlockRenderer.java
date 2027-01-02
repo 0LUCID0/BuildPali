@@ -144,28 +144,6 @@ public final class GhostBlockRenderer {
         return key;
     }
 
-    /**
-     * The cells of a paste that are air: inside the clipboard's box, with no block of its own (the server sends only
-     * the blocks; a paste without -a puts air in the rest).
-     */
-    private static java.util.List<BlockPos> clipboardAir(Map<BlockPos, Integer> blocks) {
-        int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
-        for (BlockPos p : blocks.keySet()) {
-            x0 = Math.min(x0, p.getX()); y0 = Math.min(y0, p.getY()); z0 = Math.min(z0, p.getZ());
-            x1 = Math.max(x1, p.getX()); y1 = Math.max(y1, p.getY()); z1 = Math.max(z1, p.getZ());
-        }
-        java.util.List<BlockPos> air = new java.util.ArrayList<>();
-        long volume = (long) (x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1);
-        if (blocks.isEmpty() || volume > GhostRemovals.MAX_CHECKED) return air;
-        for (int x = x0; x <= x1; x++)
-            for (int y = y0; y <= y1; y++)
-                for (int z = z0; z <= z1; z++) {
-                    BlockPos p = new BlockPos(x, y, z);
-                    if (!blocks.containsKey(p)) air.add(p);
-                }
-        return air;
-    }
-
     /** Draws {@code mesh}: the cells of {@code cleared} with a block in the world now, red+X, rebuilt when the key changes. */
     private static Object[] drawRemoved(GhostMesh mesh, Object[] key, Object what, BlockPos anchor,
                                         Set<BlockPos> skipped,
@@ -201,9 +179,18 @@ public final class GhostBlockRenderer {
                 && "paste_place".equals(f.activeTool);
     }
 
-    public static BlockPos pasteAnchor() {
+    public static BlockPos pasteAim() {
         BlockHitResult bhr = ViewportRaycastManager.previewHit();
         return bhr == null ? null : bhr.getBlockPos().offset(bhr.getSide());
+    }
+
+    public static PastePreview pastePreview() {
+        return PastePreview.at(EditorState.get(), pasteAim());
+    }
+
+    public static BlockPos pasteAnchor() {
+        var preview = pastePreview();
+        return preview == null ? null : preview.anchor();
     }
 
     private static void render(WorldRenderContext context) {
@@ -240,8 +227,9 @@ public final class GhostBlockRenderer {
             // 2. the clipboard's paste ghost: its blocks, or its box until they arrive
             try {
                 if (shouldRenderPastePreview(f)) {
-                    Map<BlockPos, Integer> blocks = ClipboardGhostStore.getBlocks();
-                    BlockPos anchor = pasteAnchor();
+                    var preview = pastePreview();
+                    Map<BlockPos, Integer> blocks = preview == null ? Map.of() : preview.blocks();
+                    BlockPos anchor = preview == null ? null : preview.anchor();
                     if (!blocks.isEmpty() && anchor != null) {
                         Set<BlockPos> skipped = computeSkippedCells(blocks.keySet(), anchor);
                         if (blocks.size() > limit) {
@@ -252,7 +240,7 @@ public final class GhostBlockRenderer {
                             }
                             PASTE_FALLBACK.draw(matrices, cam, anchor);
                             pasteRemovedKey = drawRemoved(PASTE_REMOVED, pasteRemovedKey, blocks, anchor, skipped,
-                                () -> clipboardAir(blocks), matrices, cam);
+                                preview::air, matrices, cam);
                             pasteSkippedKey = drawSkippedOverlay(PASTE_SKIPPED, pasteSkippedKey, blocks, anchor, skipped, matrices, cam);
                         } else {
                             if (!PASTE.builtFor(blocks) || pasteBlocksSrc != blocks || !skipped.equals(pasteBlocksSkipped)) {
@@ -262,7 +250,7 @@ public final class GhostBlockRenderer {
                             }
                             PASTE.draw(matrices, cam, anchor);
                             pasteRemovedKey = drawRemoved(PASTE_REMOVED, pasteRemovedKey, blocks, anchor, skipped,
-                                () -> clipboardAir(blocks), matrices, cam);
+                                preview::air, matrices, cam);
                             if (f.ghostHighlightOverwrite) {
                                 pasteOverwriteKey = drawOverwriteOverlay(PASTE_OVERWRITE, pasteOverwriteKey, blocks, anchor,
                                     blocks.keySet(), skipped, matrices, cam);
