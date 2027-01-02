@@ -581,7 +581,7 @@
   "gui.entity.gizmo.step.size": "Size (times)",
   "gui.entity.gizmo.step.keys": "While dragging, Ctrl: exactly on the steps. Wheel: one move step, Shift 0.01, Ctrl 1 block",
   "gui.entity.gizmo.several": "%s entities",
-  "gui.entity.gizmo.several_hint": "The gizmo moves, turns and resizes them together. Shift+click adds or removes one.",
+  "gui.entity.gizmo.several_hint": "The gizmo moves, turns and resizes them together, along the world's axes about their middle. Shift+click adds or removes one.",
   "gui.entity.gizmo.too_many": "Up to %s entities can be picked at once",
   "gui.entity.gizmo.view_range": "View Range",
   "gui.entity.pose.all_joints": "All joints",

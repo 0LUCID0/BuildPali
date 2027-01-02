@@ -527,6 +527,52 @@ public final class EntityCases {
             MouseCases::run,
             () -> result("a dragged display is drawn on its way and lands where it was shown"), 2));
 
+        cases.add(new Case("entities.own_axes", 474,
+            () -> MouseCases.scene(474, MouseCases.STAND),
+            () -> {
+                begin();
+                MouseCases.step(20, () -> {
+                    SelectionCommandHelper.sendClearSelectionCommand();
+                    EditorState.get().gizmoWorldSpace = false;
+                });
+                for (String[] one : TURNED) dragAlongX(one[0], one[1], false);
+                dragAlongX(TURNED[1][0], TURNED[1][1], true);
+                // the axes chosen for the arrows change nothing about a size: it grows along the item's own x
+                MouseCases.step(6, () -> {
+                    before = places(474);
+                    Vec3d cam = MC.gameRenderer.getCamera().getPos();
+                    Vec3d x = ownX(), mid = before.get(0);
+                    way = x.multiply(cam.subtract(mid).dotProduct(x) > 0 ? 1 : -1);
+                    // off the arrow, which starts at the middle of the plate
+                    grip = mid.add(way.multiply(0.5)).add(0, 0.12, 0);
+                    MouseCases.cursorAt(grip);
+                });
+                MouseCases.step(4, () -> MouseCases.button(0, true));
+                for (int i = 1; i <= 4; i++) {
+                    double part = i / 4.0;
+                    MouseCases.step(3, () -> MouseCases.cursorAt(grip.add(way.multiply(part))));
+                }
+                MouseCases.step(4, () -> MouseCases.button(0, false));
+                MouseCases.step(14, () -> {
+                    NbtCompound t = onServer(sv -> {
+                        List<Entity> all = entities(sv, 474);
+                        return all.isEmpty() ? new NbtCompound() : all.get(0).writeNbt(new NbtCompound()).getCompound("transformation");
+                    }, new NbtCompound());
+                    NbtList size = t.getList("scale", NbtElement.FLOAT_TYPE), shift = t.getList("translation", NbtElement.FLOAT_TYPE);
+                    double grown = size.getFloat(0) - 1;
+                    if (Math.abs(grown - 1) > 0.15 || Math.abs(size.getFloat(1) - 1) > 1e-3 || Math.abs(size.getFloat(2) - 1) > 1e-3) problems.add("sized to " + size);
+                    // an item is drawn about its point: the far side stays when that moves by half of what it grew
+                    if (Math.abs(Math.abs(shift.getFloat(0)) - grown / 2) > 1e-3) problems.add("grown by " + grown + ", shifted by " + shift);
+                    EditorState.get().gizmoWorldSpace = false;
+                    EntityGizmoController.clear();
+                    clearEntities(474);
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> result("the arrow of a turned block, item, text, armor stand and marker goes along its own x, along the world's when"
+                + " chosen so, and an item grows along its own x with its far side staying"), 0));
+
         // A slider dragged by the mouse holds its value a few pixels past a mark and follows the mouse away from it.
         cases.add(new Case("ui.slider_rests_on_marks", 403,
             () -> { },
@@ -1131,6 +1177,64 @@ public final class EntityCases {
     }
 
     private static List<Vec3d> before = List.of(), shownAt = List.of();
+    private static Vec3d way = Vec3d.ZERO;
+
+    /** One of each kind the gizmo takes, turned a third of a quarter. */
+    private static final String[][] TURNED = {
+        {"block_display", "{Rotation:[30f,0f],block_state:{Name:\"minecraft:gold_block\"},transformation:{left_rotation:[0f,0f,0f,1f],"
+            + "right_rotation:[0f,0f,0f,1f],translation:[-0.5f,-0.5f,-0.5f],scale:[1f,1f,1f]}}"},
+        {"item_display", "{Rotation:[30f,0f],item:{id:\"minecraft:gold_block\",count:1}}"},
+        {"text_display", "{Rotation:[30f,0f],billboard:\"fixed\",text:'\"own axes\"'}"},
+        {"armor_stand", "{Rotation:[30f,0f],NoGravity:1b}"},
+        {"marker", "{Rotation:[30f,0f]}"}};
+
+    /** The x axis of something turned by a yaw of 30, as the game turns it. */
+    private static Vec3d ownX() {
+        return new Vec3d(1, 0, 0).rotateY((float) Math.toRadians(-30));
+    }
+
+    /** Places one of {@code type}, drags its x arrow two blocks with the mouse and checks which way it went. */
+    private static void dragAlongX(String type, String snbt, boolean world) {
+        MouseCases.step(4, () -> {
+            EntityGizmoController.clear();
+            clearEntities(474);
+            EditorState.get().gizmoWorldSpace = world;
+            spawn(type, regionMin(474), 8.5, 2, 5.5, snbt);
+        });
+        MouseCases.step(8, MouseCases::aimAtViewport);
+        MouseCases.step(6, () -> {
+            display = onServer(sv -> entities(sv, 474).get(0).getUuid(), null);
+            before = places(474);
+            EntityGizmoController.pick(display, false);
+        });
+        MouseCases.step(3, () -> {
+            if (!EntityGizmoController.hasSelection()) problems.add(type + " was not picked");
+            else {
+                Vec3d cam = MC.gameRenderer.getCamera().getPos();
+                GizmoLayout l = EntityGizmoController.currentLayout(EntityGizmoController.getSelected(), cam);
+                Vec3d mid = new Vec3d(l.center[0], l.center[1], l.center[2]);
+                way = world ? new Vec3d(1, 0, 0) : ownX();
+                int side = cam.subtract(mid).dotProduct(way) >= 0 ? 1 : -1;
+                double out = l.half[0] + (l.arrowStart() + l.arrowShaftEnd()) / 2;
+                grip = mid.add(way.multiply(side * out));
+                MouseCases.cursorAt(grip);
+            }
+        });
+        MouseCases.step(4, () -> MouseCases.button(0, true));
+        for (int i = 1; i <= 4; i++) {
+            double part = -2 * i / 4.0;
+            MouseCases.step(3, () -> MouseCases.cursorAt(grip.add(way.multiply(part))));
+        }
+        MouseCases.step(4, () -> MouseCases.button(0, false));
+        MouseCases.step(14, () -> {
+            List<Vec3d> now = places(474);
+            Vec3d gone = now.size() == 1 && before.size() == 1 ? now.get(0).subtract(before.get(0)) : Vec3d.ZERO;
+            double along = gone.dotProduct(way);
+            if (Math.abs(along + 2) > 0.15 || gone.subtract(way.multiply(along)).length() > 0.01) {
+                problems.add(type + (world ? " by the world's axes" : "") + " went " + gone + ", not along " + way);
+            }
+        });
+    }
 
     /** Where the region's entities are, in a fixed order. */
     private static List<Vec3d> places(int region) {

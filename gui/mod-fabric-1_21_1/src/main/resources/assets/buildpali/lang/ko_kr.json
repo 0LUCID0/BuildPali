@@ -581,7 +581,7 @@
   "gui.entity.gizmo.step.size": "크기 (배)",
   "gui.entity.gizmo.step.keys": "끄는 동안 Ctrl: 눈금에 딱 맞추기. 휠: 이동 간격만큼, Shift 0.01칸, Ctrl 1칸",
   "gui.entity.gizmo.several": "엔티티 %s개",
-  "gui.entity.gizmo.several_hint": "기즈모로 함께 옮기고 돌리고 키웁니다. Shift+클릭으로 더하거나 뺍니다.",
+  "gui.entity.gizmo.several_hint": "기즈모로 함께 옮기고 돌리고 키웁니다(월드 축, 가운데 기준). Shift+클릭으로 더하거나 뺍니다.",
   "gui.entity.gizmo.too_many": "엔티티는 한 번에 %s개까지 고를 수 있습니다",
   "gui.entity.gizmo.view_range": "보는 거리",
   "gui.entity.pose.all_joints": "모든 관절",

@@ -402,10 +402,7 @@ public final class ImGuiEntityPanels {
             paragraph(tr("gui.entity.gizmo.several_hint"));
             return;
         }
-        if (e instanceof DisplayEntity) {
-            int picked = choice("gsp", tr("gui.entity.gizmo.space"), "gui.entity.gizmo.space.", GIZMO_SPACES, st.gizmoWorldSpace ? 1 : 0);
-            st.gizmoWorldSpace = picked == 1;
-        }
+        st.gizmoWorldSpace = choice("gsp", tr("gui.entity.gizmo.space"), "gui.entity.gizmo.space.", GIZMO_SPACES, st.gizmoWorldSpace ? 1 : 0) == 1;
         note(tr("gui.entity.gizmo.position"));
         if (editableFloat3("ent_pos", pos, -30_000_000f, 30_000_000f, "%.2f")) {
             GuiEditorPackets.entityTransform(e.getUuid(), String.format(Locale.ROOT, "abs=1;pos=%.4f,%.4f,%.4f", pos[0], pos[1], pos[2]));

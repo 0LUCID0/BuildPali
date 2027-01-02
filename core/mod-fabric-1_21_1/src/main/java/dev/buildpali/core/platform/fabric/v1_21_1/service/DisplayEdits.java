@@ -417,7 +417,8 @@ public final class DisplayEdits {
             Vector3f per = "1".equals(kv.get("scale_abs")) ? pose.scale() : new Vector3f(1f);
             int anchorAxis = -1, anchorSign = 0;
             String anchor = kv.get("scale_anchor");
-            if (anchor != null) {
+            // how wide a text is only the client knows: it grows about its own point
+            if (anchor != null && !(e instanceof DisplayEntity.TextDisplayEntity)) {
                 String[] parts = anchor.split(":");
                 if (parts.length == 2) {
                     try {
@@ -430,7 +431,7 @@ public final class DisplayEdits {
                 }
             }
             pose.sized((float) scaleMul[0] / per.x, (float) scaleMul[1] / per.y, (float) scaleMul[2] / per.z,
-                anchorAxis, anchorSign).writeTo(after);
+                anchorAxis, anchorSign, DisplayPose.modelStart(displayKindOf((DisplayEntity) e))).writeTo(after);
         }
 
         if (!open.test(BlockPos.ofFloored(nx, ny, nz))) return null;
