@@ -324,7 +324,7 @@ public final class CommandCases {
                     CommandContextHelper.sendCommand("edit replace stone dirt");
                     for (String c : new String[]{"edit line stone", "edit set minecraft:stone", "ai history list", "ai approve",
                             "ai reject", "selection chunk", "selection shift 1", "selection inset 1", "selection outset 1", "selection info", "selection region save",
-                            "history clear clipboard", "history clipboard use 1", "schematic code", "clipboard cut", "system configuration performance", "selection trim existing()",
+                            "history clear clipboard", "history clipboard use 1", "schematic code", "clipboard cut", "system configuration performance", "selection trim notair()",
                             "selection trim stone", "edit update physics", "edit update shapes", "edit snowsmooth 1"}) {
                         GuiEditorPackets.bpCommand(c);
                     }

@@ -220,10 +220,10 @@
 
 # 월드 읽기: is('마스크', dx, dy, dz)
 #   지금 정하는 블록에서 (dx, dy, dz)만큼 떨어진 블록이 마스크에 맞으면 1, 아니면 0. 오프셋을 빼면 그 블록 자신
-#   따옴표 안은 마스크 문법 그대로(블록, 상태 [age=7], 태그, existing(), surface() ...)
+#   따옴표 안은 마스크 문법 그대로(블록, 상태 [age=7], 태그, notair(), surface() ...)
 #   마스크(=...), GUI 스크립트 브러시, edit generate에서만 됨. edit deform과 sys calc는 거절
 /bp mask set =is('grass_block',0,-1,0) && is('air')                        # 잔디 바로 위 빈칸만
-/bp edit generate oak_leaves "is('air') && is('existing()',0,-1,0) && simplex(x/4,y/4,z/4) > 0.6"
+/bp edit generate oak_leaves "is('air') && is('notair()',0,-1,0) && simplex(x/4,y/4,z/4) > 0.6"
 ```
 
 스크립트 브러시는 한 번 칠할 때 놓을 칸을 모두 먼저 정하고 나서 놓습니다. 그래서 `is()`는 칠하기 전의 월드를 읽고, 같은 획에서 방금 놓은 블록은 보지 않습니다.
@@ -277,12 +277,12 @@
 # expr(y>64 && x<10)       → 식 마스크 (식이 참인 칸)
 # true, false              → 전부, 아무것도
 # 함수는 이름(인자), 인자가 없어도 () 필수, 범위는 a..b:
-#   existing() solid() fullcube() air() surface() wall() underground() region() natural()
+#   notair() solid() fullcube() air() surface() wall() underground() region() natural()
 #   ores() logs() leaves() liquid() hotbar()
 #   above(stone) below(stone) offset(0,-1,0,stone) axis(y)
 #   touching(stone) touching(stone,1..3) beside(stone,1..4)
 #   around(stone,14..26)는 모서리까지 26칸을 셈, near(water,3)은 3블록 안에 물이 있는 칸
-#   chance(0.5) biome(desert) angle(40..50) roc(..) extrema(..) surfaceangle(..)
+#   chance(0.5) biome(desert) angle(40..50) bend(0.5..2) peaks(1..) pits(1..) surfaceangle(..)
 #   noise(simplex,0.3..0.7,size=16) noise(perlin,0.5..) brightness(0..7) brightness(15..15,sky) radius(2..3)
 # 단위: 비율은 0..1, 각도는 도. 다른 단위는 percent(50) deg(30) rad(0.5) slope(1)
 # 이름 붙인 인자(size=16)는 맨 끝
@@ -704,7 +704,7 @@ execute store result score #changed build run bp edit replace dirt stone
 /bp near remove below <radius> [height] [at=] [mask=]  # 아래쪽 블록 제거
 /bp near remove block <mask> <radius> [at=] [mask=]   # 주변 마스크에 맞는 블록 제거
 /bp near replace <from> <to> <radius> [at=] [mask=]    # 주변 블록 치환
-/bp near replace existing() stone 5                    # 반경 5 안에서 공기가 아닌 블록만 돌로 치환
+/bp near replace notair() stone 5                    # 반경 5 안에서 공기가 아닌 블록만 돌로 치환
 /bp near fill <pattern> <r> [depth] [at=] [mask=]      # 구멍 채우기
 /bp near fill <pattern> <r> recursive [at=] [mask=]    # 구멍을 바닥까지 채우기 (depth 무시)
 
@@ -1024,7 +1024,7 @@ Claude Desktop, Cursor 같은 외부 AI나 직접 만든 도구가 MCP로 연결
 ### 패턴 함수
 ```bash
 /bp edit set "clipboard()"                          # 클립보드 내용을 공간적 패턴으로
-/bp edit set "existing()"                           # 현재 블록 유지
+/bp edit set "same()"                           # 현재 블록 유지
 /bp edit set "hand()"                               # 손에 든 블록 (다른 손은 offhand())
 /bp edit set "pos1([facing=east])"                  # 첫 점의 블록을 상태와 데이터까지, 방향만 동쪽으로
 /bp edit replace #wool "keep(#terracotta)"          # 태그의 블록으로 바꾸되 있던 상태는 유지
@@ -1049,7 +1049,7 @@ Claude Desktop, Cursor 같은 외부 AI나 직접 만든 도구가 MCP로 연결
     "parameters": [
       {"name": "where", "type": "mask"},
       {"name": "paint", "type": "pattern"},
-      {"name": "otherwise", "type": "pattern", "fallback": "existing()"}
+      {"name": "otherwise", "type": "pattern", "fallback": "same()"}
     ],
     "body": "if($where,$paint,$otherwise)"
   }

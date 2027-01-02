@@ -164,7 +164,7 @@ class MaskPatternSyntaxTest {
     void randomAndPlainForms() {
         assertTrue(test("stone|dirt", 1, 0, 0));
         assertTrue(test("!stone", 1, 0, 0));
-        assertTrue(test("existing()", 0, 0, 0));
+        assertTrue(test("notair()", 0, 0, 0));
         assertTrue(test("air()", 7, 7, 7));
         assertTrue(test("true", 0, 0, 0));
         assertFalse(test("false", 0, 0, 0));
@@ -237,8 +237,8 @@ class MaskPatternSyntaxTest {
         assertEquals(new HashSet<>(Arrays.asList("minecraft:white_wool", "minecraft:red_wool")), outputs("anystate(#wool)", null));
         assertThrows(IllegalArgumentException.class, () -> PatternParser.parse("#no_such_tag", MaskPatternSyntaxTest::resolve));
         Block kept = resolve("dirt");
-        assertSame(kept, PatternParser.parse("existing()", MaskPatternSyntaxTest::resolve).apply(null, BlockPos3i.of(0, 0, 0), kept),
-            "existing() keeps the block");
+        assertSame(kept, PatternParser.parse("same()", MaskPatternSyntaxTest::resolve).apply(null, BlockPos3i.of(0, 0, 0), kept),
+            "same() keeps the block");
     }
 
     @Test

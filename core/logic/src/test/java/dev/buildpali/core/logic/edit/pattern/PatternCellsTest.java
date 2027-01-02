@@ -123,7 +123,7 @@ class PatternCellsTest {
 
     static {
         gives("gold_block", "GGGGGGGG", "GGGGGGGG", "GGGGGGGG", "GGGGGGGG");
-        gives("existing()", GROUND);
+        gives("same()", GROUND);
         gives("hand()", "GGGGGGGG", "GGGGGGGG", "GGGGGGGG", "GGGGGGGG");
         gives("offhand()", "IIIIIIII", "IIIIIIII", "IIIIIIII", "IIIIIIII");
         // the block at the first corner, 0,1,0
@@ -142,8 +142,8 @@ class PatternCellsTest {
         gives("cycle2d(stone,gold_block,x=2,z=1)", "ssGGssGG", "ssGGssGG", "ssGGssGG", "ssGGssGG");
         gives("cycle3d(stone,gold_block,x=2,y=2,z=1)", "GGssGGss", "GGssGGss", "ssGGssGG", "ssGGssGG");
         // what stands one lower; below the ground there is nothing
-        gives("offset(0,-1,0,existing())", "..T.....", "dddd,,dd", "ssssssss", "........");
-        gives("noaxis(x,cycle(stone,gold_block))", "GGGGGGGG", "ssssssss", "GGGGGGGG", "ssssssss");
+        gives("offset(0,-1,0,same())", "..T.....", "dddd,,dd", "ssssssss", "........");
+        gives("ignore(x,cycle(stone,gold_block))", "GGGGGGGG", "ssssssss", "GGGGGGGG", "ssssssss");
         gives("gradient(y,stone,dirt,gold_block,iron_block,from=0,to=3)", "IIIIIIII", "GGGGGGGG", "dddddddd", "ssssssss");
         gives("gradient(-y,stone,dirt,gold_block,iron_block,from=0,to=3)", "ssssssss", "dddddddd", "GGGGGGGG", "IIIIIIII");
         // the top layer of every floor, the cave's too; under the stairs is no top, and air is none either
@@ -167,7 +167,7 @@ class PatternCellsTest {
     /** Functions whose promise is checked by a test of their own : the class that does it. */
     private static final Map<String, String> ELSEWHERE = new TreeMap<>();
     static {
-        for (String fn : new String[]{"relative", "buffer", "buffer2d", "color", "lighten", "darken", "anglecolor", "desaturate",
+        for (String fn : new String[]{"relative", "once", "once2d", "color", "lighten", "darken", "anglecolor", "desaturate",
                                       "saturate", "averagecolor"}) ELSEWHERE.put(fn, "FawePatternSyntaxTest");
         for (String fn : new String[]{"nbt", "sign"}) ELSEWHERE.put(fn, "NbtFunctionsTest");
         ELSEWHERE.put("exact", "ExactPatternTest");
@@ -261,7 +261,7 @@ class PatternCellsTest {
     @Test
     void surfaceSpreadWalksOverTheSurfaceOnly() {
         // one step from the buried stone below the stairs' floor leads only to cells with an open face
-        Pattern p = parse("surfacespread(1,existing())");
+        Pattern p = parse("surfacespread(1,same())");
         PatternContext ctx = SessionPatternContext.of(WORLD, PLAYER, 3);
         Set<String> seen = new TreeSet<>();
         for (int z = 0; z < 200; z++) seen.add(put(p, ctx, 3, 0, z).getId().replace("minecraft:", ""));

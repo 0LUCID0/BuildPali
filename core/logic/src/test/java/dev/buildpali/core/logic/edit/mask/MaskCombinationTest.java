@@ -89,10 +89,10 @@ class MaskCombinationTest {
 
     @Test
     void everyBlockIsEitherOnTheSurfaceOrUnderground() {
-        assertEquals(cells("existing()"), cells("surface()|underground()"));
+        assertEquals(cells("notair()"), cells("surface()|underground()"));
         assertFalse(cells("surface()&underground()").contains("#"));
         assertEquals(cells("wall()"), cells("wall()&surface()"), "an open side makes it surface");
-        assertEquals(not(cells("existing()")), cells("air()"));
+        assertEquals(not(cells("notair()")), cells("air()"));
     }
 
     @Test
@@ -102,13 +102,13 @@ class MaskCombinationTest {
         assertEquals(cells("beside(stone)|above(stone)|below(stone)"), cells("touching(stone)"));
         assertEquals(cells("touching(stone)|stone"), cells("near(stone,1)"));
         assertEquals(not(cells("above(stone)")), cells("above(!stone)"));
-        assertEquals(cells("offset(1,0,0,surface())"), cells("offset(1,0,0,(surface()&existing()))"));
+        assertEquals(cells("offset(1,0,0,surface())"), cells("offset(1,0,0,(surface()&notair()))"));
     }
 
     @Test
     void worldEditSpellingsTakeTheSameCells() {
         String[][] same = {
-            {"#existing", "existing()"}, {"#solid", "solid()"}, {"#fullcube", "fullcube()"}, {"#air", "air()"},
+            {"#existing", "notair()"}, {"#solid", "solid()"}, {"#fullcube", "fullcube()"}, {"#air", "air()"},
             {"#surface", "surface()"}, {"#exposed", "surface()"}, {"#wall", "wall()"}, {"#underground", "underground()"},
             {"#region", "region()"}, {"#sel", "region()"}, {"#natural", "natural()"}, {"#ores", "ores()"},
             {"#wood", "logs()"}, {"#leaves", "leaves()"}, {"#liquid", "liquid()"}, {"#hotbar", "hotbar()"},
@@ -129,7 +129,7 @@ class MaskCombinationTest {
 
     @Test
     void oneMaskAnswersManyThreadsAlike() throws Exception {
-        Mask mask = MaskCellsTest.bound("surface()^near(above(stone),2)|chance(0.3)&touching(!existing())", new MaskCellsTest.Ground(), 7);
+        Mask mask = MaskCellsTest.bound("surface()^near(above(stone),2)|chance(0.3)&touching(!notair())", new MaskCellsTest.Ground(), 7);
         Callable<String> all = () -> {
             StringBuilder out = new StringBuilder();
             for (int i = 0; i < 20 * MaskCellsTest.WIDTH * MaskCellsTest.HEIGHT; i++) {

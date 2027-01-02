@@ -51,7 +51,7 @@
 
 # 주변 블록 교체 (마스크·패턴 모두 지원)
 /bp near replace dirt grass_block 15
-/bp near replace existing() stone_bricks 8 at=aim
+/bp near replace notair() stone_bricks 8 at=aim
 
 # 주변 특정 블록 제거
 /bp near remove block torch|lantern 20

@@ -210,7 +210,7 @@ public final class WindowValueCases {
                     holds("a slot dragged on another", 0, "minecraft:gold_block");
                     holds("a slot dragged on another", 7, "minecraft:stone");
                     hotbar(false);
-                    CurrentMaterial.set("weight(50,existing()),weight(50,gold_block)");
+                    CurrentMaterial.set("weight(50,same()),weight(50,gold_block)");
                     for (int i = 0; i < 2; i++) {
                         BlockPos c = i == 0 ? r.add(1, 1, 1) : r.add(6, 4, 6);
                         AliasArgCases.run("/bp selection pos" + (i + 1) + " " + c.getX() + " " + c.getY() + " " + c.getZ());

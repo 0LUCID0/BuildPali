@@ -31,8 +31,8 @@ public final class WorldEditPatterns {
     private static final Map<String, String> NAMED_HASH;
     static {
         Map<String, String> m = new HashMap<>();
-        m.put("#existing", "existing()");
-        m.put("#keep", "existing()");
+        m.put("#existing", "same()");
+        m.put("#keep", "same()");
         m.put("#hand", "hand()");
         m.put("#hotbar", "hotbar()");
         m.put("#biome", "biomesurface()");
@@ -145,7 +145,7 @@ public final class WorldEditPatterns {
         if (WOOL_COLOURS.contains(lower)) return lower + "_wool";
 
         // ## / ##tag / ##*tag
-        if ("##".equals(t)) return "existing()";
+        if ("##".equals(t)) return "same()";
         if (t.startsWith("##")) {
             String rest = t.substring(2).trim();
             if (rest.startsWith("*")) {
@@ -301,7 +301,7 @@ public final class WorldEditPatterns {
             : starts(lower, "#!y[", "#ny[", "#noy[") ? "y"
             : starts(lower, "#!z[", "#nz[", "#noz[") ? "z" : null;
         if (axis != null && a.size() == 1) {
-            return "noaxis(" + axis + "," + wrapIfList(convert(a.get(0))) + ")";
+            return "ignore(" + axis + "," + wrapIfList(convert(a.get(0))) + ")";
         }
         if (lower.startsWith("#offset[") && a.size() == 4) {
             return "offset(" + a.get(1).trim() + "," + a.get(2).trim() + "," + a.get(3).trim()
@@ -331,7 +331,7 @@ public final class WorldEditPatterns {
             return "typeswap(" + a.get(0).trim() + "," + a.get(1).trim() + ")";
         }
         if (starts(lower, "#buffer2d[", "#buffer[") && a.size() == 1) {
-            String fn = lower.startsWith("#buffer2d[") ? "buffer2d" : "buffer";
+            String fn = lower.startsWith("#buffer2d[") ? "once2d" : "once";
             return fn + "(" + wrapIfList(convert(a.get(0))) + ")";
         }
         String noiseKind = lower.startsWith("#simplex[") ? "simplex"

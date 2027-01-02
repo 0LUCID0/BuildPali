@@ -597,7 +597,7 @@ public final class PatternMaskCases {
                 runCommand("edit set oak_stairs[facing=east]");
                 runCommand("selection pos1 " + (r.getX() + 1) + " " + (r.getY() + 4) + " " + (r.getZ() + 5));
                 runCommand("selection pos2 " + (r.getX() + 4) + " " + (r.getY() + 4) + " " + (r.getZ() + 5));
-                runCommand("edit set offset(0,-1,0,existing())");
+                runCommand("edit set offset(0,-1,0,same())");
                 runCommand("selection pos1 " + (r.getX() + 1) + " " + (r.getY() + 3) + " " + (r.getZ() + 5));
                 runCommand("selection pos2 " + (r.getX() + 4) + " " + (r.getY() + 3) + " " + (r.getZ() + 5));
                 runCommand("edit set typeswap(oak,spruce)");

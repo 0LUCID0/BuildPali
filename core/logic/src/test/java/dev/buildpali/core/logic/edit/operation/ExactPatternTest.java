@@ -114,7 +114,7 @@ class ExactPatternTest {
 
     @Test
     void theOrderOfTheCellsChangesNothing() {
-        String pattern = "exact(stone,weight(2,dirt),existing())";
+        String pattern = "exact(stone,weight(2,dirt),same())";
         List<BlockPos3i> cells = row(5000);
         Map<BlockPos3i, Block> forward = edit(pattern, 9, cells, s -> { });
         for (int run = 0; run < 3; run++) {
@@ -203,8 +203,8 @@ class ExactPatternTest {
     @Test
     void refusedWhereItsCellsCannotBeCounted() {
         for (String text : Arrays.asList("spread(2,exact(stone,dirt))", "surfacespread(2,exact(stone,dirt))",
-                "buffer(exact(stone,dirt))", "noaxis(y,exact(stone,dirt))", "exact(stone,exact(dirt,sand))",
-                "buffer((stone,exact(dirt,sand)))")) {
+                "once(exact(stone,dirt))", "ignore(y,exact(stone,dirt))", "exact(stone,exact(dirt,sand))",
+                "once((stone,exact(dirt,sand)))")) {
             InputException e = assertThrows(InputException.class, () -> parse(text), text);
             assertEquals("msg.parse.pattern.exact_inside", e.getKey(), text);
         }

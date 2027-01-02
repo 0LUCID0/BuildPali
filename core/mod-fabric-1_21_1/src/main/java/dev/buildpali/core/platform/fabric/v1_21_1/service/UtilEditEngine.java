@@ -181,9 +181,9 @@ public final class UtilEditEngine {
             return CompositeMask.or(alternatives.toArray(new Mask[0]));
         }
         if (trimmed.equals("*")) {
-            throw new InputException("msg.near.replace.star_filter", "Use existing() to match non-air blocks.");
+            throw new InputException("msg.near.replace.star_filter", "Use notair() to match non-air blocks.");
         }
-        if (trimmed.isEmpty() || trimmed.equalsIgnoreCase("existing()") || trimmed.equalsIgnoreCase("!air()")
+        if (trimmed.isEmpty() || trimmed.equalsIgnoreCase("notair()") || trimmed.equalsIgnoreCase("!air()")
                 || trimmed.equalsIgnoreCase("#existing") || trimmed.equalsIgnoreCase("!#air")) {
             return (p, id) -> !Block.isAirId(id);
         }

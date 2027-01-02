@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class UserFunctionsTest {
     private static final String CHOOSE = "{'type':'pattern','name':'choose_block','parameters':["
         + "{'name':'match','type':'mask'},{'name':'yes','type':'pattern'},"
-        + "{'name':'no','type':'pattern','fallback':'existing()'}],'body':'if($match,$yes,$no)'}";
+        + "{'name':'no','type':'pattern','fallback':'same()'}],'body':'if($match,$yes,$no)'}";
     private static final String FILTER = "{'type':'mask','name':'either','parameters':["
         + "{'name':'a','type':'mask'},{'name':'b','type':'mask','fallback':'false'}],'body':'$a|$b'}";
 

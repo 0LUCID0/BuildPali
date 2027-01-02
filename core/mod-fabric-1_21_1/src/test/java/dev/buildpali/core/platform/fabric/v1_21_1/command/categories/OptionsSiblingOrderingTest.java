@@ -392,7 +392,7 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "near", "fill", "pattern", "radius", "opts"), parsedNodeNames("bp near fill stone 5 recursive at=0,64,0 mask=air"));
         assertEquals(List.of("bp", "near", "fix", "water", "radius", "opts"), parsedNodeNames("bp near fix water 6 at=0,64,0 mask=water"));
         assertEquals(List.of("bp", "near", "fix", "lava", "radius"), parsedNodeNames("bp near fix lava 6"));
-        assertEquals(List.of("bp", "near", "fix", "liquid", "radius", "opts"), parsedNodeNames("bp near fix liquid 6 mask=existing()"));
+        assertEquals(List.of("bp", "near", "fix", "liquid", "radius", "opts"), parsedNodeNames("bp near fix liquid 6 mask=notair()"));
         assertEquals(List.of("bp", "near", "drain", "radius", "opts"), parsedNodeNames("bp near drain 8 mask=water"));
         assertEquals(List.of("bp", "near", "extinguish", "radius", "opts"), parsedNodeNames("bp near extinguish 10 at=0,64,0 mask=fire"));
         assertEquals(List.of("bp", "near", "flora", "radius", "density", "opts"), parsedNodeNames("bp near flora 5 0.1 at=0,64,0 mask=air"));
@@ -446,7 +446,7 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "clipboard", "flip", "axis"), parsedNodeNames("bp clipboard flip x"));
         assertEquals(List.of("bp", "object", "flip", "axis"), parsedNodeNames("bp object flip z"));
         assertEquals(List.of("bp", "near", "replace", "from", "to", "radius", "opts"),
-            parsedNodeNames("bp near replace existing() stone 5 at=1,64,2"));
+            parsedNodeNames("bp near replace notair() stone 5 at=1,64,2"));
         assertNull(dispatcher.getRoot().getChild("bp").getChild("near").getChild("replacenear"));
         assertEquals(List.of("bp", "edit", "forest", "type", "density", "opts"), parsedNodeNames("bp edit forest oak 0.1 box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "snowsmooth", "iterations", "stack", "opts"), parsedNodeNames("bp edit snowsmooth 2 4 box=0,64,0..4,68,4"));

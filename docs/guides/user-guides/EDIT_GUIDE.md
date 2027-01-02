@@ -112,7 +112,7 @@
 /bp edit generate stone "simplex(x/12,y/12,z/12) > 0.5"             # 3D 심플렉스 노이즈 동굴/바위
 
 # 월드 상태를 직접 읽는 is('마스크', dx, dy, dz) 함수 (오프셋 생략 시 현재 칸)
-/bp edit generate oak_leaves "is('air') && is('existing()',0,-1,0) && simplex(x/4,y/4,z/4) > 0.6"
+/bp edit generate oak_leaves "is('air') && is('notair()',0,-1,0) && simplex(x/4,y/4,z/4) > 0.6"
 
 # 광맥과 오버월드 8종 광석 자연 분포
 /bp edit ore diamond_ore 6 10                                        # 지름 6 광맥 10개
@@ -155,7 +155,7 @@
 | `surfacelayer` | `surfacelayer(2,grass_block)` | 노출된 표면부터 아래 `n`칸까지만 패턴 적용 |
 | `biomesurface` | `biomesurface()` | 현재 위치 바이옴의 자연 지표 블록 |
 | `clipboard` | `clipboard()` | 클립보드 내용을 3D 타일처럼 반복 패턴으로 사용 |
-| `existing` / `hand` / `offhand` | `existing()`, `hand()`, `offhand()` | 현재 블록 유지 / 오른손 블록 / 왼손 블록 |
+| `same` / `hand` / `offhand` | `same()`, `hand()`, `offhand()` | 현재 블록 유지 / 오른손 블록 / 왼손 블록 |
 | `pos1` | `pos1([facing=east])` | `pos1` 위치 블록(블록 엔티티 포함)을 가져오되 지정 상태만 덮어쓰기 |
 
 ### 3.3 표지판과 SNBT 블록 엔티티 패턴
@@ -201,7 +201,7 @@
 | 분류 | 함수 | 예시 및 설명 |
 |---|---|---|
 | **블록·상태·정규식** | `<블록>`, `#<태그>`, `[<속성>]`, `regex('<식>')` | `oak_stairs[facing=north]`, `[waterlogged]`, `regex('.*:.*_stairs')` |
-| **기본 속성** | `existing()` `air()` `solid()` `fullcube()` `liquid()` `natural()` `ores()` `logs()` `leaves()` `hotbar()` `region()` | 빈 칸 제외, 고체, 완전 육면체, 광석·원목·잎·핫바 블록, 현재 선택 안쪽 |
+| **기본 속성** | `notair()` `air()` `solid()` `fullcube()` `liquid()` `natural()` `ores()` `logs()` `leaves()` `hotbar()` `region()` | 빈 칸 제외, 고체, 완전 육면체, 광석·원목·잎·핫바 블록, 현재 선택 안쪽 |
 | **위치·표면·바이옴** | `surface()` `wall()` `underground()` `y(a..b)` `axis(x\|y\|z)` `biome(<id>)` | 공기와 맞닿은 표면, 옆면이 드러난 벽, 드러나지 않은 땅속 블록, 높이 구간(양 끝 포함), 바이옴 |
 | **이웃 관계** | `above(<m>)` `below(<m>)` `offset(dx,dy,dz,<m>)` `touching(<m>,a..b)` `beside(<m>,a..b)` `around(<m>,a..b)` `near(<m>,r)` | 위·아래·임의 오프셋·6면 접촉 개수·수평 4면·모서리 포함 26칸·반경 `r` 이내 |
 | **지형·조명·확률·식** | `angle(a..b)` `surfaceangle(a..b)` `brightness(a..b[,sky])` `chance(p)` `noise(종류,a..b,size=n)` `expr(<식>)` | 경사각(도), 블록·하늘 밝기(0..15), 확률(0..1 또는 `percent(50)`), 노이즈, 수학식 |

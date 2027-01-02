@@ -138,7 +138,7 @@ public interface Mask {
     Mask NON_AIR = new Mask() {
         @Override public boolean test(BlockPos3i pos, String blockId) { return !isAir(blockId); }
         @Override public boolean needsOnlyTheBlockId() { return true; }
-        @Override public String toString() { return "existing()"; }
+        @Override public String toString() { return "notair()"; }
     };
 
     /**

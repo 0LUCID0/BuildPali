@@ -84,7 +84,7 @@ public final class EditCommandHelper {
             return false;
         }
         if (fill) GuiEditorPackets.op("set", pattern);
-        else GuiEditorPackets.op("replace", pattern, 1, "", "existing()");
+        else GuiEditorPackets.op("replace", pattern, 1, "", "notair()");
         EditorState.get().showToast(GuiText.tr(fill ? "gui.toast.gradient_filled" : "gui.toast.gradient_painted",
             stops.size()).getString(), false);
         return true;

@@ -133,7 +133,7 @@ final class LayoutStates {
         }
         material(out, "one", "oak_stairs[facing=east,half=top]");
         material(out, "one-plain", "stone");
-        material(out, "mix", "weight(50,stone_bricks),weight(30,oak_stairs[facing=east]),weight(20,existing())");
+        material(out, "mix", "weight(50,stone_bricks),weight(30,oak_stairs[facing=east]),weight(20,same())");
         material(out, "gradient", "gradient(y,deepslate,stone,calcite)");
         both(out, "docks-narrow", scr -> { scr.setLeftDockWidth(130); scr.setRightDockWidth(130); });
         both(out, "docks-wide", scr -> { scr.setLeftDockWidth(300); scr.setRightDockWidth(300); });

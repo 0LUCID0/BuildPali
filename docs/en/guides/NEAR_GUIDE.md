@@ -35,7 +35,7 @@ Every `/bp near` operation records into `/bp history undo` and respects server r
 | `/bp near fix water` / `lava` / `liquid` | `<radius> [at=] [mask=]` | Convert flowing liquids back into still source blocks |
 | `/bp near extinguish` | `[radius] [at=] [mask=]` | Extinguish fires (default radius `40`) |
 | `/bp near fill` | `<pattern> <radius> [depth\|recursive=true]` | Fill depressions below feet (`recursive=true` fills to floor) |
-| `/bp near replace` | `<fromMask> <toPattern> <radius> [at=] [mask=]` | Replace blocks within radius (`existing()` matches all non-air) |
+| `/bp near replace` | `<fromMask> <toPattern> <radius> [at=] [mask=]` | Replace blocks within radius (`notair()` matches all non-air) |
 | `/bp near remove block` | `<mask> <radius> [at=] [mask=]` | Remove matching blocks within radius |
 | `/bp near remove above` / `below` | `<radius> [height] [at=] [mask=]` | Clear blocks above head or below feet (default height `256`) |
 | `/bp near remove mobs` | `[radius] [-r] [at=]` | Remove hostile mobs (`-r` also removes armor stands) |
