@@ -1,4 +1,4 @@
-# Mod Compatibility
+# Using BuildPali with Other Mods
 
 > For Fabric
 

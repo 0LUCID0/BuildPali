@@ -35,7 +35,7 @@ This page compares BuildPali feature by feature with WorldEdit, FastAsyncWorldEd
 |---|---|
 | WorldEdit | Official documentation 7.4 and release notes up to 7.4.7. The latest for Minecraft 1.21.1 are 7.3.8 on Fabric and 7.3.10-beta-01 on Paper ([Modrinth](https://modrinth.com/plugin/worldedit/versions), 2027-01-02) |
 | FAWE | Official documentation 2.16.3. Paper only |
-| Axiom | Official documentation (last updated 2025-07-31) and release notes up to 6.2.1. On screen: 6.0.5 (Minecraft 1.21.1, 2026-12-30) |
+| Axiom | Official documentation (as of 2025-07-31) and release notes up to 6.2.1. On screen: 6.0.5 (Minecraft 1.21.1, 2026-12-30) |
 | Litematica | 0.30.3 description and wiki. The wiki is older |
 | Effortless Building / Structure | 4.4.1 / 4.2.2 descriptions |
 | FastAsyncVoxelSniper | 3.3.0 documentation |
