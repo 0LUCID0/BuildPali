@@ -57,6 +57,21 @@ class HeldInOrderTest {
     }
 
     @Test
+    void failedFilterDropsTheRestEvenWhenItWasQueuedItself() {
+        held.begin("ann");
+        held.run("ann", says("unsafe"));
+        assertTrue(held.failed("ann"));
+        held.settled("ann");
+        held.begin("ann");
+        held.run("ann", () -> held.begin("ann"));
+        held.run("ann", says("unsafe too"));
+        held.settled("ann");
+        assertTrue(held.failed("ann"));
+        held.run("ann", says("fresh"));
+        assertEquals(Collections.singletonList("fresh"), done);
+    }
+
+    @Test
     void onlySoManyWaitAndNothingAfterLeaving() {
         held.begin("ann");
         for (int i = 0; i < 3; i++) {

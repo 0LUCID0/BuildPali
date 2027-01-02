@@ -94,7 +94,7 @@ public final class ShapeCommandExecutor {
         HeldResult held = HeldResult.startOf(source);
         workQueue.startJob(JobFootprint.UNKNOWN, name, -1, slot -> {
             UnifiedHistoryService.jobStarting(playerId, selectionBefore);
-            executeAsync(source, player, world, playerId, name, null, work, slot, issued, issuedPos, workQueue, null, held);
+            executeAsync(source, player, world, playerId, name, null, work, slot, issued, issuedPos, workQueue, null, held, null);
         });
         return Command.SINGLE_SUCCESS;
     }
@@ -131,6 +131,18 @@ public final class ShapeCommandExecutor {
 
     public static int executePrepared(CommandContext<ServerCommandSource> ctx, String command, int[] coords,
                                       BlockPos3i[] boxOverride, String preparedMask, Runnable onComplete) {
+        return executePrepared(ctx, command, coords, boxOverride, preparedMask, onComplete, null);
+    }
+
+    /** Continues a mixed selection/edit undo only after all the requested block steps moved. */
+    public static int history(CommandContext<ServerCommandSource> ctx, int times, boolean redo, Runnable more) {
+        return executePrepared(ctx, (redo ? "redo " : "undo ") + times, null, null, null, null,
+            moved -> { if (Math.abs(moved) == times) more.run(); });
+    }
+
+    private static int executePrepared(CommandContext<ServerCommandSource> ctx, String command, int[] coords,
+                                       BlockPos3i[] boxOverride, String preparedMask, Runnable onComplete,
+                                       java.util.function.IntConsumer afterHistory) {
         ServerCommandSource source = ctx.getSource();
 
         try {
@@ -184,7 +196,7 @@ public final class ShapeCommandExecutor {
             workQueue.startJob(footprint, word, volume, slot -> {
                 UnifiedHistoryService.jobStarting(playerId, selectionBefore);
                 executeAsync(source, player, world, playerId, finalCmd, finalCoords, null, slot,
-                    issued, issuedPos, workQueue, onComplete, held);
+                    issued, issuedPos, workQueue, onComplete, held, afterHistory);
             });
 
             return Command.SINGLE_SUCCESS;
@@ -208,7 +220,8 @@ public final class ShapeCommandExecutor {
             BlockPos3i issuedPos,
             PlayerWorkQueue workQueue,
             Runnable onComplete,
-            HeldResult held) {
+            HeldResult held,
+            java.util.function.IntConsumer afterHistory) {
 
         CompletableFuture.runAsync(() -> {
             final long startTime = System.currentTimeMillis();
@@ -317,6 +330,16 @@ public final class ShapeCommandExecutor {
                     runQuietly(onComplete);
                 };
                 executionFuture
+                    .thenCompose(result -> {
+                        int moved = result.historySteps();
+                        if (moved == 0) return CompletableFuture.completedFuture(result);
+                        // Restore the selection on the server before the slot admits another edit.
+                        return source.getServer().submit(() -> {
+                            UnifiedHistoryService.moveBlockEdits(playerId, Math.abs(moved), moved > 0);
+                            if (afterHistory != null) afterHistory.accept(moved);
+                            return result;
+                        });
+                    })
                     .thenAccept(result -> {
                         if (job.endedEarly(endedEarly)) return;
                         LOGGER.debug("Command execution result: success=" + result.isSuccess() + ", message=" + result.getMessage());

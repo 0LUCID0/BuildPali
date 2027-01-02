@@ -61,7 +61,12 @@ public class PlayerWorkQueue {
 
     /** A job not started yet: whose, where it may write, what it is and how big (for the job list), and the job. */
     public record Waiting(PlayerWorkQueue queue, JobFootprint footprint, String label, long estimatedBlocks,
-                          long issuedAt, Runnable marker, OneEdit edit, boolean atOnce, Consumer<Slot> job) {}
+                          long issuedAt, Runnable marker, OneEdit edit, boolean atOnce, Consumer<Slot> job) {
+        /** A cancellation has already removed its history step. Its compensation must still run. */
+        private boolean mayDiscard() {
+            return !"cancel".equals(label);
+        }
+    }
 
     /** The edit the jobs this thread issues now belong to, or null: each is its own. */
     private static final ThreadLocal<OneEdit> ISSUING = new ThreadLocal<>();
@@ -200,9 +205,9 @@ public class PlayerWorkQueue {
             this.atOnce = atOnce;
         }
 
-        /** An undo or redo: half of one is no state the history knows, so it can be neither cancelled nor stopped. */
+        /** An undo, redo or compensation must finish once started. */
         private boolean runsToItsEnd() {
-            return label.equals("undo") || label.equals("redo");
+            return label.equals("undo") || label.equals("redo") || label.equals("cancel");
         }
 
         private synchronized Boolean registered() {
@@ -318,7 +323,7 @@ public class PlayerWorkQueue {
      *
      * @param running jobs that were running: a cancelled one says what it took back once it has
      * @param waiting jobs taken off the queue, which had written nothing
-     * @param whole   undos and redos, which run to their end
+     * @param whole   undos, redos and compensations that must finish
      * @param blocks  blocks the stopped jobs had changed, which stay
      */
     public record Ended(int running, int waiting, int whole, int blocks) {}
@@ -343,15 +348,23 @@ public class PlayerWorkQueue {
     /** {@link #endCurrent} for every edit of the player, those waiting too. */
     public Ended endAll(boolean keep) {
         Set<OneEdit> edits = new HashSet<>();
-        int waiting;
+        int waiting = 0, protectedJobs = 0;
         synchronized (ADMISSION) {
-            for (Waiting w : WAITING) if (w.queue == this && w.edit != null) edits.add(w.edit);
+            for (Waiting w : WAITING) {
+                if (w.queue != this) continue;
+                if (!w.mayDiscard()) {
+                    protectedJobs++;
+                    continue;
+                }
+                if (!waitingQueue.remove(w.marker)) continue;
+                waiting++;
+                if (w.edit != null) edits.add(w.edit);
+            }
             for (Slot s : running) if (s.edit != null) edits.add(s.edit);
-            waiting = waitingQueue.size();
-            waitingQueue.clear();
         }
         if (current != null) edits.add(current);
-        return end(List.copyOf(running), edits, waiting, keep);
+        Ended ended = end(List.copyOf(running), edits, waiting, keep);
+        return new Ended(ended.running, ended.waiting, ended.whole + protectedJobs, ended.blocks);
     }
 
     private Ended end(Slot slot, boolean keep) {
@@ -359,7 +372,7 @@ public class PlayerWorkQueue {
         int waiting = 0;
         if (edit != null) {
             synchronized (ADMISSION) {
-                for (Waiting w : WAITING) if (w.edit == edit && waitingQueue.remove(w.marker)) waiting++;
+                for (Waiting w : WAITING) if (w.edit == edit && w.mayDiscard() && waitingQueue.remove(w.marker)) waiting++;
             }
         }
         List<Slot> slots = slot == null ? List.of() : edit == null ? List.of(slot) : running.stream().filter(s -> s.edit == edit).toList();
@@ -415,6 +428,7 @@ public class PlayerWorkQueue {
     static Ahead ahead(List<String> labels) {
         int edits = 0, undone = 0;
         for (String label : labels) {
+            if ("cancel".equals(label)) continue;
             if ("undo".equals(label)) {
                 if (edits == 0) continue;   // it takes back an edit already in the history
                 edits--;

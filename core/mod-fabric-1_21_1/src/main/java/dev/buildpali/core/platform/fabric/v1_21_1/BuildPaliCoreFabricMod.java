@@ -392,6 +392,8 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         clipboardManager = new ClipboardManager(FabricLoader.getInstance().getConfigDir());
         clipboardManager.setMaxBlocks(config.getClipboardMaxBlocks());
         clipboardManager.setDiskThreshold(config.getClipboardDiskThreshold());
+        dev.buildpali.core.logic.edit.mask.MaskBinding.installClipboards(
+            dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBindings::clipboardAtOrigin);
 
         brushManager = new BrushManager();
 

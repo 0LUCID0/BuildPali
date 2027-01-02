@@ -5,6 +5,7 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.Map;
+import java.util.function.Function;
 import java.util.function.LongSupplier;
 
 /**
@@ -22,6 +23,17 @@ public final class MaskBinding {
     static final String BELOW_WORLD = "buildpali:below_world";
 
     private MaskBinding() {}
+
+    private static volatile Function<String, Function<BlockPos3i, Block>> clipboards = id -> null;
+
+    /** Resolves the current clipboard once per clipboard mask, including masks nested in other expressions. */
+    public static void installClipboards(Function<String, Function<BlockPos3i, Block>> provider) {
+        clipboards = provider == null ? id -> null : provider;
+    }
+
+    static Function<BlockPos3i, Block> clipboard(String playerId) {
+        return playerId == null ? null : clipboards.apply(playerId);
+    }
 
     /** A world accessor over {@code world}, with {@code pos1}/{@code pos2} as the selection (either may be null). */
     public static WorldAwareMask.WorldAccessor accessor(final WorldAccess world, BlockPos3i pos1, BlockPos3i pos2) {

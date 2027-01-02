@@ -520,6 +520,9 @@ public final class SelectionViewportCases {
                 GuiEditorPackets.selectPos(2, r.add(3, 2, 3));
                 GuiEditorPackets.selFilter("dirt");
                 GuiEditorPackets.op("set", "gold_block");
+                // A second filter waits behind the edit. Nothing matches it, so the gold must survive.
+                GuiEditorPackets.selFilter("emerald_block");
+                GuiEditorPackets.op("set", "diamond_block");
             },
             () -> {
                 BlockPos r = regionMin(94);

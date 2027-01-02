@@ -70,9 +70,14 @@ public final class ClientPackets {
         HELD.begin(player);
     }
 
-    /** The awaited answer was given, or there is none: what waited is done now. */
+    /** The awaited selection was applied: what waited is done now. */
     public static void answered(UUID player) {
         HELD.settled(player);
+    }
+
+    /** A failed selection must not release edits onto the original region. */
+    public static boolean answerFailed(UUID player) {
+        return HELD.failed(player);
     }
 
     /** The packets registered so far. */

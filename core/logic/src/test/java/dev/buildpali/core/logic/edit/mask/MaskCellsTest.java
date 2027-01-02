@@ -136,14 +136,28 @@ class MaskCellsTest {
         copied.put(BlockPos3i.of(5, 1, 0), SimpleBlock.of("minecraft:stone"));
         copied.put(BlockPos3i.of(5, 2, 0), SimpleBlock.of("minecraft:dirt"));
         copied.put(BlockPos3i.of(5, 5, 0), SimpleBlock.of("minecraft:chest", state("facing", "south")));
-        ClipboardMask.bind(PLAYER, copied::get);
+        MaskBinding.installClipboards(id -> PLAYER.equals(id) ? copied::get : null);
     }
 
     @AfterEach
     void asBefore() {
         PlatformBlockInfo.install(null);
-        ClipboardMask.bind(PLAYER, null);
+        MaskBinding.installClipboards(null);
         PlayerEditState.bindHotbar(PLAYER, Collections.<String>emptyList());
+    }
+
+    @Test
+    void clipboardIsResolvedAgainAtEachWorldBinding() {
+        BlockPos3i pos = BlockPos3i.of(5, 1, 0);
+        Mask mask = bound("clipboard()", new Ground(), 42);
+        assertTrue(mask.test(pos, "minecraft:stone"));
+        MaskBinding.installClipboards(id -> p -> SimpleBlock.of("minecraft:dirt"));
+        MaskBinding.bind(mask, new Ground(), null, null, START, PLAYER);
+        assertFalse(mask.test(pos, "minecraft:stone"));
+        assertTrue(mask.test(pos, "minecraft:dirt"));
+        MaskBinding.installClipboards(null);
+        MaskBinding.bind(mask, new Ground(), null, null, START, PLAYER);
+        assertFalse(mask.test(pos, "minecraft:dirt"));
     }
 
     /** The cells {@code mask} takes, as rows like {@link #GROUND}. */
